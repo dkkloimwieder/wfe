@@ -14,6 +14,10 @@ import { ControlSurface } from '../internal/controlDecoration'
 import { FieldContext } from '../internal/fieldContext'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { resolveMessages } from '../internal/messages'
+import {
+  createTextComposition,
+  isCompositionKey,
+} from '../internal/textComposition'
 import { matchSorter } from '../search'
 import { ListCollection } from '../vendor/kobalte/core/src/list/list-collection'
 import { ListKeyboardDelegate } from '../vendor/kobalte/core/src/list/list-keyboard-delegate'
@@ -76,6 +80,7 @@ export function Command(props: CommandProps) {
     if (props.query === undefined) setLocalQuery(value)
     props.onQueryChange?.(value)
   }
+  const editor = createTextComposition(query, changeQuery)
   const items = createMemo(() => {
     const keys = new Set<string>()
     for (const item of props.items) {
@@ -133,7 +138,6 @@ export function Command(props: CommandProps) {
   const optionId = (key: string) => `${id}-option-${encodeURIComponent(key)}`
   let input: HTMLInputElement | undefined
   let list: HTMLDivElement | undefined
-  let composing = false
   createEffect(
     () => ({ key: active(), results: results() }),
     ({ key }) => {
@@ -174,7 +178,7 @@ export function Command(props: CommandProps) {
     select(item, event)
   }
   function keydown(event: KeyboardEvent, focusedId?: string) {
-    if (event.isComposing || composing || event.keyCode === 229) return
+    if (isCompositionKey(event)) return
     const current = focusedId ?? active()
     let next: string | undefined
     if (event.key === 'Tab') {
@@ -268,19 +272,17 @@ export function Command(props: CommandProps) {
             }
             autocomplete="off"
             placeholder={props.placeholder}
-            value={query()}
+            value={editor.value()}
             ref={(node) => {
               input = node
               props.inputRef?.(node)
             }}
-            onCompositionStart={() => {
-              composing = true
-            }}
-            onCompositionEnd={() => {
-              composing = false
-            }}
+            onCompositionStart={(event) => editor.start(event.currentTarget)}
+            onCompositionEnd={(event) => editor.end(event.currentTarget)}
             onKeyDown={keydown}
-            onValueChange={changeQuery}
+            onValueChange={(_value, event) =>
+              editor.edit(event.currentTarget as HTMLInputElement, event)
+            }
           />
           <Button
             class="ui-input-clear"

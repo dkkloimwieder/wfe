@@ -953,7 +953,12 @@ export function ComboboxBase<
   return (
     <FormControlContext value={formControlContext}>
       <ComboboxContext value={context}>
-        <Popper anchorRef={controlRef} contentRef={contentRef} {...popperProps}>
+        <Popper
+          anchorRef={controlRef}
+          contentRef={contentRef}
+          anchorDismissal={{ open: disclosureState.isOpen, close }}
+          {...popperProps}
+        >
           <Polymorphic<ComboboxBaseRenderProps>
             as="div"
             role="group"

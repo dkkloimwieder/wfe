@@ -4,7 +4,7 @@ import type { Accessor } from 'solid-js'
 import type { ListState } from '../list/index.ts'
 import type { Placement } from '../popper/utils.ts'
 import type { CollectionItemWithRef } from '../primitives/index.ts'
-import type { FocusStrategy } from '../selection/index.ts'
+import type { FocusStrategy, KeyboardDelegate } from '../selection/index.ts'
 import type { GraceIntent, Side } from './utils.ts'
 
 export interface MenuDataSet {
@@ -20,6 +20,7 @@ export interface MenuContextValue {
   pointerGraceTimeoutId: Accessor<number>
   autoFocus: Accessor<FocusStrategy | boolean | undefined>
   listState: Accessor<ListState>
+  keyboardDelegate: KeyboardDelegate
   parentMenuContext: Accessor<MenuContextValue | undefined>
   triggerRef: Accessor<HTMLElement | undefined>
   contentRef: Accessor<HTMLElement | undefined>

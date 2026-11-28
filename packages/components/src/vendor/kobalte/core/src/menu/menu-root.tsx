@@ -1,3 +1,4 @@
+import { createMenuRadioValues } from '../../../../../internal/controls/menuRadioValues.ts'
 import { createUniqueId, merge, omit } from 'solid-js'
 
 import { useOptionalMenubarContext } from '../menubar/menubar-context.tsx'
@@ -87,6 +88,7 @@ export function MenuRoot(props: MenuRootProps) {
   })
 
   const context: MenuRootContextValue = {
+    radioValues: createMenuRadioValues(),
     isModal: () => mergedProps.modal ?? true,
     preventScroll: () => mergedProps.preventScroll ?? context.isModal(),
     forceMount: () => mergedProps.forceMount ?? false,

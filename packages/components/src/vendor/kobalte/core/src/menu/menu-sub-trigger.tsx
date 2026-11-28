@@ -164,8 +164,6 @@ export function MenuSubTrigger<T extends ValidComponent = 'div'>(
     return parentMenuContext.listState().selectionManager()
   }
 
-  const collection = () => context.listState().collection()
-
   const isHighlighted = () => parentSelectionManager().focusedKey() === key()
 
   const selectableItem = createSelectableItem(
@@ -311,7 +309,7 @@ export function MenuSubTrigger<T extends ValidComponent = 'div'>(
       context
         .listState()
         .selectionManager()
-        .setFocusedKey(collection().getFirstKey())
+        .setFocusedKey(context.keyboardDelegate.getFirstKey?.())
     }
   }
 

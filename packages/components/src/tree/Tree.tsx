@@ -133,6 +133,7 @@ export function Tree(props: TreeProps) {
   })
   function key(event: KeyboardEvent, row: Row) {
     if (
+      !event.key ||
       event.defaultPrevented ||
       event.isComposing ||
       event.target !== event.currentTarget

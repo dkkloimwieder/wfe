@@ -1,8 +1,10 @@
 import { createContext, useContext } from 'solid-js'
+import type { createMenuRadioValues } from '../../../../../internal/controls/menuRadioValues.ts'
 import type { Accessor } from 'solid-js'
 import type { Orientation } from '../../../utils/src/index.ts'
 
 export interface MenuRootContextValue {
+  radioValues: ReturnType<typeof createMenuRadioValues>
   isModal: Accessor<boolean>
   preventScroll: Accessor<boolean>
   forceMount: Accessor<boolean>

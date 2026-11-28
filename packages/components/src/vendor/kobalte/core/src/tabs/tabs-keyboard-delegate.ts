@@ -22,10 +22,17 @@ export class TabsKeyboardDelegate implements KeyboardDelegate {
     collection: Accessor<Collection<CollectionNode>>,
     direction: Accessor<Direction>,
     orientation: Accessor<Orientation>,
+    private isItemReachable?: (item: CollectionNode) => boolean,
   ) {
     this.collection = collection
     this.direction = direction
     this.orientation = orientation
+  }
+
+  private canFocus(item: CollectionNode | undefined) {
+    return (
+      item != null && !item.disabled && this.isItemReachable?.(item) !== false
+    )
   }
 
   private flipDirection() {
@@ -79,7 +86,7 @@ export class TabsKeyboardDelegate implements KeyboardDelegate {
 
     const item = this.collection().getItem(key)
 
-    if (item?.disabled) {
+    if (!this.canFocus(item)) {
       key = this.getNextKey(key)
     }
 
@@ -95,7 +102,7 @@ export class TabsKeyboardDelegate implements KeyboardDelegate {
 
     const item = this.collection().getItem(key)
 
-    if (item?.disabled) {
+    if (!this.canFocus(item)) {
       key = this.getPreviousKey(key)
     }
 
@@ -123,7 +130,7 @@ export class TabsKeyboardDelegate implements KeyboardDelegate {
       if (nextItem == null) {
         return
       }
-    } while (nextItem.disabled)
+    } while (!this.canFocus(nextItem))
 
     return nextKey
   }
@@ -149,7 +156,7 @@ export class TabsKeyboardDelegate implements KeyboardDelegate {
       if (previousItem == null) {
         return
       }
-    } while (previousItem.disabled)
+    } while (!this.canFocus(previousItem))
 
     return previousKey
   }

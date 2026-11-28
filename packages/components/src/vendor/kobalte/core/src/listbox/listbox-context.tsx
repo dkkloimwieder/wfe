@@ -8,6 +8,7 @@ export interface ListboxContextValue {
   shouldUseVirtualFocus: Accessor<boolean | undefined>
   shouldSelectOnPressUp: Accessor<boolean | undefined>
   shouldFocusOnHover: Accessor<boolean | undefined>
+  shouldMovePointerFocus: (event: PointerEvent) => boolean
   isVirtualized: Accessor<boolean | undefined>
 }
 

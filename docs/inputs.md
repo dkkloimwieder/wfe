@@ -806,6 +806,11 @@ Use `defaultFilter="startsWith"` for prefix matching or `defaultFilter="contains
 Both use the existing locale-aware comparison and ignore case at the default comparison strength.
 `optionTextValue` selects the text to match for object options.
 
+Select and Combobox keep the keyboard highlight when a list scrolls under a resting mouse pointer.
+
+While an input method composes text, Combobox keeps the last committed filter.
+`onInputChange` receives the text when composition ends. Enter keeps the current selection. Escape keeps the list open during composition.
+
 `matchSorter` is a generic search utility from `@wfe/components/search`.
 It ranks exact matches, prefixes, word prefixes, substrings, acronyms, and characters that appear in order.
 It does not perform spelling correction.

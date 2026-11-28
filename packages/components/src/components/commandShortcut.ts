@@ -31,6 +31,7 @@ export function createCommandShortcut(options: CommandShortcutOptions) {
         const entries: Registration[] = []
         const listener = (event: KeyboardEvent) => {
           if (
+            !event.key ||
             event.defaultPrevented ||
             event.isComposing ||
             event.keyCode === 229 ||

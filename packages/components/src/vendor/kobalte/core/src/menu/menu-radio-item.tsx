@@ -1,4 +1,5 @@
-import { merge, omit } from 'solid-js'
+import { isServer } from '@solidjs/web'
+import { createEffect, merge, omit } from 'solid-js'
 
 import { MenuItemBase } from './menu-item-base.tsx'
 import { useMenuRadioGroupContext } from './menu-radio-group-context.tsx'
@@ -49,6 +50,14 @@ export function MenuRadioItem<
   )
 
   const others = omit(mergedProps, 'value', 'onSelect')
+  // Registration uses the mounted group and must leave its server IDs intact.
+  if (!isServer) {
+    createEffect(
+      () => undefined,
+      () => context.register(() => mergedProps.value),
+      { transparent: true },
+    )
+  }
 
   const onSelect = () => {
     mergedProps.onSelect?.()

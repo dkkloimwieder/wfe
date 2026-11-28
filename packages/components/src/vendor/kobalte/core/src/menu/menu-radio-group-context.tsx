@@ -3,6 +3,7 @@ import type { Accessor } from 'solid-js'
 
 export interface MenuRadioGroupContextValue<TValue = string> {
   isDisabled: Accessor<boolean | undefined>
+  register: (value: Accessor<TValue>) => () => void
   isSelectedValue: (value: TValue) => boolean
   setSelectedValue: (value: TValue) => void
 }

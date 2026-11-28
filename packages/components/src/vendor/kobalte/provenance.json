@@ -31,7 +31,7 @@
     },
     "core/src/combobox/combobox-base.tsx": {
       "upstreamSha256": "56463e986f4c7c008a4a42ba83c31c872213236de1547165fc8af9fcac4a3694",
-      "localSha256": "a73c538d60e4a53885c6ec94a64eb24dbc3e7b5eed80f69afe308cdfce131b63"
+      "localSha256": "c6251292e4bc31c9f4d78c8746cbb0dbd94605cc57aedf3217bfa9fe2d47bc94"
     },
     "core/src/combobox/combobox-content.tsx": {
       "upstreamSha256": "7545e2833b0ee4267c6636048ebf904c6a749dbce09e0ee5689908cdd69d13f2",
@@ -55,11 +55,11 @@
     },
     "core/src/combobox/combobox-input.tsx": {
       "upstreamSha256": "94ab2b1bed787051f4bbf154555c84d6d284f11d4511f913f9d46403678dffe9",
-      "localSha256": "4896a17d3f31addd37125f20b7e1711c123c73334c03cf44b5019b314885fcae"
+      "localSha256": "540701e78f07c810486ccf1c53731c379e67eb4590e49c445fc43971f39412f8"
     },
     "core/src/combobox/combobox-listbox.tsx": {
       "upstreamSha256": "79ac6fb9645d61cf3c062177685952985eefedf0094f9eee609ff49f87513fdd",
-      "localSha256": "40a988f1bdf566ffd1e03447dd44dbe762b615c28fb4c5d60ef9f32741c62f5f"
+      "localSha256": "fce0fd85a82479af6c1cda07299d0efb0406875dd4ce1a2bfb47b6771ec69c0d"
     },
     "core/src/combobox/combobox-portal.tsx": {
       "upstreamSha256": "738390285e6c750f729974b6df3545d54be0c1f8611cab6214e5b8f232f9b4bf",
@@ -91,7 +91,7 @@
     },
     "core/src/dismissable-layer/dismissable-layer.tsx": {
       "upstreamSha256": "f877e291437c4170dd5d4ffd735334b9433c67b233027ec7848a448d2775b4d3",
-      "localSha256": "9dbf9122602e28a7361fbaa258ac1f5a6b147b5655a663a19818d701256a19f4"
+      "localSha256": "fa03849a6d9f89786155ac837c0a4e363ea6de891fd46e41c7cf083ac4f69011"
     },
     "core/src/dismissable-layer/index.ts": {
       "upstreamSha256": "50c0ae43bbc053ee7620849f0081c846653befb3f2ea8931a9469d9974a3b04b",
@@ -167,7 +167,7 @@
     },
     "core/src/list/create-selectable-list.ts": {
       "upstreamSha256": "bffa9b53748afa274fe5713cac75c3b3d3cf42847f37a5d0a9ec7b3cf02d5a7b",
-      "localSha256": "25c90de965bdaddbfa05b6fd8fe1196221ff191f1598c3a448ef5a8e5b48d0db"
+      "localSha256": "1ef77791e65eadc42e61f30994bfbea5fc8b77820e0e5b962594e44b301fed98"
     },
     "core/src/list/create-single-select-list-state.ts": {
       "upstreamSha256": "bbbfe5e6a3426585c0c6b24a7712b2b20169947eef1273b986ba2fe702293281",
@@ -183,7 +183,7 @@
     },
     "core/src/list/list-keyboard-delegate.ts": {
       "upstreamSha256": "f06be684893e3ae6aea81c0871e0a57132c6c83ddc8f541837975115d707ae74",
-      "localSha256": "7c787ba74b4a50f66fb74b55817ca4329f4d02f4021ed93d0e1af3216901b915"
+      "localSha256": "0fb33ead941252a6f0243bb95149df2bf56d03f860191b0010a91dd30ebf6ccc"
     },
     "core/src/listbox/index.tsx": {
       "upstreamSha256": "9056b04306685111c24ba5efcbe325e80ae43b27e130b705cf95b68d13e40149",
@@ -191,7 +191,7 @@
     },
     "core/src/listbox/listbox-context.tsx": {
       "upstreamSha256": "9645e94d7d8be8837a57d3b1f630337570e62da2f2c3e04f6fdf5fd249d117fa",
-      "localSha256": "7cc4e99cbd8564197cd34cdb06f6e2a822b4a8b1786e2711104c3bbac8cd502e"
+      "localSha256": "567c0a3bd9bc1d05b10f2eb7e73564a864657a0fd7ceb9894f20d1a1782577a9"
     },
     "core/src/listbox/listbox-item-context.tsx": {
       "upstreamSha256": "28bc2000a3aba045173d5c4e538d6175875e33c79ce42f016946296dd36ea38b",
@@ -211,11 +211,11 @@
     },
     "core/src/listbox/listbox-item.tsx": {
       "upstreamSha256": "2e7400eac5057bd05d58a16869db36becf08f51fb616e4b0ee549a8813857502",
-      "localSha256": "5f5c6695565eb1ef482d80898f8844f7f86040c57b268a91ea679c5358b726ce"
+      "localSha256": "7caccc5a66ed7f96e8ba231124614d10c9a50689420a2c8c3baaa15fe2008616"
     },
     "core/src/listbox/listbox-root.tsx": {
       "upstreamSha256": "045c776361a7d5d4013a90e868ca7dec9a91120ff596e1d26e623a418cdef946",
-      "localSha256": "22466d1b789c3f80c2283ba26700a444001b6d17dcae861f06231baaf2639917"
+      "localSha256": "947a24363e83a9070b97a24147dcb10ea5bf67dbdedc798676ca8fec0177080c"
     },
     "core/src/listbox/listbox-section.tsx": {
       "upstreamSha256": "bda5eaf95463440f3e3a6e514d9c2374b309e4eb14f9c86c2a14888d9e135ff6",
@@ -255,7 +255,7 @@
     },
     "core/src/popper/popper-root.tsx": {
       "upstreamSha256": "1a1e65b6cb0204c6194050e74a385756f49937cdf4fb1fb1d3d0a6671dd0d7ee",
-      "localSha256": "cddb36f62f1fe151d109a7d956b5d90ff725e7809aafc71be7703dac0e147a61"
+      "localSha256": "ae2da0186673a945f255fb5246826b4f74b7bb4eb60cfb2fcb7f89b99fc7b156"
     },
     "core/src/popper/utils.ts": {
       "upstreamSha256": "07d61d76d4eee8d2f5428ec06104a607417a4f246f068dd9ec634ffddf2d7f06",
@@ -311,7 +311,7 @@
     },
     "core/src/primitives/create-dom-collection/utils.ts": {
       "upstreamSha256": "b3146878cb9ac39defd3040a8637bd225faec5fa4d85b319d227a9a5a25fa14f",
-      "localSha256": "7866b3aa72a7b027cfccd2e0b85ba8cbc9c58a162405b8922e3e90befe35f2fb"
+      "localSha256": "fc765b7b65d1746be58cfe60470dce5590d3945e3bb7120612afe67c4c2d4a57"
     },
     "core/src/primitives/create-register-id/create-register-id.ts": {
       "upstreamSha256": "1e659c0c46194035573b1f17130dc1236c08761c2a511200564175d812c6ad86",
@@ -351,7 +351,7 @@
     },
     "core/src/select/select-base.tsx": {
       "upstreamSha256": "96659e93e1ebd146d4a18b8f5d986c1e088d4283956f050a060e0df1c13465e7",
-      "localSha256": "fc7567a49add112f0b677bb48abd7565959d5cd769b95fe2e0d03b1d785b898c"
+      "localSha256": "40cdbd44639440f920430e9c0011279640a422923db53dd1452b38fc7f6f4e27"
     },
     "core/src/select/select-content.tsx": {
       "upstreamSha256": "75f9d9d9a3ac570a9805d952ea3aec8a2d87b942e1e74c7c3be8c17698a97b27",
@@ -375,7 +375,7 @@
     },
     "core/src/select/select-listbox.tsx": {
       "upstreamSha256": "987ab1568a80f854c8a61d1fb8628dcbd13f332571ac42630275b759b7efc772",
-      "localSha256": "7f813f0da372b99f2f206bd96f652a9396acfd8424e14d28a97416d319a83424"
+      "localSha256": "5a364bfdf6e2ea65ad9ef4e037586e9cf61bb87b8ff1c19bf04e8d7c7b11f19d"
     },
     "core/src/select/select-portal.tsx": {
       "upstreamSha256": "25956142aac3a8b87313a9448c37df086dd6ae250b1b7f25c534dbbf5915c8e0",
@@ -411,7 +411,7 @@
     },
     "core/src/selection/create-type-select.ts": {
       "upstreamSha256": "21ca2fe77dd205e03513645d73b3bcb2fd7c0cbae18c264e1d12f73bfe7630e3",
-      "localSha256": "2c2b5d10f389d936fa349fa993567a8c416cd95a3f1bc29e2f5c3c550346ac02"
+      "localSha256": "5eb8e815c7d27f885dc4e3a239399ee008ca1f2477c9fd2be930c0f52e4f8803"
     },
     "core/src/selection/index.ts": {
       "upstreamSha256": "63ed0e05e2434a585bebad6c984c7184bec7a762cca80ef7e792bc103751a6a3",
@@ -599,7 +599,7 @@
     },
     "core/src/dialog/dialog-content.tsx": {
       "upstreamSha256": "6a546448d168e425dc2ca85f2af709b3f5fac62eaefcee71930c9c1eb6b1d1ec",
-      "localSha256": "888da4dcc97f85e0e5b70138dbf9606c65665d020a8fc590b7db3b9ce128745f"
+      "localSha256": "aca8051521c8339ee1bb3bb9090443f34dbc3c0961c87c48b9114d2ccbfefdc0"
     },
     "core/src/dialog/dialog-description.tsx": {
       "upstreamSha256": "30ad41d2e856aca6a18cc27b03d22c350f89615af39928c7bc2b4a4074f373e2",
@@ -655,7 +655,7 @@
     },
     "core/src/popover/popover-content.tsx": {
       "upstreamSha256": "3590614a44f7cf251de7b6e28a5a268034def8e5b7e2333459c5d85180185191",
-      "localSha256": "c383e49d016504e3427061050b99770c1180f13e148b26a69e5c0a46e4289448"
+      "localSha256": "aa8e00a07f0aa6f35cae1aba73fbc0d958d65f5fbc77e5e84b620040ca5b9333"
     },
     "core/src/popover/popover-description.tsx": {
       "upstreamSha256": "6d08f57d4050ae8b50aaa3fdcd03ecec388ee8074de943cc6e039a2dce4ef7ea",
@@ -667,7 +667,7 @@
     },
     "core/src/popover/popover-root.tsx": {
       "upstreamSha256": "82dadc468ebefdaebe8314209e0ca4313f33c6b15e44606b29fa2e55c6decd7c",
-      "localSha256": "cb56b69136cd01f869491b1b4abbe87427ad2363af23a281307bb95df9617032"
+      "localSha256": "34713f2d51d8f39f8caf75201ab5017bd041f7e85dba479eaa968adbd53a6a5e"
     },
     "core/src/popover/popover-title.tsx": {
       "upstreamSha256": "e2cd1c506d46f5f29b40f2bf8ca87dd7cc1cea06d7d946a556b9518fb73c7d3c",
@@ -691,20 +691,20 @@
     },
     "core/src/menu/utils.ts": {
       "upstreamSha256": "b9199b711c70d8a79d80f4ad68c53a78447aff4a59167f58ff589f13bb2767e5",
-      "localSha256": "b216be2f17251753648caead3f4b5eb3ddc39dc0751fd843426e03e1937317d4"
+      "localSha256": "8b9bb8a0e7e2e5f65f953e75f37a6949856a928ea7ad80fabb8b954c7e8ee647"
     },
     "core/src/menu/menu-context.tsx": {
       "upstreamSha256": "186d264d143d9d1f46331834d049c72206a351ecefb60d7423c976e64eb9c6cc",
-      "localSha256": "0907ae61a6524b1b815c85a98999e17d728589a0986f8cb4fe2a8b3f3caae241"
+      "localSha256": "9345e36fc0b28e573f7f9ec4bc1a89fb12e5e9908a5f45edf600be2be1f1fc58"
     },
     "core/src/menu/menu-root-context.tsx": {
       "upstreamSha256": "032617418949da1e6fb788228d801c6ad6216c3b8bcdb49e1fd68893153ff2c0",
-      "localSha256": "c169d340b581926f0fa2d2c27dc5ef23af0d02a5ab090d524e13651e7367dec6"
+      "localSha256": "75cd7dc258c7ad72f51a69d9781dd62ca7564fbdc00314f5a8fca41da6c587f2"
     },
     "core/src/menu/menu.tsx": {
       "upstreamSha256": "883f8180b27c97fc5682dbefe77f20a6b8f19957fc8ff3985a277e0cb69fda24",
       "capturedLocalSha256": "987b68e1051bd2171346ba75d870965a468f53b7f75ad279a8b6b44647aa66f6",
-      "localSha256": "8a35d5c00497589bf1aee5a8074ed82d592696d13f78cc142d0cf5df3710d65e"
+      "localSha256": "91eec6965b066a70d9d9bfa017c4dddc6818a819b199b369d22ba2b3c0862c27"
     },
     "core/src/menu/menu-item.context.tsx": {
       "upstreamSha256": "93dff793f383ec183fb0d8720aa51b51e0982e931c38b15fe0a36c5d9f6752c0",
@@ -724,7 +724,7 @@
     },
     "core/src/menu/menu-content-base.tsx": {
       "upstreamSha256": "11a1a2cafbcacdcd467319e7113d1ebed1b70292b54e38612efe1be6d9d98cfd",
-      "localSha256": "4cbe1439fd3660e6423ef0b6476a4a416741af69a5b267f1251fb7fdc74fd680"
+      "localSha256": "5ab606bea8b528dae3149997b3088b8e2e5b673ab25c4e0734a81310535cd225"
     },
     "core/src/menu/menu-content.tsx": {
       "upstreamSha256": "7e82fab333ca2d2dbf691677bf6107be457a0eae26fc99dc791194557b046f73",
@@ -768,19 +768,19 @@
     },
     "core/src/menu/menu-radio-group-context.tsx": {
       "upstreamSha256": "bd1c77db35695640150506182e9591f0b8ce280bdca0b0d14fa77c184606e4e1",
-      "localSha256": "934f8eef236a0dce96ca9da95575a79d71753c3219eb52f36e0bfe7d6f80a59c"
+      "localSha256": "fe06ea3d954662c03e73f8831e1660e4199f7b1d48e6cd8e105bca67daf07bdb"
     },
     "core/src/menu/menu-radio-group.tsx": {
       "upstreamSha256": "3e741a791b4311f11e42f6a4fd70166ce47bd71301ea613b2bf6959cd42835fb",
-      "localSha256": "188270a7897627d409bbec92330453d5abd3f17dded319f0d97cbf552a35ddd2"
+      "localSha256": "aa6200a3f6d35d41b7f5e5787c413226897c55677d7fd8c6725ea13c52a2e995"
     },
     "core/src/menu/menu-radio-item.tsx": {
       "upstreamSha256": "8a1359771fe86cc439df01685f9f5d9366f737e1222f763a4e1661cacafb113f",
-      "localSha256": "a8c0801cc38c78dae95f79a17c3c1f2c3b243d78b2ca8561559fba4856220c7d"
+      "localSha256": "6f7e1e9189f11cb6c89117745b9bec1922687384e8c77dfd2b5bac9eb1c71496"
     },
     "core/src/menu/menu-root.tsx": {
       "upstreamSha256": "d713c870e6e5537cb3a2910ff7f9d935ee595dfbba02b2a488671eef247bf716",
-      "localSha256": "6c966c96d789ba86dea153239983231a6f41f41698b2cb628eaba0270a6edc2b"
+      "localSha256": "a3497dc3726fcdbd81fa6e93109ba11658d7c430440ebfcd773b9846b364eb07"
     },
     "core/src/menu/menu-sub.tsx": {
       "upstreamSha256": "24836e3008b24a3d09f41ee8c44c2e262c56d27dcb2ed7dd6076f9d0f43019ec",
@@ -788,11 +788,11 @@
     },
     "core/src/menu/menu-sub-content.tsx": {
       "upstreamSha256": "5aabc11250b109eae04096386d9b3b153fdb62221d4993474b12cb240d829a07",
-      "localSha256": "f430910ff80a5ddeaddf8049055c8bfd36d363efdf7986d88f33cd4f035c8909"
+      "localSha256": "f0552ca171a72b7860b0bc1dd5321e42e379bc968aa519f382b40a4d500db9c7"
     },
     "core/src/menu/menu-sub-trigger.tsx": {
       "upstreamSha256": "1608b5c0f6f8c02bfb038c1c8d7f67234f6748acf5cc63fb0176b4113b9c6d6c",
-      "localSha256": "53c5638e51b72643f51cd438d7878dcd086c334e329c40a70db56ec71f48ae8a"
+      "localSha256": "af7fe2dca77be3e62acb13143f68d57c93cdb34cb867b90c4f929c95896a0acd"
     },
     "core/src/menu/index.ts": {
       "upstreamSha256": "9131eff4d80ca2555471ca195836f929c53dce538ed3d110f01fe34e3e30c2a8",
@@ -809,7 +809,7 @@
     "core/src/dropdown-menu/dropdown-menu-content.tsx": {
       "upstreamSha256": "9f520d042ae605fb8faf800cd2343cf21485aae1c02374399795bd7b9eef94c8",
       "capturedLocalSha256": "5851aaded9ed69b77bef6e66872067b7ab86e7c893ba346254932b03f1d0b5c9",
-      "localSha256": "f429ab2b77acb0624b0abbf36c1a8fce60fed33e89748f913bc8f14cc6205351"
+      "localSha256": "21dbda9322b3b9727c7d03d2e9e014a15b762392f80234ca71f43a00cc6f1da1"
     },
     "core/src/dropdown-menu/dropdown-menu-root.tsx": {
       "upstreamSha256": "eb55642ca844e9a1596f4588aa0dbc07e73e71d0ecb9dbd82daf5bd1624f31ee",
@@ -837,7 +837,7 @@
     },
     "core/src/tooltip/tooltip-root.tsx": {
       "upstreamSha256": "4e2d9cecff5703dd83ba43b9f4e980aae2b840b1e87753733ec835623add5e6a",
-      "localSha256": "0dbd0b6173e2786771604ccb7cc1b4aca00b67b8e71219bc67d7e3ac2ba10103"
+      "localSha256": "8212075c46d6f415a6206e81004777c4a4f612ea2aef697153eec5900c40411b"
     },
     "core/src/tooltip/tooltip-trigger.tsx": {
       "upstreamSha256": "f43f59f01928ef012dfd03789ef92833c2052aa063aceb89ed3580c7bf3f2a14",
@@ -857,7 +857,7 @@
     },
     "core/src/tabs/tabs-list.tsx": {
       "upstreamSha256": "a23d5dd9018426bcfe19fdf748e063a52b25c83c479a4fac1909fd8f5cc5301d",
-      "localSha256": "11bd3aa7531dc5844749939f68428118dbc403a0840895b68cf82836715615a9"
+      "localSha256": "46d4cc6e5d16195f658339ec811b8da6ed084ef587152730b523612090581843"
     },
     "core/src/tabs/tabs-trigger.tsx": {
       "upstreamSha256": "4f87e61158f8b4fdd84eefe215d851c7e238ccbf5e5dcb3ecce304c4ea6c94cb",
@@ -869,7 +869,7 @@
     },
     "core/src/tabs/tabs-keyboard-delegate.ts": {
       "upstreamSha256": "b151f708efd6c3d2cba799da7195d9e12a191584e8ca940aeedd36752f7d32ec",
-      "localSha256": "f674dcecd359217128326b26f35d9185825cb2171de0b380ebbdb5ecb4eed47d"
+      "localSha256": "ef205220c208eff381934a5d241375b75ea726624a75524070a7a17c21ecb6b9"
     },
     "core/src/tabs/types.ts": {
       "upstreamSha256": "e50ec2e215d7ef436a8d1c79d5e7525f3e13bc8748629763012b28950970a6aa",
@@ -977,6 +977,38 @@
     "breadcrumbs-semantics": {
       "change": "Retain native ordered lists, anchors, and aria-current text.",
       "reason": "owner decision: keep"
+    },
+    "missing-key": {
+      "change": "Ignore keyboard events with no key before typeahead.",
+      "reason": "UI SDK behavior review"
+    },
+    "ime-composition": {
+      "change": "Keep Combobox drafts separate from committed queries and defer Escape dismissal during composition.",
+      "reason": "UI SDK behavior review"
+    },
+    "stationary-choice-pointer": {
+      "change": "Track mouse coordinates per listbox and reset them on close. Preserve the selected item when a click follows pointer-up.",
+      "reason": "UI SDK behavior review"
+    },
+    "rendered-navigation": {
+      "change": "Skip hidden and inert registered Menu and Tabs entries, including when a submenu opens. Keep the Menu collation owner in its content.",
+      "reason": "UI SDK behavior review"
+    },
+    "popup-focus-recovery": {
+      "change": "Use one recovery helper for Dialog, Popover, and Menu and their related controls. Preserve the item that receives focus after submenu closure.",
+      "reason": "UI SDK behavior review"
+    },
+    "anchor-rendering": {
+      "change": "Request closure once when an open popup loses its rendered element anchor. Retain virtual coordinates and clipped anchors.",
+      "reason": "UI SDK behavior review"
+    },
+    "retained-menu-radios": {
+      "change": "Retain uncontrolled radio values at the menu root. Match each group and discard anonymous values when a group is replaced while open.",
+      "reason": "UI SDK behavior review"
+    },
+    "closed-popup-setup": {
+      "change": "Skip idle Tooltip presence timers and wait for a collection to need order observation. Clear Menu content refs only on the client.",
+      "reason": "UI SDK behavior review"
     }
   },
   "ports": [

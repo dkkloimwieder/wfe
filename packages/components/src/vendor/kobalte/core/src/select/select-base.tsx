@@ -616,7 +616,12 @@ export function SelectBase<
   return (
     <FormControlContext value={formControlContext}>
       <SelectContext value={context}>
-        <Popper anchorRef={triggerRef} contentRef={contentRef} {...popperProps}>
+        <Popper
+          anchorRef={triggerRef}
+          contentRef={contentRef}
+          anchorDismissal={{ open: disclosureState.isOpen, close }}
+          {...popperProps}
+        >
           <Polymorphic<SelectBaseRenderProps>
             as="div"
             role="group"

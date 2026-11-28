@@ -66,6 +66,16 @@ The examples specify contracts. Component tests establish behavior.
 
 #### Overlay button presentation
 
+Dialog, AlertDialog, Sheet, Popover, and Menu share focus recovery after closing.
+A close callback can move focus or cancel the default return.
+The default tries the trigger, then a focusable control near the opener, then the containing region.
+Focus stays with a newly opened popup or a control that already received focus outside the closing popup.
+
+An anchored popup requests closure through `onOpenChange` if its element stops rendering.
+A controlled owner can reject this change. Scrolling and clipping keep the anchor eligible.
+A virtual anchor supplies coordinates directly and stays eligible without a rendered element.
+Closed Menus with no items wait to observe item order. Closed Tooltips wait to mount their content unless the caller uses `forceMount`.
+
 Overlay buttons use the Button variant and tone contract.
 Dialog and Sheet share their trigger and close implementations.
 The following example covers the public button prop types and custom element composition.
@@ -415,6 +425,8 @@ The native event helper attaches listeners and releases them when its owner disp
 Import `nativeEvents` from `@wfe/components/events`.
 
 ### Behavior and options
+
+Typeahead, Tree, and the Command shortcut ignore keydown events without a key. Caller key handlers still receive the event.
 
 Create its ref inside a Solid owner, then attach the ref to one element. The ref can run without an active owner.
 

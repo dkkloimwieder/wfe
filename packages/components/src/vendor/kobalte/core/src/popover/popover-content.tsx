@@ -1,5 +1,4 @@
 import {
-  createFocusRestore,
   createFocusTrap,
   getFocusableTreeWalker,
 } from '@solid-primitives/focus'
@@ -14,6 +13,7 @@ import {
   omit,
   untrack,
 } from 'solid-js'
+import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
 import { createModalHideOutside } from '../../../../../internal/controls/modal-hide-outside.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { Popper } from '../popper/index.tsx'
@@ -115,47 +115,11 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
     'style',
     'onOpenAutoFocus',
     'onCloseAutoFocus',
-    'onPointerDownOutside',
     'onFocusOutside',
     'onInteractOutside',
   )
 
-  let isRightClickOutside = false
-  let hasInteractedOutside = false
   let hasPointerDownOutside = false
-
-  const onCloseAutoFocus = (e: Event) => {
-    mergedProps.onCloseAutoFocus?.(e)
-    if (e.defaultPrevented) return
-
-    if (context.isModal()) {
-      e.preventDefault()
-
-      if (!isRightClickOutside) {
-        context.triggerRef()?.focus({ preventScroll: true })
-      }
-    } else {
-      if (!e.defaultPrevented) {
-        if (!hasInteractedOutside) {
-          context.triggerRef()?.focus({ preventScroll: true })
-        }
-
-        // Always prevent autofocus because we either focus manually or want user agent focus
-        e.preventDefault()
-      }
-
-      hasInteractedOutside = false
-      hasPointerDownOutside = false
-    }
-  }
-
-  const onPointerDownOutside = (e: PointerDownOutsideEvent) => {
-    mergedProps.onPointerDownOutside?.(e)
-
-    if (context.isModal()) {
-      isRightClickOutside = e.detail.isContextMenu
-    }
-  }
 
   const onFocusOutside = (e: FocusOutsideEvent) => {
     mergedProps.onFocusOutside?.(e)
@@ -177,8 +141,6 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
     // Non-modal behavior below
 
     if (!e.defaultPrevented) {
-      hasInteractedOutside = true
-
       if (e.detail.originalEvent.type === 'pointerdown') {
         hasPointerDownOutside = true
       }
@@ -196,6 +158,7 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
     // focus outside event on the container, we ignore any focus outside event when we've
     // already had a pointer down outside event.
     if (e.detail.originalEvent.type === 'focusin' && hasPointerDownOutside) {
+      hasPointerDownOutside = false
       e.preventDefault()
     }
   }
@@ -211,19 +174,28 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
     enabled: () => context.isOpen() && context.preventScroll(),
   })
 
+  createPopupFocusRecovery({
+    element: ref,
+    open: context.isOpen,
+    trigger: context.triggerRef,
+    modal: context.isModal,
+    onClose: () => (event) => {
+      hasPointerDownOutside = false
+      mergedProps.onCloseAutoFocus?.(event)
+    },
+  })
+
   createFocusTrap({
     element: ref,
     enabled: () => context.isOpen() && context.isModal(),
+    restoreFocus: false,
     onInitialFocus: (event) =>
-      untrack(() => mergedProps.onOpenAutoFocus?.(event)),
-    onFinalFocus: (event) => untrack(() => onCloseAutoFocus(event)),
+      untrack(() => {
+        if (!context.isOpen()) event.preventDefault()
+        else mergedProps.onOpenAutoFocus?.(event)
+      }),
   })
 
-  createFocusRestore({
-    element: ref,
-    enabled: () => context.isOpen() && !context.isModal(),
-    onFinalFocus: (event) => untrack(() => onCloseAutoFocus(event)),
-  })
   createEffect(
     () => ({ node: ref(), open: context.isOpen(), modal: context.isModal() }),
     ({ node, open, modal }) => {
@@ -284,7 +256,6 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
           )}
           aria-labelledby={context.titleId()}
           aria-describedby={context.descriptionId()}
-          onPointerDownOutside={onPointerDownOutside}
           onFocusOutside={onFocusOutside}
           onInteractOutside={onInteractOutside}
           onDismiss={context.close}

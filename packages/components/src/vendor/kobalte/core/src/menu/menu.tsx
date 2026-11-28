@@ -18,6 +18,7 @@ import {
 } from 'solid-js'
 import { createModalHideOutside } from '../../../../../internal/controls/modal-hide-outside.ts'
 import { createListState } from '../list/index.ts'
+import { ListKeyboardDelegate } from '../list/list-keyboard-delegate.ts'
 import { useOptionalMenubarContext } from '../menubar/menubar-context.tsx'
 import { useOptionalNavigationMenuContext } from '../navigation-menu/navigation-menu-context.tsx'
 import { Popper } from '../popper/index.tsx'
@@ -28,7 +29,7 @@ import {
 import { createDisclosureState, createRegisterId } from '../primitives/index.ts'
 import { MenuContext, useOptionalMenuContext } from './menu-context.tsx'
 import { useMenuRootContext } from './menu-root-context.tsx'
-import { isPointerInGraceArea } from './utils.ts'
+import { isMenuItemReachable, isPointerInGraceArea } from './utils.ts'
 import type { GraceIntent, Side } from './utils.ts'
 import type { MenuContextValue, MenuDataSet } from './menu-context.tsx'
 import type { CollectionItemWithRef } from '../primitives/index.ts'
@@ -132,6 +133,13 @@ export function Menu(props: MenuProps) {
     dataSource: items,
   })
 
+  const keyboardDelegate = new ListKeyboardDelegate(
+    listState.collection,
+    contentRef,
+    undefined,
+    isMenuItemReachable,
+  )
+
   const open = (focusStrategy: FocusStrategy | boolean) => {
     setFocusStrategy(focusStrategy)
     disclosureState.open()
@@ -182,11 +190,10 @@ export function Menu(props: MenuProps) {
       const timer = setTimeout(
         () =>
           untrack(() => {
-            const collection = listState.collection()
             const key =
               strategy === 'last'
-                ? collection.getLastKey()
-                : collection.getFirstKey()
+                ? keyboardDelegate.getLastKey()
+                : keyboardDelegate.getFirstKey()
             const active = node.ownerDocument.activeElement
             // The focus trap can reach the intended item before this timer.
             // Refocusing the menu would leave that same key highlighted.
@@ -330,6 +337,7 @@ export function Menu(props: MenuProps) {
     pointerGraceTimeoutId: () => pointerGraceTimeoutId,
     autoFocus: focusStrategy,
     listState: () => listState,
+    keyboardDelegate,
     parentMenuContext: () => parentMenuContext,
     triggerRef,
     contentRef,
@@ -364,6 +372,7 @@ export function Menu(props: MenuProps) {
           <Popper
             anchorRef={triggerRef}
             contentRef={contentRef}
+            anchorDismissal={{ open: disclosureState.isOpen, close: close }}
             onCurrentPlacementChange={setCurrentPlacement}
             {...others}
           />

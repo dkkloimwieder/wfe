@@ -27,6 +27,7 @@ import {
   untrack,
 } from 'solid-js'
 
+import { isRenderedElement } from '../../../../../internal/renderedElement.ts'
 import { useLocale } from '../i18n/index.tsx'
 import { PopperContext, type PopperContextValue } from './popper-context.tsx'
 import {
@@ -117,7 +118,12 @@ export interface PopperRootOptions {
   overflowPadding?: number
 }
 
-export interface PopperRootProps extends ParentProps<PopperRootOptions> {}
+export interface PopperRootProps extends ParentProps<PopperRootOptions> {
+  anchorDismissal?: {
+    open: Accessor<boolean>
+    close: VoidFunction
+  }
+}
 
 /**
  * Display a floating content relative to an anchor element with an optional arrow.
@@ -331,16 +337,62 @@ export function PopperRoot(props: PopperRootProps) {
     }
   }
 
+  let lastAnchor: HTMLElement | undefined
+  let closeRequested = false
   createTrackedEffect(() => {
     const referenceEl = anchorRef()
     const floatingEl = positionerRef()
+    const dismissal = props.anchorDismissal
+    const watch = !!dismissal && !props.getAnchorRect && dismissal.open()
 
-    if (!referenceEl || !floatingEl) {
-      return
+    if (!watch) {
+      lastAnchor = undefined
+      closeRequested = false
+    }
+    if (!floatingEl) return
+
+    const anchor = watch ? referenceEl.contextElement : undefined
+    if (anchor && lastAnchor !== anchor) {
+      lastAnchor = anchor
+      closeRequested = false
     }
 
     let initial = true
     let frame: number | undefined
+    let positionPending = false
+    const schedule = (position: boolean) => {
+      positionPending ||= position
+      if (frame !== undefined) return
+      // The size middleware can resize the positioner during observer delivery.
+      frame = requestAnimationFrame(() => {
+        frame = undefined
+        const update = positionPending
+        positionPending = false
+        if (watch && lastAnchor) {
+          if (anchor && isRenderedElement(anchor)) {
+            closeRequested = false
+          } else if (!closeRequested) {
+            closeRequested = true
+            untrack(dismissal.close)
+          }
+        }
+        if (update) void updatePosition()
+      })
+    }
+
+    // Track removal or styling of the anchor and its ancestors. Position updates
+    // already cover resize and scroll, including changes from media queries.
+    const observer = anchor && new MutationObserver(() => schedule(false))
+    if (observer && anchor) {
+      for (
+        let element: Element | null = anchor;
+        element;
+        element = element.parentElement
+      ) {
+        observer.observe(element, { attributes: true, childList: true })
+      }
+    }
+
     // https://floating-ui.com/docs/autoUpdate
     const stop = autoUpdate(
       referenceEl,
@@ -349,14 +401,10 @@ export function PopperRoot(props: PopperRootProps) {
         if (initial) {
           initial = false
           void updatePosition()
-          return
+          if (watch && lastAnchor) schedule(false)
+        } else {
+          schedule(true)
         }
-        if (frame !== undefined) return
-        // The size middleware can resize the positioner during observer delivery.
-        frame = requestAnimationFrame(() => {
-          frame = undefined
-          void updatePosition()
-        })
       },
       {
         layoutShift: mergedProps.observeAnchorLayout !== false,
@@ -366,6 +414,7 @@ export function PopperRoot(props: PopperRootProps) {
     )
     return () => {
       stop()
+      observer?.disconnect()
       if (frame !== undefined) cancelAnimationFrame(frame)
     }
   })

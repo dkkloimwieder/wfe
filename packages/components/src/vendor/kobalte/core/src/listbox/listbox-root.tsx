@@ -11,6 +11,7 @@ import { access } from '@solid-primitives/utils'
 import type { JSX, ValidComponent } from '@solidjs/web'
 import {
   type Accessor,
+  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -90,6 +91,9 @@ export interface ListboxRootOptions<Option, OptGroup = never> {
 
   /** Whether options should be focused when the user hovers over them. */
   shouldFocusOnHover?: boolean
+
+  /** Whether hover can move focus while a retained listbox is closed. */
+  pointerHoverEnabled?: boolean
 
   /**
    * The ref attached to the scrollable element, used to provide automatic scrolling on item focus.
@@ -203,6 +207,7 @@ export function ListboxRoot<
     'shouldUseVirtualFocus',
     'shouldSelectOnPressUp',
     'shouldFocusOnHover',
+    'pointerHoverEnabled',
     'allowDuplicateSelectionEvents',
     'disallowEmptySelection',
     'selectionBehavior',
@@ -259,12 +264,28 @@ export function ListboxRoot<
     () => mergedProps.scrollRef?.(),
   )
 
+  const shouldFocusOnHover = () => mergedProps.shouldFocusOnHover
+  const pointerHoverEnabled = () =>
+    !!shouldFocusOnHover() && mergedProps.pointerHoverEnabled !== false
+  let lastPointer: { x: number; y: number } | undefined
+  createEffect(pointerHoverEnabled, () => {
+    lastPointer = undefined
+  })
+
   const context: ListboxContextValue = {
     listState,
     generateId: (suffix: string) => `${others.id}-${suffix}`,
     shouldUseVirtualFocus: () => mergedProps.shouldUseVirtualFocus,
     shouldSelectOnPressUp: () => mergedProps.shouldSelectOnPressUp,
-    shouldFocusOnHover: () => mergedProps.shouldFocusOnHover,
+    shouldFocusOnHover,
+    shouldMovePointerFocus(event) {
+      if (!pointerHoverEnabled() || event.pointerType !== 'mouse') return false
+      const position = { x: event.clientX, y: event.clientY }
+      if (position.x === lastPointer?.x && position.y === lastPointer.y)
+        return false
+      lastPointer = position
+      return true
+    },
     isVirtualized: () => mergedProps.virtualized,
   }
 

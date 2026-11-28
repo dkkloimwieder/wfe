@@ -24,16 +24,29 @@ This prevents an earlier empty focusable snapshot from moving focus off the firs
 Caller initial-focus callbacks still run before the preservation guard.
 The deferred menu-opening task also preserves focus when the intended item already has it.
 The provenance records the prior local hash for this repair.
-When a dropdown closes, it restores focus to its trigger if focus stays in the menu or returns to the document.
-The deferred handler leaves focus on the next control after Escape.
-If the menu reopens before the handler runs, the handler leaves focus alone.
-Menus use direct presence because their transition duration is zero.
+Dialog, AlertDialog, Sheet, Popover, and Menu share one close focus helper.
+It honors cancelable close callbacks and looks for a nearby control when the trigger is gone.
+It preserves focus on a newer popup and handles menu Escape after the accepted close.
+Uncontrolled Menu radio groups retain their choices in the menu root.
+Caller IDs identify a group directly. Anonymous groups match by position, label, choices, and default.
+An anonymous group that unmounts while the menu is open loses its saved value.
+Menus and Tooltips use direct presence because their transition duration is zero.
+The DOM collection observes order only when it contains at least two items.
+Menu content clears its element reference only during client cleanup.
 This avoids the animation helper's forced body measurement and preserves `forceMount` for caller-owned transitions.
 Popper keeps anchor layout observation by default and exposes `observeAnchorLayout` for fixed viewport-point anchors.
+An open popup requests closure once when its element anchor stops rendering.
+Popper keeps clipped element anchors and supplied coordinates eligible.
 Native polymorphic elements and dismissable layers use owned DOM listeners from `src/ownedEvents.ts`.
 Custom component rendering through `as` retains the upstream forwarding branch.
 Select and Combobox reference arrays avoid outer TypeScript assertions that the current compiler drops.
 Reference casts remain inside those arrays where generic element types require them.
+
+Typeahead ignores keyboard events with no key.
+Menu and Tabs skip registered entries that are hidden or inert. The selection still uses the full collection.
+The Select and Combobox listboxes keep keyboard focus when a mouse move repeats the last coordinates.
+Combobox keeps composing text separate from the committed query.
+Dismissable layers ignore Escape during text composition.
 
 The strict type pass makes implicit undefined returns explicit in the keyboard delegate.
 It preserves known nonempty array accesses and guards missing collection keys and touch entries.
@@ -79,7 +92,7 @@ They register while enabled and release their layer and document locks while dis
 Force-mounted closed dialogs keep their content without locking scrolling or receiving dismissal events.
 Dialog trigger and close handlers respect prevented caller events.
 Caller focus restoration takes precedence over the default trigger focus.
-Dialogs without a connected trigger retain the focus primitive's previous focus target.
+If a dialog opens from an application button, the helper can return focus to that button.
 Modal content exposes `aria-modal`. AlertDialog prevents outside dismissal.
 The dismissable layer sends a cancelable `ui:interact-outside` event from the layer so a containing view can keep a popup open.
 Background hiding waits until focus enters the mounted modal.
@@ -97,7 +110,7 @@ Beads `wfe-0dj.13` moved the origin from `e9d426d438b7c9ea0cc81bd1133831a20cd5fc
 The ten upstream commits include the new Solid compiler fixes (#740), strict untracked reads (#741), and hydration symmetry (#746).
 Upstream changed 18 of the 218 captured files. The other 200 originals, the three licenses, and the entry points are unchanged.
 The new tree was built from the new originals with the same formatting and Utils import stages, and each residual repair was then re-applied.
-The replay tool reproduces it exactly. The residual patch still touches the same 130 files.
+The replay tool reproduces it exactly. At that revision update, the residual patch still touched the same 130 files.
 
 Upstream now covers these local repairs. The files keep their local text, and the residual patch shrinks or keeps only the wider local wrappers:
 
@@ -184,7 +197,7 @@ Tooltip uses a typed plain registry and cancels its owned delay timers on dispos
 Tooltip timer and document callbacks use untracked imperative reads.
 These components contain no application commands or services.
 
-Nonmodal Popover and menu focus restoration use the external focus restore primitive.
+Modal focus traps still use the external focus primitive.
 Popover initial focus and menu focus strategies wait for mounted content and cancel that work on closure.
 Selectable collections also cancel their deferred initial focus on disposal.
 The defer flag reads accessor values instead of treating the accessor function as enabled.

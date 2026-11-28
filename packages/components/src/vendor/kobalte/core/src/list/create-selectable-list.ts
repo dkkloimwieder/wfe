@@ -30,6 +30,9 @@ export interface CreateSelectableListProps {
   /** A delegate that returns collection item keys with respect to visual layout. */
   keyboardDelegate?: MaybeAccessor<KeyboardDelegate | undefined>
 
+  /** Whether a collection item can receive keyboard focus. */
+  isItemReachable?: (item: CollectionNode) => boolean
+
   /** Whether the collection or one of its items should be automatically focused upon render. */
   autoFocus?: MaybeAccessor<boolean | FocusStrategy | undefined>
 
@@ -88,7 +91,12 @@ export function createSelectableList<
       return keyboardDelegate
     }
 
-    return new ListKeyboardDelegate(props.collection, ref, collator)
+    return new ListKeyboardDelegate(
+      props.collection,
+      ref,
+      collator,
+      props.isItemReachable,
+    )
   })
 
   return createSelectableCollection(

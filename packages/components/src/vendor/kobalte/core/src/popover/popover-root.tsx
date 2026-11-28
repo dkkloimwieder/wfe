@@ -175,7 +175,15 @@ export function PopoverRoot(props: PopoverRootProps) {
 
   return (
     <PopoverContext value={context}>
-      <Popper anchorRef={anchorRef} contentRef={contentRef} {...others} />
+      <Popper
+        anchorRef={anchorRef}
+        contentRef={contentRef}
+        anchorDismissal={{
+          open: disclosureState.isOpen,
+          close: disclosureState.close,
+        }}
+        {...others}
+      />
     </PopoverContext>
   )
 }

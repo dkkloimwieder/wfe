@@ -91,6 +91,16 @@ export function ContextMenuExample() {
             >
               Inspect with dropdown
             </DropdownMenu.Item>
+            <DropdownMenu.Separator />
+            <DropdownMenu.RadioGroup defaultValue="compact">
+              <DropdownMenu.GroupLabel>Row density</DropdownMenu.GroupLabel>
+              <DropdownMenu.RadioItem value="compact">
+                Compact rows
+              </DropdownMenu.RadioItem>
+              <DropdownMenu.RadioItem value="comfortable">
+                Comfortable rows
+              </DropdownMenu.RadioItem>
+            </DropdownMenu.RadioGroup>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu>

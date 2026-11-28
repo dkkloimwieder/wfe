@@ -1,3 +1,7 @@
+import {
+  createTextComposition,
+  isCompositionKey,
+} from '../../../../../internal/textComposition.ts'
 import { renderAfterRegistration } from '../../../../../internal/fieldRendering.tsx'
 /*
  * Portions of this file are based on code from react-spectrum.
@@ -30,6 +34,8 @@ export interface ComboboxInputCommonProps<
   id: string
   ref: Ref<T>
   onInput: JSX.EventHandlerUnion<T, InputEvent>
+  onCompositionStart: JSX.EventHandlerUnion<T, CompositionEvent>
+  onCompositionEnd: JSX.EventHandlerUnion<T, CompositionEvent>
   onKeyDown: JSX.EventHandlerUnion<T, KeyboardEvent>
   onClick: JSX.EventHandlerUnion<T, MouseEvent>
   onFocus: JSX.EventHandlerUnion<T, FocusEvent>
@@ -100,6 +106,8 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
     'disabled',
     'onClick',
     'onInput',
+    'onCompositionStart',
+    'onCompositionEnd',
     'onKeyDown',
     'onFocus',
     'onBlur',
@@ -111,6 +119,8 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
     'disabled',
     'onClick',
     'onInput',
+    'onCompositionStart',
+    'onCompositionEnd',
     'onKeyDown',
     'onFocus',
     'onBlur',
@@ -142,34 +152,51 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
     }
   }
 
+  const editor = createTextComposition(
+    () => context.inputValue() ?? '',
+    (value) => {
+      if (formControlContext.isReadOnly() || isDisabled()) return
+      context.setInputValue(value)
+
+      if (context.isOpen()) {
+        if (collection().getSize() <= 0 && !context.allowsEmptyCollection()) {
+          context.close()
+        }
+      } else {
+        if (collection().getSize() > 0 || context.allowsEmptyCollection()) {
+          context.open(false, 'input')
+        }
+      }
+    },
+  )
+
   const onInput: JSX.EventHandlerUnion<HTMLInputElement, InputEvent> = (e) => {
     callHandler(e, mergedProps.onInput)
+    if (!formControlContext.isReadOnly() && !isDisabled())
+      editor.edit(e.currentTarget, e)
+  }
 
-    if (formControlContext.isReadOnly() || isDisabled()) {
-      return
-    }
+  const onCompositionStart: JSX.EventHandlerUnion<
+    HTMLInputElement,
+    CompositionEvent
+  > = (e) => {
+    callHandler(e, mergedProps.onCompositionStart)
+    if (!formControlContext.isReadOnly() && !isDisabled())
+      editor.start(e.currentTarget)
+  }
 
-    const target = e.target as HTMLInputElement
-
-    context.setInputValue(target.value)
-    const accepted = untrack(context.inputValue) ?? ''
-    if (target.value !== accepted) target.value = accepted
-
-    if (context.isOpen()) {
-      if (collection().getSize() <= 0 && !context.allowsEmptyCollection()) {
-        context.close()
-      }
-    } else {
-      if (collection().getSize() > 0 || context.allowsEmptyCollection()) {
-        context.open(false, 'input')
-      }
-    }
+  const onCompositionEnd: JSX.EventHandlerUnion<
+    HTMLInputElement,
+    CompositionEvent
+  > = (e) => {
+    callHandler(e, mergedProps.onCompositionEnd)
+    editor.end(e.currentTarget)
   }
 
   const onKeyDown: JSX.EventHandlerUnion<HTMLInputElement, KeyboardEvent> = (
     e,
   ) => {
-    if (callHandler(e, mergedProps.onKeyDown)) return
+    if (callHandler(e, mergedProps.onKeyDown) || isCompositionKey(e)) return
 
     if (formControlContext.isReadOnly() || isDisabled()) {
       return
@@ -320,7 +347,7 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
         mergedProps.ref,
       ]}
       id={fieldProps.id()}
-      value={context.inputValue()}
+      value={editor.value()}
       required={formControlContext.isRequired()}
       disabled={formControlContext.isDisabled()}
       readonly={formControlContext.isReadOnly()}
@@ -346,6 +373,8 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
       aria-readonly={formControlContext.isReadOnly() ? 'true' : undefined}
       onClick={onClick}
       onInput={onInput}
+      onCompositionStart={onCompositionStart}
+      onCompositionEnd={onCompositionEnd}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}

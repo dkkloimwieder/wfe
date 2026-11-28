@@ -191,11 +191,10 @@ export function ListboxItem<T extends ValidComponent = 'li'>(
   ) => {
     callHandler(e, mergedProps.onPointerMove)
 
-    if (e.pointerType !== 'mouse') {
-      return
-    }
-
-    if (!selectableItem.isDisabled() && listBoxContext.shouldFocusOnHover()) {
+    if (
+      listBoxContext.shouldMovePointerFocus(e) &&
+      !selectableItem.isDisabled()
+    ) {
       e.currentTarget.focus({ preventScroll: true })
       selectionManager().setFocused(true)
       selectionManager().setFocusedKey(mergedProps.item.key)

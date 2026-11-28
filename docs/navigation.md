@@ -39,6 +39,8 @@ export function RecordSections() {
 
 ### Behavior and options
 
+Arrow keys, Home, and End skip hidden and inert triggers. A hidden trigger can keep its selected value.
+
 Supply `value` for application control, or `defaultValue` for local selection.
 The explicit initial value keeps server output and browser attachment consistent.
 Keep the control mode stable for the component lifetime.
@@ -266,6 +268,9 @@ The default `filter="fuzzy"` searches the supplied items locally.
 Use `filter="none"` when the application already filters or ranks results.
 The control preserves the supplied order in this mode.
 
+While an input method composes text, Command keeps the last committed query.
+`onQueryChange` receives the text when composition ends. Enter leaves the current result unselected. Escape keeps the palette open during composition.
+
 `loading` announces pending work. It does not remove supplied items.
 The application decides whether to keep old results while a request runs.
 `error` displays application-supplied error content, and `empty` supplies the empty-result content.
@@ -360,7 +365,9 @@ Ordinary clicks do not open the menu.
 Caller event handlers can prevent opening through `preventDefault()`.
 The trigger `disabled` property prevents opening without changing its children.
 
-The menu retains the existing keyboard navigation, disabled items, submenus and focus restoration.
+Menu arrows, Home, End, and typeahead skip hidden, inert, and disabled entries.
+An uncontrolled radio group keeps its choice when the menu closes and reopens.
+Give groups distinct `id` values if they switch while closed and share the same position, label, choices, and default.
 It shares popup containment and theme inheritance with the other menus.
 The trigger uses the shared focus style.
 

@@ -126,6 +126,8 @@ Toast.Region supplies messages to its contained Toast roots. A root can override
 
 AlertDialog supplies its cancel message to AlertDialog.Cancel. The trigger and outside pointer input leave an open alert dialog in place. Escape targets Cancel, or the close button when Cancel is absent. It activates the target only if the button is enabled. The cancel part also accepts a partial messages override. Explicit cancel children and `aria-label` keep their existing precedence. The application supplies the alert title, description, and action text. Generic Dialog.CloseButton has no default label to translate.
 
+When AlertDialog closes, its default focus return tries the trigger, a nearby focusable control, then the containing region. [Overlay focus contract](contracts.md#overlay-button-presentation).
+
 ValueDisplay uses `yes` and `no` for boolean text and the accessible name of a boolean symbol. `emptyValue` replaces null, undefined, or empty-string values. It defaults to an empty string. StatusTile forwards these messages to formatted values and uses `emptyValue` for an empty unformatted value. Unformatted nonempty values remain caller content.
 
 Messages do not select number or date formats. Continue to supply `locale`, date/time formats, and timezone separately. The low-level `formatDisplayValue` helper returns English boolean text. Use ValueDisplay to translate that text.

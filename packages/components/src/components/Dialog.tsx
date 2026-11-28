@@ -153,10 +153,18 @@ export function DialogContent<T extends ValidComponent = 'div'>(
           event.preventDefault()
       }}
       onCloseAutoFocus={(event: Event) => {
+        const content = event.currentTarget
+        const previousFocus =
+          content instanceof HTMLElement
+            ? content.ownerDocument.activeElement
+            : undefined
         props.onCloseAutoFocus?.(event)
         if (event.defaultPrevented || props.restoreFocus === undefined) return
-        const content = event.currentTarget
-        if (!(content instanceof HTMLElement)) return
+        if (
+          !(content instanceof HTMLElement) ||
+          content.ownerDocument.activeElement !== previousFocus
+        )
+          return
         if (content.hasAttribute('data-expanded') && content.isConnected) {
           event.preventDefault()
           return

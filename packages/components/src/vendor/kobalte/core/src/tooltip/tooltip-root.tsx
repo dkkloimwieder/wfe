@@ -12,7 +12,6 @@
  * https://github.com/adobe/react-spectrum/blob/e67d48d4935b772f915b08f1d695d2ebafb876f0/packages/@react-stately/tooltip/src/useTooltipTriggerState.ts
  */
 
-import { createPresence } from '@solid-primitives/presence'
 import { isServer } from '@solidjs/web'
 import {
   createEffect,
@@ -159,9 +158,9 @@ export function TooltipRoot(props: TooltipRootProps) {
     onOpenChange: (isOpen) => mergedProps.onOpenChange?.(isOpen),
   })
 
-  const { isMounted: contentPresent } = createPresence(
-    () => mergedProps.forceMount || disclosureState.isOpen() || undefined,
-    { transitionDuration: 0 },
+  // Like menus, tooltips have no timed exit. Callers can retain content with forceMount.
+  const contentPresent = createMemo(
+    () => mergedProps.forceMount || disclosureState.isOpen(),
   )
 
   const ensureTooltipEntry = () => {
@@ -435,6 +434,10 @@ export function TooltipRoot(props: TooltipRootProps) {
       <Popper
         anchorRef={triggerRef}
         contentRef={contentRef}
+        anchorDismissal={{
+          open: disclosureState.isOpen,
+          close: () => hideTooltip(true),
+        }}
         onCurrentPlacementChange={(value) => {
           setCurrentPlacement(value)
           mergedProps.onCurrentPlacementChange?.(value)

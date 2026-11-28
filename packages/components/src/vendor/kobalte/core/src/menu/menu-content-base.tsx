@@ -6,7 +6,8 @@
  * https://github.com/radix-ui/primitives/blob/81b25f4b40c54f72aeb106ca0e64e1e09655153e/packages/react/menu/src/Menu.tsx
  */
 
-import { createFocusRestore, createFocusTrap } from '@solid-primitives/focus'
+import { createFocusTrap } from '@solid-primitives/focus'
+import { isServer } from '@solidjs/web'
 
 import { combineStyle } from '@solid-primitives/props'
 import {
@@ -22,6 +23,7 @@ import {
 import { callHandler, composeEventHandlers } from '../../../utils/src/index.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { useLocale } from '../i18n/i18n-provider.tsx'
+import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
 import { createSelectableList } from '../list/index.ts'
 import { useOptionalMenubarContext } from '../menubar/menubar-context.tsx'
 import { useOptionalNavigationMenuContext } from '../navigation-menu/navigation-menu-context.tsx'
@@ -30,6 +32,8 @@ import { Popper } from '../popper/index.tsx'
 import { useMenuContext } from './menu-context.tsx'
 import { useMenuRootContext } from './menu-root-context.tsx'
 import { MENUBAR_KEYS } from './menu-trigger.tsx'
+import { isMenuItemReachable } from './utils.ts'
+import type { CollectionItemWithRef } from '../primitives/index.ts'
 import type { MenuDataSet } from './menu-context.tsx'
 import type { Orientation } from '../../../utils/src/index.ts'
 import type { Component, Ref } from 'solid-js'
@@ -159,6 +163,7 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
     {
       selectionManager: context.listState().selectionManager,
       collection: context.listState().collection,
+      isItemReachable: isMenuItemReachable,
       autoFocus: context.autoFocus,
       deferAutoFocus: true, // ensure all menu items are mounted and collection is not empty before trying to autofocus.
       shouldFocusWrap: true,
@@ -170,10 +175,25 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
     ref,
   )
 
+  createPopupFocusRecovery({
+    element: ref,
+    open: context.isOpen,
+    trigger: context.triggerRef,
+    modal: isRootModalContent,
+    nested: context.nestedMenus,
+    parentOpen: () => context.parentMenuContext()?.isOpen() ?? true,
+    onClose: () => mergedProps.onCloseAutoFocus,
+  })
+
   createFocusTrap({
     element: ref,
     enabled: () => isRootModalContent() && context.isOpen(),
+    restoreFocus: false,
     onInitialFocus: (event) => {
+      if (!untrack(context.isOpen)) {
+        event.preventDefault()
+        return
+      }
       if (optionalMenubarContext === undefined)
         untrack(() => mergedProps.onOpenAutoFocus?.(event))
       // The menu can establish item focus before the trap's deferred task.
@@ -182,15 +202,6 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
       if (element?.contains(element.ownerDocument.activeElement))
         event.preventDefault()
     },
-    onFinalFocus: (event) =>
-      untrack(() => mergedProps.onCloseAutoFocus?.(event)),
-  })
-
-  createFocusRestore({
-    element: ref,
-    enabled: () => context.isOpen() && !isRootModalContent(),
-    onFinalFocus: (event) =>
-      untrack(() => mergedProps.onCloseAutoFocus?.(event)),
   })
 
   const onKeyDown: JSX.EventHandlerUnion<HTMLElement, KeyboardEvent> = (e) => {
@@ -237,17 +248,35 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
     }
   }
 
+  const onFocusIn: JSX.EventHandlerUnion<HTMLElement, FocusEvent> = (event) =>
+    untrack(() => {
+      const key = event.target.getAttribute?.('data-key')
+      if (key != null) {
+        const item = context.listState().collection().getItem(key)
+        if (
+          item &&
+          !item.disabled &&
+          (item.rawValue as CollectionItemWithRef).ref() === event.target
+        ) {
+          // The focused item sets its key. Do not fall back to the first
+          // menu item while Solid settles that write after a submenu closes.
+          context.listState().selectionManager().setFocused(true)
+          return
+        }
+      }
+      callHandler(event, selectableList.onFocusIn)
+    })
+
   const onEscapeKeyDown = (e: KeyboardEvent) => {
     mergedProps.onEscapeKeyDown?.(e)
     if (e.defaultPrevented) return
 
     optionalMenubarContext?.setAutoFocusMenu(false)
 
-    // `createSelectableList` prevent escape key down,
+    // Collection navigation prevents Escape,
     // which prevent our `onDismiss` in `DismissableLayer` to run,
     // so we force "close on escape" here.
     context.close()
-    context.triggerRef()?.focus({ preventScroll: true })
   }
 
   const onFocusOutside = (e: FocusOutsideEvent) => {
@@ -307,7 +336,9 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
     (id) => context.registerContentId(id),
   )
 
-  onCleanup(() => context.setContentRef(undefined))
+  onCleanup(() => {
+    if (!isServer) context.setContentRef(undefined)
+  })
 
   const commonAttributes: Omit<MenuContentBaseRenderProps, keyof MenuDataSet> =
     {
@@ -343,10 +374,7 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
         mergedProps.onMouseDown,
         selectableList.onMouseDown,
       ]),
-      onFocusIn: composeEventHandlers([
-        mergedProps.onFocusIn,
-        selectableList.onFocusIn,
-      ]),
+      onFocusIn: composeEventHandlers([mergedProps.onFocusIn, onFocusIn]),
       onFocusOut: composeEventHandlers([
         mergedProps.onFocusOut,
         selectableList.onFocusOut,

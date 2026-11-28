@@ -85,6 +85,7 @@ export function ComboboxListbox<
       shouldUseVirtualFocus
       shouldSelectOnPressUp
       shouldFocusOnHover
+      pointerHoverEnabled={context.isOpen()}
       aria-label={context.listboxAriaLabel()}
       aria-labelledby={ariaLabelledBy()}
       renderItem={context.renderItem}

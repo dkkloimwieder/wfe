@@ -17,6 +17,7 @@ import {
   omit,
   untrack,
 } from 'solid-js'
+import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
 import { createModalHideOutside } from '../../../../../internal/controls/modal-hide-outside.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { useDialogContext } from './dialog-context.tsx'
@@ -116,7 +117,6 @@ export function DialogContent<T extends ValidComponent = 'div'>(
     'onInteractOutside',
   )
 
-  let hasInteractedOutside = false
   let hasPointerDownOutside = false
 
   const onPointerDownOutside = (e: PointerDownOutsideEvent) => {
@@ -149,8 +149,6 @@ export function DialogContent<T extends ValidComponent = 'div'>(
     // Non-modal behavior below
 
     if (!e.defaultPrevented) {
-      hasInteractedOutside = true
-
       if (e.detail.originalEvent.type === 'pointerdown') {
         hasPointerDownOutside = true
       }
@@ -168,32 +166,8 @@ export function DialogContent<T extends ValidComponent = 'div'>(
     // focus outside event on the container, we ignore any focus outside event when we've
     // already had a pointer down outside event.
     if (e.detail.originalEvent.type === 'focusin' && hasPointerDownOutside) {
-      e.preventDefault()
-    }
-  }
-
-  const onCloseAutoFocus = (e: Event) => {
-    mergedProps.onCloseAutoFocus?.(e)
-    if (e.defaultPrevented) return
-
-    if (context.modal()) {
-      const trigger = context.triggerRef()
-      if (trigger?.isConnected) {
-        e.preventDefault()
-        trigger.focus({ preventScroll: true })
-      }
-    } else {
-      if (!e.defaultPrevented) {
-        if (!hasInteractedOutside) {
-          context.triggerRef()?.focus({ preventScroll: true })
-        }
-
-        // Always prevent autofocus because we either focus manually or want user agent focus
-        e.preventDefault()
-      }
-
-      hasInteractedOutside = false
       hasPointerDownOutside = false
+      e.preventDefault()
     }
   }
 
@@ -208,12 +182,26 @@ export function DialogContent<T extends ValidComponent = 'div'>(
     enabled: () => context.isOpen() && context.preventScroll(),
   })
 
+  createPopupFocusRecovery({
+    element: ref,
+    open: context.isOpen,
+    trigger: context.triggerRef,
+    modal: context.modal,
+    onClose: () => (event) => {
+      hasPointerDownOutside = false
+      mergedProps.onCloseAutoFocus?.(event)
+    },
+  })
+
   createFocusTrap({
     element: ref,
     enabled: () => context.isOpen() && context.modal(),
+    restoreFocus: false,
     onInitialFocus: (event) =>
-      untrack(() => mergedProps.onOpenAutoFocus?.(event)),
-    onFinalFocus: (event) => untrack(() => onCloseAutoFocus(event)),
+      untrack(() => {
+        if (!context.isOpen()) event.preventDefault()
+        else mergedProps.onOpenAutoFocus?.(event)
+      }),
   })
 
   createEffect(

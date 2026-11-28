@@ -73,12 +73,6 @@ export function MenuSubContent<T extends ValidComponent = 'div'>(
     e.preventDefault()
   }
 
-  const onCloseAutoFocus = (e: Event) => {
-    // The menu might close because of focusing another menu item in the parent menu.
-    // We don't want it to refocus the trigger in that case, so we handle trigger focus ourselves.
-    e.preventDefault()
-  }
-
   const onFocusOutside = (e: FocusOutsideEvent) => {
     props.onFocusOutside?.(e)
 
@@ -116,9 +110,6 @@ export function MenuSubContent<T extends ValidComponent = 'div'>(
       e.preventDefault()
 
       context.close()
-
-      // We focus manually because we prevented it in `onCloseAutoFocus`.
-      context.triggerRef()?.focus({ preventScroll: true })
     }
   }
 
@@ -129,7 +120,6 @@ export function MenuSubContent<T extends ValidComponent = 'div'>(
       >
     >
       onOpenAutoFocus={onOpenAutoFocus}
-      onCloseAutoFocus={onCloseAutoFocus}
       onFocusOutside={onFocusOutside}
       onKeyDown={onKeyDown}
       {...others}

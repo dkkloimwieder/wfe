@@ -20,6 +20,7 @@ export class ListKeyboardDelegate implements KeyboardDelegate {
     collection: Accessor<Collection<CollectionNode>>,
     ref?: Accessor<HTMLElement | undefined>,
     collator?: Accessor<Intl.Collator | undefined>,
+    private isItemReachable?: (item: CollectionNode) => boolean,
   ) {
     this.collection = collection
     this.ref = ref
@@ -32,7 +33,12 @@ export class ListKeyboardDelegate implements KeyboardDelegate {
     while (keyAfter != null) {
       const item = this.collection().getItem(keyAfter)
 
-      if (item && item.type === 'item' && !item.disabled) {
+      if (
+        item &&
+        item.type === 'item' &&
+        !item.disabled &&
+        this.isItemReachable?.(item) !== false
+      ) {
         return keyAfter
       }
 
@@ -47,7 +53,12 @@ export class ListKeyboardDelegate implements KeyboardDelegate {
     while (keyBefore != null) {
       const item = this.collection().getItem(keyBefore)
 
-      if (item && item.type === 'item' && !item.disabled) {
+      if (
+        item &&
+        item.type === 'item' &&
+        !item.disabled &&
+        this.isItemReachable?.(item) !== false
+      ) {
         return keyBefore
       }
 
@@ -62,7 +73,12 @@ export class ListKeyboardDelegate implements KeyboardDelegate {
     while (key != null) {
       const item = this.collection().getItem(key)
 
-      if (item && item.type === 'item' && !item.disabled) {
+      if (
+        item &&
+        item.type === 'item' &&
+        !item.disabled &&
+        this.isItemReachable?.(item) !== false
+      ) {
         return key
       }
 
@@ -77,7 +93,12 @@ export class ListKeyboardDelegate implements KeyboardDelegate {
     while (key != null) {
       const item = this.collection().getItem(key)
 
-      if (item && item.type === 'item' && !item.disabled) {
+      if (
+        item &&
+        item.type === 'item' &&
+        !item.disabled &&
+        this.isItemReachable?.(item) !== false
+      ) {
         return key
       }
 

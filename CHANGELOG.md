@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Ignore keydown events without a key in typeahead, Tree, and the Command shortcut.
+- Keep the last committed Combobox and Command search during text composition.
+- Preserve the Select and Combobox keyboard highlight under a resting mouse pointer.
+- Skip hidden and inert entries during Menu and Tabs keyboard navigation.
+- Restore popup focus near a removed or unavailable trigger.
+- Request popup closure when its anchor stops rendering.
+- Retain uncontrolled Menu radio choices across close and reopen.
+- Remove idle Tooltip timers and Menu order observers from closed rows.
+
 ## v0.0.13 (2026-11-27)
 
 - The package APIs are the same as in v0.0.12.

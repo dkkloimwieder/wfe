@@ -18,6 +18,11 @@ import {
   Polymorphic,
   type PolymorphicProps,
 } from '../polymorphic/index.tsx'
+import { isKeyboardReachable } from '../../../../../internal/renderedElement.ts'
+import type {
+  CollectionItemWithRef,
+  CollectionNode,
+} from '../primitives/index.ts'
 import { createSelectableCollection } from '../selection/index.ts'
 import { useTabsContext } from './tabs-context.tsx'
 import { TabsKeyboardDelegate } from './tabs-keyboard-delegate.ts'
@@ -70,6 +75,8 @@ export function TabsList<T extends ValidComponent = 'div'>(
     () => context.listState().collection(),
     direction,
     context.orientation,
+    (item: CollectionNode<CollectionItemWithRef>) =>
+      isKeyboardReachable(item.rawValue.ref()),
   )
 
   const selectableCollection = createSelectableCollection(

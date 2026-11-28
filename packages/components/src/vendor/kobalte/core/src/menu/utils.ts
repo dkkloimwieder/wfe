@@ -11,6 +11,18 @@ import type { Polygon } from '../../../utils/src/index.ts'
 
 import type { BasePlacement, Placement } from '../popper/utils.ts'
 
+import { isKeyboardReachable } from '../../../../../internal/renderedElement.ts'
+import type {
+  CollectionItemWithRef,
+  CollectionNode,
+} from '../primitives/index.ts'
+
+export function isMenuItemReachable(
+  item: CollectionNode<CollectionItemWithRef>,
+) {
+  return isKeyboardReachable(item.rawValue.ref())
+}
+
 export type Side = 'left' | 'right'
 export type GraceIntent = { area: Polygon; side: Side }
 

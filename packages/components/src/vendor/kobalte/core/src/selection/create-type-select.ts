@@ -33,7 +33,7 @@ export function createTypeSelect(props: CreateTypeSelectProps) {
   const [timeoutId, setTimeoutId] = createSignal(-1)
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (access(props.isDisabled)) {
+    if (!e.key || access(props.isDisabled)) {
       return
     }
 

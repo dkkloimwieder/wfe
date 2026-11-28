@@ -1,15 +1,10 @@
-import { omit } from 'solid-js'
 import { MenuContent } from '../menu/index.ts'
-import { useMenuContext } from '../menu/menu-context.tsx'
-import { useMenuRootContext } from '../menu/menu-root-context.tsx'
 import type {
   MenuContentCommonProps,
   MenuContentOptions,
   MenuContentRenderProps,
 } from '../menu/index.ts'
-import type { Component } from 'solid-js'
 import type { ValidComponent } from '@solidjs/web'
-import type { InteractOutsideEvent } from '@solid-primitives/interaction'
 import type { ElementOf, PolymorphicProps } from '../polymorphic/index.tsx'
 
 export interface DropdownMenuContentOptions extends MenuContentOptions {}
@@ -32,53 +27,5 @@ export type DropdownMenuContentProps<
 export function DropdownMenuContent<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuContentProps<T>>,
 ) {
-  const rootContext = useMenuRootContext()
-  const context = useMenuContext()
-
-  const others = omit(props, 'onCloseAutoFocus', 'onInteractOutside')
-
-  let hasInteractedOutside = false
-
-  const onCloseAutoFocus = (e: Event) => {
-    props.onCloseAutoFocus?.(e)
-    if (e.defaultPrevented) return
-
-    const trigger = context.triggerRef()
-    if (!hasInteractedOutside && trigger && !context.isOpen()) {
-      const { activeElement, body } = trigger.ownerDocument
-      // A deferred close can run after Escape or an app moved focus elsewhere.
-      if (
-        !activeElement ||
-        activeElement === body ||
-        context.contentRef()?.contains(activeElement) ||
-        context.nestedMenus().some((menu) => menu.contains(activeElement))
-      )
-        trigger.focus({ preventScroll: true })
-    }
-
-    hasInteractedOutside = false
-
-    // Always prevent autofocus because we either focus manually or want user agent focus
-    e.preventDefault()
-  }
-
-  const onInteractOutside = (e: InteractOutsideEvent) => {
-    props.onInteractOutside?.(e)
-
-    if (!rootContext.isModal() || e.detail.isContextMenu) {
-      hasInteractedOutside = true
-    }
-  }
-
-  return (
-    <MenuContent<
-      Component<
-        Omit<DropdownMenuContentRenderProps, keyof MenuContentRenderProps>
-      >
-    >
-      onCloseAutoFocus={onCloseAutoFocus}
-      onInteractOutside={onInteractOutside}
-      {...others}
-    />
-  )
+  return <MenuContent {...props} />
 }

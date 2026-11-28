@@ -12,6 +12,7 @@
  * https://github.com/chakra-ui/zag/blob/d1dbf9e240803c9e3ed81ebef363739be4273de0/packages/utilities/dismissable/src/dismissable-layer.ts
  */
 
+import { isCompositionKey } from '../../../../../internal/textComposition.ts'
 import { interactOutside } from '@solid-primitives/interaction'
 import { createShortcut } from '@solid-primitives/keyboard'
 import { createEffect, createMemo, createSignal, omit, untrack } from 'solid-js'
@@ -195,6 +196,7 @@ export function DismissableLayer<T extends ValidComponent = 'div'>(
         if (
           props.enabled === false ||
           !e ||
+          isCompositionKey(e) ||
           !ref() ||
           !layerStack.isTopMostLayer(ref()!)
         ) {

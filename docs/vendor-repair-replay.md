@@ -70,6 +70,10 @@ Do not move helpers into the vendor tree merely to remove that dependency direct
 - `internal/formReset.ts` owns deferred native reset work.
 - `internal/fieldRendering.tsx` owns server field registration staging.
 - `internal/controls/modal-hide-outside.ts` coordinates focus and background hiding.
+- `internal/controls/popupFocusRecovery.ts` restores focus after a popup closes.
+- `internal/controls/menuRadioValues.ts` stores radio choices for the life of a menu.
+- `internal/renderedElement.ts` tests whether an element renders for keyboard navigation.
+- `internal/textComposition.ts` keeps composing text separate from the search query.
 
 The lockfile and [external patches](../patches/README.md) remain separate prerequisites.
 The interaction and scroll patches affect external primitives, not copied Kobalte source.

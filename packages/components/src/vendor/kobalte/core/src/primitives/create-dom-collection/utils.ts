@@ -115,38 +115,24 @@ function getCommonParent(items: DomCollectionItem[]) {
   return document.body
 }
 
-function createTimeoutObserver<T extends DomCollectionItem = DomCollectionItem>(
-  items: Accessor<T[]>,
-  setItems: (items: T[]) => any,
-) {
-  createEffect(
-    () => {},
-    () => {
-      const timeout = setTimeout(() => {
-        setItemsBasedOnDOMPosition(
-          untrack(() => items()),
-          setItems,
-        )
-      })
-      return () => clearTimeout(timeout)
-    },
-  )
-}
-
 export function createSortBasedOnDOMPosition<
   T extends DomCollectionItem = DomCollectionItem,
 >(items: Accessor<T[]>, setItems: (items: T[]) => any) {
-  // JSDOM doesn't support IntersectionObserver. See https://github.com/jsdom/jsdom/issues/2032
-  if (typeof IntersectionObserver !== 'function') {
-    createTimeoutObserver(items, setItems)
-    return
-  }
-
   let previousItems: T[] = []
 
   createEffect(
     () => items(),
     (currentItems) => {
+      // An empty collection has no DOM order to watch.
+      if (currentItems.length < 2) return
+
+      if (typeof IntersectionObserver !== 'function') {
+        const timeout = setTimeout(() => {
+          setItemsBasedOnDOMPosition(currentItems, setItems)
+        })
+        return () => clearTimeout(timeout)
+      }
+
       const callback = () => {
         const hasPreviousItems = !!previousItems.length
         previousItems = untrack(() => items())
