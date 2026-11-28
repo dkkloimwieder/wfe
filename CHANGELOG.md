@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.14 (2026-11-28)
 
 - Add a User application to the [gallery](examples/README.md#components) with Home, Support, Notifications, Account, and Preferences in one shell.
 - Ignore keydown events without a key in typeahead, Tree, and the Command shortcut.
@@ -11,6 +11,8 @@
 - Request popup closure when its anchor stops rendering.
 - Retain uncontrolled Menu radio choices across close and reopen.
 - Remove idle Tooltip timers and Menu order observers from closed rows.
+
+Checks for `a255ddf`: every stage of `pnpm check` passed. The release skipped the qualification browser stages.
 
 ## v0.0.13 (2026-11-27)
 
