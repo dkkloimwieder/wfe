@@ -1,8 +1,8 @@
-import { lazy, Loading, onCleanup, untrack } from 'solid-js'
+import { lazy, Loading, onCleanup, onSettled, untrack } from 'solid-js'
 import { Dynamic } from '@solidjs/web'
 import { InlineAlert } from '@wfe/components'
 import { DefaultAppearance } from '../../shared/appearance/DefaultAppearance'
-import { entryFor, galleryThemeOptions } from './catalog'
+import { entryFor, galleryThemeOptions, isBlockApp } from './catalog'
 import { useGalleryAppearance } from './galleryAppearance'
 import type { GalleryAppearance } from './galleryAppearance'
 import type { GalleryId, GalleryState } from './catalog'
@@ -35,9 +35,22 @@ export function GalleryExample(props: {
   // Gallery remounts this owner when its example ID changes.
   const entry = entryFor(untrack(() => props.id))
   const id = entry.id
-  const example = () =>
-    Object.hasOwn(blockViews, id) ? (
-      <Dynamic component={blockViews[id as keyof typeof blockViews]} />
+  const example = () => {
+    if (isBlockApp(id))
+      return (
+        <Dynamic component={blockViews[id]} appearance={props.appearance} />
+      )
+    return Object.hasOwn(blockViews, id) ? (
+      <Dynamic
+        component={
+          blockViews[
+            id as Exclude<
+              keyof typeof blockViews,
+              'blocks-admin-app' | 'blocks-user-app'
+            >
+          ]
+        }
+      />
     ) : (
       <ComponentPreview
         id={id as Exclude<GalleryId, keyof typeof blockViews>}
@@ -45,6 +58,7 @@ export function GalleryExample(props: {
         onNavigate={props.onNavigate}
       />
     )
+  }
 
   return (
     <div
@@ -84,7 +98,7 @@ export function GalleryExample(props: {
             )
           }
         >
-          {id === 'blocks-user-preferences' || id === 'blocks-admin-app' ? (
+          {id === 'blocks-user-preferences' || isBlockApp(id) ? (
             <UserBlockAppearance
               route={props.appearance.route}
               mode={props.appearance.mode}
@@ -109,6 +123,12 @@ export function GalleryPreview() {
   const id = untrack(() => route().id)
   const oldTitle = document.title
   document.title = `${entryFor(id).label} · Component preview`
+  onSettled(() => {
+    if (!isBlockApp(id)) return
+    const pop = () => appearance.setUrl(new URL(window.location.href))
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  })
   onCleanup(() => {
     document.title = oldTitle
   })

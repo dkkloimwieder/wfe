@@ -350,6 +350,8 @@ The Direct link action includes the selected example and appearance parameters. 
 
 The catalog includes Forms, Tables, Components, Navigation, Layout, Charts, Diagrams, and Blocks. Open `?gallery=everything` for a composed form, `?gallery=table` for the Table workspace, or `?gallery=blocks-admin-app` for an application shell.
 
+Open `?gallery=blocks-user-app` for the User application. Its sidebar opens Home, Support, Notifications, Account, and Preferences. The header menu opens your account and preferences. Reload keeps the current section. Back restores the previous section.
+
 The icon catalog and application Blocks load on demand. The gallery keeps navigation available while the preview loads. The loading status uses the accessible name Example loading.
 
 The focused fixtures also run without the gallery shell.

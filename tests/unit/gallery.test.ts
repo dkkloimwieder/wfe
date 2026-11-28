@@ -60,6 +60,25 @@ test('every catalog entry has a unique direct URL and supports the normal state'
   }
 })
 
+test('section hashes stay with the same Blocks application', () => {
+  for (const [id, hash] of [
+    ['blocks-admin-app', '#tenant-members'],
+    ['blocks-user-app', '#home-recent-activity'],
+  ] as const) {
+    const url = new URL(`https://example.test/?galleryPreview=${id}${hash}`)
+    const route = readRoute(url)
+    const direct = galleryUrl(url, { ...route, viewport: 'phone' }, {})
+    expect(direct.searchParams.get('gallery')).toBe(id)
+    expect(direct.hash).toBe(hash)
+    const otherApp =
+      id === 'blocks-admin-app' ? 'blocks-user-app' : 'blocks-admin-app'
+    expect(galleryUrl(direct, { ...route, id: otherApp }, {}).hash).toBe('')
+    expect(
+      galleryUrl(direct, { ...route, id: 'blocks-user-home' }, {}).hash,
+    ).toBe('')
+  }
+})
+
 test('decoration URLs round trip and reject unbounded presentation values', () => {
   const route = {
     ...defaults,

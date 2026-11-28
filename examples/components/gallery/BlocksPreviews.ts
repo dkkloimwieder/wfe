@@ -5,6 +5,11 @@ const BlocksAdminApp = lazy(() =>
     default: module.BlocksAdminApp,
   })),
 )
+const BlocksUserApp = lazy(() =>
+  import('./BlocksUserApp').then((module) => ({
+    default: module.BlocksUserApp,
+  })),
+)
 const BlocksTenantAdminSidebar = lazy(() =>
   import('./BlocksTenantAdminSidebar').then((module) => ({
     default: module.BlocksTenantAdminSidebar,
@@ -104,6 +109,7 @@ const BlocksUserInvitation = lazy(() =>
 
 export const blockViews = {
   'blocks-admin-app': BlocksAdminApp,
+  'blocks-user-app': BlocksUserApp,
   'blocks-tenant-admin': BlocksTenantAdmin,
   'blocks-records': BlocksRecords,
   'blocks-dashboard': BlocksDashboard,

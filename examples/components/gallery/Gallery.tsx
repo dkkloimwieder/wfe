@@ -72,11 +72,11 @@ function GalleryContent() {
   const directHref = () => {
     const current = route()
     const url = galleryUrl(appearance.url(), current, current)
-    return url.pathname + url.search
+    return url.pathname + url.search + url.hash
   }
   const href = (next: GalleryRoute) => {
     const url = routeUrl(next)
-    return url.pathname + url.search
+    return url.pathname + url.search + url.hash
   }
   function focusTitle() {
     const attempt = ++focusAttempt

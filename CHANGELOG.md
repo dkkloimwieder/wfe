@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a User application to the [gallery](examples/README.md#components) with Home, Support, Notifications, Account, and Preferences in one shell.
 - Ignore keydown events without a key in typeahead, Tree, and the Command shortcut.
 - Keep the last committed Combobox and Command search during text composition.
 - Preserve the Select and Combobox keyboard highlight under a resting mouse pointer.

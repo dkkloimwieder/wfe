@@ -11,7 +11,11 @@ import { galleryOverrides, readRoute } from './catalog'
 export function useGalleryAppearance() {
   const [url, setUrl] = createSignal(new URL(window.location.href))
   const appearance = useDemoAppearance()
-  const overrides = createMemo(() => galleryOverrides(url()))
+  // Block section navigation changes the hash alone.
+  const queryUrl = createMemo(url, {
+    equals: (previous, next) => previous.search === next.search,
+  })
+  const overrides = createMemo(() => galleryOverrides(queryUrl()))
   const preset = () => overrides().preset ?? appearance.preset()
   const choice = (): AppearanceChoice => {
     const { scheme, preset } = overrides()
@@ -24,7 +28,7 @@ export function useGalleryAppearance() {
   }
   const mode = () => appearance.resolveMode(choice())
   const route = createMemo(() =>
-    readRoute(url(), { preset: preset(), scheme: schemeIndex[mode()] }),
+    readRoute(queryUrl(), { preset: preset(), scheme: schemeIndex[mode()] }),
   )
 
   function replaceUrl(change: (params: URLSearchParams) => void) {

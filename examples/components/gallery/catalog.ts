@@ -118,6 +118,12 @@ export const entries = [
     states: ['normal'],
   },
   {
+    id: 'blocks-user-app',
+    label: 'User application',
+    group: 'Blocks',
+    states: ['normal'],
+  },
+  {
     id: 'blocks-user-home',
     label: 'Member home',
     group: 'Blocks',
@@ -416,6 +422,11 @@ export type GalleryRoute = GalleryConfig & {
   id: GalleryId
   viewport: 'full' | 'tablet' | 'phone'
 }
+export function isBlockApp(
+  id: GalleryId,
+): id is 'blocks-admin-app' | 'blocks-user-app' {
+  return id === 'blocks-admin-app' || id === 'blocks-user-app'
+}
 export const entryFor = (id: string | null) =>
   entries.find((entry) => entry.id === id) ??
   entries.find((entry) => entry.id === 'fields')!
@@ -493,7 +504,9 @@ export function galleryUrl(
 ) {
   const url = new URL(base)
   url.search = ''
-  url.hash = ''
+  const currentId =
+    base.searchParams.get('gallery') ?? base.searchParams.get('galleryPreview')
+  if (!isBlockApp(route.id) || route.id !== currentId) url.hash = ''
   url.searchParams.set('gallery', route.id)
   if (appearance.preset) url.searchParams.set('preset', appearance.preset)
   if (appearance.scheme !== undefined)

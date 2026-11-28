@@ -195,6 +195,10 @@ export function BlockDateRange(props: {
   )
 }
 
+export function blockSectionHash(group: string, section: string) {
+  return `#${(group + '-' + section).toLowerCase().replace(/\W+/g, '-')}`
+}
+
 export function BlockNavigation(props: {
   title: string
   sections: readonly string[]
@@ -225,7 +229,7 @@ export function BlockNavigation(props: {
                 ref={(node) => {
                   link = node
                 }}
-                href={`#${(props.title + '-' + section).toLowerCase().replace(/\W+/g, '-')}`}
+                href={blockSectionHash(props.title, section)}
                 active={section === props.value}
                 onSelect={() => props.onChange(section)}
                 closeGroup={close}

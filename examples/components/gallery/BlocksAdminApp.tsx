@@ -2,6 +2,7 @@ import { createSignal, For, Show } from 'solid-js'
 import { DropdownMenu, InlineAlert } from '@wfe/components'
 import { demoSettings } from '../../shared/settings/demoSettings'
 import { useDemoSetting } from '../../shared/settings/useDemoSetting'
+import { BlocksAppShell, createBlockAppRoute } from './BlocksAppShell'
 import { BlocksAppCatalog, catalogSections } from './BlocksAppCatalog'
 import { BlocksBilling } from './BlocksBilling'
 import { BlocksCreateTenant } from './BlocksCreateTenant'
@@ -28,12 +29,8 @@ import {
   preferenceSections,
   userRoles,
 } from './blocksUserData'
-import {
-  BlockNavigation,
-  BlockShell,
-  BlockTenantSwitcher,
-  createApplicationAccess,
-} from './blocksParts'
+import { BlockTenantSwitcher, createApplicationAccess } from './blocksParts'
+import type { GalleryAppearance } from './galleryAppearance'
 
 const platformDashboard = 'Platform dashboard'
 const groups = [
@@ -139,20 +136,19 @@ const userFamilies = new Set<Family>(
   ),
 )
 
-export function BlocksAdminApp() {
+export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
   const [tenant, setTenant] = createSignal<Tenant>(tenants[0])
-  const [route, setRoute] = createSignal<{ family: Family; section: string }>({
-    family: 'tenant',
-    section: 'Members',
-  })
   const [requestedTicket, setRequestedTicket] = createSignal<{ id: string }>()
   let roleTrigger: HTMLButtonElement | undefined
+  let shownRole: Role = 'Platform administrator'
   const access = createApplicationAccess()
   const role = useDemoSetting('role', 'Platform administrator', revealRoleRoute)
   const [roleFailure, setRoleFailure] = createSignal('')
-  const active = (family: Family) => route().family === family
-  const section = (family: Family) =>
-    active(family) ? route().section : undefined
+  const router = createBlockAppRoute<Family>(
+    props.appearance,
+    () => roleGroups[role()],
+  )
+  const { route, active, section, select } = router
   const integrationSection = () =>
     integrationSections.find((name) => name === section('services'))
   const title = () => {
@@ -162,17 +158,10 @@ export function BlocksAdminApp() {
   }
 
   function revealRoleRoute(next: Role) {
-    const current = route()
-    const allowed = roleGroups[next]
-    if (
-      !allowed.some(
-        ({ family, sections }) =>
-          family === current.family &&
-          sections.some((name) => name === current.section),
-      )
-    ) {
-      const first = allowed[0]
-      setRoute({ family: first.family, section: first.sections[0] })
+    if (next === shownRole) return
+    const previous = shownRole
+    shownRole = next
+    if (router.revealRole(roleGroups[previous], roleGroups[next])) {
       roleTrigger
         ?.closest('.blocks-page')
         ?.querySelector(':scope > .ui-dashboard-navigation')
@@ -192,7 +181,8 @@ export function BlocksAdminApp() {
   }
 
   return (
-    <BlockShell
+    <BlocksAppShell
+      router={router}
       title={title()}
       header={
         <DropdownMenu>
@@ -238,34 +228,18 @@ export function BlocksAdminApp() {
           dashboardTableSections.includes(route().section))
       }
       navigationLabel="Admin navigation"
-      navigation={(controls) => (
-        <>
-          <BlockTenantSwitcher
-            tenant={tenant()}
-            onChange={setTenant}
-            compact={controls.compact()}
-          />
-          <For each={roleGroups[role()]}>
-            {(group) => (
-              <BlockNavigation
-                title={group.title}
-                icon={group.icon}
-                sections={group.sections}
-                value={section(group.family)}
-                onChange={(name) =>
-                  setRoute({ family: group.family, section: name })
-                }
-                controls={controls}
-                defaultOpen={
-                  group.family === 'tenant' ||
-                  group.title === 'Integrations' ||
-                  userFamilies.has(group.family)
-                }
-              />
-            )}
-          </For>
-        </>
+      navigationStart={(controls) => (
+        <BlockTenantSwitcher
+          tenant={tenant()}
+          onChange={setTenant}
+          compact={controls.compact()}
+        />
       )}
+      defaultOpen={(group) =>
+        group.family === 'tenant' ||
+        group.title === 'Integrations' ||
+        userFamilies.has(group.family)
+      }
     >
       <Show when={roleFailure()}>
         <InlineAlert announce="assertive" tone="error">
@@ -334,9 +308,7 @@ export function BlocksAdminApp() {
         section={section('home')}
         tenant={tenant()}
         availableApps={access.forTenant(tenant().id)}
-        onSupport={() =>
-          setRoute({ family: 'workspace', section: 'My tickets' })
-        }
+        onSupport={() => select('workspace', 'My tickets')}
       />
       <BlocksUserSupport
         contentOnly
@@ -350,11 +322,9 @@ export function BlocksAdminApp() {
         tenant={tenant()}
         onOpenTicket={(id) => {
           setRequestedTicket({ id })
-          setRoute({ family: 'workspace', section: 'My tickets' })
+          select('workspace', 'My tickets')
         }}
-        onOpenSecurity={() =>
-          setRoute({ family: 'account', section: accountSections[1] })
-        }
+        onOpenSecurity={() => select('account', accountSections[1])}
       />
       <BlocksUserAccount
         contentOnly
@@ -371,6 +341,6 @@ export function BlocksAdminApp() {
         visible={active('onboarding')}
         tenant={tenant()}
       />
-    </BlockShell>
+    </BlocksAppShell>
   )
 }

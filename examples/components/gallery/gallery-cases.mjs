@@ -47,6 +47,7 @@ const catalog = [
   ['blocks-integrations', 'Integrations and webhooks'],
   ['blocks-issue-tracker', 'Issue tracker'],
   ['blocks-admin-app', 'Admin application'],
+  ['blocks-user-app', 'User application'],
   ['blocks-user-home', 'Member home'],
   ['blocks-user-support', 'Customer support portal'],
   ['blocks-user-account', 'Account'],
@@ -99,6 +100,47 @@ const catalog = [
   ['table', 'Table'],
   ['pagination', 'Pagination and header actions'],
 ]
+
+const applicationBlocks = new Set([
+  'blocks-admin-app',
+  'blocks-user-app',
+  'blocks-user-home',
+  'blocks-user-support',
+  'blocks-user-account',
+  'blocks-user-preferences',
+  'blocks-user-notifications',
+  'blocks-user-invitation',
+])
+
+async function reviewContainedExample(target, url, id, scheme) {
+  await target.setViewportSize({ width: 1280, height: 900 })
+  await target.goto(`${url}?gallery=${id}&scheme=${scheme}`)
+  await expect(
+    target.locator('.gallery-example-host .gallery-preview'),
+  ).toBeVisible()
+  await expect(target.getByRole('main')).toHaveCount(1)
+  const localDensity = [
+    'blocks-user-preferences',
+    'blocks-admin-app',
+    'blocks-user-app',
+  ].includes(id)
+  // Count the example scopes along with the gallery theme.
+  const themeOwners =
+    id === 'themes' ? 8 : id === 'decoration-geometry' || localDensity ? 2 : 1
+  await expect(target.locator('[data-ui-theme-owner]')).toHaveCount(themeOwners)
+  if (localDensity)
+    await expect(
+      target.locator('.gallery-preview [data-ui-theme-owner]'),
+    ).toHaveCount(1)
+  await expect(target.locator('iframe')).toHaveCount(0)
+  assert.equal(
+    await target.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  )
+}
+
 export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await treeCases({ url, record, reviewPage })
   await diagramCases({ url, record, reviewPage })
@@ -326,40 +368,80 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       await page.setViewportSize({ width: 1280, height: 900 })
       for (const scheme of [1, 2]) {
         for (const [id] of catalog) {
-          await reviewPage(async (target) => {
-            await target.setViewportSize({ width: 1280, height: 900 })
-            await target.goto(`${url}?gallery=${id}&scheme=${scheme}`)
-            await expect(
-              target.locator('.gallery-example-host .gallery-preview'),
-            ).toBeVisible()
-            await expect(target.getByRole('main')).toHaveCount(1)
-            const localDensity =
-              id === 'blocks-user-preferences' || id === 'blocks-admin-app'
-            // Count the example scopes along with the gallery theme.
-            const themeOwners =
-              id === 'themes'
-                ? 8
-                : id === 'decoration-geometry' || localDensity
-                  ? 2
-                  : 1
-            await expect(target.locator('[data-ui-theme-owner]')).toHaveCount(
-              themeOwners,
-            )
-            if (localDensity)
-              await expect(
-                target.locator('.gallery-preview [data-ui-theme-owner]'),
-              ).toHaveCount(1)
-            await expect(target.locator('iframe')).toHaveCount(0)
-            assert.equal(
-              await target.evaluate(
-                () => document.documentElement.scrollWidth <= innerWidth,
-              ),
-              true,
-            )
-          })
+          if (applicationBlocks.has(id)) continue
+          await reviewPage((target) =>
+            reviewContainedExample(target, url, id, scheme),
+          )
         }
       }
     },
+  )
+  for (const id of applicationBlocks) {
+    await record(`gallery: ${id} stays contained across modes`, async () => {
+      for (const scheme of [1, 2]) {
+        await reviewPage(async (target) => {
+          await reviewContainedExample(target, url, id, scheme)
+          await expect(
+            target.locator('.gallery-preview .blocks-page'),
+          ).toBeVisible()
+        })
+      }
+    })
+  }
+  await record(
+    'gallery: blocks-user-app routes sections and opens ticket detail',
+    () =>
+      reviewPage(async (target) => {
+        await target.setViewportSize({ width: 1440, height: 900 })
+        await target.goto(`${url}?gallery=blocks-user-app`)
+        const app = target.locator('.gallery-preview .blocks-page')
+        const header = app.locator(':scope > .ui-dashboard-header')
+        const heading = header.getByRole('heading', { level: 2 })
+        const navigation = app.getByRole('navigation', {
+          name: 'User navigation',
+        })
+        await expect(heading).toHaveText('Applications')
+        await expect(
+          header.getByRole('button', { name: /View as/ }),
+        ).toHaveCount(0)
+        for (const [name, hash] of [
+          ['My tickets', 'support-my-tickets'],
+          ['Notifications inbox', 'notifications-notifications-inbox'],
+          ['Profile', 'account-profile'],
+          ['Appearance', 'preferences-appearance'],
+        ]) {
+          const link = navigation.getByRole('link', { name, exact: true })
+          await link.click()
+          await expect(link).toHaveAttribute('aria-current', 'page')
+          await expect(heading).toHaveText(name)
+          await expect(target).toHaveURL(new RegExp('#' + hash + '$'))
+          if (name === 'My tickets') {
+            await expect(
+              header.getByRole('button', { name: 'New ticket' }),
+            ).toBeVisible()
+            const ticket = app
+              .getByRole('button', { name: /^Open TKT-/ })
+              .first()
+            await ticket.click()
+            const sheet = target.getByRole('dialog')
+            await expect(sheet).toHaveAttribute('data-size', 'wide')
+            await sheet
+              .getByRole('button', { name: 'Close ticket detail' })
+              .click()
+            await expect(sheet).toBeHidden()
+            await expect(ticket).toBeFocused()
+          }
+        }
+        await expect(
+          target.getByRole('link', { name: 'Direct link' }),
+        ).toHaveAttribute('href', /#preferences-appearance$/)
+        await target.reload()
+        await expect(heading).toHaveText('Appearance')
+        await target.goBack()
+        await expect(heading).toHaveText('Profile')
+        await navigation.getByRole('link', { name: 'Recent activity' }).click()
+        await expect(heading).toHaveText('Recent activity')
+      }),
   )
   await record(
     'gallery: platform shell has breadcrumbs, an empty footer and collapsible catalog sections',
