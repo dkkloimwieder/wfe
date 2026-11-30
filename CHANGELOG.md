@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Disable the MarkdownEditor mode buttons while the draft contains a pending upload marker.
+- Report restored markers from completed uploads as failures. Retry restores the image using its saved address.
+
 ## v0.0.15 (2026-11-30)
 
 - MarkdownEditor accepts image uploads through paste, drop, and file choice in both modes. The issue tracker shows application-owned uploads and in-place Markdown editing.

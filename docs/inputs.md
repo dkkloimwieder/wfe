@@ -1003,15 +1003,20 @@ The default accept list is `image/*`. FileInput reports rejected selections thro
 The application owns each file and starts the upload.
 While an upload is pending or failed, `value` and the form field include a Markdown link such as `[chart.png](#wfe-upload-6d9ca75efc3e420196f7458592d31a84)`.
 This temporary marker identifies the image position. Keep its destination when you apply outside edits to a draft.
+The mode buttons stay disabled while the draft contains a pending upload marker. The application can still change `mode`.
 Start with both counts at zero and the marked state set to false.
 Wait to Post or Save until `onDraftChange` reports `marked: false`, `pendingUploads: 0`, and `failedUploads: 0`.
 Undo or Remove can delete a marker from the draft. The application still owns the attachment.
 
 Call `upload.complete({ url })` with a web address or relative path to replace the marker.
 If the upload fails, call `upload.complete({ error, retry })`.
-If the user chooses Retry, the editor passes a fresh upload handle with the same ID to `retry`.
+If the user retries a failed upload, the editor passes a fresh upload handle with the same ID to `retry`.
 The editor rejects blob and data URLs as Markdown destinations.
 Use `imageSource` with `allowImage` if an approved image needs a local object URL for display.
+
+If a completed upload's marker returns to the draft, the editor reports it in `failedUploads`.
+Choose Retry to apply the saved image address. Choose Remove image to delete the marker.
+The editor keeps the supplied draft when the marker returns. The failure clears when the marker leaves the draft.
 
 If `complete` returns `false` after a success, the application can finish its own draft.
 Import `finishMarkdownImageUpload(value, upload.id, url)` from `@wfe/components/markdown`.

@@ -1,6 +1,6 @@
 import type { MarkdownEditorMessages } from './types'
 
-export const markdownEditorMessages: MarkdownEditorMessages = {
+export const markdownEditorMessages: Required<MarkdownEditorMessages> = {
   modes: { rich: 'Rich text', markdown: 'Markdown' },
   formatting: {
     bold: 'Bold',
@@ -26,6 +26,7 @@ export const markdownEditorMessages: MarkdownEditorMessages = {
   },
   editor: 'Markdown editor',
   mode: 'Editor mode',
+  modeUploadLocked: 'Wait for image uploads to finish before switching modes.',
   toolbar: 'Markdown formatting',
   link: 'Link',
   image: 'Image',
@@ -36,6 +37,7 @@ export const markdownEditorMessages: MarkdownEditorMessages = {
   uploadingImage: 'Uploading image',
   imageUploadFailed: 'Image upload failed.',
   imageUploadUnavailable: 'Upload status is unavailable.',
+  imageUploadStale: 'The image uploaded. Retry to restore it in the draft.',
   imageUploadAddress: 'The upload returned an invalid image address.',
   imageUploadPosition: 'Move the text cursor before you add an image.',
   retryImage: 'Retry',

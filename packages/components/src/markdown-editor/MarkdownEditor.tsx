@@ -2,6 +2,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  createUniqueId,
   flush,
   lazy,
   Loading,
@@ -61,7 +62,7 @@ type Connection = { session: RichSession; status: () => RichStatus }
 
 export function MarkdownEditor(props: MarkdownEditorProps) {
   const scope = useLocaleScope()
-  const messages = resolveMessages(
+  const messages = resolveMessages<typeof markdownEditorMessages>(
     markdownEditorMessages,
     scope.markdownEditorMessages,
   )
@@ -155,8 +156,11 @@ export function MarkdownEditor(props: MarkdownEditorProps) {
     invalidAddress: () => messages.imageUploadAddress,
     failed: () => messages.imageUploadFailed,
     unavailable: () => messages.imageUploadUnavailable,
+    stale: () => messages.imageUploadStale,
     rejected: () => messages.rejectedLink,
   })
+  const modeUploadReasonId = createUniqueId()
+  const modeUploadLocked = () => uploads.pending() > 0
   const imagePickerLocked = () => !mounted() || formattingLocked()
 
   function settleUpload(id: string, url: string) {
@@ -472,14 +476,20 @@ export function MarkdownEditor(props: MarkdownEditorProps) {
       <FieldContext value={null}>
         <ToggleGroup
           aria-label={messages.mode}
+          aria-describedby={modeUploadLocked() ? modeUploadReasonId : undefined}
           items={modes()}
           value={mode()}
-          disabled={field.disabled()}
+          disabled={field.disabled() || modeUploadLocked()}
           direction={dir()}
           onValueChange={(next) => {
             if (next === 'rich' || next === 'markdown') requestMode(next)
           }}
         />
+        <Show when={modeUploadLocked()}>
+          <span class="sr-only" id={modeUploadReasonId}>
+            {messages.modeUploadLocked}
+          </span>
+        </Show>
         <EditorToolbar
           messages={messages}
           link={link}

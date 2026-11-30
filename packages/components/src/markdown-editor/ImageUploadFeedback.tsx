@@ -10,32 +10,26 @@ export function ImageUploadFeedback(props: {
   blocked: boolean
   refocus: () => void
 }) {
-  const active = () =>
-    props.uploads.items().filter(({ upload }) => upload.state !== 'done')
+  const active = () => props.uploads.items()
   return (
     <Show when={active().length}>
       <ul class="ui-file-list" data-slot="markdown-image-uploads">
         <For each={active()} keyed={(item) => item.id}>
           {(item) => (
-            <li
-              data-slot="markdown-image-upload"
-              data-state={item().upload.state}
-            >
+            <li data-slot="markdown-image-upload" data-state={item().state}>
               <span class="ui-file-name" data-ui-text="value">
                 {item().label}
               </span>
               <span
                 role="status"
-                class={
-                  item().upload.state === 'error' ? 'ui-field-error' : 'ui-help'
-                }
+                class={item().state === 'error' ? 'ui-field-error' : 'ui-help'}
               >
-                {item().upload.state === 'error'
-                  ? item().upload.message
+                {item().state === 'error'
+                  ? item().message
                   : props.messages.uploadingImage}
               </span>
               <FormActions>
-                <Show when={item().upload.retry}>
+                <Show when={item().canRetry}>
                   <Button
                     type="button"
                     disabled={props.blocked}

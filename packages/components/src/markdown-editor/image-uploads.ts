@@ -14,11 +14,13 @@ export type ImageUploadSettlement = {
   next: string
 }
 
-type Upload = {
-  state: 'uploading' | 'error' | 'done'
-  message?: string
-  retry?: () => void
-}
+type Upload =
+  | {
+      state: 'uploading' | 'error'
+      message?: string
+      retry?: () => void
+    }
+  | { state: 'done'; url: string }
 type Slot = { apply?: MarkdownImageUpload['complete'] }
 
 function uploadRequest(id: string, slot: Slot): MarkdownImageUpload {
@@ -33,6 +35,7 @@ export function createImageUploads(options: {
   invalidAddress: () => string
   failed: () => string
   unavailable: () => string
+  stale: () => string
   rejected: () => string
 }) {
   const [uploads, setUploads] = createSignal<ReadonlyMap<string, Upload>>(
@@ -50,19 +53,29 @@ export function createImageUploads(options: {
   const items = createMemo(() => {
     const records = uploads()
     const unique = new Map(anchors().map(({ id, label }) => [id, label]))
-    return Array.from(unique, ([id, label]) => ({
-      id,
-      label,
-      upload: records.get(id) ?? {
-        state: 'error' as const,
-        message: options.unavailable(),
-      },
-    }))
+    return Array.from(unique, ([id, label]) => {
+      const upload = records.get(id)
+      if (upload?.state === 'done')
+        return {
+          id,
+          label,
+          state: 'error' as const,
+          message: options.stale(),
+          canRetry: true,
+        }
+      const state = upload?.state ?? 'error'
+      return {
+        id,
+        label,
+        state,
+        message: upload ? upload.message : options.unavailable(),
+        canRetry: Boolean(upload?.retry),
+      }
+    })
   })
   const pending = () =>
-    items().filter(({ upload }) => upload.state === 'uploading').length
-  const failed = () =>
-    items().filter(({ upload }) => upload.state === 'error').length
+    items().filter(({ state }) => state === 'uploading').length
+  const failed = () => items().filter(({ state }) => state === 'error').length
   function update(id: string, upload: Upload) {
     setUploads((previous) => new Map(previous).set(id, upload))
   }
@@ -74,7 +87,7 @@ export function createImageUploads(options: {
   function finish(id: string, url: string) {
     const present = untrack(anchors).some((anchor) => anchor.id === id)
     if (options.settle(id, url)) {
-      update(id, { state: 'done' })
+      update(id, { state: 'done', url })
       return present
     }
     showError(id, options.rejected(), () => finish(id, url))
@@ -113,6 +126,10 @@ export function createImageUploads(options: {
   function retry(id: string) {
     if (options.blocked()) return
     const upload = uploads().get(id)
+    if (upload?.state === 'done') {
+      options.settle(id, upload.url)
+      return
+    }
     if (upload?.state !== 'error' || !upload.retry) return
     update(id, { state: 'uploading' })
     try {

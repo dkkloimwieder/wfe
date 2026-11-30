@@ -28,6 +28,7 @@ export type MarkdownEditorMessages = {
   tableCommands: Readonly<Record<TableCommand, string>>
   editor: string
   mode: string
+  modeUploadLocked?: string
   toolbar: string
   link: string
   image: string
@@ -38,6 +39,7 @@ export type MarkdownEditorMessages = {
   uploadingImage: string
   imageUploadFailed: string
   imageUploadUnavailable: string
+  imageUploadStale?: string
   imageUploadAddress: string
   imageUploadPosition: string
   retryImage: string

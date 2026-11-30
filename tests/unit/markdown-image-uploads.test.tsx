@@ -43,6 +43,154 @@ function image(name: string, contents = 'a') {
 
 const idle = { marked: false, pendingUploads: 0, failedUploads: 0 }
 
+test('a restored marker needs Retry or Remove after its upload finishes', async () => {
+  const [value, setValue] = createSignal('Draft ')
+  const changes = vi.fn((next: string) => {
+    setValue(next)
+  })
+  const drafts = vi.fn()
+  const start = vi.fn<(file: File, upload: MarkdownImageUpload) => void>()
+  const result = render(() => (
+    <MarkdownEditor
+      defaultMode="markdown"
+      label="Draft"
+      value={value()}
+      onValueChange={changes}
+      onDraftChange={drafts}
+      onImageUpload={start}
+    />
+  ))
+  const editor = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    name: 'Draft',
+  })
+  editor.setSelectionRange(value().length, value().length)
+  const picker =
+    result.container.querySelector<HTMLInputElement>('input[type=file]')!
+  choose(picker, [image('finished.png')])
+  const marked = value()
+  const [, upload] = start.mock.calls[0]!
+  const url = '/files/finished.png?x=1&y=2'
+  const settled = finishMarkdownImageUpload(marked, upload.id, url)
+  flush(() => expect(upload.complete({ url })).toBe(true))
+  expect(value()).toBe(settled)
+  changes.mockClear()
+
+  flush(() => setValue(marked))
+  await Promise.resolve()
+  expect(editor.value).toBe(marked)
+  expect(changes).not.toHaveBeenCalled()
+  expect(
+    screen.getByText('The image uploaded. Retry to restore it in the draft.'),
+  ).toBeTruthy()
+  expect(drafts).toHaveBeenLastCalledWith({ ...idle, failedUploads: 1 })
+
+  flush(() => setValue(settled))
+  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  expect(drafts).toHaveBeenLastCalledWith(idle)
+  expect(changes).not.toHaveBeenCalled()
+
+  fireEvent.input(editor, {
+    target: { value: marked },
+    inputType: 'insertFromPaste',
+  })
+  flush()
+  expect(drafts).toHaveBeenLastCalledWith({ ...idle, failedUploads: 1 })
+  changes.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  flush()
+  expect(changes).toHaveBeenCalledExactlyOnceWith(settled, { origin: 'upload' })
+  expect(start).toHaveBeenCalledTimes(1)
+  expect(drafts).toHaveBeenLastCalledWith(idle)
+
+  flush(() => setValue(marked))
+  fireEvent.click(screen.getByRole('button', { name: 'Remove image' }))
+  flush()
+  expect(value()).toBe('Draft ')
+  expect(drafts).toHaveBeenLastCalledWith(idle)
+})
+
+test('visible pending uploads disable the mode buttons while the application can change mode', async () => {
+  const [mode, setMode] = createSignal<'markdown' | 'rich'>('markdown')
+  const uploads: MarkdownImageUpload[] = []
+  const drafts = vi.fn()
+  const retry = vi.fn<(upload: MarkdownImageUpload) => void>()
+  const changeMode = vi.fn((next: 'markdown' | 'rich') => {
+    setMode(next)
+  })
+  const result = render(() => (
+    <MarkdownEditor
+      label="Draft"
+      mode={mode()}
+      onModeChange={changeMode}
+      onDraftChange={drafts}
+      onImageUpload={(_, upload) => uploads.push(upload)}
+    />
+  ))
+  const rich = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'Rich text',
+  })
+  const markdown = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'Markdown',
+  })
+  const picker =
+    result.container.querySelector<HTMLInputElement>('input[type=file]')!
+  expect(rich.disabled).toBe(false)
+  choose(picker, [image('first.png'), image('second.png')])
+  expect(rich.disabled).toBe(true)
+  expect(markdown.disabled).toBe(true)
+  expect(drafts).toHaveBeenLastCalledWith({ ...idle, pendingUploads: 2 })
+  const description = rich.getAttribute('aria-describedby')!
+  expect(document.getElementById(description)?.textContent).toBe(
+    'Wait for image uploads to finish before switching modes.',
+  )
+  fireEvent.click(rich)
+  expect(changeMode).not.toHaveBeenCalled()
+
+  flush(() => setMode('rich'))
+  await waitFor(() => expect(rich.getAttribute('aria-pressed')).toBe('true'))
+  expect(markdown.disabled).toBe(true)
+  flush(() => setMode('markdown'))
+  const source = screen.getByRole<HTMLTextAreaElement>('textbox', {
+    name: 'Draft',
+  })
+  const remaining = finishMarkdownImageUpload(
+    source.value,
+    uploads[1]!.id,
+    null,
+  )
+  fireEvent.input(source, {
+    target: { value: remaining },
+    inputType: 'deleteContentForward',
+  })
+  flush()
+  expect(rich.disabled).toBe(true)
+  expect(drafts).toHaveBeenLastCalledWith({ ...idle, pendingUploads: 1 })
+
+  flush(() => uploads[0]!.complete({ error: 'Upload failed.', retry }))
+  expect(rich.disabled).toBe(false)
+  expect(markdown.disabled).toBe(false)
+  expect(rich.getAttribute('aria-describedby')).toBeNull()
+  expect(drafts).toHaveBeenLastCalledWith({ ...idle, failedUploads: 1 })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  flush()
+  expect(retry).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ id: uploads[0]!.id }),
+  )
+  expect(rich.disabled).toBe(true)
+  expect(markdown.disabled).toBe(true)
+  expect(drafts).toHaveBeenLastCalledWith({ ...idle, pendingUploads: 1 })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Remove image' }))
+  flush()
+  expect(screen.queryByText('Uploading image')).toBeNull()
+  expect(rich.disabled).toBe(false)
+  expect(markdown.disabled).toBe(false)
+  expect(drafts).toHaveBeenLastCalledWith(idle)
+  fireEvent.click(rich)
+  expect(changeMode).toHaveBeenCalledExactlyOnceWith('rich')
+})
+
 test.each(['markdown', 'rich'] as const)(
   'image upload completion preserves %s undo and redo',
   async (mode) => {
@@ -68,6 +216,7 @@ test.each(['markdown', 'rich'] as const)(
     const [value, setValue] = createSignal(initial)
     const uploads: MarkdownImageUpload[] = []
     const changes: string[] = []
+    const drafts = vi.fn()
     const result = render(() => (
       <MarkdownEditor
         defaultMode={mode}
@@ -77,12 +226,19 @@ test.each(['markdown', 'rich'] as const)(
           changes.push(next)
           setValue(next)
         }}
+        onDraftChange={drafts}
         onImageUpload={(_, upload) => uploads.push(upload)}
       />
     ))
     const editor = await screen.findByRole('textbox', { name: 'Draft' })
     const picker =
       result.container.querySelector<HTMLInputElement>('input[type=file]')!
+    const rich = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Rich text',
+    })
+    const markdown = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Markdown',
+    })
     const history = (redo = false) => {
       fireEvent.keyDown(editor, { key: 'z', ctrlKey: true, shiftKey: redo })
       flush()
@@ -133,6 +289,15 @@ test.each(['markdown', 'rich'] as const)(
     expect(secondResult).toContain('![second.png]')
     history()
     expect(value()).toBe(settledEdit)
+    expect(rich.disabled).toBe(false)
+    expect(markdown.disabled).toBe(false)
+    expect(drafts).toHaveBeenLastCalledWith(idle)
+    history(true)
+    expect(rich.disabled).toBe(true)
+    expect(markdown.disabled).toBe(true)
+    expect(drafts).toHaveBeenLastCalledWith({ ...idle, pendingUploads: 1 })
+    history()
+    expect(value()).toBe(settledEdit)
     changes.length = 0
     flush(() => expect(second.complete({ url: secondUrl })).toBe(false))
     expect(value()).toBe(settledEdit)
@@ -146,6 +311,7 @@ test.each(['markdown', 'rich'] as const)(
 
 test('image upload anchors survive typing, undo, mode changes and outside edits', async () => {
   const [value, setValue] = createSignal('Before\n\nAfter')
+  const [mode, setMode] = createSignal<'markdown' | 'rich'>('markdown')
   const pending: MarkdownImageUpload[] = []
   const drafts: MarkdownDraftState[] = []
   const accepted = [image('first.png'), image('second.png')]
@@ -163,7 +329,7 @@ test('image upload anchors survive typing, undo, mode changes and outside edits'
     >
       <form aria-label="Draft">
         <MarkdownEditor
-          defaultMode="markdown"
+          mode={mode()}
           label="Draft text"
           name="text"
           value={value()}
@@ -207,7 +373,7 @@ test('image upload anchors survive typing, undo, mode changes and outside edits'
   expect(value()).toBe('Edit ' + selected)
   fireEvent.keyDown(source, { key: 'z', ctrlKey: true })
   expect(value()).toBe(selected)
-  fireEvent.click(screen.getByRole('button', { name: 'Rich text' }))
+  flush(() => setMode('rich'))
   await waitFor(() =>
     expect(result.container.querySelector('.ProseMirror')).toBeTruthy(),
   )
