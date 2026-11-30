@@ -209,8 +209,10 @@ Caller-supplied virtual row heights remain authoritative.
 
 Clean uses flat neutral surfaces, thin borders, and square corners. Open popups have a soft shadow.
 The default density uses 14px system sans-serif text and 34px controls.
-Clean starts in light mode with dark ink as its primary color. Dark mode uses near-white ink.
-Set `mode` or `primary` to choose another scheme or color.
+Clean starts in light mode. Blue is the default primary color in light and dark modes.
+Set `primary` to `neutral` to use the text color as the primary color.
+In monochrome mode, the default primary uses black with white text on fills.
+An explicit `primary="blue"` keeps the Blue palette in monochrome mode.
 Clean leaves decoration and glow off by default.
 
 #### Custom appearance
@@ -273,9 +275,11 @@ All presets define success, warning, error, and overlay colors.
 Warning uses `--ui-warning-surface`, `--ui-warning-text`, and `--ui-warning-border`.
 Success uses `--ui-success`. Error uses `--ui-error`. Modal backdrops use `--ui-overlay`.
 Gantt dependencies and baselines use `--ui-muted-text`.
+Clean uses `--ui-focus-ring` for Gantt resize handles with any primary color.
 Charts use the same popup surface, border, text, radius, and shadow roles as other popups.
 Chart tick labels use `--ui-chart-muted-text` when set. The default uses `--ui-muted-text`.
-With its default primary, Clean supplies five distinct chart series colors in light and dark modes.
+Clean supplies five distinct chart series colors with Blue as the primary in light and dark modes.
+The first series uses Blue and the third uses the text color. With a neutral primary, the third series uses Blue.
 
 Selection and default button colors follow `--ui-primary` on the theme owner.
 When you supply a custom primary color, also supply a suitable `--ui-on-primary` foreground.

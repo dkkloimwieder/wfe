@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use Blue as the Clean preset's default primary color in light and dark modes.
 - Disable the MarkdownEditor mode buttons while the draft contains a pending upload marker.
 - Report restored markers from completed uploads as failures. Retry restores the image using its saved address.
 

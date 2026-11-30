@@ -26,7 +26,13 @@ import {
   primaryColors,
   accentColors,
 } from '../../shared/appearance/appearance'
-import { entries, entryFor, galleryUrl, galleryThemeOptions } from './catalog'
+import {
+  entries,
+  entryFor,
+  galleryPrimaryColor,
+  galleryThemeOptions,
+  galleryUrl,
+} from './catalog'
 import type { GalleryRoute } from './catalog'
 import '../../shared/appearance/style.css'
 
@@ -322,7 +328,7 @@ function GalleryContent() {
                 change({ decorations }, { commit })
               }
               scheme={schemes[route().scheme]!}
-              primary={primaryColors[route().primary]!}
+              primary={galleryPrimaryColor(route())}
               accent={accentColors[route().accent]}
               layers={route().layers}
               systemScheme={appearance.choice() === 'system'}

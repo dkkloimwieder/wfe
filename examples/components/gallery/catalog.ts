@@ -12,9 +12,9 @@ import {
 } from '../../shared/settings/demoAppearance'
 import { isThemePreset } from '../../shared/settings/settingsRecord'
 import {
+  defaultPrimaryChoice,
   defaults,
   layersForPreset,
-  primaryForPreset,
   schemeForPreset,
   states,
 } from '../../shared/appearance/galleryConfig'
@@ -26,6 +26,7 @@ export {
   states,
   layersForPreset,
   schemeForPreset,
+  galleryPrimaryColor,
   galleryThemeOptions,
   defaults,
 } from '../../shared/appearance/galleryConfig'
@@ -512,11 +513,14 @@ export function readRoute(
   const id = entryFor(
     url.searchParams.get('gallery') ?? url.searchParams.get('galleryPreview'),
   ).id
-  const number = (key: string, fallback: number, max: number) => {
+  const choice = (key: string, max: number) => {
     const raw = url.searchParams.get(key)
-    const n = raw === null || !/^\d+$/.test(raw) ? fallback : Number(raw)
-    return integer(n, max) ? n : fallback
+    if (raw === null || !/^\d+$/.test(raw)) return undefined
+    const n = Number(raw)
+    return integer(n, max) ? n : undefined
   }
+  const number = (key: string, fallback: number, max: number) =>
+    choice(key, max) ?? fallback
   const override = galleryOverrides(url)
   const preset = override.preset ?? fallback?.preset ?? 'default'
   const layers = layersForPreset(preset)
@@ -546,11 +550,9 @@ export function readRoute(
     scheme: override.scheme
       ? schemeIndex[override.scheme]
       : (fallback?.scheme ?? schemeForPreset(preset)),
-    primary: number(
-      'primary',
-      primaryForPreset(preset),
-      primaryColors.length - 1,
-    ),
+    primary:
+      choice('primary', primaryColors.length - 1) ??
+      defaultPrimaryChoice(preset),
     accent: number('accent', defaults.accent, accentColors.length - 1),
     layers: {
       canvas: number('canvas', layers.canvas, 2) as 0 | 1 | 2,
@@ -582,7 +584,7 @@ export function galleryUrl(
       ([key, fallback]) =>
         [key, route.decorations[key as keyof Decorations], fallback] as const,
     ),
-    ['primary', route.primary, primaryForPreset(route.preset)],
+    ['primary', route.primary, defaultPrimaryChoice(route.preset)],
     ['accent', route.accent, defaults.accent],
     ['canvas', route.layers.canvas, layersForPreset(route.preset).canvas],
     ['pane', route.layers.pane, layersForPreset(route.preset).pane],
@@ -590,6 +592,7 @@ export function galleryUrl(
     ['state', route.state, 'normal'],
     ['viewport', route.viewport, 'full'],
   ] as const)
-    if (value !== fallback) url.searchParams.set(key, String(value))
+    if (value !== undefined && value !== fallback)
+      url.searchParams.set(key, String(value))
   return url
 }

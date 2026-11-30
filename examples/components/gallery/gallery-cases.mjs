@@ -161,6 +161,63 @@ async function reviewContainedExample(target, url, id, scheme) {
 }
 
 export async function galleryCases({ page, url, record, settle, reviewPage }) {
+  await record(
+    'gallery: Clean defaults to Blue and keeps an explicit primary',
+    () =>
+      reviewPage(async (page) => {
+        const shell = page.locator('.gallery-shell')
+        await loadPage(page, `${url}?gallery=fields&preset=clean&scheme=0`)
+        await expect(shell).toHaveAttribute('data-ui-mode', 'monochrome')
+        await expect(shell).not.toHaveAttribute('data-ui-primary', /./)
+        const usesTextColor = () =>
+          shell.evaluate((node) => {
+            const style = getComputedStyle(node)
+            return (
+              style.getPropertyValue('--ui-primary') ===
+              style.getPropertyValue('--ui-text')
+            )
+          })
+        await expect.poll(usesTextColor).toBe(true)
+        const openAppearance = () =>
+          page.getByRole('button', { name: 'Appearance', exact: true }).click()
+        const directLink = async () => {
+          const href = await page
+            .getByRole('link', { name: 'Direct link' })
+            .getAttribute('href')
+          assert.ok(href)
+          return new URL(href, url)
+        }
+        await openAppearance()
+        const blue = page.getByRole('button', {
+          name: 'Blue primary',
+          exact: true,
+        })
+        await expect(blue).toHaveAttribute('aria-pressed', 'true')
+        expect((await directLink()).searchParams.has('primary')).toBe(false)
+
+        await blue.click()
+        await expect(shell).toHaveAttribute('data-ui-primary', 'blue')
+        const directBlue = await directLink()
+        expect(directBlue.searchParams.get('primary')).toBe('1')
+        await loadPage(page, directBlue.href)
+        await expect(shell).toHaveAttribute('data-ui-mode', 'monochrome')
+        await expect(shell).toHaveAttribute('data-ui-primary', 'blue')
+        await expect.poll(usesTextColor).toBe(false)
+        await openAppearance()
+        await expect(blue).toHaveAttribute('aria-pressed', 'true')
+
+        const neutral = page.getByRole('button', {
+          name: 'Neutral primary',
+          exact: true,
+        })
+        await neutral.click()
+        await expect(shell).toHaveAttribute('data-ui-primary', 'neutral')
+        await loadPage(page, (await directLink()).href)
+        await expect(shell).toHaveAttribute('data-ui-primary', 'neutral')
+        await openAppearance()
+        await expect(neutral).toHaveAttribute('aria-pressed', 'true')
+      }),
+  )
   await record('gallery: loading captions follow the preset casing', () =>
     reviewPage(async (page) => {
       const previews = /\/ComponentPreviews(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/

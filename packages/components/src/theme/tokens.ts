@@ -148,6 +148,18 @@ export const presetSchemes = {
   },
 } as const
 
+const cleanDefaults = {
+  mode: 'light',
+  primary: 'blue',
+  decoration: false,
+  glow: false,
+  layers: { canvas: 0, pane: 1, content: 1 },
+} as const
+
+const publicCleanDefaults: Omit<typeof cleanDefaults, 'primary'> & {
+  readonly primary?: typeof cleanDefaults.primary
+} = cleanDefaults
+
 /** Default choices per preset. Explicit choices override them. */
 export const presetDefaults = {
   default: {
@@ -168,12 +180,7 @@ export const presetDefaults = {
     glow: true,
     layers: { canvas: 0, pane: 1, content: 1 },
   },
-  clean: {
-    mode: 'light',
-    decoration: false,
-    glow: false,
-    layers: { canvas: 0, pane: 1, content: 1 },
-  },
+  clean: publicCleanDefaults,
 } as const
 
 export const themePresets = Object.keys(
@@ -350,6 +357,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-error': '#9d251e',
         // Focus
         '--ui-focus-ring': roles.lightRing,
+        '--ui-gantt-resize-focus': 'initial',
         '--ui-focus-width': '1px',
         '--ui-focus-offset': '0px',
         // States. The muted surface is the sunken surface of disabled and read-only fields.
@@ -788,6 +796,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         // Reset a dotted canvas inherited from an enclosing decorated Theme.
         '--ui-dot-pattern': 'none',
         '--ui-focus-ring': 'var(--ui-text)',
+        '--ui-gantt-resize-focus': 'var(--ui-focus-ring)',
         '--ui-focus-width': '2px',
         '--ui-error': '#d60020',
         '--ui-warning-border': '#a48a49',
@@ -828,6 +837,49 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-popup-shadow': '0 2px 4px -1px #0008, 0 9px 22px -6px #000c',
       },
     },
+  )
+  const cleanPrimary = cleanDefaults.primary
+  const neutralPrimary = {
+    '--ui-primary': 'var(--ui-text)',
+    '--ui-on-primary': 'var(--ui-control-surface)',
+  }
+  blocks.push(
+    {
+      title: 'Clean default primary',
+      when: { preset: 'clean', primary: null },
+      tokens: {
+        ...paletteTokens('primary', { ...blue, ...cleanPalette[cleanPrimary] }),
+        '--ui-chart-series-3': 'var(--ui-text)',
+      },
+    },
+    {
+      title: 'Clean with neutral primary',
+      when: { preset: 'clean', primary: 'neutral' },
+      tokens: neutralPrimary,
+    },
+  )
+  for (const role of paletteRoles)
+    for (const color of source[`${role}Colors`]) {
+      const name = paletteColorName(color)
+      blocks.push({
+        title: `${color.name} ${role}`,
+        when: { [role]: name },
+        tokens: paletteTokens(role, color),
+      })
+      const steps = cleanPalette[name]
+      if (steps)
+        blocks.push({
+          title: `Clean ${color.name} ${role}`,
+          when: { preset: 'clean', [role]: name },
+          tokens: {
+            ...paletteTokens(role, { ...color, ...steps }),
+            ...(role === 'primary' && name === cleanPrimary
+              ? { '--ui-chart-series-3': 'var(--ui-text)' }
+              : {}),
+          },
+        })
+    }
+  blocks.push(
     {
       title: 'Clean, black and white mode',
       when: { preset: 'clean', mode: 'monochrome' },
@@ -845,32 +897,12 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-popup-shadow': 'none',
       },
     },
+    {
+      title: 'Clean default primary, black and white mode',
+      when: { preset: 'clean', mode: 'monochrome', primary: null },
+      tokens: neutralPrimary,
+    },
   )
-  for (const primary of [null, 'neutral'])
-    blocks.push({
-      title: primary ? 'Clean with neutral primary' : 'Clean default primary',
-      when: { preset: 'clean', primary },
-      tokens: {
-        '--ui-primary': 'var(--ui-text)',
-        '--ui-on-primary': 'var(--ui-control-surface)',
-      },
-    })
-  for (const role of paletteRoles)
-    for (const color of source[`${role}Colors`]) {
-      const name = paletteColorName(color)
-      blocks.push({
-        title: `${color.name} ${role}`,
-        when: { [role]: name },
-        tokens: paletteTokens(role, color),
-      })
-      const steps = cleanPalette[name]
-      if (steps)
-        blocks.push({
-          title: `Clean ${color.name} ${role}`,
-          when: { preset: 'clean', [role]: name },
-          tokens: paletteTokens(role, { ...color, ...steps }),
-        })
-    }
   for (const level of [0, 1, 2] as const) {
     const surface = `var(--ui-surface-${level + 1})`
     blocks.push(

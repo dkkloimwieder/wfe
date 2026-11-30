@@ -2181,6 +2181,8 @@ Aliases include `@wfe/components#Textarea`.
 
 `@wfe/components/theme`. Gallery ID `themes`. [Theme boundaries preview source](../examples/components/gallery/ThemeReview.tsx)
 
+Clean defaults to Blue in light and dark modes. In monochrome mode, the default primary is black and an explicit Blue stays blue. Set `primary` to `neutral` to use the text color as the primary color.
+
 State attributes include `data-ui`, `data-ui-mode`, `data-ui-density`, `data-ui-preset`.
 
 ```tsx

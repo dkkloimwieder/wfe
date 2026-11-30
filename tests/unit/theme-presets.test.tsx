@@ -1,8 +1,16 @@
-import { themePresets } from '../../packages/components/src/theme/tokens'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import {
+  presetDefaults,
+  themePresets,
+} from '../../packages/components/src/theme/tokens'
+import { afterEach, beforeEach, expect, expectTypeOf, test, vi } from 'vitest'
 import { cleanup, render } from '@solidjs/testing-library'
 import { createSignal, flush } from 'solid-js'
-import { Theme, themeTokens } from '../../packages/components/src/theme/Theme'
+import {
+  Theme,
+  resolveThemeTokens,
+  themeAttributes,
+  themeTokens,
+} from '../../packages/components/src/theme/Theme'
 import type { ThemeOptions } from '../../packages/components/src/theme/Theme'
 import { DisclosureIndicator } from '../../packages/components/src/components/DisclosureIndicator'
 import * as decorations from '../../packages/components/src/theme/decorations'
@@ -37,6 +45,67 @@ test('each older theme scope resets the Clean inverted face', () => {
   ).toBeDefined()
   for (const preset of themePresets.filter((id) => id !== 'clean'))
     expect(themeTokens({ preset })['--ui-button-inverted-face']).toBe('initial')
+})
+
+test('the public Clean defaults type permits callers to omit primary', () => {
+  type CleanDefaults = typeof presetDefaults.clean
+  expectTypeOf<Omit<CleanDefaults, 'primary'>>().toExtend<CleanDefaults>()
+  expect(presetDefaults.clean.primary).toBe('blue')
+})
+
+test.each(['light', 'dark'] as const)(
+  'Clean uses its Blue palette by default in %s mode',
+  (mode) => {
+    const options = { preset: 'clean', mode } as const
+    const defaults = resolveThemeTokens(options)
+    const blue = resolveThemeTokens({ ...options, primary: 'blue' })
+    const neutral = resolveThemeTokens({ ...options, primary: 'neutral' })
+    expect(themeAttributes(options).attributes).not.toHaveProperty(
+      'data-ui-primary',
+    )
+    expect(defaults['--ui-primary']).toBe(blue['--ui-primary'])
+    expect(defaults['--ui-on-primary']).toBe(blue['--ui-on-primary'])
+    expect(defaults['--ui-primary']).not.toBe(defaults['--ui-text'])
+    expect(neutral['--ui-primary']).toBe(neutral['--ui-text'])
+    expect(neutral['--ui-chart-series-3']).toBe(blue['--ui-primary'])
+    expect(defaults['--ui-chart-series-3']).toBe(defaults['--ui-text'])
+    expect(blue['--ui-chart-series-3']).toBe(blue['--ui-text'])
+    expect(defaults['--ui-chart-heatmap-4']).toBe(
+      neutral['--ui-chart-heatmap-4'],
+    )
+  },
+)
+
+test('Clean monochrome uses ink by default and preserves an explicit Blue', () => {
+  const options = { preset: 'clean', mode: 'monochrome' } as const
+  const defaults = resolveThemeTokens(options)
+  const neutral = resolveThemeTokens({ ...options, primary: 'neutral' })
+  const blue = resolveThemeTokens({ ...options, primary: 'blue' })
+  const lightBlue = resolveThemeTokens({
+    ...options,
+    mode: 'light',
+    primary: 'blue',
+  })
+  expect(defaults['--ui-primary']).toBe(neutral['--ui-primary'])
+  expect(defaults['--ui-on-primary']).toBe(neutral['--ui-on-primary'])
+  expect(blue['--ui-primary']).toBe(lightBlue['--ui-primary'])
+  expect(blue['--ui-on-primary']).toBe(lightBlue['--ui-on-primary'])
+  expect(defaults['--ui-chart-series-3']).toBe('initial')
+  expect(blue['--ui-chart-series-3']).toBe('initial')
+})
+
+test('Gantt resize focus follows the Clean focus ring and resets in older presets', () => {
+  for (const mode of ['light', 'dark', 'monochrome'] as const)
+    for (const primary of [undefined, 'blue', 'teal', 'neutral'] as const) {
+      const options = { preset: 'clean', mode, primary } as const
+      expect(themeTokens(options)['--ui-gantt-resize-focus']).toBe(
+        'var(--ui-focus-ring)',
+      )
+      const tokens = resolveThemeTokens(options)
+      expect(tokens['--ui-gantt-resize-focus']).toBe(tokens['--ui-focus-ring'])
+    }
+  for (const preset of themePresets.filter((preset) => preset !== 'clean'))
+    expect(themeTokens({ preset })['--ui-gantt-resize-focus']).toBe('initial')
 })
 
 test.each(themePresets.filter((preset) => preset !== 'default'))(

@@ -1,6 +1,7 @@
 {
   "importPath": "@wfe/components/theme",
   "purpose": "Apply a theme to a page or a section.",
+  "notes": "Clean defaults to Blue in light and dark modes. In monochrome mode, the default primary is black and an explicit Blue stays blue. Set `primary` to `neutral` to use the text color as the primary color.",
   "members": ["Theme"],
   "example": "import { Theme } from '@wfe/components/theme'\n\nexport function Example() {\n  return (\n    <Theme mode=\"light\"><p>Workspace</p></Theme>\n  )\n}",
   "gallery": "themes",

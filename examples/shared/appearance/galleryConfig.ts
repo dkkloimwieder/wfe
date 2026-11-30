@@ -17,7 +17,7 @@ export type GalleryConfig = {
   preset: NonNullable<ThemeOptions['preset']>
   decorations: Decorations
   scheme: number
-  primary: number
+  primary?: number
   accent: number
   layers: { canvas: 0 | 1 | 2; pane: 0 | 1 | 2; content: 0 | 1 | 2 }
   state: GalleryState
@@ -29,8 +29,14 @@ export const layersForPreset = (
 /** Surface scheme index of the preset's default mode: 0 black and white, 1 light, 2 dark. */
 export const schemeForPreset = (preset: GalleryConfig['preset']) =>
   ({ monochrome: 0, light: 1, dark: 2 })[presetDefaults[preset].mode]
-export const primaryForPreset = (preset: GalleryConfig['preset']) =>
-  preset === 'clean' ? 0 : defaults.primary
+export const defaultPrimaryChoice = (preset: GalleryConfig['preset']) =>
+  preset === 'clean' ? undefined : defaults.primary
+export const galleryPrimaryColor = (route: GalleryConfig) =>
+  route.primary === undefined && route.preset === 'clean'
+    ? primaryColors.find(
+        (color) => paletteColorName(color) === presetDefaults.clean.primary,
+      )!
+    : primaryColors[route.primary ?? defaults.primary]!
 export const galleryThemeOptions = (route: GalleryConfig) => ({
   // Decoration choices configure Sketchy only, as in the appearance review.
   decorations:
@@ -43,9 +49,12 @@ export const galleryThemeOptions = (route: GalleryConfig) => ({
           borderColor: route.decorations.borderColor,
         }
       : undefined,
-  primary: paletteColorName(
-    primaryColors[route.primary]!,
-  ) as ThemeOptions['primary'],
+  primary:
+    route.primary === undefined && route.preset === 'clean'
+      ? undefined
+      : (paletteColorName(
+          galleryPrimaryColor(route),
+        ) as ThemeOptions['primary']),
   accent: paletteColorName(
     accentColors[route.accent]!,
   ) as ThemeOptions['accent'],
@@ -54,7 +63,7 @@ export const galleryThemeOptions = (route: GalleryConfig) => ({
   ) as ThemeOptions['secondary'],
   layers: route.layers,
 })
-export const defaults: GalleryConfig = {
+export const defaults: GalleryConfig & { primary: number } = {
   preset: 'default',
   decorations: {
     ...defaultDecorations,

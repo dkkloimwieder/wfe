@@ -127,6 +127,7 @@
   --ui-warning-border: #a78d4d;
   --ui-error: #9d251e;
   --ui-focus-ring: #a3a3a3;
+  --ui-gantt-resize-focus: initial;
   --ui-focus-width: 1px;
   --ui-focus-offset: 0px;
   --ui-disabled-opacity: 0.5;
@@ -648,6 +649,7 @@
   --ui-disabled-text: #a8a8a6;
   --ui-dot-pattern: none;
   --ui-focus-ring: var(--ui-text);
+  --ui-gantt-resize-focus: var(--ui-focus-ring);
   --ui-focus-width: 2px;
   --ui-error: #d60020;
   --ui-warning-border: #a48a49;
@@ -687,28 +689,13 @@
   --ui-popup-shadow: 0 2px 4px -1px #0008, 0 9px 22px -6px #000c;
 }
 
-/* Clean, black and white mode */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-mode='monochrome']) {
-  --ui-surface-1: #ffffff;
-  --ui-surface-2: #ffffff;
-  --ui-surface-3: #ffffff;
-  --ui-surface-4: #ffffff;
-  --ui-text: #000000;
-  --ui-chart-series-3: initial;
-  --ui-muted-text: #000000;
-  --ui-border: #000000;
-  --ui-control-border: #000000;
-  --ui-disabled-border: #e2e2e0;
-  --ui-highlight: #f4f4f4;
-  --ui-error: #000000;
-  --ui-warning-border: var(--ui-border);
-  --ui-popup-shadow: none;
-}
-
 /* Clean default primary */
 :where([data-ui-tokens][data-ui-preset='clean']:not([data-ui-primary])) {
-  --ui-primary: var(--ui-text);
-  --ui-on-primary: var(--ui-control-surface);
+  --ui-primary-light: #186ab6;
+  --ui-primary-dark: #4dabf7;
+  --ui-on-primary-light: #ffffff;
+  --ui-on-primary-dark: #000000;
+  --ui-chart-series-3: var(--ui-text);
 }
 
 /* Clean with neutral primary */
@@ -739,6 +726,7 @@
   --ui-primary-dark: #4dabf7;
   --ui-on-primary-light: #ffffff;
   --ui-on-primary-dark: #000000;
+  --ui-chart-series-3: var(--ui-text);
 }
 
 /* Teal primary */
@@ -1151,6 +1139,34 @@
   --ui-accent-dark: #49a5f2;
   --ui-on-accent-light: #ffffff;
   --ui-on-accent-dark: #000000;
+}
+
+/* Clean, black and white mode */
+:where([data-ui-tokens][data-ui-preset='clean'][data-ui-mode='monochrome']) {
+  --ui-surface-1: #ffffff;
+  --ui-surface-2: #ffffff;
+  --ui-surface-3: #ffffff;
+  --ui-surface-4: #ffffff;
+  --ui-text: #000000;
+  --ui-chart-series-3: initial;
+  --ui-muted-text: #000000;
+  --ui-border: #000000;
+  --ui-control-border: #000000;
+  --ui-disabled-border: #e2e2e0;
+  --ui-highlight: #f4f4f4;
+  --ui-error: #000000;
+  --ui-warning-border: var(--ui-border);
+  --ui-popup-shadow: none;
+}
+
+/* Clean default primary, black and white mode */
+:where(
+  [data-ui-tokens][data-ui-preset='clean'][data-ui-mode='monochrome']:not(
+      [data-ui-primary]
+    )
+) {
+  --ui-primary: var(--ui-text);
+  --ui-on-primary: var(--ui-control-surface);
 }
 
 /* Canvas on surface 1 */

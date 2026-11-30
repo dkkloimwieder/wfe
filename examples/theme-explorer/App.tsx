@@ -33,7 +33,7 @@ import {
   defaults,
   galleryThemeOptions,
   layersForPreset,
-  primaryForPreset,
+  defaultPrimaryChoice,
   schemeForPreset,
 } from '../shared/appearance/galleryConfig'
 import type { GalleryConfig } from '../shared/appearance/galleryConfig'
@@ -138,8 +138,8 @@ export function ThemeExplorer() {
       scheme:
         schemeForPreset(value) !== 1 ? schemeForPreset(value) : current.scheme,
       primary:
-        current.primary === primaryForPreset(current.preset)
-          ? primaryForPreset(value)
+        current.primary === defaultPrimaryChoice(current.preset)
+          ? defaultPrimaryChoice(value)
           : current.primary,
       layers: layersForPreset(value),
     }))

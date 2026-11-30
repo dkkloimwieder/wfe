@@ -173,7 +173,7 @@
   right: 0;
 }
 :where([data-ui]) .ui-gantt-resize:focus-visible {
-  outline: 1px solid var(--ui-primary);
+  outline: 1px solid var(--ui-gantt-resize-focus, var(--ui-primary));
   background: var(--ui-surface);
 }
 :where([data-ui]) .ui-gantt-dropzone {
