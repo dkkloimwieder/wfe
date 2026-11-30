@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Show an icon with optional accessible text.",
+  "members": ["Icon"],
+  "example": "import { Icon } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <Icon name=\"check\" />\n  )\n}",
+  "gallery": "icons"
+}

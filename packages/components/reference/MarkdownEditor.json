@@ -1,0 +1,15 @@
+{
+  "importPath": "@wfe/components/markdown-editor",
+  "purpose": "Edit one Markdown string in Rich text or Markdown mode.",
+  "members": ["MarkdownEditor"],
+  "example": "import { MarkdownEditor } from '@wfe/components/markdown-editor'\n\nexport function ReleaseDraft() {\n  return <MarkdownEditor label=\"Release notes\" name=\"notes\" defaultValue=\"## Changes\" />\n}\n",
+  "gallery": "markdown-editor",
+  "slots": [
+    "markdown-editor",
+    "markdown-editor-value",
+    "markdown-image-anchor",
+    "markdown-image-uploads",
+    "markdown-image-upload"
+  ],
+  "notes": "The application owns files and upload requests. Draft state reports pending and failed uploads."
+}

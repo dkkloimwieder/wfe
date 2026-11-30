@@ -1,3 +1,6 @@
+import type { LocalePreferences } from '../internal/locale'
+import { inspectComposition } from '../internal/controlDiagnostics'
+import { renderDialogRoot } from './dialogRoot'
 import { resolveMessages } from '../internal/messages'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { buttonAttributes } from '../internal/buttonPresentation'
@@ -6,8 +9,12 @@ import { callHandler } from '../internal/events'
 import * as Core from '../internal/controls/alert-dialog'
 import { useDialogContext } from '../internal/controls/dialog'
 import { untrack, createContext, useContext, omit } from 'solid-js'
-import { Dialog, DialogRoot } from './Dialog'
-import type { DialogCloseButtonProps, DialogTriggerProps } from './Dialog'
+import { Dialog } from './Dialog'
+import type {
+  DialogCloseButtonProps,
+  DialogRootProps,
+  DialogTriggerProps,
+} from './Dialog'
 import { useDialogScope } from './dialogScope'
 import { Button } from './NativeFields'
 import type { ButtonProps } from './NativeFields'
@@ -23,17 +30,22 @@ export const alertDialogMessages: Readonly<AlertDialogMessages> = {
 }
 const AlertMessagesContext =
   createContext<Readonly<AlertDialogMessages>>(alertDialogMessages)
-export type AlertDialogRootProps = Omit<Core.AlertDialogRootProps, 'modal'> & {
-  messages?: Partial<AlertDialogMessages>
-}
+export type AlertDialogRootProps = Omit<Core.AlertDialogRootProps, 'modal'> &
+  LocalePreferences & {
+    messages?: Partial<AlertDialogMessages>
+  }
 export function AlertDialogRoot(props: AlertDialogRootProps) {
   const messages = resolveMessages(alertDialogMessages, () => props.messages)
   const attributes = omit(props, 'messages')
   return (
     <AlertMessagesContext value={messages}>
-      <DialogRoot {...attributes} modal />
+      <AlertDialogScopeRoot {...attributes} modal />
     </AlertMessagesContext>
   )
+}
+
+function AlertDialogScopeRoot(props: DialogRootProps) {
+  return renderDialogRoot(props, 'alert-dialog')
 }
 
 function AlertDialogTrigger<T extends ValidComponent = 'button'>(
@@ -60,12 +72,18 @@ export function AlertDialogContent<T extends ValidComponent = 'div'>(
 ) {
   const Primitive = Core.Content as Component<typeof props>
   const scope = useDialogScope()
+  const composition = inspectComposition('AlertDialog', {
+    title: 'AlertDialog.Title',
+  })
   return (
     <Primitive
+      data-slot="alert-dialog-content"
       {...props}
       data-ui=""
+      dir={props.dir ?? scope.reading.dir()}
+      lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('ui-dialog-content', props.class)}
-      ref={[scope.setContent, untrack(() => props.ref)]}
+      ref={[scope.setContent, untrack(() => props.ref), composition]}
       onEscapeKeyDown={(event) => {
         props.onEscapeKeyDown?.(event)
         if (event.defaultPrevented) return
@@ -98,6 +116,7 @@ export function AlertDialogCancel<T extends ValidComponent = 'button'>(
   const scope = useDialogScope()
   return (
     <Primitive
+      data-slot="alert-dialog-cancel"
       {...attributes}
       aria-label={
         props['aria-label'] ??
@@ -125,6 +144,7 @@ function AlertDialogAction(props: ButtonProps) {
   const context = useDialogContext()
   return (
     <Button
+      data-slot="alert-dialog-action"
       {...props}
       onClick={(event) => {
         if (!callHandler(event, props.onClick) && context.isOpen())

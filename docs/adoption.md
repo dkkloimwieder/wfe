@@ -115,11 +115,14 @@ The `density` subpath exports density values and scope helpers.
 
 Use package imports rather than internal source paths.
 The `solid` condition supplies preserved JSX for the application's Solid compiler.
-The `node` condition supplies server functions for direct Node consumers.
+The `node` condition supplies precompiled server components for direct Node consumers.
+Components, Generator, and Shell include Solid's hydration keys in their server output.
+Use `renderToString` for plain HTML or include Solid's hydration script when a client will adopt that HTML.
+The hydrating client must render the same component composition and compile the `solid` exports with hydration enabled.
 The repository uses `wfe-source` to select source for development and hot updates.
 It does not require an application alias.
-For hydration, compile the same source or preserved JSX on both the server and client.
-Configure Vite's client and SSR resolution conditions together.
+If Vite also builds the server, select the same source or preserved JSX on both sides.
+Configure Vite's client and server resolution conditions together.
 Use the [qualified fixture configuration](../examples/hydration/vite.config.ts) as the working reference.
 
 ## Ownership and callbacks
@@ -154,7 +157,7 @@ The private `@wfe/generator` package composes these components from typed descri
 
 Create components and native tables inside a Solid owner.
 The rendering host releases that owner when the view closes.
-The shared fixture wraps disposal in a generator action and calls `flush()` outside that action. See [fixture disposal](../examples/README.md#fixture-disposal).
+Fixtures call the disposer directly and call `flush()` after cleanup. See [fixture disposal](../examples/README.md#fixture-disposal).
 Library listeners and overlay portals release with their owner.
 Applications also cancel their own requests and reject stale responses.
 

@@ -1,0 +1,25 @@
+{
+  "importPath": "@wfe/components/tree",
+  "purpose": "Browse and select items in a hierarchy.",
+  "members": ["Tree"],
+  "example": "import { createSignal } from 'solid-js'\nimport { Tree } from '@wfe/components/tree'\n\nexport function Example() {\n  const [selected, setSelected] = createSignal<readonly string[]>([])\n  const [expanded, setExpanded] = createSignal<readonly string[]>([])\n  return <Tree label=\"Files\"\n    nodes={[{ id: 'files', label: 'Files', children: [{ id: 'report', label: 'Report' }] }]}\n    selected={selected()} expanded={expanded()}\n    onSelectionChange={setSelected} onExpandedChange={setExpanded} />\n}",
+  "gallery": "tree",
+  "state": ["data-tree-id"],
+  "actions": [
+    {
+      "name": "select",
+      "argument": "string",
+      "reports": "onSelectionChange"
+    },
+    {
+      "name": "expand",
+      "argument": "string",
+      "reports": "onExpandedChange"
+    },
+    {
+      "name": "collapse",
+      "argument": "string",
+      "reports": "onExpandedChange"
+    }
+  ]
+}

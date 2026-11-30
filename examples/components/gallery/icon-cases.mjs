@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { withCleanup } from '../../shared/browser/runner.mjs'
+import { loadPage, withCleanup } from '../../shared/browser/runner.mjs'
 export async function iconCases({ page, url, record }) {
   await record(
     'gallery: a cold icon import shows pending content within its boundary',
@@ -7,7 +7,7 @@ export async function iconCases({ page, url, record }) {
       await page.setViewportSize({ width: 1280, height: 900 })
       // Reset the module registry, then let the catalog boot before holding only
       // the lazy icon module. Core Vite startup is not part of the pending test.
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       const navigation = page.getByRole('navigation', {
         name: 'Component catalog',
         exact: true,
@@ -102,7 +102,7 @@ export async function iconCases({ page, url, record }) {
   await record(
     'gallery: icons search and selection preserve accessible controls',
     async () => {
-      await page.goto(`${url}?gallery=icons`)
+      await loadPage(page, `${url}?gallery=icons`)
       const host = page.locator('.gallery-example-host')
       const list = host.getByRole('group', {
         name: 'Available icons',

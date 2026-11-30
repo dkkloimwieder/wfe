@@ -1,17 +1,30 @@
+import { omit, untrack } from 'solid-js'
+import type { LocalePreferences } from '../internal/locale'
+import { withSlot } from '../internal/withSlot'
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { buttonAttributes } from '../internal/buttonPresentation'
 import type { ButtonAppearanceProps } from '../internal/buttonPresentation'
 import * as Core from '../internal/controls/popover'
-import { untrack } from 'solid-js'
 import { usePopupScope } from './popupScope'
 import { popupPortalFrame, popupRoot } from './popupPresentation'
 import type { Component } from 'solid-js'
 import type { ValidComponent } from '@solidjs/web'
 import type { PolymorphicProps } from '../vendor/kobalte/core/src/polymorphic'
 
-export type PopoverRootProps = Core.PopoverRootProps
+export type PopoverRootProps = Core.PopoverRootProps & LocalePreferences
 export function PopoverRoot(props: PopoverRootProps) {
-  return popupRoot(() => <Core.Root {...props} />)
+  warnMixedControlProps('Popover', props, ['open', 'defaultOpen'])
+  const attributes = omit(props, 'dir', 'locale')
+  return popupRoot(
+    () => <Core.Root {...attributes} />,
+    'popover',
+    () => props.anchorRef?.(),
+    props,
+  )
 }
 export type PopoverTriggerProps<
   T extends ValidComponent | HTMLElement = HTMLElement,
@@ -24,8 +37,10 @@ export function PopoverTrigger<T extends ValidComponent = 'button'>(
   const scope = usePopupScope()
   return (
     <Primitive
+      data-slot="popover-trigger"
       {...attributes}
       data-ui=""
+      dir={props.dir ?? scope.reading.preferredDir()}
       ref={[scope.setTrigger, untrack(() => props.ref)]}
     />
   )
@@ -37,11 +52,17 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, PopoverContentProps<T>>,
 ) {
   const Primitive = Core.Content as Component<typeof props>
+  const { reading } = usePopupScope()
+  const composition = inspectComposition('Popover', { title: 'Popover.Title' })
   return (
     <Primitive
+      data-slot="popover-content"
       {...props}
       data-ui=""
+      dir={props.dir ?? reading.dir()}
+      lang={props.lang ?? reading.locale()}
       class={styledClasses('ui-popover', props.class)}
+      ref={[untrack(() => props.ref), composition]}
     />
   )
 }
@@ -53,7 +74,9 @@ export function PopoverCloseButton<T extends ValidComponent = 'button'>(
 ) {
   const attributes = buttonAttributes(props) as typeof props
   const Primitive = Core.CloseButton as Component<typeof props>
-  return <Primitive {...attributes} data-ui="" />
+  return (
+    <Primitive data-slot="popover-close-button" {...attributes} data-ui="" />
+  )
 }
 export type PopoverTitleProps<
   T extends ValidComponent | HTMLElement = HTMLElement,
@@ -64,6 +87,7 @@ export function PopoverTitle<T extends ValidComponent = 'h2'>(
   const Primitive = Core.Title as Component<typeof props>
   return (
     <Primitive
+      data-slot="popover-title"
       {...props}
       data-ui=""
       class={styledClasses('ui-popup-title', props.class)}
@@ -79,6 +103,7 @@ export function PopoverDescription<T extends ValidComponent = 'p'>(
   const Primitive = Core.Description as Component<typeof props>
   return (
     <Primitive
+      data-slot="popover-description"
       {...props}
       data-ui=""
       class={styledClasses('ui-popup-description', props.class)}
@@ -90,14 +115,14 @@ export function PopoverPortal(props: PopoverPortalProps) {
   const scope = usePopupScope()
   return (
     <Core.Portal {...props} mount={props.mount ?? scope.mount()}>
-      {popupPortalFrame(props)}
+      {popupPortalFrame(props, scope.family)}
     </Core.Portal>
   )
 }
 export const Popover = /* @__PURE__ */ Object.assign(PopoverRoot, {
   // Refresh proxies hide function keys. Copy named parts without enumerating them.
-  Anchor: Core.Anchor,
-  Arrow: Core.Arrow,
+  Anchor: /* @__PURE__ */ withSlot(Core.Anchor, 'popover-anchor'),
+  Arrow: /* @__PURE__ */ withSlot(Core.Arrow, 'popover-arrow'),
   Root: PopoverRoot,
   Portal: PopoverPortal,
   Trigger: PopoverTrigger,

@@ -368,8 +368,8 @@ export function SelectBase<
     HTMLUListElement | undefined
   >(undefined, { ownedWrite: true })
 
-  const [listboxAriaLabelledBy, setListboxAriaLabelledBy] = createSignal<
-    string | undefined
+  const [listboxLabel, setListboxLabel] = createSignal<
+    Accessor<string | undefined> | undefined
   >(undefined, { ownedWrite: true })
   const [focusStrategy, setFocusStrategy] = createSignal<
     FocusStrategy | boolean
@@ -408,9 +408,14 @@ export function SelectBase<
   })
 
   // Only option keys without option groups.
-  const flattenOptionKeys = createMemo(() => {
-    return flattenOptions().map((option) => getOptionValue(option))
-  })
+  const flattenOptionKeys = createMemo(
+    () => flattenOptions().map((option) => getOptionValue(option)),
+    {
+      equals: (left, right) =>
+        left.length === right.length &&
+        left.every((key, index) => key === right[index]),
+    },
+  )
 
   const getOptionsFromValues = (values: Set<string>): Array<Option> => {
     return [...values]
@@ -595,8 +600,12 @@ export function SelectBase<
     triggerId,
     valueId,
     listboxId,
-    listboxAriaLabelledBy,
-    setListboxAriaLabelledBy,
+    listboxAriaLabelledBy: () => listboxLabel()?.(),
+    registerListboxLabel: (label) => {
+      setListboxLabel(() => label)
+      return () =>
+        setListboxLabel((current) => (current === label ? undefined : current))
+    },
     setTriggerRef,
     setContentRef,
     setListboxRef,

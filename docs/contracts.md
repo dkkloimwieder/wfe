@@ -64,6 +64,20 @@ pnpm test:contracts
 This command compiles every TypeScript example in this decision.
 The examples specify contracts. Component tests establish behavior.
 
+#### Sheet gestures
+
+Set `swipeToDismiss` on `Sheet.Content` to allow a drag toward the panel edge to close it. Touch can start on the panel surface. The handle also accepts a mouse or pen. Side panels follow the same physical edge in left-to-right and right-to-left text.
+
+A bottom sheet can offer snap points, which are preset panel heights. Set `snapPoints` on `Sheet.Content`. Values greater than zero through one are fractions of the viewport height. Larger values are pixels. The first point sets the initial height unless `defaultSnap` or `snap` selects another point. To control the height, pass an accepted point to `snap` and handle `onSnapChange`. Keep `snap` unchanged to reject a request.
+
+A touch that starts in scrolled content stays with that content. When the bottom sheet is at the top, a new downward drag can move the panel. Drag the handle up to expand the panel. Nested controls keep their own gestures. For a custom control, put `data-sheet-gesture-ignore` on its wrapper.
+
+Enter and Space on the handle cycle the sizes. ArrowUp and ArrowDown move to the next larger or smaller size. When the sheet only offers dismissal, Enter and Space request closure. The grip stays visible while the content scrolls. Use `dragHandleLabel` to set its accessible name.
+
+Escape and swipe requests use the same `onOpenChange` path. If the application rejects a request, the panel returns to its accepted position. With reduced motion, the panel still follows the pointer and then jumps to the accepted position.
+
+Open the Dialogs and confirmations gallery at `?gallery=dialogs` to try the four gesture recipes.
+
 #### Overlay button presentation
 
 Dialog, AlertDialog, Sheet, Popover, and Menu share focus recovery after closing.
@@ -345,6 +359,20 @@ These compound roots inherit required, disabled, read-only, and invalid state fr
 The primitive retains its existing form-control owner.
 Native elements retain their browser-specific limitations, including the absence of native select read-only behavior.
 
+#### Slot attributes and development diagnostics
+
+The [component reference](components.md) lists the parts and state attributes for each family.
+Find a rendered part by its `data-slot` value, such as `checkbox-input` or `dialog-content`.
+A root that renders an element uses the suffix `-root`. Context-only roots provide slots on their rendered parts.
+
+These warnings appear in development builds of the application that use Solid's development runtime.
+The components warn when a control has no accessible name or a composition lacks a required part.
+They also warn when the application sets both a controlled prop and its default.
+Production builds omit these diagnostics. Server rendering stays silent, and each diagnostic warns at most once per instance on the client during hydration.
+Give each control a label, `aria-label`, or `aria-labelledby`.
+Give dialog content a title or an explicit ARIA name.
+Choose either the controlled prop or its default.
+
 #### Compatible callback names
 
 Scalar and selection controls use `value` with `onValueChange`.
@@ -418,7 +446,10 @@ Neither a callback nor an accessibility attribute supplies application validatio
 
 ## Native event listener ownership
 
-The native event helper attaches listeners and releases them when its owner disposes.
+`nativeEvents` is a supported API for listeners that attach directly to an element.
+Solid delegates some events to a shared handler higher in the DOM.
+A direct listener runs as the event reaches its element, before an ancestor's bubble listener can call `stopPropagation()`.
+Direct registration also covers events outside Solid's delegated set, such as `toggle`, `submit`, and `lostpointercapture`.
 
 ### Import
 
@@ -437,8 +468,8 @@ The helper captures the handler map at settlement. Use lowercase native event na
 Styled components use an internal adapter for JSX event props. It tracks available prop names and reads the current handler when an event fires. Reactive spreads can add or remove event names while the control stays mounted. The adapter supports functions, bound handler tuples, and `undefined`.
 
 Both adapters pass through the original native event and its default-prevention state.
-
-Keep the owned native listeners until a compatible runtime passes the trusted and synthetic event reproductions and real component cleanup checks. Beads issue `wfe-0dj.5` tracks that work.
+The public helper uses the browser's default listener options.
+Use `addEventListener` with matching owner cleanup when you need explicit `capture` or `passive` options.
 
 ### Application ownership
 

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { createSignal, Errored, flush } from 'solid-js'
 import { GridView } from '@wfe/generator'
 import type { GridDescription, GridBindings } from '@wfe/generator'
+import { expectUnitErrors } from './diagnostics'
 
 afterEach(cleanup)
 const initial: GridDescription = {
@@ -184,6 +185,7 @@ test.each([
     'identity',
     (h: ReturnType<typeof mount>) =>
       h.setDescription({ ...h.description(), id: 'replacement' }),
+    ['Error: Generator: remount the grid to replace its identity'],
   ],
   [
     'nonboolean value',
@@ -192,6 +194,12 @@ test.each([
         ...h.bindings(),
         value: (() => 'yes') as unknown as GridBindings['value'],
       }),
+    initial.rows.flatMap((row) =>
+      initial.columns.map(
+        (column) =>
+          `Error: Generator: nonboolean grid value at "${row.id}", "${column.id}"`,
+      ),
+    ),
   ],
   [
     'getter',
@@ -200,6 +208,7 @@ test.each([
         ...h.bindings(),
         value: undefined,
       } as unknown as GridBindings),
+    ['Error: Generator: invalid grid bindings'],
   ],
   [
     'callback',
@@ -208,12 +217,14 @@ test.each([
         ...h.bindings(),
         onValueChange: undefined,
       } as unknown as GridBindings),
+    ['Error: Generator: invalid grid bindings'],
   ],
-])('reports invalid grid %s', async (_label, update) => {
+])('reports invalid grid %s', async (_label, update, errors) => {
   const h = mount()
   update(h)
   await settle()
   expect(h.getByRole('alert').textContent).toContain('Generator:')
+  expectUnitErrors(...errors)
 })
 
 test('empty axes still validate binding functions and stable grid identity', async () => {

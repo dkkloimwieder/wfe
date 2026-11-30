@@ -1,0 +1,23 @@
+{
+  "importPath": "@wfe/components/fields",
+  "purpose": "Accept one line of text.",
+  "members": ["Input"],
+  "example": "import { Input } from '@wfe/components/fields'\n\nexport function Example() {\n  return (\n    <Input aria-label=\"Name\" />\n  )\n}",
+  "gallery": "fields",
+  "defaults": {
+    "Input": {
+      "defaultValue": "",
+      "type": "text"
+    }
+  },
+  "state": ["data-scroll-field", "data-ui-control-decoration"],
+  "slots": ["input-root", "input-frame"],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string",
+      "reports": "onValueChange"
+    }
+  ],
+  "notes": "Give the input a name with a label, aria-label, or aria-labelledby. Use defaultValue to seed local text."
+}

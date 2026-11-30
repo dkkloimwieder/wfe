@@ -33,6 +33,9 @@ export interface CreateSelectableListProps {
   /** Whether a collection item can receive keyboard focus. */
   isItemReachable?: (item: CollectionNode) => boolean
 
+  /** Read search text when typeahead runs. */
+  getSearchText?: (item: CollectionNode) => string
+
   /** Whether the collection or one of its items should be automatically focused upon render. */
   autoFocus?: MaybeAccessor<boolean | FocusStrategy | undefined>
 
@@ -96,6 +99,7 @@ export function createSelectableList<
       ref,
       collator,
       props.isItemReachable,
+      props.getSearchText,
     )
   })
 

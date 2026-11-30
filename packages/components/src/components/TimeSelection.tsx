@@ -1,3 +1,5 @@
+import { useLocaleScope } from '../internal/locale'
+import { localeTimeFormat } from '../internal/dateLocale'
 import { createEffect, createMemo, createUniqueId, For, Show } from 'solid-js'
 import { Button } from './NativeFields'
 import { TimeClock, type ClockValue, type TimeClockProps } from './TimeClock'
@@ -5,8 +7,10 @@ import { resolveTimeClockMessages } from './timeClockMessages'
 import { formatTimeInput, timeInputPattern } from '../utils/dateTime'
 
 export type { ClockValue } from './TimeClock'
+/** @deprecated Use the clock view. */
+type TimeColumnsView = 'columns'
 export type TimeSelectionProps = TimeClockProps & {
-  timeView?: 'columns' | 'clock'
+  timeView?: 'clock' | TimeColumnsView
 }
 type Part = keyof ClockValue | 'period'
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -19,7 +23,7 @@ const periods = [0, 1]
 export function TimeSelection(props: TimeSelectionProps) {
   return (
     <Show
-      when={props.timeView === 'clock'}
+      when={props.timeView !== 'columns'}
       fallback={<TimeColumns {...props} />}
     >
       <TimeClock {...props} />
@@ -27,12 +31,17 @@ export function TimeSelection(props: TimeSelectionProps) {
   )
 }
 function TimeColumns(props: TimeClockProps) {
+  const scope = useLocaleScope()
+  const locale = () => props.locale ?? scope.locale()
+  const timeFormat = () =>
+    props.timeFormat ??
+    (scope.localizedDefaults() ? localeTimeFormat(locale()!) : undefined)
   const messages = resolveTimeClockMessages(() => props.messages)
-  const twelve = () => timeInputPattern(props.timeFormat).startsWith('hh')
+  const twelve = () => timeInputPattern(timeFormat()).startsWith('hh')
   const parts = createMemo<Part[]>(() => [
     'hour',
     'minute',
-    ...(timeInputPattern(props.timeFormat).includes(':ss')
+    ...(timeInputPattern(timeFormat()).includes(':ss')
       ? ['second' as const]
       : []),
     ...(twelve() ? ['period' as const] : []),
@@ -48,7 +57,7 @@ function TimeColumns(props: TimeClockProps) {
           millisecond: 0,
         },
         'hh:mm a',
-        props.locale,
+        locale(),
       ).slice(6),
     )
   function selected(part: Part) {

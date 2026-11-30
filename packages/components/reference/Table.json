@@ -1,0 +1,54 @@
+{
+  "importPath": "@wfe/components/table",
+  "purpose": "Display tabular records with sorting, filtering, and editing.",
+  "members": [
+    "Table",
+    "ReadOnlyTable",
+    "TableWorkspace",
+    "TableChoiceEditor",
+    "TableColumnFilter",
+    "TableColumnMove",
+    "TableColumnResize",
+    "TableControlSection",
+    "TableDateFilter",
+    "TableDetailRow",
+    "TableDetailToggle",
+    "TableFilter",
+    "TableFormatting",
+    "TableGrouping",
+    "TableHeaderFilter",
+    "TableHeaderName",
+    "TablePagination",
+    "TableRow",
+    "TableSort",
+    "createTable"
+  ],
+  "example": "import { createTable, ReadOnlyTable } from '@wfe/components/table'\n\nexport function Example() {\n  const table = createTable({\n    source: { ids: () => ['ada'] as const, get: () => ({ name: 'Ada' }) },\n    columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],\n  })\n  return (\n    <ReadOnlyTable table={table} title=\"Records\" />\n  )\n}",
+  "gallery": "table",
+  "defaults": {
+    "TableWorkspace": {
+      "defaultControlsPlacement": "left",
+      "defaultControlsCollapsed": false
+    },
+    "TableSort": {
+      "unsortedMark": "\u2195"
+    }
+  },
+  "actions": [
+    {
+      "name": "applyFilters",
+      "argument": "void",
+      "reports": "ReadOnlyTable.onApplyFilters"
+    },
+    {
+      "name": "clearFilters",
+      "argument": "void",
+      "reports": "ReadOnlyTable.onClearFilters"
+    },
+    {
+      "name": "alignColumn",
+      "argument": "{ id: string; alignment: TableColumnAlignment }",
+      "reports": "ReadOnlyTable.onColumnAlignmentChange"
+    }
+  ]
+}

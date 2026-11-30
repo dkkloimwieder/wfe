@@ -1,3 +1,6 @@
+import { ScreenApp } from './ScreenApp'
+import { AgentApp } from './AgentApp'
+import type { createAgentApplication } from './AgentApp'
 import { ColumnControlsApp } from '../shared/controls/ColumnControlsApp'
 import type { createColumnControlsApplication } from '../shared/controls/ColumnControlsApp'
 import { SubTables } from '../shared/controls/SubTables'
@@ -17,6 +20,8 @@ import type { createRecordsApplication } from './records-application'
 import type { createRecordsWorkflow } from './records-workflow'
 import type { createDispatchApplication } from './dispatch-application'
 export const applications = {
+  agent: AgentApp,
+  screen: ScreenApp,
   'column-controls': ColumnControlsApp,
   subtables: () => <SubTables initiallyExpanded />,
   details: DetailsApp,
@@ -29,6 +34,7 @@ export const applications = {
 }
 export type ApplicationName = keyof typeof applications
 export type Application =
+  | ReturnType<typeof createAgentApplication>
   | ReturnType<typeof createColumnControlsApplication>
   | ReturnType<typeof createDetailsApplication>
   | ReturnType<typeof createRepeatedApplication>
@@ -39,6 +45,8 @@ export type Application =
   | ReturnType<typeof createRecordsWorkflow>
   | ReturnType<typeof createDispatchApplication>
 export function applicationName(value: string | null): ApplicationName {
+  if (value === 'screen') return 'screen'
+  if (value === 'agent') return 'agent'
   if (value === 'column-controls') return 'column-controls'
   if (value === 'subtables') return 'subtables'
   if (value === 'repeated') return 'repeated'

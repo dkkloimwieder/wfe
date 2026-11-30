@@ -3,6 +3,9 @@ import type { DateTimePickerMessages } from '@wfe/components'
 import { createSignal, untrack } from 'solid-js'
 import {
   DateTimePicker,
+  LocaleProvider,
+  TimePicker,
+  NumberInput,
   Button,
   Field,
   Label,
@@ -53,6 +56,35 @@ export function HydrationApp(props: {
             onValueChange={change}
           />
         </Field>
+        <section aria-label="Localized hydration" data-localized-hydration="">
+          <LocaleProvider locale="de-DE" dir="rtl">
+            <DateTimePicker
+              label="Localized date and time"
+              value="2024-02-29T14:30:00Z"
+              timeZone="UTC"
+              onValueChange={() => {}}
+            />
+            <p data-date-display="localized-amount">
+              <ValueDisplay value={1234.5} format="number-decimal" />
+            </p>
+            <NumberInput
+              aria-label="Localized numeric amount"
+              value={1234.5}
+              format={{ style: 'currency', currency: 'EUR' }}
+              step={0.1}
+              min={0}
+              steppers
+              onValueChange={() => {}}
+            />
+            <LocaleProvider locale="en-US">
+              <TimePicker
+                label="Nested time"
+                value="14:30"
+                onValueChange={() => {}}
+              />
+            </LocaleProvider>
+          </LocaleProvider>
+        </section>
         <p data-date-display="date">
           <ValueDisplay
             value="2024-02-29"

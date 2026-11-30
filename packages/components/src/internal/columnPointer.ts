@@ -2,11 +2,12 @@ import { createEffect, onSettled } from 'solid-js'
 
 type Activity = 'start' | 'end' | 'cancel'
 
-/** Own transient column gesture resources; consumers retain their distinct geometry. */
-export function createColumnPointer<T extends { pointerId: number }>(options: {
+/** Own transient pointer gesture resources; consumers retain their distinct geometry. */
+export function createPointerGesture<T extends { pointerId: number }>(options: {
   disabled: () => boolean
   cleanup: (value: T) => void
-  escape?: () => void
+  escape?: (() => void) | false
+  prepareStart?: false
   activity?: (event: Activity, listeners: number) => void
 }) {
   let current: T | undefined
@@ -54,9 +55,11 @@ export function createColumnPointer<T extends { pointerId: number }>(options: {
       | undefined,
   ) {
     if (!canStart(event)) return false
-    event.preventDefault()
-    event.stopPropagation()
-    handle.focus({ preventScroll: true })
+    if (options.prepareStart !== false) {
+      event.preventDefault()
+      event.stopPropagation()
+      handle.focus({ preventScroll: true })
+    }
     handle.setPointerCapture(event.pointerId)
     current = createValue()
     target = handle
@@ -75,19 +78,22 @@ export function createColumnPointer<T extends { pointerId: number }>(options: {
     listen(doc, 'visibilitychange', () => {
       if (doc.hidden) cancel()
     })
-    listen(
-      doc,
-      'keydown',
-      (event) => {
-        const key = event as KeyboardEvent
-        if (key.key !== 'Escape' || key.isComposing || !current) return
-        key.preventDefault()
-        key.stopPropagation()
-        options.escape?.()
-        cancel()
-      },
-      true,
-    )
+    if (options.escape !== false) {
+      const onEscape = options.escape
+      listen(
+        doc,
+        'keydown',
+        (event) => {
+          const key = event as KeyboardEvent
+          if (key.key !== 'Escape' || key.isComposing || !current) return
+          key.preventDefault()
+          key.stopPropagation()
+          onEscape?.()
+          cancel()
+        },
+        true,
+      )
+    }
     const scrolling = scroll?.(current)
     if (scrolling) listen(scrolling.target, 'scroll', scrolling.changed)
     options.activity?.('start', removals.length)

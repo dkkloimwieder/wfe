@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/sync/internal",
+  "purpose": "Apply incoming changes to local records.",
+  "members": ["applyChanges"],
+  "example": "import { applyChanges } from '@wfe/sync/internal'\n\nexport function applyFeedChanges(...args: Parameters<typeof applyChanges>) {\n  applyChanges(...args)\n}",
+  "exampleLink": "../examples/README.md#sync",
+  "notes": "Use the root sync package for applications. This subpath exposes a lower-level change helper."
+}

@@ -5,6 +5,7 @@ These controls accept numbers, dates, colors, files, and choices. Each section e
 Contents
 
 - [Numeric inputs](#numeric-inputs)
+- [Locale and direction](#locale-and-direction)
 - [Date and time inputs](#date-and-time-inputs)
 - [Calendar and date picker](#calendar-and-date-picker)
 - [Calendar ranges](#calendar-ranges)
@@ -13,6 +14,7 @@ Contents
 - [Sliders and ranges](#sliders-and-ranges)
 - [Toggles and groups](#toggles-and-groups)
 - [Combobox matching](#combobox-matching)
+- [One-time codes](#one-time-codes)
 
 ## Numeric inputs
 
@@ -41,9 +43,7 @@ export function NumericAmount() {
 
 ### Behavior and options
 
-It accepts finite decimal numbers and exponent notation, such as `-0.5`, `.25`, and `1e-7`.
-It rejects hexadecimal values, thousands separators, `NaN`, and `Infinity`.
-Values use JavaScript number precision. The control does not provide exact decimal storage, currency formatting, or locale parsing.
+By default, NumberInput accepts finite decimal numbers and exponents such as `-0.5`, `.25`, and `1e-7`. The default parser rejects hexadecimal values, thousands separators, `NaN`, and `Infinity`. Values use JavaScript numbers with up to 53 bits of binary precision.
 
 The control keeps a local text draft. Incomplete text such as `-`, `1.`, or `1e-` stays visible and does not publish a value.
 Complete accepted edits preserve their spelling while the input retains focus.
@@ -54,8 +54,23 @@ An unchanged accepted value preserves the draft through unrelated parent updates
 
 The change callback receives a finite number or `undefined`. Empty text requests `undefined` by default.
 Set `allowEmpty={false}` to retain empty text as an intrinsic error, an error that prevents a numeric value from forming.
-Optional finite `min` and `max` constraints also prevent publication outside their bounds. The control does not clamp or round values.
-The control provides no increment buttons or step validation.
+Optional finite `min` and `max` constraints prevent typed updates outside their bounds. Typed values keep their precision.
+
+#### Localized numbers
+
+Set `locale` on the control or its nearest LocaleProvider to use localized editing. Set `format` to choose decimal, currency, percent, or unit display. Currency and unit display require a currency code or unit identifier. The format also accepts the `Intl.NumberFormat` fraction digit and symbol options.
+
+While focused, the input shows an ungrouped draft with all accepted digits. It accepts localized digits, signs, and optional groups. The input reads valid text in its own locale first. If that reading fails, it accepts a period as the decimal separator when the rest of the text is valid. In German, `1.234` means 1234 and `12.5` means 12.5.
+
+The display can round digits and add a currency, percentage, or unit symbol after blur. The form still submits the original accepted number. Percent values are fractions. For example, `0.25` displays as `25%`, and the user can type `25` or `25%`.
+
+#### Stepping
+
+Set `step` to enable keyboard stepping. ArrowUp and ArrowDown move by one step. Hold Shift with an arrow key to move by ten steps. PageUp and PageDown use `largeStep`, which defaults to ten steps. Home and End request `min` and `max` when the bound exists.
+
+Steps follow a grid that starts at `min` or zero. Page steps use the nearest positive number of grid steps. Typing remains independent of the grid. The application can reject any step by retaining its previous value.
+
+Set `stepOnWheel` to step with the mouse wheel while the input holds focus. Set `steppers` to show two buttons in the field frame. Set `incrementLabel` and `decrementLabel` to name those buttons. The buttons repeat while the user holds them. The input keeps keyboard focus and exposes the current value and bounds as a spinbutton.
 
 The component inherits shared Field labels, help, errors, disabled state, readonly state, and native required attributes.
 Native required validation remains separate from intrinsic numeric errors.
@@ -128,7 +143,21 @@ Supply the accepted number or `undefined`. Choose bounds and empty-value policy.
 
 ### Gallery
 
-Open `?gallery=numbers` for numeric drafts and control states.
+Open `?gallery=numbers` for localized numbers, format examples, and accepted and rejected steps.
+
+## Locale and direction
+
+Import `LocaleProvider` and `useLocale` from `@wfe/components/locale` or the package root. Set `locale` to a language tag such as `de-DE`. Set `dir` to `ltr` or `rtl`.
+
+A control's own locale or direction takes precedence. A nested provider inherits each setting that it omits. Controls inherit direction from the DOM when no setting supplies it. Popup content carries the direction of its trigger when it opens.
+
+The provider adds no HTML element. To set language and direction for ordinary text and controls, put `lang` and `dir` on a wrapper inside the provider. For example, put `<section lang="ar-EG" dir="rtl">…</section>` inside `<LocaleProvider locale="ar-EG" dir="rtl">`.
+
+A provider locale sets the order of date fields, the preferred 12-hour or 24-hour clock, and the first day of the week. The existing format and week-start props override these settings. Date and time values keep their documented storage formats. Message props still supply labels and feedback.
+
+Call `useLocale()` in a component to read the nearest settings. Its `locale()` and `dir()` functions return `undefined` for unset settings. Outside a Solid scope, pass an explicit locale to standalone formatters.
+
+Open the gallery at `?gallery=locale-direction` to switch locale and direction and try a nested scope.
 
 ## Date and time inputs
 
@@ -147,12 +176,7 @@ import { TimePicker } from '@wfe/components'
 export function StartTime() {
   const [time, setTime] = createSignal('09:00')
   return (
-    <TimePicker
-      label="Start time"
-      value={time()}
-      onValueChange={setTime}
-      timeView="clock"
-    />
+    <TimePicker label="Start time" value={time()} onValueChange={setTime} />
   )
 }
 ```
@@ -215,8 +239,8 @@ Changing format or locale updates the display without requesting a value change.
 `min` and `max` accept canonical times and include both endpoints.
 
 Users can type a time or open the popup to choose hours and minutes.
-`timeView="columns"` is the default and shows scrollable time columns.
-`timeView="clock"` shows an analog clock instead.
+The popup shows an analog clock by default.
+`timeView="columns"` still selects scrollable time columns in both pickers and generated forms, but this setting is deprecated.
 Formats with seconds also show a seconds choice.
 The 12-hour formats add an AM or PM choice.
 Incomplete or invalid input remains a local draft and leaves the accepted value unchanged.
@@ -233,6 +257,7 @@ Intrinsic draft errors block native form submission and notify `onValidityChange
 #### Standalone clock
 
 `TimeClock` edits a `ClockValue` with numeric `hour`, `minute`, and `second` fields. It accepts `timeFormat`, `locale`, `label`, and partial `messages`. `disabled` and `readonly` stop requests. The owner applies bounds and accepts changes.
+The disabled clock face uses the shared disabled colors. The read-only face keeps its normal colors and accepts focus.
 
 #### Datetime input
 
@@ -275,12 +300,12 @@ A valid request that the parent rejects restores the accepted display when focus
 Clearing the complete text requests `undefined`.
 Removing only the time leaves an incomplete draft until the user completes or resets it.
 
-`timeView="columns"` is the default.
-It shows the calendar and scrollable time columns together in one popup.
-`timeView="clock"` first shows the calendar, then an analog clock after the user chooses a date.
+The default popup opens on the calendar and moves to the clock after the user chooses a day.
+The popup keeps the same width and anchor edge. Its height fits the current stage.
+To edit only the time, click the selected day or press Enter on it.
 Calendar and time choices remain local until the user selects Apply date and time.
 Apply requests one complete instant and closes the popup.
-In clock mode, the upper-left back icon returns to the calendar and retains the pending selection.
+The clock's back button returns to the calendar and keeps the pending selection.
 The hour, minute, and optional second fields above the clock also accept typed values.
 Blur or Escape in these fields restores invalid or rejected text to the current staged value.
 Cancel closes the popup and discards the pending selection.
@@ -288,6 +313,9 @@ Escape elsewhere in the popup also closes it.
 The input uses `label`. The popup time selection uses `timeLabel`.
 The control inherits `Field` state and serializes one canonical named value.
 Its `onValidityChange` callback reports only intrinsic input validity.
+
+When a pick or clear changes a date or time value, the picker sends a native `change` event that reaches its containing form.
+If the action changes the visible text, the picker also sends an `input` event from the text field.
 
 #### Generated forms
 
@@ -483,7 +511,8 @@ Rejected proposals keep the accepted dates and the popup open.
 Readonly pickers block opening. The clear button proposes `undefined`.
 
 A picker `name` submits two endpoint strings under the same key.
-A partial range submits an empty end string. Disabled pickers omit both values.
+A partial range submits an empty end string. Empty and disabled pickers omit both values.
+When an accepted pick or clear changes the range, one endpoint input sends a native `change` event to the containing form.
 
 ### Application ownership
 
@@ -623,6 +652,7 @@ The native behavior follows the [file input documentation](https://developer.moz
 
 FileInput accepts `messages?: Partial<FileInputMessages>` for its owned actions, empty state, byte counts, required hint, and validation or rejection feedback.
 Import `FileInputMessages` and the English `fileInputMessages` defaults from `@wfe/components`.
+Use `LocaleProvider.fileInputMessages` for shared translations. FileInput gives its own `messages` precedence.
 Explicit `label`, `aria-label`, `browseLabel`, and `removeLabel` props retain precedence for their existing targets.
 Filenames remain file values. The `fileSize(bytes)` callback formats the size label.
 Changing messages retains selected File objects, focused controls, and rejection reasons without issuing selection or rejection callbacks.
@@ -638,6 +668,46 @@ Supply the accepted files. Own file validation, uploads, progress, storage, and 
 ### Gallery
 
 Open `?gallery=files` for selection constraints, rejection feedback, and file removal.
+
+### Attachment previews
+
+Import `AttachmentList` from `@wfe/components/attachment-list` or the package root.
+Pass `items` with a stable ID, a File, and a state for each attachment.
+Use `idle`, `uploading`, `done`, or `error` for the state.
+An upload uses `progress` from 0 to 100. An error uses a `message`.
+
+Use `onRemove` and `onRetry` to handle requests in the application.
+Keep the same items to reject removal.
+Use `renderRemove` or `renderRetry` to supply an action button.
+The slot receives the item, a request function, and the disabled state.
+The component creates temporary image URLs and releases them when each image leaves the list or changes.
+
+Set `showFiles={false}` on FileInput when AttachmentList displays the same files.
+Keep the accepted files in the application so FileInput can validate the selection.
+Open `?gallery=attachments` to see upload progress, a failed upload, a retry, and file selection with cropping.
+
+### Image crop
+
+Import `ImageCrop`, `CropRectangle`, and `cropImage` from `@wfe/components/image-crop` or the package root.
+Pass a URL or Blob as `src` and describe the image with `alt`.
+Set `aspectRatio` to a positive width-to-height ratio to keep a fixed shape.
+
+Drag the crop area to move it. Drag the corner button to resize it.
+Focus the crop area and press the arrow keys to move it.
+Hold Shift and press an arrow key to resize it.
+On the corner button, press an arrow key to resize without Shift.
+Coordinates start at the top left of the original image.
+
+Set `value` and `onChange` to control the rectangle.
+Keep the existing rectangle to reject a request.
+For local state, pass `defaultValue` or start with the full image.
+The rectangle contains `x`, `y`, `width`, and `height` in image pixels.
+
+Call `cropImage` with a loaded image element or Blob and the crop rectangle.
+The helper draws the rectangle on a canvas and returns a cropped Blob.
+Use `type` and `quality` to request an output format and quality.
+The browser must permit canvas access to the image.
+Open `?gallery=image-crop` to move, resize, reject a change, and export a crop.
 
 ## Sliders and ranges
 
@@ -747,7 +817,9 @@ Item values keep button nodes stable across record replacement and reordering.
 Space and Enter activate the focused button.
 Arrow keys, Home, and End move focus without selecting a value.
 Disabled items leave that navigation sequence.
-`orientation="vertical"` uses Up and Down. `direction="rtl"` reverses horizontal navigation.
+`orientation="vertical"` uses Up and Down.
+Horizontal groups use the direction of their parent or document. In right-to-left text, Left and Right swap.
+Supply `direction` to set the group direction explicitly.
 `loop={false}` stops navigation at the ends.
 Readonly buttons retain focus and expose an unavailable activation state.
 
@@ -829,3 +901,126 @@ Supply options, accepted selection, and input state as needed. Own external sear
 ### Gallery
 
 Open `?gallery=choices` for Contains, Starts with, and Fuzzy recipes.
+
+## One-time codes
+
+Import `OneTimeCodeInput` from `@wfe/components/one-time-code-input` or the package root.
+Set `length` to a positive integer.
+Use `type="alphanumeric"` for ASCII letters and digits.
+The default type accepts ASCII digits.
+
+```tsx
+import { OneTimeCodeInput } from '@wfe/components/one-time-code-input'
+
+export function VerificationCode() {
+  return (
+    <OneTimeCodeInput
+      label="Verification code"
+      name="code"
+      length={6}
+      groups={[3, 3]}
+      description="Enter the six digits from your message."
+    />
+  )
+}
+```
+
+The control uses one labeled input for typing, selection, autofill, and form submission.
+The input and cells read left to right, even inside right-to-left text.
+Use `groups` to add visual separators. The group lengths must add up to `length`.
+Pasting removes spaces and hyphens. A full code replaces the current value. A paste with an invalid character leaves the value unchanged.
+
+Set `defaultValue` for an initial local value, or set `value` for an application-owned value.
+Return `false` from `onChange` to reject an edit. For a controlled value, store the requested code in the callback to accept it.
+`onComplete` runs once for each distinct edit that reaches full length and takes effect. Initial values and external changes do not call it.
+Set `disabled` to omit the field from form submission. Set `readOnly` to keep the field focusable and include its value in submission.
+
+The application decides whether the code is correct. Set `invalid` and pass `error` to show its response. The application can keep or clear the code after a wrong answer.
+Open `?gallery=one-time-code` to try both responses and paste a code.
+
+## Markdown editor
+
+Use `MarkdownEditor` when users need formatting controls and access to the Markdown source.
+The editor opens in Rich text mode. Use the mode control to switch to Markdown.
+An application can load `@wfe/components/markdown-editor` with a dynamic import when editing starts.
+
+```tsx
+import { Field, HelpText, Label } from '@wfe/components'
+import { MarkdownEditor } from '@wfe/components/markdown-editor'
+import { createSignal } from 'solid-js'
+
+export function CommentField() {
+  const [comment, setComment] = createSignal('')
+  return (
+    <Field>
+      <Label>Comment</Label>
+      <MarkdownEditor
+        compact
+        name="comment"
+        value={comment()}
+        onValueChange={(next) => {
+          setComment(next)
+        }}
+      />
+      <HelpText>Choose Markdown to edit the source.</HelpText>
+    </Field>
+  )
+}
+```
+
+### Accepted text and drafts
+
+Update `value` in `onValueChange` to accept an edit. Keep `value` to reject it.
+Use `defaultValue` to let the editor manage its accepted text.
+Use `mode` and `onModeChange` to control the view. Use `defaultMode` to set its initial view.
+
+Rich text keeps the source of unchanged blocks. Raw HTML, unsupported syntax, and task markers that span multiple characters appear as locked source.
+When Markdown cannot represent an edit, the editor marks the block and keeps its last accepted text.
+The editor can still accept edits in other blocks. Undo or revise the marked block to clear it.
+
+The `onDraftChange` callback reports changes in the marked state and upload counts.
+Use `controlsRef` to receive the `focusMarked()` and `discardMarked()` methods.
+The application decides when to close the editor or leave the page.
+For example, it can offer a choice between returning to the draft and discarding it.
+
+### Forms and presentation
+
+A named editor submits the accepted Markdown. Native reset discards the marked draft and restores the accepted value.
+For an uncontrolled editor, native reset restores its initial value.
+Use `Field` to associate a label, help text, and invalid state. Use `readonly` to allow selection and copying.
+
+Use `allowImage` to approve image loads. Select an image in Rich text and use the Edit image button to edit its description.
+Use `LocaleProvider.markdownEditorMessages` to translate the controls and messages.
+The editor uses the reading direction of the locale or the nearest ancestor with a direction.
+The server renders an accessible text field. The browser mounts the editing surface after hydration.
+
+### Image uploads
+
+Pass `onImageUpload(file, upload)` to enable paste, drop, and the Add images button in both modes.
+Set `imageAccept` to a FileInput accept list and `imageMaxFileSize` to a byte limit.
+The default accept list is `image/*`. FileInput reports rejected selections through `LocaleProvider.fileInputMessages`.
+
+The application owns each file and starts the upload.
+While an upload is pending or failed, `value` and the form field include a Markdown link such as `[chart.png](#wfe-upload-6d9ca75efc3e420196f7458592d31a84)`.
+This temporary marker identifies the image position. Keep its destination when you apply outside edits to a draft.
+Start with both counts at zero and the marked state set to false.
+Wait to Post or Save until `onDraftChange` reports `marked: false`, `pendingUploads: 0`, and `failedUploads: 0`.
+Undo or Remove can delete a marker from the draft. The application still owns the attachment.
+
+Call `upload.complete({ url })` with a web address or relative path to replace the marker.
+If the upload fails, call `upload.complete({ error, retry })`.
+If the user chooses Retry, the editor passes a fresh upload handle with the same ID to `retry`.
+The editor rejects blob and data URLs as Markdown destinations.
+Use `imageSource` with `allowImage` if an approved image needs a local object URL for display.
+
+If `complete` returns `false` after a success, the application can finish its own draft.
+Import `finishMarkdownImageUpload(value, upload.id, url)` from `@wfe/components/markdown`.
+Apply it to the latest draft. It leaves a deleted marker absent. Pass `null` to remove a marker.
+The helper needs no editor runtime.
+
+Open `?gallery=blocks-issue-tracker` for an example with description and comment editing, upload failures, and an attachment list.
+The example loads the editor when editing starts. It asks before leaving a marked draft or a pending upload.
+
+[Issue tracker recipe source](../examples/components/gallery/BlocksIssueTrackerDetail.tsx)
+
+[Markdown editor gallery source](../examples/components/gallery/MarkdownEditorExample.tsx)

@@ -26,7 +26,7 @@ export async function reviewFiles(page, api = 'client') {
     input.setInputFiles({ name, mimeType, buffer: Buffer.from(content) })
   const reset = root.getByRole('button', { name: 'Reset attachments' })
   const drop = async (entries, kind = 'files') =>
-    root.locator('.ui-file-input').evaluate(
+    root.locator('[data-slot="file-input-root"]').evaluate(
       (node, { entries, kind }) => {
         const transfer = new DataTransfer()
         if (kind === 'text') transfer.setData('text/plain', 'A text draft')
@@ -146,7 +146,7 @@ export async function reviewFiles(page, api = 'client') {
   }
   await input.evaluate((node) => {
     const fieldset = document.createElement('fieldset')
-    const root = node.closest('.ui-file-input')
+    const root = node.closest('[data-slot="file-input-root"]')
     root.parentNode.insertBefore(fieldset, root)
     fieldset.append(root)
     fieldset.disabled = true
@@ -162,7 +162,7 @@ export async function reviewFiles(page, api = 'client') {
   await page.locator('#file-disabled-fieldset').evaluate((node) => {
     const legend = document.createElement('legend')
     node.prepend(legend)
-    legend.append(node.querySelector('.ui-file-input'))
+    legend.append(node.querySelector('[data-slot="file-input-root"]'))
   })
   await expect(browse).toBeEnabled()
   assert.deepEqual(await drop([{ name: 'legend.txt' }]), {
@@ -171,7 +171,7 @@ export async function reviewFiles(page, api = 'client') {
   })
   assert.equal((await read()).requests.length, fieldsetRequests + 1)
   await page.locator('#file-disabled-fieldset').evaluate((node) => {
-    node.append(node.querySelector('.ui-file-input'))
+    node.append(node.querySelector('[data-slot="file-input-root"]'))
     node.disabled = false
   })
   await expect(browse).toBeEnabled()
@@ -200,13 +200,13 @@ export async function reviewFiles(page, api = 'client') {
   await expect(root.getByText(longName, { exact: true })).toBeVisible()
   await page.setViewportSize({ width: 1280, height: 720 })
   await configure({ maxFileSize: 0 })
-  await root.locator('.ui-file-input').evaluate((node) => {
+  await root.locator('[data-slot="file-input-root"]').evaluate((node) => {
     const placeholder = document.createComment('standalone-file-test')
     node.before(placeholder)
     window.fileScopePlaceholder = placeholder
     document.body.append(node)
   })
-  const standalone = page.locator('.ui-file-input')
+  const standalone = page.locator('body > [data-slot="file-input-root"]')
   await expect(
     standalone.getByText(
       'The selected files do not meet the type or size limits.',

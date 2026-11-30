@@ -70,19 +70,21 @@ export function createTableVirtualizer<Key extends string | number>(
 ) {
   if (!getOwner())
     throw new Error('Create the virtualizer inside a Solid owner')
-  let snapshotReady = false
   let mounted = false
   let disposed = false
   let cleanupQueued = false
   let firstScrollWrite = true
+  let applyingConfiguration = false
   let pendingAnchor:
     { key: Key; within: number; offset: number; domOffset: number } | undefined
-  const publish = () => {
-    if (snapshotReady && !disposed)
-      setWindow({
-        items: instance.getVirtualItems(),
-        total: instance.getTotalSize(),
-      })
+  // Engine notifications report changes outside the reactive graph, such as
+  // scrolling or measurements. Configuration already invalidates the window.
+  const [viewportRevision, setViewportRevision] = createSignal(0, {
+    ownedWrite: true,
+  })
+  const viewportChanged = () => {
+    if (!applyingConfiguration && !disposed)
+      setViewportRevision((revision) => revision + 1)
   }
   const count = createMemo(() =>
     options.mode === 'fixed' ? options.count : options.keys.length,
@@ -148,27 +150,11 @@ export function createTableVirtualizer<Key extends string | number>(
         if (pendingAnchor && current.scrollElement)
           pendingAnchor.domOffset = current.scrollElement.scrollTop
       }) satisfies typeof elementScroll<HTMLElement>,
-      onChange: publish,
+      onChange: viewportChanged,
     }
   })
-  const instance = new Virtualizer<HTMLElement, HTMLElement>(
-    untrack(configuration),
-  )
-  // An explicit viewport provides the same bounded first window on server and
-  // client. Constructor callbacks cannot publish before the signal exists.
-  // Audited ownedWrite: virtual-core may publish during layout callbacks.
-  const [window, setWindow] = createSignal<{
-    items: Array<VirtualItem>
-    total: number
-  }>(
-    untrack(() =>
-      options.initialRect
-        ? { items: instance.getVirtualItems(), total: instance.getTotalSize() }
-        : { items: [], total: 0 },
-    ),
-    { ownedWrite: true },
-  )
-  snapshotReady = true
+  let previous = untrack(configuration)
+  const instance = new Virtualizer<HTMLElement, HTMLElement>(previous)
   // Keep the first unobscured row in place when a measured row above it
   // changes height. Include sticky sections and ignore prior scroll direction.
   instance.shouldAdjustScrollPositionOnItemSizeChange = (
@@ -180,7 +166,6 @@ export function createTableVirtualizer<Key extends string | number>(
     (current.scrollOffset ?? 0) +
       current.scrollAdjustments +
       current.options.scrollMargin
-  let previous = untrack(configuration)
   let anchorFrame: number | undefined
   function cancelAnchor() {
     if (anchorFrame !== undefined) cancelAnimationFrame(anchorFrame)
@@ -214,55 +199,94 @@ export function createTableVirtualizer<Key extends string | number>(
       instance.scrollToOffset(Math.min(anchor.offset, maximum))
     }
   }
-  createEffect(configuration, (next) => {
+  const configured = createMemo(() => {
+    const next = configuration()
+    if (next === previous) return undefined
     const changed = next.keys !== previous.keys
-    const visibleStart = (instance.scrollOffset ?? 0) + previous.scrollMargin
-    // A scroll command changes the DOM before its scroll event updates the
-    // engine. Do not preserve a virtual window the viewport has already left.
-    // Match virtual-core's tolerance for fractional scroll read-back.
-    const offsetCurrent =
-      !instance.scrollElement ||
-      Math.abs(
-        instance.scrollElement.scrollTop - (instance.scrollOffset ?? 0),
-      ) < 1.5
-    const anchor =
-      offsetCurrent &&
-      (changed ||
-        next.version !== previous.version ||
-        next.scrollMargin !== previous.scrollMargin)
-        ? instance.getVirtualItems().find((item) => item.end > visibleStart)
-        : undefined
-    const offsetWithin = anchor ? visibleStart - anchor.start : 0
-    instance.setOptions(next)
-    if (next.version !== previous.version) instance.measure()
-    if (changed && next.keys) {
-      const current = new Set(next.keys)
-      for (const key of instance.itemSizeCache.keys())
-        if (!current.has(key as Key)) instance.itemSizeCache.delete(key)
+    const versionChanged = next.version !== previous.version
+    let anchor: typeof pendingAnchor
+    if (
+      mounted &&
+      !pendingAnchor &&
+      (changed || versionChanged || next.scrollMargin !== previous.scrollMargin)
+    ) {
+      const offset = instance.scrollOffset ?? 0
+      const domOffset = instance.scrollElement?.scrollTop ?? offset
+      // A native scroll can move the viewport before the engine sees its
+      // event. Capture an anchor only if the offsets still agree.
+      if (Math.abs(domOffset - offset) < 1.5) {
+        const visibleStart = offset + previous.scrollMargin
+        const item = instance
+          .getVirtualItems()
+          .find((row) => row.end > visibleStart)
+        if (item)
+          anchor = {
+            key: item.key as Key,
+            within: visibleStart - item.start,
+            offset,
+            domOffset,
+          }
+      }
     }
-    if (mounted) {
-      instance._willUpdate()
-      if (anchor && !pendingAnchor) {
-        pendingAnchor = {
-          key: anchor.key as Key,
-          within: offsetWithin,
-          offset: instance.scrollOffset ?? 0,
-          domOffset: instance.scrollElement?.scrollTop ?? 0,
-        }
-        // Restore after Solid commits the new spacer and ResizeObserver has
-        // measured the layout. Otherwise the browser clamps to the old extent.
-        anchorFrame = requestAnimationFrame(restoreAnchor)
+
+    // Update the engine's geometry cache before any row reads the new inputs.
+    applyingConfiguration = true
+    try {
+      instance.setOptions(next)
+      if (versionChanged) instance.measure()
+    } finally {
+      applyingConfiguration = false
+    }
+    if (changed && next.keys && instance.itemSizeCache.size) {
+      const { keys: nextKeys } = next
+      const previousKeys = previous.keys
+      // An append retains every measured row. Check before allocating a set
+      // for the full log or table.
+      const appended =
+        previousKeys &&
+        nextKeys.length > previousKeys.length &&
+        previousKeys.every((key, index) => key === nextKeys[index])
+      if (!appended) {
+        const current = new Set(nextKeys)
+        for (const key of instance.itemSizeCache.keys())
+          if (!current.has(key as Key)) instance.itemSizeCache.delete(key)
       }
     }
     previous = next
-    publish()
+    return { anchor }
+  })
+  const emptyWindow: { items: Array<VirtualItem>; total: number } = {
+    items: [],
+    total: 0,
+  }
+  const window = createMemo(() => {
+    configured()
+    // Match the bounded first window on the server and client.
+    if (!viewportRevision() && !options.initialRect) return emptyWindow
+    return {
+      items: instance.getVirtualItems(),
+      total: instance.getTotalSize(),
+    }
+  })
+  createEffect(configured, (current) => {
+    if (!mounted || !current) return
+    instance._willUpdate()
+    if (current.anchor && !pendingAnchor) {
+      pendingAnchor = {
+        ...current.anchor,
+        domOffset:
+          instance.scrollElement?.scrollTop ?? current.anchor.domOffset,
+      }
+      // Restore after the spacer and any browser measurements settle.
+      anchorFrame = requestAnimationFrame(restoreAnchor)
+    }
   })
   onSettled(() => {
     if (disposed) return
     mounted = true
     const cleanup = instance._didMount()
     instance._willUpdate()
-    publish()
+    viewportChanged()
     const elements = options.observeElements?.() ?? []
     const observer = elements.length
       ? new ResizeObserver(() => setLayoutRevision((value) => value + 1))
@@ -285,6 +309,9 @@ export function createTableVirtualizer<Key extends string | number>(
   })
   const lookup = createMemo(
     () => new Map(items().map((item) => [item.key as Key, item])),
+  )
+  const measuredIndexes = createMemo(
+    () => new Map(keys()?.map((key, index) => [key, index])),
   )
   function releaseElement() {
     if (cleanupQueued || disposed) return
@@ -309,7 +336,10 @@ export function createTableVirtualizer<Key extends string | number>(
     /** Call in the visible row owner. Set data-index before measuring. */
     observeRow: (element: () => HTMLElement | undefined, key: Key) => {
       createEffect(
-        () => lookup().get(key)?.index,
+        () =>
+          options.mode === 'measured'
+            ? measuredIndexes().get(key)
+            : (options.getIndexForKey?.(key) ?? lookup().get(key)?.index),
         (index) => {
           const node = element()
           if (node && index !== undefined) {

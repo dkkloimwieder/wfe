@@ -1,6 +1,20 @@
 import { createEventListener } from '@solid-primitives/event-listener'
-import { createRoot, onCleanup, untrack } from 'solid-js'
+import { createRenderEffect, createRoot, onCleanup, untrack } from 'solid-js'
 import type { Accessor } from 'solid-js'
+
+/** Keep the accepted state through the browser's synchronous reset action. */
+export function syncNativeCheckedDefault(
+  input: Accessor<HTMLInputElement | undefined>,
+  checked: Accessor<boolean>,
+) {
+  createRenderEffect(
+    () => [input(), checked()] as const,
+    ([node, accepted]) => {
+      if (node && node.defaultChecked !== accepted)
+        node.defaultChecked = accepted
+    },
+  )
+}
 
 // Native reset applies default checked values after dispatching its event.
 export function createNativeFormResetListener(

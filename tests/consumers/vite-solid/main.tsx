@@ -7,11 +7,19 @@ import { Gantt } from '@wfe/components/gantt'
 import { Command } from '@wfe/components/command'
 import { Card } from '@wfe/components/display'
 import { createNativeTable, Table } from '@wfe/components/table'
-import { GridView } from '@wfe/generator'
+import { FormView, GridView } from '@wfe/generator'
+import { createForm } from '@wfe/form'
 import { ShellView } from '@wfe/shell'
 import '@wfe/components/styles.css'
 
 function Page() {
+  const form = createForm({
+    values: () => ({ name: 'One' }),
+    defaults: () => ({ name: '' }),
+    onValuesChange() {},
+    validate: () => ({}),
+    onSubmit: () => ({ ok: true }),
+  })
   const drag = createDragDrop()
   const columns = moveSortableItem([{ id: 'planned', items: ['one'] }], {
     itemId: 'one',
@@ -45,6 +53,13 @@ function Page() {
         }}
       />
       <Table table={table} accessibleLabel="Records" />
+      <FormView
+        description={{
+          id: 'editor',
+          fields: [{ field: 'name', control: 'text' }],
+        }}
+        bindings={{ form }}
+      />
       <GridView
         description={{
           id: 'permissions',

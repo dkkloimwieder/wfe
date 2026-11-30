@@ -1,12 +1,11 @@
 import { createSignal, For } from 'solid-js'
-import { Theme } from '@wfe/components/theme'
+import { Theme, themePresets } from '@wfe/components/theme'
+import type { ThemePreset } from '@wfe/components/theme'
 import { Button } from '@wfe/components'
 import { TreeExample } from '../shared/controls/TreeExample'
 import '@wfe/components/styles.css'
 export function App() {
-  const [preset, setPreset] = createSignal<'default' | 'vanilla' | 'laser'>(
-    'default',
-  )
+  const [preset, setPreset] = createSignal<ThemePreset>('default')
   const [mode, setMode] = createSignal<'light' | 'dark'>('light')
   return (
     <Theme preset={preset()} mode={mode()} primary="blue">
@@ -19,8 +18,12 @@ export function App() {
           margin: 'auto',
         }}
       >
-        <For each={['default', 'vanilla', 'laser'] as const}>
-          {(value) => <Button onClick={() => setPreset(value)}>{value}</Button>}
+        <For each={themePresets}>
+          {(value) => (
+            <Button onClick={() => setPreset(value)}>
+              {value === 'clean' ? 'Clean' : value}
+            </Button>
+          )}
         </For>
         <Button
           onClick={() =>

@@ -7,6 +7,8 @@ import type {
   DateInputFormat,
   TimeInputFormat,
   DateTimeDisambiguation,
+  DateTimePickerProps,
+  TimePickerProps,
   ButtonTone,
   FormColumns,
   FormSpan,
@@ -21,6 +23,8 @@ import type {
   TableWorkspaceProps,
 } from '@wfe/components/table'
 import type { FormContract, FormScalar, FormShape } from '@wfe/form'
+import type { GeneratorControlMessageProps } from './controlMessages'
+import type { GeneratorMessageProps } from './messages'
 
 export type ActionDescription = Readonly<{
   id: string
@@ -33,6 +37,7 @@ export type ActionBinding = Readonly<{
   run: () => void
   icon?: Component
   disabled?: Accessor<boolean>
+  hidden?: Accessor<boolean>
 }>
 export type ViewStatus = Readonly<{ loading?: boolean; error?: string }>
 
@@ -54,7 +59,8 @@ export type DateControlDescription = {
 }
 export type TimeControlDescription = {
   control: 'time'
-  timeView?: 'columns' | 'clock'
+  /** Defaults to 'clock'. The 'columns' view is deprecated. */
+  timeView?: TimePickerProps['timeView']
   timeFormat?: TimeInputFormat
   locale?: string
   min?: string
@@ -65,7 +71,8 @@ export type DateTimeControlDescription = Omit<
   'control'
 > & {
   control: 'datetime'
-  timeView?: 'columns' | 'clock'
+  /** Defaults to 'clock'. The 'columns' view is deprecated. */
+  timeView?: DateTimePickerProps['timeView']
   timeFormat?: TimeInputFormat
   timeZone?: string
   disambiguation?: DateTimeDisambiguation
@@ -91,6 +98,7 @@ type BuiltInControl<V> =
       ? | { control: 'select' }
         | (string extends V
             ? | { control: 'text' | 'textarea' }
+              | { control: 'password' }
               | DateControlDescription
               | TimeControlDescription
               | DateTimeControlDescription
@@ -107,6 +115,7 @@ export type FieldPresentation = Readonly<{
   formatOptions?: Readonly<ValueFormatOptions>
   help?: string
   required?: boolean
+  secret?: boolean
   span?: FormSpan
 }>
 
@@ -124,6 +133,7 @@ export type RepeatedFieldDescription<Row extends object> = Readonly<{
   control: 'repeat'
   label?: string
   help?: string
+  secret?: boolean
   columns?: FormColumns
   span?: FormSpan
   fields: readonly ScalarFieldDescription<Row>[]
@@ -224,6 +234,7 @@ export type FormViewBindings<
 > = Readonly<{
   form: FormContract<T>
   submitDisabled?: Accessor<boolean>
+  submitHidden?: Accessor<boolean>
   submitIcon?: Component
   status?: Accessor<ViewStatus>
   disabled?: (field: FieldKey<T>) => boolean
@@ -233,6 +244,15 @@ export type FormViewBindings<
   ChoiceBindings<T, D> &
   CustomFieldBindings<T, D> &
   RepeatedBindings<T, D>
+
+export type FormViewProps<
+  T extends object & FormShape<T>,
+  D extends FormDescription<T>,
+> = GeneratorMessageProps &
+  GeneratorControlMessageProps & {
+    description: D
+    bindings: FormViewBindings<T, D>
+  }
 
 export type ColumnPresentation = Readonly<{
   sortable?: boolean

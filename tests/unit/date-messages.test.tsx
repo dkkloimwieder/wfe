@@ -1,5 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@solidjs/testing-library'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@solidjs/testing-library'
 import { createSignal, flush } from 'solid-js'
 import { Calendar, DatePicker, DateTimePicker } from '@wfe/components'
 import type {
@@ -103,6 +109,53 @@ test('datetime messages update native errors while combined input and instant se
   flush()
   expect(time.value).toBe('2024-02-29 14:15')
   expect(validity).toHaveBeenLastCalledWith(true)
+})
+
+test('datetime retains its focused day when options change and closes on readonly', async () => {
+  const [options, setOptions] = createSignal<{
+    readonly: boolean
+    timeZone: string
+    messages?: Partial<DateTimePickerMessages>
+  }>({ readonly: false, timeZone: 'UTC' })
+  const changed = vi.fn()
+  const h = render(() => (
+    <DateTimePicker
+      {...options()}
+      label="Appointment"
+      value="2024-02-29T14:15:00Z"
+      onValueChange={changed}
+    />
+  ))
+  const input = h.getByRole<HTMLInputElement>('textbox', {
+    name: 'Appointment',
+  })
+  const trigger = h.getByRole('button', {
+    name: 'Open Appointment date and time picker',
+  })
+  fireEvent.click(trigger)
+  flush()
+  const popup = screen.getByRole('dialog', { name: 'Appointment' })
+  const selectedDay = () => popup.querySelector('[data-date="2024-02-29"]')
+  const day = selectedDay()
+  expect(day).not.toBeNull()
+  await waitFor(() => expect(document.activeElement).toBe(day))
+
+  setOptions((previous) => ({
+    ...previous,
+    messages: { nextMonth: 'Suivant' },
+  }))
+  flush()
+  expect(screen.getByRole('button', { name: 'Suivant' })).toBeTruthy()
+  expect(selectedDay()).toBe(day)
+  expect(document.activeElement).toBe(day)
+
+  setOptions((previous) => ({ ...previous, readonly: true }))
+  flush()
+  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  await waitFor(() => expect(popup.isConnected).toBe(false))
+  expect(input.readOnly).toBe(true)
+  expect(input.value).toBe('2024-02-29 14:15')
+  expect(changed).not.toHaveBeenCalled()
 })
 
 test('calendar messages retain selected days and locale formatting independently', () => {

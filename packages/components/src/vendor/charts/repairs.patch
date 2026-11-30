@@ -31,6 +31,19 @@
  
    return {
      prerender() {
+@@ -36,7 +37,11 @@
+           width: layout.initialWidth,
+           height: layout.initialHeight,
+         },
+-        { measureText: options.measureText },
++        {
++          measureText: options.measureText,
++          locale: options.locale,
++          typography: options.dir ? { direction: options.dir } : undefined,
++        },
+       )
+       return resolveChartRenderer(scene, options.renderer).prerender(scene, {
+         ariaLabel: options.ariaLabel,
 --- a/charts-core/src/bar.ts
 +++ b/charts-core/src/bar.ts
 @@ -866,7 +866,7 @@
@@ -58,6 +71,15 @@
    placement?: 'auto' | ChartTooltipPlacement | readonly ChartTooltipPlacement[]
    offset?: number
  }
+@@ -375,6 +378,8 @@
+   TYValue extends ChartValue = ChartValue,
+ > extends RenderChartOptions {
+   renderer: ChartRenderer<NoInfer<TDatum>, NoInfer<TXValue>, NoInfer<TYValue>>
++  locale?: string
++  dir?: 'ltr' | 'rtl'
+   height?: number
+   aspectRatio?: number
+   width?: number
 --- a/charts-core/src/interactive-legend.ts
 +++ b/charts-core/src/interactive-legend.ts
 @@ -434,7 +434,7 @@
@@ -585,7 +607,19 @@
    let bodyScene: ChartScene<TDatum, TXValue, TYValue> | undefined
    let bodyPoints: readonly ChartPoint<TDatum, TXValue, TYValue>[] = []
    let bodyPinned = false
-@@ -127,13 +120,6 @@
+@@ -102,6 +95,11 @@
+       return
+     }
+     const tooltipElement = ensureElement()
++    const { direction, locale } = nextContext.scene
++    if (direction === 'ltr' || direction === 'rtl') tooltipElement.dir = direction
++    else tooltipElement.removeAttribute('dir')
++    if (locale) tooltipElement.lang = locale
++    else tooltipElement.removeAttribute('lang')
+     syncPortal()
+     const motionSnapshot = tooltipMotion?.beforePaint(tooltipElement)
+     tooltipElement.style.visibility = 'hidden'
+@@ -127,13 +125,6 @@
        resolvedContent,
        nextContext.pinned,
      )
@@ -599,7 +633,7 @@
      if (!custom) {
        if (typeof resolvedContent === 'string') {
          paintPlainTooltip(tooltipElement, resolvedContent)
-@@ -198,18 +184,24 @@
+@@ -198,18 +189,24 @@
  
    function position() {
      if (!paintContext || !element || !anchor) return
@@ -625,7 +659,7 @@
        element,
        anchor.x,
        anchor.y,
-@@ -221,7 +213,9 @@
+@@ -221,7 +218,9 @@
        },
        options.placement,
        options.offset,
@@ -636,7 +670,7 @@
    }
  
    function syncPortal() {
-@@ -388,19 +382,11 @@
+@@ -388,19 +387,11 @@
    )
  }
  
@@ -660,7 +694,7 @@
    padding: 'var(--ts-chart-tooltip-padding, 0.4rem 0.55rem)',
    border:
      'var(--ts-chart-tooltip-border, 1px solid color-mix(in srgb, CanvasText 18%, transparent))',
-@@ -425,265 +411,6 @@
+@@ -425,265 +416,6 @@
    })
    tooltipElement.hidden = true
    return tooltipElement
@@ -926,7 +960,7 @@
  }
  
  function paintPlainTooltip(tooltipElement: HTMLElement, text: string) {
-@@ -791,125 +518,3 @@
+@@ -791,125 +523,3 @@
    swatch.style.background = color
    return swatch
  }
@@ -1078,7 +1112,23 @@
  
 --- a/charts-core/src/types.ts
 +++ b/charts-core/src/types.ts
-@@ -1244,9 +1244,9 @@
+@@ -17,6 +17,7 @@
+   options: ChartPositionScaleOptions<any> | undefined
+   tickCount: number
+   includeZero: boolean
++  locale?: string
+ }
+ 
+ export type ChartContinuousValue = number | Date
+@@ -326,6 +327,7 @@
+ ) => ChartTextMetrics
+ 
+ export interface ChartLayoutOptions {
++  locale?: string
+   measureText?: ChartTextMeasurer
+   /** Host typography used for measurement and deterministic layout. */
+   typography?: ChartTextTypography
+@@ -1244,9 +1246,9 @@
  >
  
  interface InitializedMarkBase<
@@ -1091,7 +1141,15 @@
  > {
    id: string
    channels: Readonly<Record<string, MaterializedChannel>>
-@@ -1708,7 +1708,10 @@
+@@ -1622,6 +1624,7 @@
+   gradients: readonly ChartGradient[]
+   theme: ChartTheme
+   direction?: ChartTextTypography['direction']
++  locale?: string
+   controls?: readonly ChartHostControl[]
+   focusGuides?: readonly SceneFocusGuide[]
+ }
+@@ -1708,7 +1711,10 @@
    ChartTooltipOptions<TDatum, TXValue, TYValue>
  >
  
@@ -1103,7 +1161,7 @@
  
  export interface ChartTooltipPortalExtensionToken {
    readonly id: string
-@@ -1872,7 +1875,7 @@
+@@ -1872,7 +1878,7 @@
  }
  
  export interface ChartFocusCursorBinding<
@@ -1112,6 +1170,14 @@
    TXValue extends ChartValue = ChartValue,
    TYValue extends ChartValue = ChartValue,
  > {
+@@ -2066,6 +2072,7 @@
+ }
+ 
+ export interface ChartTooltipContentContext {
++  locale?: string
+   /** The hovered or keyboard-focused point, independent of tooltip row order. */
+   primaryPoint?: ChartPoint
+   pinned: boolean
 --- a/charts-core/src/dom-text.ts
 +++ b/charts-core/src/dom-text.ts
 @@ -19,6 +19,7 @@ export interface DomTextMeasurer {
@@ -1153,10 +1219,10 @@
    }
 --- a/charts-core/src/renderer.ts
 +++ b/charts-core/src/renderer.ts
-@@ -185,9 +185,8 @@ export function mountChartRenderer<
+@@ -185,9 +185,8 @@
    const fontSet = container.ownerDocument.fonts
    if (ownsPosition) container.style.position = 'relative'
-
+ 
 -  const render = (refreshText = false, reason: HostRenderReason = 'update') => {
 +  const render = (reason: HostRenderReason = 'update') => {
      if (destroyed) return
@@ -1164,7 +1230,7 @@
      const previousFocusedPoint = focusedPoint
      const previousCursorPresentation = cursorPresentation
      const previousCursorBinding = renderedCursorBinding
-@@ -398,11 +397,23 @@ export function mountChartRenderer<
+@@ -398,9 +397,21 @@
            }
          : undefined
        if (!responsiveSizeChanged()) return
@@ -1172,8 +1238,8 @@
        scheduleRender(false, 'resize')
      })
      observer.observe(container)
-   }
-
++  }
++
 +  const flushScheduledRender = () => {
 +    renderFrame = undefined
 +    if (destroyed) return
@@ -1183,12 +1249,10 @@
 +    forceScheduledRender = false
 +    scheduledRenderReason = undefined
 +    if (shouldRender) render(reason)
-+  }
-+
+   }
+ 
    const scheduleRender = (
-     force = false,
-     reason: Exclude<HostRenderReason, 'update'> = 'layout',
-@@ -413,30 +424,34 @@ export function mountChartRenderer<
+@@ -413,28 +424,32 @@
          ? 'layout'
          : 'resize'
      if (renderFrame !== undefined) return
@@ -1212,14 +1276,14 @@
 +      renderFrame = view.requestAnimationFrame(flushScheduledRender)
 +    else flushScheduledRender()
    }
-
+ 
    const handleFontLoad = () => {
 -    if (destroyed || options.measureText) return
 +    if (destroyed) return
      domText.invalidate()
      scheduleRender(true)
-   }
-
++  }
++
 +  // Listen above the SVG subtree so mark updates do not dirty inherited typography.
 +  const typographyObserver = view?.MutationObserver
 +    ? new view.MutationObserver(() => {
@@ -1235,12 +1299,10 @@
 +      const root = element.getRootNode()
 +      element = 'host' in root ? (root as ShadowRoot).host : null
 +    }
-+  }
-+
+   }
+ 
    const cursorBinding = ():
-     ChartCursorBinding<TDatum, TXValue, TYValue> | undefined =>
-     options.definition.cursor
-@@ -994,6 +1009,7 @@ export function mountChartRenderer<
+@@ -994,6 +1009,7 @@
    container.addEventListener('focusin', handleFocus)
    container.addEventListener('focusout', clearKeyboardFocus)
    fontSet?.addEventListener?.('loadingdone', handleFontLoad)
@@ -1248,7 +1310,7 @@
    configureCursorController()
    render()
    configureObserver()
-@@ -1008,8 +1024,8 @@ export function mountChartRenderer<
+@@ -1008,8 +1024,8 @@
      update(nextOptions) {
        if (destroyed) return
        resolveTooltipInput(nextOptions.definition.tooltip)
@@ -1259,7 +1321,7 @@
        const definitionChanged = options.definition !== nextOptions.definition
        const sizeChanged =
          options.height !== nextOptions.height ||
-@@ -1052,10 +1068,7 @@ export function mountChartRenderer<
+@@ -1052,10 +1068,7 @@
        }
        if (!tooltipIsSticky()) pinnedKey = null
        if (needsRender) {
@@ -1271,7 +1333,7 @@
        } else {
          if (cursorBinding()) {
            applyCursorState(false)
-@@ -1070,6 +1083,7 @@ export function mountChartRenderer<
+@@ -1070,6 +1083,7 @@
        if (destroyed) return
        destroyed = true
        observer?.disconnect()
@@ -1279,7 +1341,7 @@
        unsubscribeCursor?.()
        unsubscribeCursor = undefined
        cursorSession?.destroy()
-@@ -1078,6 +1092,7 @@ export function mountChartRenderer<
+@@ -1078,6 +1092,7 @@
        cursorMatch = undefined
        cursorExtension = undefined
        fontSet?.removeEventListener?.('loadingdone', handleFontLoad)
@@ -1287,3 +1349,119 @@
        if (renderFrame !== undefined) {
          view?.cancelAnimationFrame?.(renderFrame)
        }
+@@ -1123,7 +1138,8 @@
+       },
+       {
+         measureText: options.measureText ?? domText.measureText,
+-        typography: domText.typography(),
++        locale: options.locale,
++        typography: { ...domText.typography(), ...(options.dir ? { direction: options.dir } : {}) },
+       },
+     )
+   }
+--- a/charts-core/src/configured-scale.ts
++++ b/charts-core/src/configured-scale.ts
+@@ -67,7 +67,7 @@
+       label:
+         configuredTicks?.format?.(value) ??
+         tickFormat?.(value) ??
+-        formatValue(value),
++        formatValue(value, context.locale),
+     })),
+     bandwidth,
+     ...(viewport
+@@ -265,6 +265,6 @@
+   )
+ }
+ 
+-function formatValue(value: ChartValue): string {
+-  return value instanceof Date ? value.toLocaleDateString() : String(value)
+-}
++function formatValue(value: ChartValue, locale?: string): string {
++  return value instanceof Date ? value.toLocaleDateString(locale) : String(value)
++}
+--- a/charts-core/src/scene.ts
++++ b/charts-core/src/scene.ts
+@@ -584,6 +584,7 @@
+     colors,
+     gradients: definition.gradients ?? [],
+     theme,
++    ...(layoutOptions.locale === undefined ? {} : { locale: layoutOptions.locale }),
+     ...(layoutOptions.typography?.direction === undefined
+       ? {}
+       : { direction: layoutOptions.typography.direction }),
+@@ -1059,6 +1060,7 @@
+               options,
+               tickCount,
+               includeZero: channels.includeZero,
++              locale: layout.locale,
+             })
+       scales[id] = scale
+       resolvedScales.push({ ...scaleDefinition, scale })
+--- a/charts-core/src/tooltip-model.ts
++++ b/charts-core/src/tooltip-model.ts
+@@ -142,13 +142,13 @@
+     : fallback
+ }
+ 
+-export function formatChartTooltipValue(value: ChartValue) {
++export function formatChartTooltipValue(value: ChartValue, locale?: string) {
+   return value instanceof Date
+     ? Number.isNaN(+value)
+       ? 'Invalid Date'
+       : value.toISOString().replace('T00:00:00.000Z', '')
+     : typeof value === 'number'
+-      ? value.toLocaleString()
++      ? value.toLocaleString(locale)
+       : String(value)
+ }
+ 
+@@ -163,8 +163,9 @@
+     pinned,
+     xLabel: x?.label ?? findSceneLabel(scene, 'x-label') ?? 'x',
+     yLabel: y?.label ?? findSceneLabel(scene, 'y-label') ?? 'y',
+-    formatX: formatChartTooltipValue,
+-    formatY: formatChartTooltipValue,
++    ...(scene.locale === undefined ? {} : { locale: scene.locale }),
++    formatX: (value) => formatChartTooltipValue(value, scene.locale),
++    formatY: (value) => formatChartTooltipValue(value, scene.locale),
+   }
+ }
+ 
+@@ -296,7 +297,7 @@
+       return [
+         {
+           label: item.label ?? item.field,
+-          value: text ?? formatChartTooltipValue(value),
++          value: text ?? formatChartTooltipValue(value, context.locale),
+         },
+       ]
+     }
+@@ -348,12 +349,13 @@
+   const start = axis === 'x' ? point.x1Value : point.y1Value
+   const end = axis === 'x' ? point.x2Value : point.y2Value
+   const interval = axis === 'x' ? point.xInterval : point.yInterval
++  const format = axis === 'x' ? context.formatX : context.formatY
+   if (
+     interval === 'difference' &&
+     typeof start === 'number' &&
+     typeof end === 'number'
+   ) {
+-    return formatChartTooltipValue(end - start)
++    return format(end - start)
+   }
+   if (
+     interval === 'range' &&
+@@ -361,9 +363,9 @@
+     end !== undefined &&
+     !sameChartTooltipValue(start, end)
+   ) {
+-    return `${formatChartTooltipValue(start)}–${formatChartTooltipValue(end)}`
+-  }
+-  return formatChartTooltipValue(axis === 'x' ? point.xValue : point.yValue)
++    return `${format(start)}–${format(end)}`
++  }
++  return format(axis === 'x' ? point.xValue : point.yValue)
+ }
+ 
+ function findSceneLabel(scene: ChartScene, key: string) {

@@ -6,6 +6,9 @@ Contents
 
 - [Status tiles](#status-tiles)
 - [Status and display messages](#status-and-display-messages)
+- [Tooltips](#tooltips)
+- [Avatars](#avatars)
+- [Hover cards](#hover-cards)
 
 ## Status tiles
 
@@ -139,3 +142,126 @@ Supply message overrides and application content. Choose formatting locale and t
 ### Gallery
 
 Open `?gallery=display` for display controls and notifications. Open `?gallery=dialogs` for AlertDialog.
+
+## Tooltips
+
+A focusable Tooltip trigger with `aria-disabled="true"` can explain why an action is unavailable.
+Clicking that trigger keeps its tooltip open. The application controls whether the action runs.
+
+Open `?gallery=overlays` for Tooltip examples.
+
+## Avatars
+
+Import `Avatar` from `@wfe/components/avatar` or the package root.
+Pass `src` and `name` to show a photo and use the person's initials as the fallback.
+Pass text or a decorative node to `fallback` to replace the initials.
+
+```tsx
+import { Avatar } from '@wfe/components/avatar'
+
+export function ProfilePhoto() {
+  return <Avatar name="Nadia Chen" src="/profile.webp" />
+}
+```
+
+The fallback remains visible until the image loads and returns if the image fails.
+The avatar reserves the same space in both states.
+Choose `small`, `medium`, or `large` to use the theme's table control, control, or row height.
+The default shape is square. Set `shape="circle"` for a round image.
+
+Set `alt` to override the accessible name. If nearby text already names the person, set `alt=""` to make the avatar decorative.
+Open `?gallery=avatar` to switch between a photo and its fallback.
+
+## Hover cards
+
+Import `HoverCard` from `@wfe/components/hover-card` or the package root.
+Give the trigger an `href`. Give the preview a `label` and supply its `content`.
+The link follows its normal destination on click, Enter, or a touch tap.
+
+```tsx
+import { HoverCard } from '@wfe/components/hover-card'
+
+export function PersonLink() {
+  return (
+    <HoverCard
+      href="/people/nadia"
+      label="Nadia Chen preview"
+      content={<a href="/people/nadia/contact">Contact Nadia</a>}
+    >
+      Nadia Chen
+    </HoverCard>
+  )
+}
+```
+
+The preview opens after a pointer pause and opens as soon as the link receives keyboard focus.
+Focus stays on the link when the preview opens. Press Tab to enter the preview and continue to its actions.
+If the preview has no actions, Tab focuses the preview itself.
+Press Shift+Tab from the first action to return to the link. Press Escape to close the preview and return from the card.
+The card stays open while the pointer crosses into it. It closes when the pointer leaves or focus moves outside.
+
+Use `open` and `onOpenChange` to control the state. To accept a request, update `open` in the callback.
+Return `false` to reject a request. Use `defaultOpen` for an initial local state.
+`placement` sets the preferred side and alignment. `openDelay` sets the hover delay in milliseconds.
+
+Open `?gallery=hover-card` to preview a person, use the actions, and reject an open request.
+
+## Message and log viewport
+
+Import `LogViewport` and `LogViewportProps` from `@wfe/components/log-viewport` or the package root.
+
+Pass the ordered `entries`, a unique and stable `getKey` function, and a row renderer as children.
+Supply an `estimateSize` in pixels or a function that estimates each row.
+The viewport measures rendered rows and keeps a visible entry in place when earlier entries arrive.
+
+The viewport follows new entries at the bottom by default.
+Scroll up to pause following. The jump button shows how many entries arrived during the pause.
+Press Home to reach the start. Press End or use the jump button to return to the latest entry.
+Use `onReachStart` to request earlier entries. The application owns loading and retention.
+
+Pass `follow` with `onFollowChange` to control following.
+Keep the current property value to reject a request.
+Without `follow`, set `defaultFollow` for the initial state.
+Return `false` from the callback to reject a local update.
+Use `jumpLabel` and `jumpCountLabel` to change the button text.
+
+Give the viewport a `label` or `aria-labelledby` for its accessible name.
+Set `announce` for polite chat announcements.
+Leave it off for log streams that produce frequent entries.
+
+Open `?gallery=log-viewport` for chat history, a stream with 50,000 entries, and rejected follow requests.
+
+## Markdown
+
+Import `MarkdownView` and its types from `@wfe/components/markdown`. It shows CommonMark, task lists, tables, strikethrough, and automatic links. Raw HTML appears as text. Input over a display limit shows a message and a source excerpt.
+
+Pass the current source as `value`. If a task can change, pass `onValueChange`. The callback receives the proposed source and the index of the changed marker. To accept the request, update `value`. To decline it, keep the current value.
+
+A task marker that spans several source characters stays read-only.
+
+```tsx
+import { createSignal } from 'solid-js'
+import { MarkdownView } from '@wfe/components/markdown'
+
+export function ReviewChecklist() {
+  const [value, setValue] = createSignal('- [ ] Review the draft')
+  return (
+    <MarkdownView
+      value={value()}
+      onValueChange={(next) => {
+        setValue(next)
+      }}
+    />
+  )
+}
+```
+
+Links use the built-in URL policy. Use `allowLink` to reject more links. Use `baseUrl` to resolve relative destinations against a trusted HTTP or HTTPS address. Images load only when `allowImage` accepts the destination. Otherwise, the image description appears as a link if the link policy permits it.
+
+After `allowImage` approves a destination, `imageSource` can supply another address for display.
+For example, an application can return a local object URL for an uploaded issue attachment.
+The application releases that URL when it no longer needs the preview. The Markdown source keeps the attachment address.
+
+Pass `anchors` to enable links to headings in the same view. Use `headingOffset` to fit the document into the page's heading levels. Pass translated labels through `LocaleProvider` with `markdownMessages`.
+
+Open `?gallery=markdown` to see a live viewer and a checklist with accepted and rejected requests.

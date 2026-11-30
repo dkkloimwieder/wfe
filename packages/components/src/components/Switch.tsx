@@ -1,10 +1,14 @@
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import { renderCompoundFieldRoot } from '../internal/fieldRendering'
 import {
   createCompoundField,
   createCompoundFieldTarget,
 } from '../internal/compoundField'
 import type { CompoundFieldProps } from '../internal/compoundField'
-import { omit } from 'solid-js'
+import { omit, untrack } from 'solid-js'
 import type { ControlDecorationProps } from '../internal/controlDecoration'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import * as Core from '../internal/controls/switch'
@@ -22,9 +26,18 @@ export function SwitchRoot<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SwitchRootProps<T>>,
 ) {
   const Primitive = Core.Root as Component<typeof props>
+  warnMixedControlProps('Switch', props, ['checked', 'defaultChecked'])
+  const composition = inspectComposition('Switch', {
+    parts: [
+      ['switch-input', 'Switch.Input'],
+      ['switch-control', 'Switch.Control'],
+    ],
+    name: { slot: 'switch-input', label: 'Switch.Label', part: 'Switch.Input' },
+  })
   const state = createCompoundField(props)
   return renderCompoundFieldRoot(() => (
     <Primitive
+      data-slot="switch-root"
       {...(omit(
         props,
         'decoration',
@@ -42,6 +55,7 @@ export function SwitchRoot<T extends ValidComponent = 'div'>(
         props.decoration === false ? 'none' : props.decoration
       }
       class={styledClasses('ui-toggle ui-switch', props.class)}
+      ref={[untrack(() => props.ref), composition]}
     />
   ))
 }
@@ -56,6 +70,7 @@ export function SwitchInput<T extends ValidComponent = 'input'>(
   const target = createCompoundFieldTarget(props)
   return (
     <Primitive
+      data-slot="switch-input"
       {...props}
       {...target}
       class={styledClasses('ui-toggle-input', props.class)}
@@ -72,6 +87,7 @@ export function SwitchControl<T extends ValidComponent = 'div'>(
   const Primitive = Core.Control as Component<typeof props>
   return (
     <Primitive
+      data-slot="switch-control"
       {...props}
       data-ui-control-surface=""
       class={styledClasses('ui-switch-control', props.class)}
@@ -88,6 +104,7 @@ export function SwitchThumb<T extends ValidComponent = 'div'>(
   const Primitive = Core.Thumb as Component<typeof props>
   return (
     <Primitive
+      data-slot="switch-thumb"
       {...props}
       class={styledClasses('ui-switch-thumb', props.class)}
     />
@@ -101,7 +118,13 @@ export function SwitchLabel<T extends ValidComponent = 'label'>(
   props: PolymorphicProps<T, SwitchLabelProps<T>>,
 ) {
   const Primitive = Core.Label as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-label', props.class)} />
+  return (
+    <Primitive
+      data-slot="switch-label"
+      {...props}
+      class={styledClasses('ui-label', props.class)}
+    />
+  )
 }
 
 export type SwitchDescriptionProps<
@@ -111,7 +134,13 @@ export function SwitchDescription<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SwitchDescriptionProps<T>>,
 ) {
   const Primitive = Core.Description as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-help', props.class)} />
+  return (
+    <Primitive
+      data-slot="switch-description"
+      {...props}
+      class={styledClasses('ui-help', props.class)}
+    />
+  )
 }
 
 export type SwitchErrorMessageProps<
@@ -123,6 +152,7 @@ export function SwitchErrorMessage<T extends ValidComponent = 'div'>(
   const Primitive = Core.ErrorMessage as Component<typeof props>
   return (
     <Primitive
+      data-slot="switch-error-message"
       {...props}
       class={styledClasses('ui-field-error', props.class)}
     />

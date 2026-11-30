@@ -19,6 +19,7 @@ export interface TooltipContextValue {
   generateId: (part: string) => string
   registerContentId: (id: string) => () => void
   isTargetOnTooltip: (target: Node | null) => boolean
+  triggerRef?: Accessor<HTMLElement | undefined>
   setTriggerRef: (el: HTMLElement) => void
   setContentRef: (el: HTMLElement) => void
 }

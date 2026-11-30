@@ -1,5 +1,6 @@
 import { assertEditingControlModules } from '../shared/editing-module-audit.mjs'
 import {
+  loadPage,
   errorDetails,
   errorText,
   finalizeReport,
@@ -190,7 +191,7 @@ await withArtifactRun(
                 process.execPath,
                 [
                   fileURLToPath(
-                    new URL('../inspect-heap.mjs', import.meta.url),
+                    new URL('../../bench/inspect-heap.mjs', import.meta.url),
                   ),
                   filename,
                 ],
@@ -250,7 +251,7 @@ await withArtifactRun(
                 categories,
               }
             }
-            await page.goto(server.url + '/')
+            await loadPage(page, server.url + '/')
             await (
               await page.waitForFunction(() => window.editingOverhead)
             ).dispose()

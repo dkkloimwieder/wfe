@@ -1,5 +1,4 @@
-import { createPresence } from '@solid-primitives/presence'
-import { createSignal, createUniqueId, merge } from 'solid-js'
+import { createMemo, createSignal, createUniqueId, merge } from 'solid-js'
 import { createDisclosureState, createRegisterId } from '../primitives/index.ts'
 import { DIALOG_INTL_TRANSLATIONS } from './dialog.intl.ts'
 import { DialogContext } from './dialog-context.tsx'
@@ -98,16 +97,8 @@ export function DialogRoot(props: DialogRootProps) {
     onOpenChange: (isOpen) => mergedProps.onOpenChange?.(isOpen),
   })
 
-  const shouldMount = () => mergedProps.forceMount || disclosureState.isOpen()
-
-  const { isMounted: overlayPresent } = createPresence(
-    () => shouldMount() || undefined,
-    { transitionDuration: 0 },
-  )
-
-  const { isMounted: contentPresent } = createPresence(
-    () => shouldMount() || undefined,
-    { transitionDuration: 0 },
+  const present = createMemo(
+    () => Boolean(mergedProps.forceMount) || disclosureState.isOpen(),
   )
 
   const context: DialogContextValue = {
@@ -123,8 +114,8 @@ export function DialogRoot(props: DialogRootProps) {
     setOverlayRef,
     contentRef,
     setContentRef,
-    overlayPresent,
-    contentPresent,
+    overlayPresent: present,
+    contentPresent: present,
     close: disclosureState.close,
     toggle: disclosureState.toggle,
     setTriggerRef,

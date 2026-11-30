@@ -1,5 +1,6 @@
 import { readTableView } from '@wfe/components/table'
 import type { TableView, TableViewList } from '@wfe/components/table'
+import { themePresets } from '@wfe/components/theme'
 import type { ThemePreset } from '@wfe/components/theme'
 import type { Settings, SettingsKey } from './SettingsStore'
 import { signInLandingPages } from './SettingsStore'
@@ -61,7 +62,7 @@ export function readTableViewList(value: unknown): TableViewList | undefined {
 }
 
 export function isThemePreset(value: unknown): value is ThemePreset {
-  return value === 'default' || value === 'vanilla' || value === 'laser'
+  return themePresets.some((preset) => preset === value)
 }
 
 function decodeValue<Role extends string>(

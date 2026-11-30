@@ -5,10 +5,46 @@ The generator composes views from typed descriptions and application bindings. T
 Contents
 
 - [Generator contract](#generator-contract)
+- [JSON screens](#json-screens)
 - [Descriptor validation and compatibility](#descriptor-validation-and-compatibility)
 - [Messages for generated views and shells](#messages-for-generated-views-and-shells)
 
 ## Generator contract
+
+### Agent access to a form
+
+Import `AgentFormView` from `@wfe/generator/agent` to expose a generated form to a local agent.
+Pass a registry from `createAgentRegistry()` and the usual `description` and `bindings` props.
+Use a form controller from `createForm()` so that the bridge can report accepted draft values.
+Use `FormView` for forms outside the registry scope.
+
+The registry uses the description ID and field keys as target IDs.
+For form `project`, field `name` has ID `form/project/field/name`.
+Named actions use `form/project/action/<action>`.
+Repeated fields use the application's row keys for the child IDs.
+The group reports the accepted row count, and each child reports its own value.
+Use public values for IDs and row keys.
+
+Text, number, checkbox, switch, and select fields expose a `set` action.
+The action schema includes number bounds and enabled select choices when the description supplies them.
+A date, time, datetime, or custom field gets a write action when the app supplies a `fieldRule(targetId)`.
+Pass an argument schema and, when needed, a `validate(value)` function.
+
+Use `control: 'password'` for a password.
+Set `secret: true` on any field that holds sensitive data.
+The bridge shows these fields and their state flags.
+It omits their values, error text, write actions, and journal entries.
+Keep sensitive data out of public labels and errors for other fields.
+
+Named actions use `run` with no arguments.
+The submit action uses `submit` with no arguments.
+The button and the bridge use the same application callback.
+Use `disabled` or `hidden` in an action binding to limit access.
+Use `submitDisabled` or `submitHidden` for the submit button.
+Pass `hidden` to `AgentFormView` to hide its whole scope from agent access.
+
+Open [the agent fixture](../examples/README.md#generator-routes) to try query, act, and undo.
+See the [agent package guide](../packages/agent/README.md) for outcomes, batches, and draft history.
 
 `@wfe/generator` defines typed descriptions and application bindings for forms, tables, boolean grids, dashboard layouts, charts, record details, and delete confirmations.
 
@@ -458,6 +494,70 @@ The contract command compiles the documentation and positive and negative genera
 Run `pnpm check` before committing.
 The [public example](../examples/generator/App.tsx) composes all three views without a backend.
 Its browser and hydration suites use source, distribution, and development builds.
+
+## JSON screens
+
+Import `ScreenView`, `validateScreenShape`, and `resolveScreenBindings` from `@wfe/generator/screen`.
+Use the `ScreenDocument` type for TypeScript-authored documents.
+Use [the version 1 schema](../packages/generator/screen.schema.json) for JSON files.
+The package exports the schema at `@wfe/generator/screen.schema.json`.
+
+A document describes one form and can name one custom view.
+Use the same field and action names when the screen changes so that their target IDs stay stable.
+
+```json
+{
+  "version": 1,
+  "id": "project",
+  "form": {
+    "source": "projectDraft",
+    "fields": [
+      { "name": "title", "type": "text", "label": "Title", "required": true }
+    ],
+    "actions": [
+      { "name": "save", "label": "Save project", "binding": "saveProject" }
+    ]
+  }
+}
+```
+
+Version 1 supports text, textarea, password, number, checkbox, switch, select, date, time, datetime, and custom fields.
+Each field needs a name, type, and label. Use `help` for plain text under a field.
+Use `choices` for select entries with `value`, `label`, and optional `disabled`.
+Use `min` and `max` for number and date or time bounds.
+Use ISO dates, 24-hour times, or UTC instants for the corresponding date or time field.
+Set `empty` on a number field to `null` or `undefined` if the source accepts an empty number.
+Use `renderer` for a custom field and `view` for an additional app view outside the form.
+
+Supply a `ScreenBindingCatalog` from application code. Use own data properties for binding entries.
+List the allowed built-in controls in `fieldTypes`.
+Each named source supplies `fields` by name and an optional `validate` function. Each field has a `type` and an initial `value`.
+An action's `name` identifies it in the form. Its `binding` names an entry in the catalog's `actions`.
+A named action has kind `submit` or `action`.
+Submit uses the form coordinator. An ordinary action receives the draft values and the reset and cancel functions.
+The form can use one submit action. The application owns permissions, record validation, and persistence.
+Pass named custom fields in `fields` and custom views in `views`.
+
+Pass the parsed document and catalog to `ScreenView`.
+It runs both passes before it mounts the form or a custom view.
+The built-in report includes error paths and codes in development and shows a generic message in production.
+Pass a component as `fallback` to supply a report. It receives the structured errors in `props.errors`.
+An error path is a JSON Pointer, such as `/form/fields/1/type`.
+For repair tools, call the two validation functions directly.
+If the shape result has `ok: true`, pass its `value` to the binding pass.
+
+The validator limits a form to 64 fields and 16 actions.
+It limits a select field to 32 choices, general strings to 512 characters, and names to 64 characters.
+It also limits the whole document to eight levels below its root and 10,000 values. Each object can hold at most 32 properties.
+Apply an input size limit before parsing JSON from an untrusted source.
+The format defines only data properties and rejects unknown keys. Labels and help are plain text.
+
+Pass `agent={{ registry }}` to register the screen with the same bridge as `AgentFormView`.
+The screen ID, field names, and action names form the target IDs.
+Use the source field's `secret` flag to redact sensitive values. Password fields are always redacted.
+The bridge registers targets on the client and removes them when the screen unmounts.
+
+The [generator preview](../examples/README.md#generator-routes) includes the JSON screen at `?app=screen`.
 
 ## Descriptor validation and compatibility
 

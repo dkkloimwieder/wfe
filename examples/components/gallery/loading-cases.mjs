@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -6,7 +7,7 @@ export async function galleryLoadingCases({ page, url, record }) {
     'gallery: navigation uses one document and retains the dark surface',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields&scheme=2`)
+      await loadPage(page, `${url}?gallery=fields&scheme=2`)
       await expect(page.locator('.gallery-preview')).toBeVisible()
       const documents = []
       const observe = (request) => {
@@ -39,7 +40,7 @@ export async function galleryLoadingCases({ page, url, record }) {
     'gallery: dialogs and popups share focus with the surrounding page',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=dialogs`)
+      await loadPage(page, `${url}?gallery=dialogs`)
       const tables = page
         .getByRole('navigation', { name: 'Component catalog', exact: true })
         .locator('summary')

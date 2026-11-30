@@ -7,6 +7,7 @@ import { useGalleryAppearance } from './galleryAppearance'
 import type { GalleryAppearance } from './galleryAppearance'
 import type { GalleryId, GalleryState } from './catalog'
 import { blockViews } from './BlocksPreviews'
+import { preloadComponentView } from './LazyComponentPreviews'
 import { UserBlockAppearance, UserViewSettings } from './BlocksUserState'
 
 const ComponentPreview = lazy(() =>
@@ -35,6 +36,8 @@ export function GalleryExample(props: {
   // Gallery remounts this owner when its example ID changes.
   const entry = entryFor(untrack(() => props.id))
   const id = entry.id
+  // Start the entry chunk before the shared preview loads its imports.
+  preloadComponentView(id)
   const example = () => {
     if (isBlockApp(id))
       return (
@@ -55,6 +58,7 @@ export function GalleryExample(props: {
       <ComponentPreview
         id={id as Exclude<GalleryId, keyof typeof blockViews>}
         state={props.state}
+        showCleanReview={props.appearance.route().preset === 'clean'}
         onNavigate={props.onNavigate}
       />
     )
@@ -92,8 +96,12 @@ export function GalleryExample(props: {
                 Loading example
               </InlineAlert>
             ) : (
-              <p role="status" aria-label="Example loading">
-                LOADING EXAMPLE
+              <p
+                role="status"
+                aria-label="Example loading"
+                data-ui-text="system"
+              >
+                Loading example
               </p>
             )
           }

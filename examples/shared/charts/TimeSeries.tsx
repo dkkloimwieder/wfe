@@ -114,6 +114,7 @@ const colors = [
   'color-mix(in srgb, var(--ui-primary) 80%, var(--ui-surface))',
   'color-mix(in srgb, var(--ui-primary) 60%, var(--ui-surface))',
 ]
+const totalColor = 'var(--ui-chart-series-2, var(--ui-text))'
 const dash = [undefined, '6 3', '2 3']
 const integers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const shortDate = new Intl.DateTimeFormat('en-US', {
@@ -224,7 +225,7 @@ export function TimeSeries() {
       maxFocusDistance: Infinity,
       color: {
         domain: [...serviceNames, 'Total'],
-        range: [...colors, 'var(--ui-text)'],
+        range: [...colors, totalColor],
       },
       tooltip: {
         use: tooltip,
@@ -369,6 +370,8 @@ export function TimeSeries() {
               key: 'id',
               x: 'time',
               y: 'p95',
+              stroke:
+                'var(--ui-chart-series-2, var(--ui-primary, currentColor))',
               strokeDasharray: '5 3',
               strokeOpacity: 0.7,
             }),
@@ -477,7 +480,7 @@ export function TimeSeries() {
                   key: 'id',
                   x: 'time',
                   y: 'requests',
-                  stroke: 'var(--ui-text)',
+                  stroke: totalColor,
                   strokeWidth: 2,
                 }),
               ),

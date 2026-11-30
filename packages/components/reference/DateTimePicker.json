@@ -1,0 +1,26 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Enter a date and time as one value.",
+  "members": ["DateTimePicker"],
+  "example": "import { createSignal } from 'solid-js'\nimport { DateTimePicker } from '@wfe/components'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return <DateTimePicker label=\"Starts at\" value={value()} onValueChange={setValue} />\n}",
+  "gallery": "dates",
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-time-view",
+    "data-ui-action",
+    "data-ui-invalid-input"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string | undefined",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "DateTimePicker": {
+      "timeView": "clock"
+    }
+  }
+}

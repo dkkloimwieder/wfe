@@ -68,7 +68,10 @@
     :scope .ui-button.ui-tree-toggle {
       background-image: none;
       box-shadow: none;
-      outline: none;
+
+      &:focus-visible {
+        outline: none;
+      }
     }
     :scope .ui-tree-item:has(> .ui-tree-toggle:focus-visible) {
       outline: var(--ui-focus-width, 1px) solid

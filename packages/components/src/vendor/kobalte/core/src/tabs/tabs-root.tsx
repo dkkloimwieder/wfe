@@ -9,7 +9,7 @@
 
 import type { Orientation } from '../../../utils/src/index.ts'
 import type { ValidComponent } from '@solidjs/web'
-import { createEffect, createUniqueId, merge, omit, untrack } from 'solid-js'
+import { createEffect, createUniqueId, merge, omit } from 'solid-js'
 
 import { createSingleSelectListState } from '../list/index.ts'
 import {
@@ -18,7 +18,11 @@ import {
   type PolymorphicProps,
 } from '../polymorphic/index.tsx'
 import { createDomCollection } from '../primitives/create-dom-collection/index.ts'
-import type { CollectionItemWithRef } from '../primitives/index.ts'
+import type {
+  Collection,
+  CollectionItemWithRef,
+  CollectionNode,
+} from '../primitives/index.ts'
 import { TabsContext, type TabsContextValue } from './tabs-context.tsx'
 import type { TabsActivationMode } from './types.ts'
 
@@ -58,6 +62,23 @@ export type TabsRootProps<
   T extends ValidComponent | HTMLElement = HTMLElement,
 > = TabsRootOptions & Partial<TabsRootCommonProps<ElementOf<T>>>
 
+function resolveTabKey(
+  collection: Collection<CollectionNode>,
+  key: string | undefined,
+) {
+  if (key != null && collection.getItem(key)) return key
+
+  const firstKey = collection.getFirstKey()
+  for (
+    let candidate = firstKey;
+    candidate != null;
+    candidate = collection.getKeyAfter(candidate)
+  ) {
+    if (!collection.getItem(candidate)?.disabled) return candidate
+  }
+  return firstKey
+}
+
 /**
  * A set of layered sections of content, known as tab panels, that display one panel of content at a time.
  * `Tabs` contains all the parts of a tabs component and provide context for its children.
@@ -94,64 +115,18 @@ export function TabsRoot<T extends ValidComponent = 'div'>(
     defaultSelectedKey: () => mergedProps.defaultValue,
     onSelectionChange: (key) => mergedProps.onChange?.(String(key)),
     dataSource: items,
+    getDefaultFocusedKey: resolveTabKey,
   })
 
-  let lastSelectedKey = untrack(() => listState.selectedKey())
-
   createEffect(
-    () => ({
-      selectionManager: listState.selectionManager(),
-      collection: listState.collection(),
-      currentSelectedKey: listState.selectedKey(),
-    }),
-    ({ selectionManager, collection, currentSelectedKey }) => {
-      let selectedKey = currentSelectedKey
-
-      // Ensure a tab is always selected (in case no selected key was specified or if selected item was deleted from collection)
-      if (
-        untrack(() => selectionManager.isEmpty()) ||
-        selectedKey == null ||
-        !collection.getItem(selectedKey)
-      ) {
-        selectedKey = collection.getFirstKey()
-
-        let selectedItem =
-          selectedKey != null ? collection.getItem(selectedKey) : undefined
-
-        // loop over tabs until we find one that isn't disabled and select that
-        while (
-          selectedItem?.disabled &&
-          selectedItem.key !== collection.getLastKey()
-        ) {
-          selectedKey = collection.getKeyAfter(selectedItem.key)
-          selectedItem =
-            selectedKey != null ? collection.getItem(selectedKey) : undefined
-        }
-
-        // if this check is true, then every item is disabled, it makes more sense to default to the first key than the last
-        if (selectedItem?.disabled && selectedKey === collection.getLastKey()) {
-          selectedKey = collection.getFirstKey()
-        }
-
-        // directly set selection because replace/toggle selection won't consider disabled keys
-        if (selectedKey != null) {
-          untrack(() =>
-            selectionManager.setSelectedKeys([selectedKey as string]),
-          )
-        }
-      }
-
-      // If there isn't a focused key yet or the tabs doesn't have focus and the selected key changes,
-      // change focused key to the selected key if it exists.
-      if (
-        untrack(() => selectionManager.focusedKey()) == null ||
-        (!untrack(() => selectionManager.isFocused()) &&
-          selectedKey !== lastSelectedKey)
-      ) {
-        untrack(() => selectionManager.setFocusedKey(selectedKey))
-      }
-
-      lastSelectedKey = selectedKey
+    () => {
+      const selectedKey = listState.selectedKey()
+      const resolvedKey = resolveTabKey(listState.collection(), selectedKey)
+      return resolvedKey !== selectedKey ? resolvedKey : undefined
+    },
+    (fallbackKey) => {
+      // Publish a replacement when the selected trigger leaves the collection.
+      if (fallbackKey != null) listState.setSelectedKey(fallbackKey)
     },
   )
 

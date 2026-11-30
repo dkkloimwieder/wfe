@@ -1,6 +1,8 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 export async function toggleCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2]) {
       await record(
         `gallery: toggles ${preset} scheme ${scheme} preserve selection drafts and keyboard focus`,
@@ -11,7 +13,7 @@ export async function toggleCases({ url, record, reviewPage }) {
               height: 900,
             })
             const route = `${url}?gallery=toggles&preset=${preset}&scheme=${scheme}`
-            await page.goto(route)
+            await loadPage(page, route)
             const draft = page.getByRole('textbox', {
               name: 'Retained toggle draft',
             })
@@ -59,7 +61,7 @@ export async function toggleCases({ url, record, reviewPage }) {
             await expect(pin).toHaveAttribute('aria-pressed', 'true')
             await expect(pin).toBeFocused()
             await expect(draft).toHaveValue('Accepted draft')
-            await page.goto(route + '&state=readonly')
+            await loadPage(page, route + '&state=readonly')
             const locked = page.getByRole('button', {
               name: 'Pin record',
               exact: true,
@@ -67,7 +69,7 @@ export async function toggleCases({ url, record, reviewPage }) {
             await locked.press('Space')
             await expect(locked).toHaveAttribute('aria-pressed', 'false')
             await expect(locked).toHaveAttribute('aria-disabled', 'true')
-            await page.goto(route + '&state=disabled')
+            await loadPage(page, route + '&state=disabled')
             await expect(
               page.getByRole('button', { name: 'Pin record', exact: true }),
             ).toBeDisabled()

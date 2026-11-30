@@ -66,6 +66,8 @@
     ".beads/**",
     "test-results/**",
     "coverage/**",
+    // The source benchmark type-checks these intentionally invalid answers.
+    "bench/agent/bad/**",
     // Upstream code is checked by the vendor integrity and repair workflow.
     "packages/components/src/vendor/**",
     // The platform snapshot is a captured upstream artifact with a separate integrity check.

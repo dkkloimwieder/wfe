@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "invalid-project",
+  "form": {
+    "source": "projectDraft",
+    "fields": [
+      {
+        "name": "name",
+        "label": "Project name",
+        "type": "text",
+        "required": true
+      }
+    ],
+    "actions": [
+      { "name": "save", "label": "Save project", "binding": "missingAction" }
+    ]
+  }
+}

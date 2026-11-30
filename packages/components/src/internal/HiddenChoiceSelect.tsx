@@ -15,6 +15,7 @@ type HiddenChoiceSelectProps = Omit<
   keyof ComponentProps<'select'>
 > & {
   nativeProps: ComponentProps<'select'>
+  slot: string
 }
 
 /** Native submission, autofill and readonly protection shared by choice controls. */
@@ -38,6 +39,7 @@ export function HiddenChoiceSelect(props: HiddenChoiceSelectProps) {
       isMultiple={props.isMultiple}
       isVirtualized={props.isVirtualized}
       focusTrigger={props.focusTrigger}
+      data-slot={props.slot}
       {...props.nativeProps}
       onChange={change}
     />

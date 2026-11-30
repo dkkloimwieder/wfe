@@ -108,6 +108,14 @@ test('direct and repeated datetime fields forward clock labels and invalid feedb
     fireEvent.click(controls.getByRole('button', { name: `Ouvrir ${label}` }))
     flush()
     const popup = h.getByRole('dialog', { name: label })
+    // The clock is hidden until the reader chooses a day.
+    expect(within(popup).queryByRole('group', { name: 'Heure' })).toBeNull()
+    const day = popup.querySelector<HTMLButtonElement>(
+      'button[data-date]:not(:disabled)',
+    )
+    expect(day).not.toBeNull()
+    fireEvent.click(day!)
+    flush()
     const clock = within(popup).getByRole('group', { name: 'Heure' })
     h.app.setFrench(false)
     flush()

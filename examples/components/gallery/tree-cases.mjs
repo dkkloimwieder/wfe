@@ -1,6 +1,8 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 export async function treeCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser']) {
+  for (const preset of reviewPresetIds) {
     for (const scheme of [1, 2]) {
       await record(
         `gallery: tree ${preset} scheme ${scheme} selection and keyboard navigation`,
@@ -10,7 +12,8 @@ export async function treeCases({ url, record, reviewPage }) {
               width: scheme === 2 ? 390 : 1280,
               height: 1000,
             })
-            await page.goto(
+            await loadPage(
+              page,
               `${url}?gallery=tree&preset=${preset}&scheme=${scheme}`,
             )
             const tree = page.getByRole('tree', { name: 'Files' })

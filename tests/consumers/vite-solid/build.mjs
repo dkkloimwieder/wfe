@@ -19,6 +19,7 @@ const required = [
   '@wfe/components/command',
   '@wfe/components/display',
   '@wfe/components/styles.css',
+  '@wfe/form',
   '@wfe/generator',
   '@wfe/shell',
 ]
@@ -87,6 +88,11 @@ try {
         generateBundle() {
           // Include transitive and tree-shaken modules, not only output chunks.
           for (const id of this.getModuleIds()) {
+            assert.doesNotMatch(
+              id,
+              /\/packages\/(?:agent\/|generator\/(?:dist|src)\/(?:agent|screen)\/)/,
+              'The default generator form must keep the bridge and JSON screens out of its module graph',
+            )
             for (const pkg of packages) {
               if (!id.startsWith(pkg.directory + sep)) continue
               const path = relative(pkg.directory, id).replaceAll('\\', '/')

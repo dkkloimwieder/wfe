@@ -9,6 +9,7 @@ Contents
 - [Sidebar context switcher](#sidebar-context-switcher)
 - [Commands and search](#commands-and-search)
 - [Context menus](#context-menus)
+- [Trees](#trees)
 
 ## Tabs
 
@@ -123,7 +124,7 @@ Open `?gallery=breadcrumbs` for a path with links and a current item.
 
 ## Sidebar context switcher
 
-SidebarContextSwitcher offers searchable contexts and an optional parent action.
+SidebarContextSwitcher offers searchable contexts and an optional parent action. Its `locale` prop or the nearest LocaleProvider controls how equally ranked results sort.
 
 ### Import
 
@@ -189,6 +190,8 @@ They retain their existing controlled selection, disclosure, compact flyout, and
 #### Keyboard and focus
 
 Opening focuses the search input. Escape closes the popup and restores the trigger.
+Choosing a context returns focus to the switcher if the popup still owns focus.
+If the switcher is in an open drawer, the next Escape can close the drawer.
 Arrow Down from search focuses the first enabled choice.
 Arrow keys, Home, and End move between enabled choice buttons.
 Enter and Space activate the focused button. Tab retains native focus order.
@@ -351,6 +354,7 @@ Place `ContextMenu.Content` inside the portal.
 The item, group, checkbox, radio and submenu parts use the same controls as `DropdownMenu`.
 Give the trigger an accessible name.
 The menu inherits its name from the trigger association.
+Dropdown, context, and submenu triggers generate distinct IDs. Supply an `id` to use your own.
 
 Right-click opens the menu at the pointer.
 Shift+F10 and the Context Menu key open it at the focused region.
@@ -366,13 +370,16 @@ Caller event handlers can prevent opening through `preventDefault()`.
 The trigger `disabled` property prevents opening without changing its children.
 
 Menu arrows, Home, End, and typeahead skip hidden, inert, and disabled entries.
+Typeahead moves focus as users type the visible label.
+It skips hidden helper text, icons, and keyboard hints marked with `kbd`.
+Supply `textValue` to set the search text explicitly.
 An uncontrolled radio group keeps its choice when the menu closes and reopens.
 Give groups distinct `id` values if they switch while closed and share the same position, label, choices, and default.
 It shares popup containment and theme inheritance with the other menus.
 The trigger uses the shared focus style.
 
 Sketchy adds the shared primary backing around open menus and submenus.
-Vanilla and Laser retain their surface styles.
+When decoration is off, menus keep the preset’s popup surface.
 
 Opening uses the pointer coordinates without a body-size probe or element layout-shift observer.
 The shared popup engine still measures the menu for placement and viewport containment.
@@ -384,3 +391,11 @@ Supply the trigger content, available actions, and callbacks. Own permissions an
 ### Gallery
 
 Open `?gallery=context-menu` for record actions, nested menu items, and controlled rejection.
+
+## Trees
+
+Tree uses the direction of its parent or document for horizontal arrow keys.
+In right-to-left text, Left moves toward children and Right moves toward the parent.
+Supply the Tree `dir` prop to set its direction explicitly.
+
+Open `?gallery=tree` for the Tree example.

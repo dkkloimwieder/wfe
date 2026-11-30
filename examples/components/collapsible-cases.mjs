@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { reviewCollapsible } from '../shared/controls/collapsible-review.mjs'
 
@@ -5,8 +6,10 @@ export async function collapsibleCases({ page, url, record, settle }) {
   await record(
     'collapsible: native keyboard, controlled requests, retained drafts and focus',
     async () => {
-      await page.goto(`${url}?collapsible=1`)
-      await page.waitForFunction(() => Boolean(window.collapsibleFixture))
+      await loadPage(page, `${url}?collapsible=1`, {
+        ready: () =>
+          page.waitForFunction(() => Boolean(window.collapsibleFixture)),
+      })
       await reviewCollapsible(page, 'client')
       const cleanup = await page.evaluate(async () => {
         const fixture = window.collapsibleFixture

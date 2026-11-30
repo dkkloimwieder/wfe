@@ -18,7 +18,22 @@
       "solid": "./dist/chart/index.jsx",
       "node": "./dist/server/chart/index.js",
       "default": "./dist/chart/index.js"
-    }
+    },
+    "./agent": {
+      "types": "./dist/agent/index.d.ts",
+      "wfe-source": "./src/agent/index.tsx",
+      "solid": "./dist/agent/index.jsx",
+      "node": "./dist/server/agent/index.js",
+      "default": "./dist/agent/index.js"
+    },
+    "./screen": {
+      "types": "./dist/screen/index.d.ts",
+      "wfe-source": "./src/screen/index.tsx",
+      "solid": "./dist/screen/index.jsx",
+      "node": "./dist/server/screen/index.js",
+      "default": "./dist/screen/index.js"
+    },
+    "./screen.schema.json": "./screen.schema.json"
   },
   "sideEffects": false,
   "scripts": {
@@ -31,12 +46,19 @@
     "@wfe/form": "workspace:*"
   },
   "peerDependencies": {
+    "@wfe/agent": "workspace:*",
     "solid-js": ">=2.0.0-rc.21 <3.0.0",
     "@solidjs/web": ">=2.0.0-rc.21 <3.0.0"
   },
+  "peerDependenciesMeta": {
+    "@wfe/agent": {
+      "optional": true
+    }
+  },
   "files": [
     "dist",
-    "src"
+    "src",
+    "screen.schema.json"
   ],
   "engines": {
     "node": ">=22.12.0"
@@ -44,6 +66,7 @@
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.4",
+    "@wfe/agent": "workspace:*",
     "solid-js": "2.0.4",
     "tsdown": "0.23.5",
     "typescript": "7.0.2",

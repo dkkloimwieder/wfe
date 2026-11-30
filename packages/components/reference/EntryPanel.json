@@ -1,0 +1,14 @@
+{
+  "importPath": "@wfe/components/layout",
+  "purpose": "Group record fields and their main actions.",
+  "members": ["EntryPanel", "EntryPanelActions"],
+  "example": "import { EntryPanel, EntryPanelActions } from '@wfe/components/layout'\n\nexport function Example() {\n  return (\n    <EntryPanel title=\"Sign in\">\n      <EntryPanelActions><button type=\"submit\">Continue</button></EntryPanelActions>\n    </EntryPanel>\n  )\n}",
+  "gallery": "entry",
+  "defaults": {
+    "EntryPanel": {
+      "size": "viewport",
+      "titleAs": "h2"
+    }
+  },
+  "state": ["data-size"]
+}

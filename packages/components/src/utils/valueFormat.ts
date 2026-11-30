@@ -1,3 +1,6 @@
+import { getOwner } from 'solid-js'
+import { useLocaleScope } from '../internal/locale'
+import { localeTimeFormat } from '../internal/dateLocale'
 import { parseDate } from './date'
 import { dateInputPattern, formatDateInput } from './dateFormat'
 import {
@@ -52,16 +55,26 @@ function fallbackText(value: unknown): string {
 export function formatDisplayValue(
   value: unknown,
   format: ValueFormat,
-  options: string | ValueFormatOptions = 'en-US',
+  options: string | ValueFormatOptions = {},
 ): string {
   const configuration =
     typeof options === 'string' ? { locale: options } : options
-  const locale = configuration.locale ?? 'en-US'
+  const scope = getOwner() ? useLocaleScope() : undefined
+  const locale = configuration.locale ?? scope?.locale() ?? 'en-US'
   if (format === 'date' || format === 'datetime') {
-    const pattern = dateInputPattern(configuration.dateFormat, locale)
+    const pattern = dateInputPattern(
+      configuration.dateFormat ??
+        (scope?.localizedDefaults() ? 'locale' : undefined),
+      locale,
+    )
     const timeFormat =
       format === 'datetime'
-        ? timeInputPattern(configuration.timeFormat)
+        ? timeInputPattern(
+            configuration.timeFormat ??
+              (scope?.localizedDefaults()
+                ? localeTimeFormat(locale)
+                : undefined),
+          )
         : undefined
     const zone = configuration.timeZone ?? 'UTC'
     if (format === 'datetime') {

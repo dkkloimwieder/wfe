@@ -1,0 +1,15 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Show the current step in a process.",
+  "members": ["StepList"],
+  "example": "import { createSignal } from 'solid-js'\nimport { StepList } from '@wfe/components'\n\nexport function Example() {\n  const [current, setCurrent] = createSignal('draft')\n  return <StepList current={current()} onStepChange={setCurrent}\n    steps={[{ id: 'draft', label: 'Draft' }, { id: 'review', label: 'Review' }]} />\n}",
+  "gallery": "step-list",
+  "actions": [
+    {
+      "name": "select",
+      "argument": "string",
+      "reports": "onStepChange"
+    }
+  ],
+  "state": ["data-complete", "data-variant", "data-tone"]
+}

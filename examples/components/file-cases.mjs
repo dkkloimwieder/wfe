@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { reviewFiles } from '../shared/controls/file-review.mjs'
 import { reviewDefaultAppearance } from '../shared/appearance/default-review.mjs'
@@ -5,8 +6,9 @@ export async function fileCases({ page, url, record, settle }) {
   await record(
     'files: controlled selection, native validity, picker/drop parity, reset and cleanup',
     async () => {
-      await page.goto(`${url}?files=1`)
-      await page.waitForFunction(() => Boolean(window.fileFixture))
+      await loadPage(page, `${url}?files=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.fileFixture)),
+      })
       await reviewDefaultAppearance(page)
       await reviewFiles(page)
       const result = await page.evaluate(async () => {

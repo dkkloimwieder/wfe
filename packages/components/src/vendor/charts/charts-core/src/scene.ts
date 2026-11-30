@@ -584,6 +584,7 @@ function createChartSceneWithScaleResolver<
     colors,
     gradients: definition.gradients ?? [],
     theme,
+    ...(layoutOptions.locale === undefined ? {} : { locale: layoutOptions.locale }),
     ...(layoutOptions.typography?.direction === undefined
       ? {}
       : { direction: layoutOptions.typography.direction }),
@@ -1059,6 +1060,7 @@ function resolveSceneLayout(
               options,
               tickCount,
               includeZero: channels.includeZero,
+              locale: layout.locale,
             })
       scales[id] = scale
       resolvedScales.push({ ...scaleDefinition, scale })

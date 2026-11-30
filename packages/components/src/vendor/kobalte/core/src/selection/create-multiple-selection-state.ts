@@ -7,13 +7,7 @@
  */
 
 import { access, type MaybeAccessor } from '@solid-primitives/utils'
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  merge,
-  untrack,
-} from 'solid-js'
+import { createMemo, createSignal, merge } from 'solid-js'
 
 import { createControllableSelectionSignal } from './create-controllable-selection-signal.ts'
 import {
@@ -37,7 +31,7 @@ export interface CreateMultipleSelectionStateProps extends MultipleSelection {
  */
 export function createMultipleSelectionState(
   props: CreateMultipleSelectionStateProps,
-): MultipleSelectionState {
+): Omit<MultipleSelectionState, 'focusedKey' | 'setFocusedKey'> {
   const mergedProps = merge(
     {
       selectionMode: 'none',
@@ -47,7 +41,6 @@ export function createMultipleSelectionState(
   )
 
   const [isFocused, setFocused] = createSignal(false)
-  const [focusedKey, setFocusedKey] = createSignal<string>()
 
   const selectedKeysProp = createMemo(() => {
     const selection = access(mergedProps.selectedKeys)
@@ -75,10 +68,36 @@ export function createMultipleSelectionState(
     onChange: (value) => mergedProps.onSelectionChange?.(value),
   })
 
-  const [selectionBehavior, setSelectionBehavior] =
-    createSignal<SelectionBehavior>(
-      untrack(() => access(mergedProps.selectionBehavior)!),
-    )
+  const [requestedBehavior, requestBehavior] = createSignal<{
+    value: SelectionBehavior
+  }>()
+  const behavior = createMemo<{
+    request: ReturnType<typeof requestedBehavior>
+    configured: SelectionBehavior
+    value: SelectionBehavior
+  }>((previous) => {
+    const configured = access(mergedProps.selectionBehavior) ?? 'toggle'
+    const request = requestedBehavior()
+    const selection = selectedKeys()
+    const value =
+      configured === 'replace' && selection.size === 0
+        ? configured
+        : previous?.configured !== configured
+          ? configured
+          : request === previous.request
+            ? previous.value
+            : (request?.value ?? configured)
+    return previous &&
+      previous.request === request &&
+      previous.configured === configured &&
+      previous.value === value
+      ? previous
+      : { request, configured, value }
+  })
+  const selectionBehavior = createMemo(() => behavior().value)
+  function setSelectionBehavior(value: SelectionBehavior) {
+    requestBehavior({ value })
+  }
 
   const selectionMode = () => access(mergedProps.selectionMode)!
   const disallowEmptySelection = () =>
@@ -93,31 +112,6 @@ export function createMultipleSelectionState(
     }
   }
 
-  // If the selectionBehavior prop is set to replace, but the current state is toggle (e.g. due to long press
-  // to enter selection mode on touch), and the selection becomes empty, reset the selection behavior.
-  createEffect(
-    () => {
-      const selection = selectedKeys()
-      return (
-        access(mergedProps.selectionBehavior) === 'replace' &&
-        selectionBehavior() === 'toggle' &&
-        typeof selection === 'object' &&
-        selection.size === 0
-      )
-    },
-    (shouldReset) => {
-      if (shouldReset) setSelectionBehavior('replace')
-    },
-  )
-
-  // If the selectionBehavior prop changes, update the state as well.
-  createEffect(
-    () => access(mergedProps.selectionBehavior) ?? 'toggle',
-    (behavior) => {
-      setSelectionBehavior(behavior)
-    },
-  )
-
   return {
     selectionMode,
     disallowEmptySelection,
@@ -125,8 +119,6 @@ export function createMultipleSelectionState(
     setSelectionBehavior,
     isFocused,
     setFocused,
-    focusedKey,
-    setFocusedKey,
     selectedKeys,
     setSelectedKeys,
   }

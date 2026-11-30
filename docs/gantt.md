@@ -149,3 +149,84 @@ Supply accepted dates, rows, range, expansion, selection, and relationships. Own
 ## Gallery
 
 Open `?gallery=gantt` for an editable hierarchy, overlapping intervals, and a selectable 10,000-row fixture.
+
+## Show a schedule with EventCalendar
+
+Use EventCalendar to display records by day. An all-day record uses Gregorian dates in `YYYY-MM-DD` form. A timed record uses native `Date` values. The end is exclusive in both forms. The field `label` holds the event title, as it does in Gantt. Treat the input records and their dates as immutable.
+
+```tsx
+import { EventCalendar } from '@wfe/components/event-calendar'
+
+export function Schedule() {
+  return (
+    <EventCalendar.Root
+      label="Release schedule"
+      defaultDate="2026-11-12"
+      now={new Date('2026-11-12T16:00:00Z')}
+      events={[
+        {
+          id: 'pilot',
+          label: 'Pilot rollout',
+          allDay: true,
+          start: '2026-11-09',
+          end: '2026-11-17',
+          tone: 'success',
+        },
+      ]}
+    >
+      <EventCalendar.Toolbar />
+      <EventCalendar.Content />
+    </EventCalendar.Root>
+  )
+}
+```
+
+Pass `date` for application-owned navigation. Accept a request from `onDateChange` by supplying the new date. To decline, keep the current date. For local navigation with `defaultDate`, return `false` to decline a request. The `view`, `defaultView`, and `onViewChange` props follow the same rules.
+
+The toolbar offers Month, Week, Day, and Agenda. Use `enabledViews` to limit the choices. The calendar uses the first enabled choice if the requested view is unavailable. It shows no view if the list is empty. Use `useEventCalendar()` for the same navigation operations in a custom toolbar.
+
+`onRangeChange` reports the initial coverage and each accepted change to the view, boundaries, or time zone. Month reports all 42 civil dates in `visible` and the named month in `active`. A civil date is a date without a time zone. Agenda reports the named month in both fields. Week and day report their own period in both fields. Each range includes zoned boundary instants in `timed`. An instant is a point on the timeline.
+
+Use the accepted range to load records and expand recurring events in the application. Set `loading` while a request is pending. Previous and next step by the current view. Agenda steps by month. The toolbar keeps the anchor date when you switch views.
+
+Week and day show fixed 30-minute slots. The grid skips missing clock times and labels both copies of repeated times. In a week with a clock change, each day shows its own scale. The view starts at the first timed event on the anchor day, or at 08:00 if the day has none.
+
+All-day records and timed events of at least 24 elapsed hours appear in the all-day strip. The strip uses two event lanes. Timed events that cross midnight appear as separate fragments. The calendar keeps each record’s original endpoints. A timed more button lists a group of hidden events and the visible events that overlap it.
+
+Use the arrow keys to move between slots and days. Use Home or End to reach the first or last slot. Use Page Up or Page Down to change the displayed period. Use Tab or Enter to reach events in the current slot. Press Escape to return from an event or close its overflow list.
+
+Agenda shows the days that have events in the anchor month. Its date headings stay visible while you scroll. It renders a window of rows and moves focus as the window changes. Use the arrow keys to move between events. Use Home or End to reach the first or last event.
+
+The default time zone is UTC. Pass `locale` and `firstDayOfWeek` to customize the labels and week order. Sunday is 0. The default is Monday. If you omit the locale, the browser reads the nearest language declaration when it attaches. Supply the same locale and `now` instant on the server and client for matching initial labels and markers. If you omit `now`, the browser starts the clock after it attaches. If you also omit the anchor, the browser chooses the date at that time.
+
+Give the root a height through its parent to fill an application page. At phone width, Month shows the chosen day’s list under the grid. Below a container width of 600 px, Week shows one day with seven day buttons. Use `defaultView="agenda"` for a phone schedule that opens as a list. Use `onActivate` to open details when the user clicks a display or read-only event. Week, Day, and Agenda use focusable text in those modes if you omit that callback. Use `renderEvent` to customize the contents of an event.
+
+### Select dates and request events
+
+Pass `selection` to supply the accepted span. Pass `null` to keep the selection empty. If you omit `selection`, `defaultSelection` sets its initial value. `onSelectionChange` receives a proposed span or `null` when the user clears it. To decline a controlled request, keep supplying the current value.
+
+Press Space on a date or slot to start a selection. Hold Shift and use the navigation keys to extend it. Press Enter to commit the selection. Press Escape to discard the draft. You can also tap a date or slot, then use the selection controls.
+
+Pass `onCreate` to receive an `EventCalendarCreate` request. Its `span` contains the selected endpoints, and its `input` identifies the input method.
+
+Drag across empty times or all-day dates, then release to request creation. With the keyboard, press Enter to request creation from the draft. Press Escape during either gesture to cancel it. The calendar calls `onSelectionChange` first if you supply it. For a controlled selection, the application must accept the span before the calendar requests creation.
+
+Tap or click a single empty date or slot to open the selection bar. If you supply both callbacks, use Select range to commit the span. Then use Create event to request creation. The application can open a Sheet and add the event after the user saves.
+
+### Accept moves and resizes
+
+Pass `onChange` to enable editing. The calendar loads its drag code when editing starts. Import it from `@wfe/components/event-calendar`, because the package root does not export it. If you build a calendar into one IIFE or UMD file, set `output.codeSplitting` to `false` in Rolldown. Set `readOnly` on the calendar or a record to keep that record in read-only mode. Set `resizable={false}` on a record to permit moves only.
+
+The `EventCalendarEdit` request contains the ID, the previous record, the proposed span, the edit kind, and the input method. The input method is `pointer` or `keyboard`. If `canEdit` returns `false`, the calendar declines that candidate.
+
+To accept an edit, supply the new record in `events`. The calendar clears its preview at the end of the gesture. During a save, the application can supply a pending record and make it read-only. The application can apply an adjusted span or keep the original record.
+
+In Month, move all-day and timed events by date. In Week and Day, move events in the all-day strip by date. Both moves keep the local start time and elapsed duration of timed events. If the destination clock time is missing, the calendar declines the move.
+
+Month supports both resize edges for all-day events. In Week and Day, dragging a strip edge by date keeps that endpoint’s local time. Dragging a timed edge into the time grid uses the destination slot. An edit preserves the record’s all-day or timed form.
+
+In edit mode, double-click or double-tap an event to call `onActivate`. A single click gives the event focus. Use `onActivate` to open an editor with date and time fields. Press Enter or F2 on the event to open that editor.
+
+Drag the event body to move it. Drag a start or end handle to resize it. On a touch screen, hold the event or handle before you drag.
+
+Focus an event and press Space to start a move. Use the arrow keys to choose a new time. Press Space to send the request. Press Escape to cancel. Press Enter or F2 to open the editor. Use Tab to reach the start and end handles if the event has them. On a resize handle, press Space or Enter to start or finish.

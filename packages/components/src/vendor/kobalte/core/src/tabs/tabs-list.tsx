@@ -19,6 +19,10 @@ import {
   type PolymorphicProps,
 } from '../polymorphic/index.tsx'
 import { isKeyboardReachable } from '../../../../../internal/renderedElement.ts'
+import {
+  asTextDirection,
+  readElementDirection,
+} from '../../../../../internal/locale.ts'
 import type {
   CollectionItemWithRef,
   CollectionNode,
@@ -69,7 +73,9 @@ export function TabsList<T extends ValidComponent = 'div'>(
   )
 
   const direction = () =>
-    props.dir === 'rtl' || props.dir === 'ltr' ? props.dir : context.direction()
+    asTextDirection(props.dir) ??
+    readElementDirection(ref()) ??
+    context.direction()
 
   const delegate = new TabsKeyboardDelegate(
     () => context.listState().collection(),

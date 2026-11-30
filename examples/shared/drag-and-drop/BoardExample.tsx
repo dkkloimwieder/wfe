@@ -1,4 +1,11 @@
-import { For, Show, createSignal, createUniqueId } from 'solid-js'
+import {
+  For,
+  Show,
+  createSignal,
+  createStore,
+  createUniqueId,
+  reconcile,
+} from 'solid-js'
 import {
   Button,
   Badge,
@@ -77,11 +84,15 @@ const seed: Issue[] = [
       'Pick up with Space, move with arrows, and drop with Space. Escape cancels.',
   },
 ]
+const seedIssues = () =>
+  Object.fromEntries(
+    seed.map((issue) => [issue.id, { ...issue, tags: [...issue.tags] }]),
+  )
 export function BoardExample() {
   const instructionsId = createUniqueId()
   const columnInstructionsId = createUniqueId()
   const [lanes, setLanes] = createSignal(initial)
-  const [issues, setIssues] = createSignal(seed)
+  const [issues, setIssues] = createStore<Record<string, Issue>>(seedIssues())
   const [readonly, setReadonly] = createSignal(false)
   const [reject, setReject] = createSignal(false)
   const [loading, setLoading] = createSignal(false)
@@ -110,9 +121,7 @@ export function BoardExample() {
         return
       }
       setLanes((current) => moveSortableItem(current, move))
-      setMessage(
-        `Moved ${issues().find((issue) => issue.id === move.itemId)?.title ?? move.itemId}.`,
-      )
+      setMessage(`Moved ${issues[String(move.itemId)]?.title ?? move.itemId}.`)
     },
   })
   const columnSorter = createSortable({
@@ -151,25 +160,30 @@ export function BoardExample() {
     event.preventDefault()
     if (readonly() || !title().trim()) return
     const previous = selected()
-    if (previous)
-      setIssues((current) =>
-        current.map((issue) =>
-          issue.id === previous.id
-            ? {
-                ...issue,
-                title: title(),
-                description: description(),
-                tags: [...tags()],
-              }
-            : issue,
-        ),
-      )
-    else {
+    if (previous) {
+      const next = {
+        title: title(),
+        description: description(),
+        tags: [...tags()],
+      }
+      setIssues((draft) => {
+        const issue = draft[previous.id]
+        if (!issue) return
+        issue.title = next.title
+        issue.description = next.description
+        issue.tags.splice(0, issue.tags.length, ...next.tags)
+      })
+    } else {
       const id = `new-${nextId++}`
-      setIssues((current) => [
-        ...current,
-        { id, title: title(), description: description(), tags: [...tags()] },
-      ])
+      const issue = {
+        id,
+        title: title(),
+        description: description(),
+        tags: [...tags()],
+      }
+      setIssues((draft) => {
+        draft[id] = issue
+      })
       setLanes((current) =>
         current.map((lane) =>
           lane.id === 'planned'
@@ -191,7 +205,9 @@ export function BoardExample() {
         description: 'Sample content to explore scrolling and drop targets.',
       }
     })
-    setIssues((current) => [...current, ...extra])
+    setIssues((draft) => {
+      for (const issue of extra) draft[issue.id] = issue
+    })
     setLanes((current) =>
       current.map((lane) =>
         lane.id === 'planned'
@@ -203,8 +219,7 @@ export function BoardExample() {
       ),
     )
   }
-  const issueFor = (id: SortableId) =>
-    issues().find((issue) => issue.id === id)!
+  const issueFor = (id: SortableId) => issues[String(id)]!
   return (
     <section class="board-example" aria-label="Issue board example">
       <header class="board-example-toolbar">
@@ -245,7 +260,7 @@ export function BoardExample() {
             sorter.cancel()
             columnSorter.cancel()
             setLanes(initial)
-            setIssues(seed)
+            setIssues(reconcile(seedIssues()))
             setMessage('Board reset.')
           }}
         >

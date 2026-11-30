@@ -1,0 +1,46 @@
+{
+  "importPath": "@wfe/components/checkbox",
+  "purpose": "Turn an option on or off or show a mixed state.",
+  "members": ["Checkbox"],
+  "example": "import { Checkbox } from '@wfe/components/checkbox'\n\nexport function Example() {\n  return (\n    <Checkbox>\n      <Checkbox.Input />\n      <Checkbox.Control><Checkbox.Indicator /></Checkbox.Control>\n      <Checkbox.Label>Subscribe</Checkbox.Label>\n    </Checkbox>\n  )\n}",
+  "gallery": "booleans",
+  "requiredParts": ["Checkbox.Input", "Checkbox.Control"],
+  "state": [
+    "data-checked",
+    "data-unchecked",
+    "data-disabled",
+    "data-readonly",
+    "data-required",
+    "data-invalid",
+    "data-indeterminate"
+  ],
+  "slots": [
+    "checkbox-root",
+    "checkbox-input",
+    "checkbox-control",
+    "checkbox-indicator",
+    "checkbox-label",
+    "checkbox-description",
+    "checkbox-error-message"
+  ],
+  "actions": [
+    {
+      "name": "toggle",
+      "argument": "void",
+      "reports": "onCheckedChange"
+    },
+    {
+      "name": "setChecked",
+      "argument": "boolean",
+      "reports": "onCheckedChange"
+    }
+  ],
+  "notes": "Give the input a name with Checkbox.Label, an enclosing Field and Label, or an explicit ARIA name. The value prop sets the native form value.",
+  "defaults": {
+    "Checkbox": {
+      "defaultChecked": false,
+      "value": "on",
+      "indeterminate": false
+    }
+  }
+}

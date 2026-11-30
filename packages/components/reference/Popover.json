@@ -1,0 +1,37 @@
+{
+  "importPath": "@wfe/components/popover",
+  "purpose": "Show related content near a trigger.",
+  "members": ["Popover"],
+  "example": "import { Popover } from '@wfe/components/popover'\n\nexport function Example() {\n  return (\n    <Popover>\n      <Popover.Trigger>Details</Popover.Trigger>\n      <Popover.Portal>\n        <Popover.Content>\n          <Popover.Title>Delivery details</Popover.Title>\n          <Popover.CloseButton>Close</Popover.CloseButton>\n        </Popover.Content>\n      </Popover.Portal>\n    </Popover>\n  )\n}",
+  "gallery": "overlays",
+  "requiredParts": ["Popover.Content"],
+  "state": ["data-expanded", "data-closed", "data-variant", "data-tone"],
+  "slots": [
+    "popover-portal",
+    "popover-trigger",
+    "popover-content",
+    "popover-title",
+    "popover-description",
+    "popover-close-button",
+    "popover-anchor",
+    "popover-arrow"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    }
+  ],
+  "defaults": {
+    "Popover": {
+      "defaultOpen": false,
+      "modal": false
+    }
+  }
+}

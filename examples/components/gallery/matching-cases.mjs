@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { artifactPath } from '../../../scripts/artifacts.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -5,7 +6,7 @@ export async function matchingCases({ page, url, record }) {
   await record(
     'matching: contains, prefix and ranked fuzzy options follow typed input',
     async () => {
-      await page.goto(`${url}?gallery=choices`)
+      await loadPage(page, `${url}?gallery=choices`)
       const visible = () => page.getByRole('option')
       const contains = page.getByRole('combobox', {
         name: 'Contains',
@@ -58,7 +59,7 @@ export async function matchingCases({ page, url, record }) {
     'matching: all gallery modes retain disabled, readonly and invalid states',
     async () => {
       for (const state of ['disabled', 'readonly', 'invalid']) {
-        await page.goto(`${url}?gallery=choices&state=${state}`)
+        await loadPage(page, `${url}?gallery=choices&state=${state}`)
         for (const name of ['Contains', 'Starts with', 'Fuzzy']) {
           const input = page.getByRole('combobox', { name, exact: true })
           if (state === 'disabled') await expect(input).toBeDisabled()

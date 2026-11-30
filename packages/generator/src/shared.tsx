@@ -2,7 +2,7 @@ import { requireValue } from './guards'
 export { requireValue } from './guards'
 import { resolveGeneratorMessages } from './messages'
 import type { GeneratorMessageProps } from './messages'
-import { For, Show, createMemo } from 'solid-js'
+import { For, Show, createMemo, untrack } from 'solid-js'
 import {
   Button,
   InlineAlert,
@@ -17,6 +17,7 @@ import type {
   ColumnPresentation,
   ViewStatus,
 } from './types'
+import type { AgentActionBinding } from './agent/binding'
 
 export function uniqueIds(ids: readonly string[], kind: string) {
   const seen = new Set<string>()
@@ -153,18 +154,37 @@ export function ActionButton(props: {
 export function ActionsView(props: {
   descriptions: readonly ActionDescription[]
   bindings?: Actions
+  register?: (binding: AgentActionBinding) => void
 }) {
   return (
     <For each={props.descriptions} keyed={(action) => action.id}>
-      {(action) => (
-        <ActionButton
-          actionId={action().id}
-          description={action()}
-          icon={props.bindings?.[action().id]?.icon}
-          disabled={props.bindings?.[action().id]?.disabled?.()}
-          onClick={() => props.bindings?.[action().id]?.run()}
-        />
-      )}
+      {(action) => {
+        const binding = () => ownProperty(props.bindings, action().id)
+        const disabled = () => !!binding()?.disabled?.()
+        const hidden = () => !!binding()?.hidden?.()
+        const run = () => {
+          if (!disabled() && !hidden()) return binding()?.run()
+        }
+        untrack(() => props.register)?.({
+          id: untrack(() => action().id),
+          name: () => descriptionLabel(action().label, action().id),
+          disabled,
+          hidden,
+          submit: false,
+          run,
+        })
+        return (
+          <Show when={!hidden()}>
+            <ActionButton
+              actionId={action().id}
+              description={action()}
+              icon={binding()?.icon}
+              disabled={disabled()}
+              onClick={run}
+            />
+          </Show>
+        )
+      }}
     </For>
   )
 }

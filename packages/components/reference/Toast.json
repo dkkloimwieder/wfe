@@ -1,0 +1,35 @@
+{
+  "importPath": "@wfe/components/toast",
+  "purpose": "Show a temporary notification.",
+  "members": ["Toast"],
+  "example": "import { Toast } from '@wfe/components/toast'\n\nexport function Example() {\n  return (\n    <Toast.Region>\n      <Toast defaultOpen>\n        <Toast.Title>Saved</Toast.Title>\n        <Toast.CloseButton />\n      </Toast>\n    </Toast.Region>\n  )\n}",
+  "gallery": "display",
+  "requiredParts": [],
+  "state": ["data-variant", "data-tone"],
+  "slots": [
+    "toast-root",
+    "toast-region",
+    "toast-title",
+    "toast-description",
+    "toast-close-button"
+  ],
+  "actions": [
+    {
+      "name": "dismiss",
+      "argument": "void",
+      "reports": "onDismiss"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    }
+  ],
+  "defaults": {
+    "Toast": {
+      "defaultOpen": true,
+      "duration": 5000,
+      "priority": "polite"
+    }
+  }
+}

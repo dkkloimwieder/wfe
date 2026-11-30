@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  qualificationEnvironment,
   qualificationStages,
   selectsQualification,
 } from '../../scripts/qualify.mjs'
@@ -148,7 +149,45 @@ test('qualification covers both browser inputs and keeps heap work separate', ()
     )
   }
   assert.ok(stages.some(({ name }) => name === 'analytics-server'))
-  assert.ok(stages.every(({ env }) => !env.BENCH_HEAPS && !env.BENCH_WORKLOAD))
+  const heapStages = stages.filter(
+    ({ env }) => env.BENCH_HEAPS || env.BENCH_WORKLOAD,
+  )
+  assert.equal(heapStages.length, 1)
+  const [heap] = heapStages
+  assert.equal(heap.name, 'components-popup-disposal-heap')
+  assert.deepEqual(heap.args, ['exec', 'node', 'examples/components/run.mjs'])
+  const developmentBuild = stages.findIndex(
+    ({ name }) => name === 'components-development-build',
+  )
+  assert.ok(developmentBuild >= 0 && developmentBuild < stages.indexOf(heap))
+  const heapEnvironment = {
+    ...qualificationEnvironment({
+      BENCH_URL: 'http://existing-review-server.invalid',
+      BENCH_CASE_PATTERN: 'inherited-case',
+      BENCH_SCENARIOS: '0',
+      BENCH_WORKLOAD: '0',
+      BENCH_HEAPS: '/tmp/inherited-heaps',
+    }),
+    ...heap.env,
+  }
+  assert.equal(heapEnvironment.BENCH_URL, undefined)
+  assert.equal(heapEnvironment.NODE_ENV, 'development')
+  assert.equal(heapEnvironment.BENCH_DEVELOPMENT, '1')
+  assert.equal(heapEnvironment.BENCH_SCENARIOS, '1')
+  assert.equal(heapEnvironment.BENCH_WORKLOAD, '1')
+  assert.equal(heapEnvironment.BENCH_TIMEOUT, '15000')
+  assert.equal(
+    heapEnvironment.BENCH_CASE_PATTERN,
+    '^popup disposal removes open portals and aborts pending row saves$',
+  )
+  assert.equal(
+    heapEnvironment.BENCH_HEAPS,
+    '/tmp/solid-gates/components-popup-disposal-heaps',
+  )
+  assert.equal(
+    heapEnvironment.BENCH_OUTPUT,
+    '/tmp/solid-gates/components-popup-disposal-heap.json',
+  )
 })
 
 test('failed stages retain logs and ignore inherited review and profiling controls', async () => {

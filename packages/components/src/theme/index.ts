@@ -20,7 +20,7 @@ export type {
   ThemeSecondary,
 } from './Theme'
 export * from './appearance'
-export { tokenSelector } from './tokens'
+export { themePresets, tokenSelector } from './tokens'
 export type {
   TokenBlock,
   TokenChoices,

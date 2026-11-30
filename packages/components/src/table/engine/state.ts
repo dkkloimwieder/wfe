@@ -1,4 +1,4 @@
-import { createStore, untrack } from 'solid-js'
+import { createStore, reconcile, untrack } from 'solid-js'
 import type {
   NativeStateCallbacks,
   NativeStateSetters,
@@ -70,14 +70,15 @@ export function createNativeState(
               }
               draft.columnFilters.length = filters.length
             } else if (key === 'sorting') {
-              const sorting = next as NativeTableState['sorting']
-              for (let index = 0; index < sorting.length; index++) {
-                const sort = sorting[index]!
-                const current = draft.sorting[index]
-                if (current?.id === sort.id) current.desc = sort.desc
-                else draft.sorting[index] = sort
-              }
-              draft.sorting.length = sorting.length
+              const sorting = (next as NativeTableState['sorting']).map(
+                ({ id, desc }) => ({ id, desc }),
+              )
+              reconcile(sorting, 'id')(draft.sorting)
+            } else if (key === 'columnOrder') {
+              const order = next as NativeTableState['columnOrder']
+              for (let index = 0; index < order.length; index++)
+                draft.columnOrder[index] = order[index]!
+              draft.columnOrder.length = order.length
             } else if (key === 'grouping') {
               const grouping = next as NativeTableState['grouping']
               for (let index = 0; index < grouping.length; index++)

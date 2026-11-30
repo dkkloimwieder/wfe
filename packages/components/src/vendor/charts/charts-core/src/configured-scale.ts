@@ -67,7 +67,7 @@ export function resolveConfiguredScale<TValue extends ChartValue>(
       label:
         configuredTicks?.format?.(value) ??
         tickFormat?.(value) ??
-        formatValue(value),
+        formatValue(value, context.locale),
     })),
     bandwidth,
     ...(viewport
@@ -265,6 +265,6 @@ function invalidViewportDomain(id: string): never {
   )
 }
 
-function formatValue(value: ChartValue): string {
-  return value instanceof Date ? value.toLocaleDateString() : String(value)
+function formatValue(value: ChartValue, locale?: string): string {
+  return value instanceof Date ? value.toLocaleDateString(locale) : String(value)
 }

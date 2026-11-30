@@ -1,10 +1,14 @@
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import { renderCompoundFieldRoot } from '../internal/fieldRendering'
 import {
   createCompoundField,
   createCompoundFieldTarget,
 } from '../internal/compoundField'
 import type { CompoundFieldProps } from '../internal/compoundField'
-import { omit } from 'solid-js'
+import { omit, untrack } from 'solid-js'
 import type { ControlDecorationProps } from '../internal/controlDecoration'
 import { Icon } from './Icon'
 import { styledClasses, type ClassValue } from '../internal/classes'
@@ -23,9 +27,22 @@ export function CheckboxRoot<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, CheckboxRootProps<T>>,
 ) {
   const Primitive = Core.Root as Component<typeof props>
+  warnMixedControlProps('Checkbox', props, ['checked', 'defaultChecked'])
+  const composition = inspectComposition('Checkbox', {
+    parts: [
+      ['checkbox-input', 'Checkbox.Input'],
+      ['checkbox-control', 'Checkbox.Control'],
+    ],
+    name: {
+      slot: 'checkbox-input',
+      label: 'Checkbox.Label',
+      part: 'Checkbox.Input',
+    },
+  })
   const state = createCompoundField(props)
   return renderCompoundFieldRoot(() => (
     <Primitive
+      data-slot="checkbox-root"
       {...(omit(
         props,
         'decoration',
@@ -43,6 +60,7 @@ export function CheckboxRoot<T extends ValidComponent = 'div'>(
         props.decoration === false ? 'none' : props.decoration
       }
       class={styledClasses('ui-toggle ui-checkbox', props.class)}
+      ref={[untrack(() => props.ref), composition]}
     />
   ))
 }
@@ -57,6 +75,7 @@ export function CheckboxInput<T extends ValidComponent = 'input'>(
   const target = createCompoundFieldTarget(props)
   return (
     <Primitive
+      data-slot="checkbox-input"
       {...props}
       {...target}
       class={styledClasses('ui-toggle-input', props.class)}
@@ -73,6 +92,7 @@ export function CheckboxControl<T extends ValidComponent = 'div'>(
   const Primitive = Core.Control as Component<typeof props>
   return (
     <Primitive
+      data-slot="checkbox-control"
       {...props}
       data-ui-control-surface=""
       class={styledClasses('ui-check-control', props.class)}
@@ -93,6 +113,7 @@ export function CheckboxIndicator<T extends ValidComponent = 'div'>(
   const context = Core.useCheckboxContext()
   return (
     <Primitive
+      data-slot="checkbox-indicator"
       {...props}
       class={styledClasses('ui-check-indicator', props.class)}
     >
@@ -113,7 +134,13 @@ export function CheckboxLabel<T extends ValidComponent = 'label'>(
   props: PolymorphicProps<T, CheckboxLabelProps<T>>,
 ) {
   const Primitive = Core.Label as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-label', props.class)} />
+  return (
+    <Primitive
+      data-slot="checkbox-label"
+      {...props}
+      class={styledClasses('ui-label', props.class)}
+    />
+  )
 }
 
 export type CheckboxDescriptionProps<
@@ -123,7 +150,13 @@ export function CheckboxDescription<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, CheckboxDescriptionProps<T>>,
 ) {
   const Primitive = Core.Description as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-help', props.class)} />
+  return (
+    <Primitive
+      data-slot="checkbox-description"
+      {...props}
+      class={styledClasses('ui-help', props.class)}
+    />
+  )
 }
 
 export type CheckboxErrorMessageProps<
@@ -135,6 +168,7 @@ export function CheckboxErrorMessage<T extends ValidComponent = 'div'>(
   const Primitive = Core.ErrorMessage as Component<typeof props>
   return (
     <Primitive
+      data-slot="checkbox-error-message"
       {...props}
       class={styledClasses('ui-field-error', props.class)}
     />

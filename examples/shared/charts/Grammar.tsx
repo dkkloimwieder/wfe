@@ -83,7 +83,11 @@ const workloadColors = { domain: ['API', 'Jobs'], range: palette }
 const sliceColors = { domain: ['API', 'Jobs', 'Storage'], range: palette }
 const metricColors = {
   domain: ['Latency', 'Capacity', 'Availability', 'Throughput', 'Recovery'],
-  range: palette,
+  range: [
+    ...palette,
+    'var(--ui-chart-series-4, var(--ui-primary))',
+    'var(--ui-chart-series-5, color-mix(in srgb, var(--ui-primary) 55%, var(--ui-surface)))',
+  ],
 }
 const polarMargin = { top: 24, right: 64, bottom: 24, left: 64 }
 
@@ -200,6 +204,7 @@ export function ChartGrammar(props: { family?: Family }) {
             id: 'average',
             x: 'day',
             y: 'mean',
+            stroke: 'var(--ui-chart-series-2, var(--ui-primary, currentColor))',
             strokeDasharray: '5 3',
             strokeOpacity: 0.65,
           }),
@@ -479,7 +484,12 @@ export function ChartGrammar(props: { family?: Family }) {
       scales: { x: { scale: scaleBand }, y: { scale: scaleBand } },
       color: {
         domain: ['0', '1', '2', '3'],
-        range: [palette[2]!, palette[1]!, palette[0]!, palette[0]!],
+        range: [
+          `var(--ui-chart-heatmap-1, ${palette[2]})`,
+          `var(--ui-chart-heatmap-2, ${palette[1]})`,
+          `var(--ui-chart-heatmap-3, ${palette[0]})`,
+          `var(--ui-chart-heatmap-4, ${palette[0]})`,
+        ],
       },
       theme: { palette },
       tooltip: chartTooltip,

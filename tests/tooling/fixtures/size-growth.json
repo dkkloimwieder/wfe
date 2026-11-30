@@ -1,0 +1,21 @@
+{
+  "before": {
+    "limit-by-percent": { "gzip": 20000 },
+    "limit-by-bytes": { "gzip": 1000 },
+    "equal-to-both-limits": { "gzip": 10000 },
+    "pass-byte-limit-only": { "gzip": 4000 },
+    "pass-percent-limit-only": { "gzip": 15000 },
+    "regression": { "gzip": 10000 },
+    "smaller": { "gzip": 30000 }
+  },
+  "after": {
+    "limit-by-percent": { "gzip": 21500 },
+    "limit-by-bytes": { "gzip": 1300 },
+    "equal-to-both-limits": { "gzip": 11000 },
+    "pass-byte-limit-only": { "gzip": 5000 },
+    "pass-percent-limit-only": { "gzip": 16500 },
+    "regression": { "gzip": 11001 },
+    "smaller": { "gzip": 20000 },
+    "new-export": { "gzip": 12000 }
+  }
+}

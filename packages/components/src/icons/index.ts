@@ -9892,16 +9892,6 @@ export const iconForklift: IconDefinition = {
     ['circle', { cx: '5', cy: '19', r: '2' }],
   ],
 }
-export const iconForm: IconDefinition = {
-  name: 'form',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['path', { d: 'M4 14h6' }],
-    ['path', { d: 'M4 2h10' }],
-    ['rect', { x: '4', y: '18', width: '16', height: '4', rx: '1' }],
-    ['rect', { x: '4', y: '6', width: '16', height: '4', rx: '1' }],
-  ],
-}
 export const iconForward: IconDefinition = {
   name: 'forward',
   viewBox: '0 0 24 24',
@@ -10696,30 +10686,6 @@ export const iconGrid3x3: IconDefinition = {
     ['path', { d: 'M3 15h18' }],
     ['path', { d: 'M9 3v18' }],
     ['path', { d: 'M15 3v18' }],
-  ],
-}
-export const iconGripHorizontal: IconDefinition = {
-  name: 'grip-horizontal',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['circle', { cx: '12', cy: '9', r: '1' }],
-    ['circle', { cx: '19', cy: '9', r: '1' }],
-    ['circle', { cx: '5', cy: '9', r: '1' }],
-    ['circle', { cx: '12', cy: '15', r: '1' }],
-    ['circle', { cx: '19', cy: '15', r: '1' }],
-    ['circle', { cx: '5', cy: '15', r: '1' }],
-  ],
-}
-export const iconGripVertical: IconDefinition = {
-  name: 'grip-vertical',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['circle', { cx: '9', cy: '12', r: '1' }],
-    ['circle', { cx: '9', cy: '5', r: '1' }],
-    ['circle', { cx: '9', cy: '19', r: '1' }],
-    ['circle', { cx: '15', cy: '12', r: '1' }],
-    ['circle', { cx: '15', cy: '5', r: '1' }],
-    ['circle', { cx: '15', cy: '19', r: '1' }],
   ],
 }
 export const iconGrip: IconDefinition = {
@@ -12591,16 +12557,6 @@ export const iconLayoutGridCircles: IconDefinition = {
     ['circle', { cx: '6.5', cy: '6.5', r: '3.5' }],
   ],
 }
-export const iconLayoutGrid: IconDefinition = {
-  name: 'layout-grid',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['rect', { width: '7', height: '7', x: '3', y: '3', rx: '1' }],
-    ['rect', { width: '7', height: '7', x: '14', y: '3', rx: '1' }],
-    ['rect', { width: '7', height: '7', x: '14', y: '14', rx: '1' }],
-    ['rect', { width: '7', height: '7', x: '3', y: '14', rx: '1' }],
-  ],
-}
 export const iconLayoutList: IconDefinition = {
   name: 'layout-list',
   viewBox: '0 0 24 24',
@@ -13947,15 +13903,6 @@ export const iconMemoryStick: IconDefinition = {
     ['path', { d: 'M8 12v-2' }],
     ['path', { d: 'M8 18v-2' }],
     ['rect', { x: '2', y: '6', width: '20', height: '10', rx: '2' }],
-  ],
-}
-export const iconMenu: IconDefinition = {
-  name: 'menu',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['path', { d: 'M4 5h16' }],
-    ['path', { d: 'M4 12h16' }],
-    ['path', { d: 'M4 19h16' }],
   ],
 }
 export const iconMerge: IconDefinition = {
@@ -16031,15 +15978,6 @@ export const iconPanelsRightBottom: IconDefinition = {
     ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
     ['path', { d: 'M3 15h12' }],
     ['path', { d: 'M15 3v18' }],
-  ],
-}
-export const iconPanelsTopLeft: IconDefinition = {
-  name: 'panels-top-left',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
-    ['path', { d: 'M3 9h18' }],
-    ['path', { d: 'M9 21V9' }],
   ],
 }
 export const iconPaperBag: IconDefinition = {
@@ -24770,3 +24708,11 @@ export const iconZoomOut: IconDefinition = {
     ['line', { x1: '8', x2: '14', y1: '11', y2: '11' }],
   ],
 }
+export {
+  iconForm,
+  iconGripHorizontal,
+  iconGripVertical,
+  iconLayoutGrid,
+  iconMenu,
+  iconPanelsTopLeft,
+} from './controls'

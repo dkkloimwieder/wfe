@@ -1,4 +1,8 @@
 import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
+import {
   For,
   Show,
   createEffect,
@@ -27,6 +31,11 @@ import {
 } from '../internal/events'
 import { nativeEvents } from '../utils/nativeEvents'
 import { styledClasses } from '../internal/classes'
+import {
+  asTextDirection,
+  getElementDirection,
+  useLocale,
+} from '../internal/locale'
 
 export type ToggleProps = Omit<
   ButtonProps,
@@ -43,6 +52,8 @@ export type ToggleProps = Omit<
 
 /** Controlled toggle behavior delegates rendering and event lifetime to Button. */
 export function Toggle(props: ToggleProps) {
+  warnMixedControlProps('Toggle', props, ['pressed', 'defaultPressed'])
+  const composition = inspectComposition('Toggle', { name: 'text' })
   const state = createCompoundField(props)
   const attributes = omit(
     props,
@@ -56,7 +67,9 @@ export function Toggle(props: ToggleProps) {
   return (
     <>
       <Button
+        data-slot="toggle-root"
         {...attributes}
+        ref={[untrack(() => props.ref), composition]}
         type="button"
         disabled={state.disabled()}
         aria-pressed={props.pressed ? 'true' : 'false'}
@@ -76,6 +89,7 @@ export function Toggle(props: ToggleProps) {
       />
       <Show when={props.name && props.pressed}>
         <input
+          data-slot="toggle-hidden-input"
           type="hidden"
           name={props.name}
           value={props.value ?? 'on'}
@@ -129,6 +143,10 @@ export type ToggleGroupProps = GroupPresentation &
   )
 
 export function ToggleGroup(props: ToggleGroupProps) {
+  const scope = useLocale()
+  const dir = () => props.direction ?? props.dir ?? scope.dir()
+  warnMixedControlProps('ToggleGroup', props, ['value', 'defaultValue'])
+  const composition = inspectComposition('ToggleGroup', { name: true })
   const state = createCompoundField(props)
   const target = createCompoundFieldTarget(props, false)
   const items = createMemo(() => {
@@ -151,8 +169,16 @@ export function ToggleGroup(props: ToggleGroupProps) {
             : [props.value],
       ),
   )
-  const enabled = createMemo(() =>
-    state.disabled() ? [] : keys().filter((key) => !items().get(key)!.disabled),
+  const enabled = createMemo(
+    () =>
+      state.disabled()
+        ? []
+        : keys().filter((key) => !items().get(key)!.disabled),
+    {
+      equals: (left, right) =>
+        left.length === right.length &&
+        left.every((key, index) => key === right[index]),
+    },
   )
   const [focused, setFocused] = createSignal<string>()
   const tabValue = createMemo(() =>
@@ -233,11 +259,15 @@ export function ToggleGroup(props: ToggleGroupProps) {
         else if (event.key === 'End') next = available.length - 1
         else if (vertical && event.key === 'ArrowDown') next = index + 1
         else if (vertical && event.key === 'ArrowUp') next = index - 1
-        else if (!vertical && event.key === 'ArrowRight')
-          next = index + (props.direction === 'rtl' ? -1 : 1)
-        else if (!vertical && event.key === 'ArrowLeft')
-          next = index + (props.direction === 'rtl' ? 1 : -1)
-        else return
+        else if (
+          !vertical &&
+          (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
+        ) {
+          const rtl =
+            (asTextDirection(dir()) ??
+              getElementDirection(event.currentTarget)) === 'rtl'
+          next = index + ((event.key === 'ArrowRight') === rtl ? -1 : 1)
+        } else return
         event.preventDefault()
         next =
           props.loop === false
@@ -269,11 +299,12 @@ export function ToggleGroup(props: ToggleGroupProps) {
   return renderCompoundFieldRoot(() =>
     renderAfterRegistration(() => (
       <div
+        data-slot="toggle-group-root"
         {...attributes}
         {...target}
         data-ui=""
         role="group"
-        dir={props.direction ?? 'ltr'}
+        dir={dir()}
         data-orientation={props.orientation ?? 'horizontal'}
         class={styledClasses('ui-toggle-group', props.class)}
         aria-invalid={
@@ -289,6 +320,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
           },
           caller,
           events,
+          composition,
         ]}
       >
         <For each={keys()}>
@@ -297,6 +329,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
             onCleanup(() => buttons.delete(key))
             return (
               <Toggle
+                data-slot="toggle-group-item"
                 pressed={selected().has(key)}
                 onPressedChange={(pressed, event) =>
                   change(key, pressed, event)
@@ -324,6 +357,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
         <For each={[...selected()].filter((key) => items().has(key))}>
           {(key) => (
             <input
+              data-slot="toggle-group-hidden-input"
               type="hidden"
               name={props.name}
               value={key}

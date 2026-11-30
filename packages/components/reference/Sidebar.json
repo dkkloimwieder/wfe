@@ -1,0 +1,36 @@
+{
+  "importPath": "@wfe/components/layout",
+  "purpose": "Group navigation links and switch the current context.",
+  "members": ["SidebarGroup", "SidebarLink", "SidebarContextSwitcher"],
+  "example": "import { SidebarGroup, SidebarLink } from '@wfe/components/layout'\n\nexport function Example() {\n  return (\n    <SidebarGroup label=\"Workspace\" compact={false} open onOpenChange={() => {}} onExpand={() => {}}>\n      {() => <SidebarLink href=\"/records\">Records</SidebarLink>}\n    </SidebarGroup>\n  )\n}",
+  "gallery": "sidebar-links",
+  "actions": [
+    {
+      "name": "expand",
+      "argument": "void",
+      "reports": "SidebarGroup.onOpenChange"
+    },
+    {
+      "name": "collapse",
+      "argument": "void",
+      "reports": "SidebarGroup.onOpenChange"
+    },
+    {
+      "name": "selectContext",
+      "argument": "SidebarContext",
+      "reports": "SidebarContextSwitcher.onValueChange"
+    }
+  ],
+  "defaults": {
+    "SidebarGroup": {
+      "behavior": "flyout"
+    },
+    "SidebarContextSwitcher": {
+      "label": "Change context",
+      "parentLabel": "Up one level",
+      "searchLabel": "Search contexts",
+      "emptyLabel": "No matching contexts"
+    }
+  },
+  "state": ["data-compact", "data-text-only", "data-ui-active"]
+}

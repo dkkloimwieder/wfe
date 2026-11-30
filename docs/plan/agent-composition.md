@@ -1,136 +1,140 @@
 # Agent-composable building blocks
 
-This plan proposes how AI agents assemble application screens from wfe building blocks.
-It follows the approach of Vercel Labs UI SDK (`vercel-labs/ui`, `0.1.0-beta.13`, Apache-2.0).
-Beads issue `wfe-w2y.70` tracks the design. The owner decisions at the end come before implementation.
+Beads issue `wfe-w2y.70` tracks this plan.
+The design takes selected ideas from Vercel Labs UI SDK 0.1.0-beta.19 (Apache-2.0, reference checkout `76b19dd`).
 
 ## Goal
 
-WAMN needs complex screens, such as a workflow editor with a list, a graph and an inspector.
-Fully generated screens do not cover these screens.
-Agents must compose tested building blocks, and each block needs an exact, machine-readable contract.
-
-The library stays generic. WAMN is a consumer, and no WAMN rule enters the components.
+An agent must be able to write Solid TSX with wfe components and operate a running wfe screen.
+The reference screen is a workflow editor with a list, a diagram, and an inspector.
+Components provide generic presentation and interaction. The application owns records, permissions, validation, and persistence.
 
 ## Current state
 
-| Area                      | wfe today                                                                                    | UI SDK                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Part model                | Three models: compound `Root.Part` (16 families), props only, and render props in data views | One model: `definePrimitive` with named slots, roles and state                                  |
-| State attributes          | Per component (`data-tree-id`, `data-diagram-node`, Kobalte attributes)                      | `data-slot="<component>-<part>"` and boolean state attributes                                   |
-| Change callbacks          | Standard for 5 families. Others differ, for example Slider requires an event argument        | `on<Key>Change(value, details)` with `reason`, `source` and `cancel()`                          |
-| Machine-readable metadata | Types, contract tests and the gallery catalog                                                | Generated Markdown, `llms.txt`, a skill and a runtime schema. No static JSON manifest for Solid |
-| Screen descriptions       | TypeScript literals for 8 view kinds. No serialized format                                   | None. UI SDK has no screen layer                                                                |
-| Agent runtime             | None                                                                                         | `createAgent` with `snapshot`, `query` and `act`, and WebMCP registration                       |
-| Data views                | Table, Chart, Diagram, Gantt, Kanban, Tree                                                   | None                                                                                            |
-
-The research notes are in the `wfe-w2y.70` Beads notes.
+| Area            | wfe                                                                       | UI SDK beta.19                                                                               |
+| --------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Parts and state | Compound parts, props, and render props. State attributes vary by family. | Named slots, roles, and state attributes from the primitive definition.                      |
+| Changes         | Value, event, and callback contracts vary by family.                      | Change callbacks receive a value and details with a reason, source, and cancellation method. |
+| Reference       | Public declarations, contract tests, and the gallery catalog.             | Web metadata, versioned package documentation, and a runtime primitive schema.               |
+| Screen assembly | Solid TSX and typed generator descriptions with app bindings.             | Framework compositions and HTML assembly through Web components.                             |
+| Runtime         | A scoped form registry for `snapshot`, `query`, and `act`.                | A registry for `snapshot`, `query`, and `act`, with WebMCP registration.                     |
+| Data views      | Table, Chart, Diagram, Gantt, Kanban, and Tree.                           | Controls and layout primitives.                                                              |
 
 ## Two assembly paths
 
-The design supports two ways for an agent to build a screen. Both paths use the same manifest and contract.
+Start with composed source. An agent writes Solid TSX that imports wfe components.
+For screens that the application stores as data, an agent writes a versioned JSON description for `@wfe/generator`.
+A description can refer to a composed view through a named custom view binding.
+UI SDK's Web HTML assembly is a separate approach. The wfe preview uses Solid and the same generator and app bindings as the application.
 
-1. Composed source. The agent writes Solid TSX that imports wfe components. This path is for complex screens.
-2. Described screens. The agent writes a JSON screen description, and `@wfe/generator` renders it. This path is for standard screens and for screens that WAMN stores as data.
+## Layer 1. Manifest, reference, and skill
 
-A described screen can contain a composed view through a named custom view. Thus a screen can start as a description and grow into code one panel at a time.
+Generate [components.md](../components.md) and `packages/components/manifest.json` from the public export maps and declarations, owned composition metadata, and gallery catalog.
+The versioned manifest ships with `@wfe/components`. Agents in application projects can import `@wfe/components/manifest.json` with the JSON import attribute.
+The metadata supplies facts the declarations cannot express, such as required parts, runtime defaults, and state attributes.
 
-## Layer 1: manifest, agent docs and skill
+The reference index lists each family by import path and purpose. Each family shows its smallest working composition, required parts, props, and controlled pairs.
+It also lists callbacks, state attributes, and the gallery ID and preview source when available. Preview paths start at the repository root.
+The contract gate makes sure that the outputs are fresh, each import resolves through the export maps, and each composition compiles against built packages.
+A coverage test accounts for each exported component.
 
-The build generates a component manifest for each package. Each component entry contains these facts:
+Use `llms.txt` as an index to the compact reference and deeper guides.
+The [wfe skill](../../packages/components/skills/wfe/SKILL.md) routes requests for Solid, JSON, runtime access, and custom views.
+The components package ships it under `skills/wfe`, using one folder per skill like Solid.
+Its intent table takes public paths and examples from the manifest.
+The contract gate checks the generated files and compiles both recipe files and all their TypeScript examples.
+The starter mounts the form and the table-to-detail recipe for browser tests.
+A later recipe can show an editor with an inspector.
+The [Solid starter](../../examples/README.md#starter) includes an editable page and a JSON preview.
+The preview uses the gallery's appearance and loads named local files through Vite.
+Open its optional console to operate a validated screen through the agent bridge.
 
-- the import path and the component kind
-- the parts, their nesting and the required parts
-- the props, with kind, type, default value and controlled pairs
-- the state attributes and CSS variables of each part
-- the change callbacks and their reasons
-- the accessibility requirements, for example a required `label` on Tree, Diagram and ColorPicker
-- composition rules and preferred alternatives, for example `SelectField` before `NativeSelect`
-- links to examples and the tested behaviors, taken from test titles
+## Layer 2. Parts, state, and actions
 
-The sources are the TypeScript types, a small metadata declaration next to each owned wrapper, and the test titles.
-A test makes sure that each public export has an entry and that each declared data attribute appears in the rendered DOM.
+Keep the owned Kobalte subset and one implementation per control.
+Take individual ideas from UI SDK. The branches `feat/agent-poc` through `feat/agent-poc-6` are reference code only.
 
-The build also generates Markdown for agents:
+Add `data-slot="<family>-<part>"` to each rendered part in scope.
+Use `<family>-root` for a root that renders an element. For a context-only root, mark the rendered trigger, content, and other parts directly.
+Existing classes and attributes stay in place.
+A part owns the state that applies to it. For example, put expanded state on the trigger and selected state on the item.
+Start with open, closed, checked, unchecked, disabled, readonly, invalid, selected, and highlighted states where the control already exposes them.
+The reference lists each part and the states it can expose. Optional parts and attributes appear only when their conditions apply.
 
-- `llms.txt` with one line per component and its import path
-- one page per component with its composition tree, props, state attributes and an example
-- a skill folder with `SKILL.md`, a table that maps user intents to components, and recipes
+Development builds of the application report missing names, missing required parts, and conflicts between a controlled prop and its default.
+Production builds omit these diagnostics. Server rendering stays silent.
 
-The first recipes are master-detail, a form bound to a selection, and an editor with an inspector.
-The examples in the docs contain no test scaffolding.
+Keep existing props, aliases, callback order, and native events.
+Keep the existing second event argument, including `InputEvent` on Input and NumberInput.
+If a later task needs change details, it can add them after the existing arguments.
 
-## Layer 2: uniform part and state contract
+Describe each action, its argument type, and the callback or event that reports the result.
+An application opts in to runtime actions at its boundary and assigns a stable target ID.
+The registry associates each ID with its mounted instance.
+A built consumer makes sure that the default form import omits the bridge modules.
 
-All changes in this layer are additive. No export is removed or renamed.
+## Layer 3. Versioned JSON screens
 
-- Every part gets `data-slot="<component>-<part>"`. The `ui-*` classes and `data-ui` scope stay.
-- State attributes use one vocabulary: `data-open`, `data-closed`, `data-checked`, `data-unchecked`, `data-disabled`, `data-readonly`, `data-invalid`, `data-selected`, `data-highlighted` and `data-pending`.
-- Every change callback receives a `details` object as its last argument. It contains `reason`, `source`, `event` and `cancel()`. The `source` value `agent` marks a change that an agent made.
-- Controlled state uses `<key>`, `default<Key>` and `on<Key>Change` on every control. The existing aliases stay.
-- Props-only components get named parts only where a recipe needs them, for example the Slider thumb.
-- Each wrapper registers its instance with an optional registry context. Without a registry, the cost is zero.
+Version 1 describes one form and an optional named view.
+`@wfe/generator/screen` makes a bounded copy and validates shape before it resolves the application catalog.
+Errors include a JSON Pointer, code, message, and expected value or allowed names.
+`ScreenView` mounts the existing form renderer after both passes.
+The screen can register its fields and actions with the same agent bridge as `AgentFormView`.
+The contract tests cover invalid input, server rendering, and hydration.
+The [generator guide](../generator.md#json-screens) describes the format, public API, and validation limits.
 
-Owned components implement this contract directly. Kobalte-backed components implement it in the owned wrappers, so the vendor tree and its provenance do not change.
+Next, connect a records view and its detail view with a named ID channel.
+The application resolves IDs to records and supplies table fields, data, and actions as bindings.
+An action can name its target channel and receive channel values in a context argument. Existing zero-argument action bindings stay valid.
+Extend the format to tabs, split panes, tree, diagram, kanban, gantt, dialog, sheet, toolbar, status tiles, and empty state after these cases pass.
 
-## Layer 3: described screens version 2
+## Layer 4. Runtime agent bridge
 
-A screen description becomes plain JSON. It contains no functions and no JSX, and it refers to bindings by name.
+The optional `@wfe/agent` bridge runs at the application boundary.
+`AgentFormView` registers the generated form and its fields and actions with a scoped registry.
+The bridge uses stable description keys and follows the form's Solid owner.
+It reads accepted values without tracking them in the caller and excludes secret values.
 
-- The build generates a JSON Schema from the description types and adds it to the manifest.
-- `validateScreen(json)` returns errors with paths before rendering. Today, errors appear only when the view mounts.
-- New view kinds: tabs, split panes, tree, diagram, kanban, gantt, dialog, sheet, toolbar, status tiles and empty state.
-- Tables come from the description. Columns refer to record fields by key, and the application supplies the source binding. Today, the application must call `createTable` in code first.
+`act(targetId, action, args, options)` checks permissions and argument rules before it calls the registered handler.
+The caller can supply a snapshot revision to refuse a write to a changed target.
+A step returns accepted, unchanged, refused, pending, or stale.
+A pending step provides a promise for its settled outcome.
 
-A screen declares named channels for its shared state. A channel holds identity, such as a selected ID, and never a record.
-Views read and write channels. For example, a table writes the selected workflow ID, and a diagram reads it.
-The application resolves IDs to records through its bindings, so records, permissions and requests stay in the application.
+`actBatch(steps)` returns one result per step.
+A failed or pending dependency blocks its dependent step and skips later steps.
+A submit depends on earlier edits to the same form.
+The application can also declare step dependencies.
 
-Actions can name a target channel. The action binding then receives the channel values as a context argument. `run: () => void` stays valid.
+An optional bounded journal records accepted draft changes and their source.
+Undo uses the registered draft edit path if the field still holds the value that the agent set.
+The application owns reversal of saved records.
+See the [agent guide](../../packages/agent/README.md) and the [generator integration](../generator.md#agent-access-to-a-form).
 
-## Layer 4: runtime agent bridge
+A later task can add approval flows, a reveal action, and WebMCP support.
+The application must recheck permissions and target state after approval.
 
-A later package, `@wfe/agent`, gives an agent a live view of a running screen.
-It provides `snapshot`, `query` and `act` over the registered instances, and it can register these tools through WebMCP.
-DOM marks control what an agent can do alone: confirm, secret and hidden regions.
-The bridge sits at the application boundary. Components only register their instances.
+## Agent benchmarks
 
-## Behavior layer: Kobalte or UI SDK
+The offline harnesses use the project setup fixture and a shared Solid theme boundary.
+Page operation reuses the generator bridge example. It compares the application's accepted draft, preview, save, and validation state.
+Source generation mounts each answer, then attaches client behavior to separately rendered server markup.
+The test makes sure that hydration retains the server controls and reports no diagnostics.
 
-wfe vendors a Kobalte subset (215 modules, 12 entry points) with local repairs. UI SDK has a tested Solid 2 adapter for the same Solid versions that wfe pins.
+The [benchmark configuration](../../bench/agent/config.json) fixes the seed, clock, viewport, prompts, and call limits.
+It names two source documentation inputs for a later comparison, `current-guides` and `reference-and-skill`.
+Run the commands in [Qualification](../qualification.md#agent-benchmarks).
+For a later model run, supply the model name and a local next-call adapter or candidate source folder.
+The runs are serial and advisory. The regular gate runs the deterministic scoring tests.
 
-|              | Keep vendored Kobalte         | Move to UI SDK one family at a time                                                                     |
-| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Contract     | Layer 2 lives in the wrappers | The contract comes from the primitives                                                                  |
-| Agent bridge | wfe writes its own registry   | `createAgent` works for UI SDK primitives. Owned data views still need the wfe registry                 |
-| Tests        | Current wfe suites            | Adds virtual screen reader, axe, RTL and SSR suites per primitive                                       |
-| Catalog      | Current controls              | Adds OTP input, image cropper, token input, timeline, toolbar and others                                |
-| Risk         | Local repairs continue        | Beta API, Solid bundles about twice the React size, known Solid issues, peer floor rises to Solid 2.0.0 |
+## Acceptance milestones
 
-The recommendation is a pilot without commitment.
-Replace Switch and Dialog behind the existing wfe API, then compare bundle size, SSR, hydration, focus behavior and test results.
-If the pilot passes, move other families one at a time, so the library keeps one implementation of each control.
-Table, Chart, Diagram, Gantt, Kanban and the other data views stay owned in every case.
+1. Run the scripted agent and source scores with the project fixture.
+2. Run the focused agent fixture in the browser. It saves a project through the bridge and makes sure that unmount removes every target.
+3. Compare models with the same prompts, fixture, and scoring rules.
+4. Build the workflow editor reference screen with the validated description and composed views.
 
-## Test additions
-
-- Virtual screen reader transcripts for compound controls, with `@guidepup/virtual-screen-reader`
-- Focus recovery when a focused part leaves the page
-- An agent test: a reference screen that loads from JSON, passes `validateScreen`, renders, and survives hydration
-
-## Work order
-
-1. Manifest, agent docs and skill (Layer 1). The UI SDK pilot runs at the same time.
-2. Uniform contract (Layer 2), starting with the controls that the recipes use.
-3. Described screens version 2 (Layer 3), with the workflow editor as the reference screen.
-4. Runtime agent bridge (Layer 4).
-
-The workflow editor also needs Diagram editing: node move, connect, delete and create callbacks. That is a separate feature issue.
-
-## Owner decisions
-
-1. Assembly paths: support both paths, with composed source first. Or choose one path.
-2. Behavior layer: run the UI SDK pilot for Switch and Dialog, or keep Kobalte.
-3. Schema validation: add `zod/mini` (already in the lockfile at 4.6.7 for examples) to `@wfe/generator`, or write an owned validator that uses the generated JSON Schema.
-4. Change details: add `details` as the last callback argument (additive), or change the signatures (breaking).
-5. Reference screen: accept the workflow editor (list, diagram and inspector) as the acceptance target.
+If the owner later selects a behavior pilot, apply the same registry contract to one pilot primitive and one owned data view.
+Test focus recovery when a focused part leaves the page.
+Capture virtual screen reader transcripts for compound controls.
+Test validation, server rendering, and hydration on the reference screen.
+Diagram editing remains a separate feature issue.

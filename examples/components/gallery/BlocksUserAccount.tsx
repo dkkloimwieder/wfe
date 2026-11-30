@@ -1,6 +1,7 @@
 import { createSignal, For, onCleanup, Show } from 'solid-js'
 import {
   AlertDialog,
+  Avatar,
   Badge,
   Button,
   EmptyState,
@@ -599,7 +600,12 @@ export function BlocksUserAccount(
           headerEnd={
             <Show when={avatarUrl()}>
               {(src) => (
-                <img src={src()} alt="Profile avatar" width={48} height={48} />
+                <Avatar
+                  src={src()}
+                  alt="Profile avatar"
+                  name={profile().name}
+                  style={{ 'inline-size': '48px', 'block-size': '48px' }}
+                />
               )}
             </Show>
           }

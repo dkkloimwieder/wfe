@@ -1,0 +1,21 @@
+{
+  "importPath": "@wfe/sync",
+  "purpose": "Read local records and queue writes for synchronization.",
+  "members": [
+    "CursorExpired",
+    "OutboxDiscarded",
+    "OutboxRefused",
+    "collection",
+    "liveList",
+    "liveRows",
+    "outbox",
+    "outboxStatus",
+    "recordWrite",
+    "shell",
+    "syncComplete",
+    "syncCurrentAt",
+    "syncStatus"
+  ],
+  "example": "import { liveRows } from '@wfe/sync'\nimport type { KeyedCollection } from '@wfe/sync'\n\nexport function Example(props: { collection: KeyedCollection<{ id: string }> }) {\n  const rows = liveRows(props.collection)\n  return <output>{Object.keys(rows).length}</output>\n}",
+  "exampleLink": "../examples/README.md#sync"
+}

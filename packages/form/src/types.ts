@@ -69,6 +69,14 @@ export type FormBindings<T extends object & FormShape<T>> = {
     context: FormContext,
   ) => MaybePromise<FormReply<T>>
 }
+export type FormValueObservation<T, K extends keyof T> = {
+  /** Runs when a queued change is about to reach the application. */
+  before?: (accepted: Readonly<T>) => boolean
+  /** Builds the request from the accepted values at execution time. */
+  update?: (accepted: Readonly<T>) => T[K]
+  /** Receives the accepted values around the callback, or nothing if discarded. */
+  complete: (values?: readonly [Readonly<T>, Readonly<T>]) => void
+}
 export type FormContract<T extends object & FormShape<T>> = {
   readonly values: Readonly<T>
   readonly errors: FormErrors<T>
@@ -77,6 +85,12 @@ export type FormContract<T extends object & FormShape<T>> = {
   readonly pending: boolean
   readonly dirty: boolean
   setValue: <K extends keyof T>(field: K, value: T[K]) => void
+  /** Uses the same draft queue as setValue and reports the accepted result. */
+  setValueObserved?: <K extends keyof T>(
+    field: K,
+    value: T[K],
+    observation: FormValueObservation<T, K>,
+  ) => void
   reset: () => void
   cancel: () => void
   submit: () => Promise<FormOutcome>

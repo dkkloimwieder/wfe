@@ -1,0 +1,22 @@
+{
+  "importPath": "@wfe/components/dnd",
+  "purpose": "Move items with drag handles, drop targets, and feedback.",
+  "members": [
+    "DragDropFeedback",
+    "DragHandle",
+    "DragPreview",
+    "DropIndicator",
+    "createDragDrop",
+    "createDraggable",
+    "createDroppable"
+  ],
+  "example": "import { createDragDrop, createDraggable, createDroppable, DragHandle } from '@wfe/components/dnd'\n\nexport function Example() {\n  const scope = createDragDrop({ onDrop: () => {} })\n  const source = createDraggable(scope, { id: 'record', label: 'Record', data: null })\n  const target = createDroppable(scope, { id: 'archive', label: 'Archive', data: null })\n  return (\n    <>\n      <div ref={source.ref}><DragHandle drag={source} label=\"Move record\" /></div>\n      <div ref={target.ref}>Archive</div>\n    </>\n  )\n}",
+  "gallery": "drag-and-drop",
+  "actions": [
+    {
+      "name": "drop",
+      "argument": "DropRequest<D>",
+      "reports": "createDragDrop options.onDrop"
+    }
+  ]
+}

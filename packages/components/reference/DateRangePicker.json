@@ -1,0 +1,30 @@
+{
+  "importPath": "@wfe/components/calendar",
+  "purpose": "Choose the start and end dates of a range.",
+  "members": ["DateRangePicker"],
+  "example": "import { createSignal } from 'solid-js'\nimport { DateRangePicker } from '@wfe/components/calendar'\nimport type { CalendarRange } from '@wfe/components/calendar'\n\nexport function Example() {\n  const [value, setValue] = createSignal<CalendarRange>()\n  return <DateRangePicker label=\"Stay\" value={value()} onValueChange={setValue} />\n}",
+  "gallery": "calendar-ranges",
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-date",
+    "data-selected",
+    "data-outside",
+    "data-range",
+    "data-range-start",
+    "data-range-end"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "CalendarRange | undefined",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "DateRangePicker": {
+      "numberOfMonths": 2,
+      "locale": "en-US"
+    }
+  }
+}

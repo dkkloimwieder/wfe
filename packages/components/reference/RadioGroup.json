@@ -1,0 +1,45 @@
+{
+  "importPath": "@wfe/components/radio-group",
+  "purpose": "Choose one option from a group of radio buttons.",
+  "members": ["RadioGroup"],
+  "example": "import { RadioGroup } from '@wfe/components/radio-group'\n\nexport function Example() {\n  return (\n    <RadioGroup>\n      <RadioGroup.Label>Delivery</RadioGroup.Label>\n      <RadioGroup.Item value=\"email\">\n        <RadioGroup.ItemInput />\n        <RadioGroup.ItemControl><RadioGroup.ItemIndicator /></RadioGroup.ItemControl>\n        <RadioGroup.ItemLabel>Email</RadioGroup.ItemLabel>\n      </RadioGroup.Item>\n    </RadioGroup>\n  )\n}",
+  "gallery": "booleans",
+  "requiredParts": [
+    "RadioGroup.Item",
+    "RadioGroup.ItemInput",
+    "RadioGroup.ItemControl",
+    "RadioGroup.ItemLabel"
+  ],
+  "state": [
+    "data-checked",
+    "data-unchecked",
+    "data-disabled",
+    "data-readonly",
+    "data-required",
+    "data-invalid"
+  ],
+  "slots": [
+    "radio-group-root",
+    "radio-group-item",
+    "radio-group-item-input",
+    "radio-group-item-control",
+    "radio-group-item-indicator",
+    "radio-group-label",
+    "radio-group-item-label",
+    "radio-group-description",
+    "radio-group-item-description",
+    "radio-group-error-message"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "RadioGroup": {
+      "orientation": "vertical"
+    }
+  }
+}

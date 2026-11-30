@@ -51,7 +51,10 @@
   cursor: grab;
   touch-action: none;
 }
-:where([data-ui]) .ui-dnd-handle[data-dragging] {
+:where([data-ui]) .ui-dnd-handle[data-dragging],
+:where([data-ui])
+  .ui-event-calendar-editable[data-dragging]
+  > .ui-event-calendar-event {
   cursor: grabbing;
 }
 /* Deliberately no motion: pointer tracking stays direct, including reduced motion. */

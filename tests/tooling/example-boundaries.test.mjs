@@ -67,8 +67,15 @@ test('shared content cannot depend back on a consumer and foreign CSS cannot be 
     [],
   )
 })
-test('all four UI packages require public imports in every example consumer', () => {
-  for (const pkg of ['components', 'form', 'generator', 'shell']) {
+test('all six packages require public imports in every example consumer', () => {
+  for (const pkg of [
+    'agent',
+    'components',
+    'form',
+    'generator',
+    'shell',
+    'sync',
+  ]) {
     for (const specifier of [
       `@wfe/${pkg}/internal/model`,
       `../../packages/${pkg}/src/model`,

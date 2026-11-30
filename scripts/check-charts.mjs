@@ -55,6 +55,7 @@ export async function checkCharts(root) {
           'portal-mount',
           'tooltip-placement',
           'typography-cache',
+          'locale-defaults',
         ].includes(item.repair),
       )
       assert.ok(

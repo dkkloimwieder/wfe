@@ -477,6 +477,51 @@
   bottom: 0;
 }
 
+:where([data-ui]) .ui-sheet[data-sheet-gesture] {
+  padding-block-start: 0;
+  /* Match the sortable release motion. */
+  transition:
+    translate var(--ui-sheet-transition-duration, 250ms)
+      var(--ui-sheet-transition-easing, cubic-bezier(0.25, 1, 0.5, 1)),
+    height var(--ui-sheet-transition-duration, 250ms)
+      var(--ui-sheet-transition-easing, cubic-bezier(0.25, 1, 0.5, 1));
+}
+:where([data-ui]) .ui-sheet[data-side='bottom'][data-sheet-snap] {
+  box-sizing: border-box;
+  height: var(--_ui-sheet-drag-size, var(--_ui-sheet-snap-size));
+  max-height: 100dvh;
+}
+:where([data-ui])
+  .ui-sheet[data-sheet-gesture]:is([data-side='left'], [data-side='right']) {
+  touch-action: pan-y;
+}
+:where([data-ui])
+  .ui-sheet[data-sheet-gesture][data-side='bottom'][data-sheet-at-scroll-edge] {
+  touch-action: pan-x pan-down;
+}
+:where([data-ui])
+  .ui-sheet[data-sheet-gesture][data-side='top'][data-sheet-at-scroll-edge] {
+  touch-action: pan-x pan-up;
+}
+:where([data-ui]) .ui-sheet > .ui-sheet-handle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  padding-block-start: var(--ui-region-gap, var(--ui-gap, 8px));
+  background: inherit;
+}
+:where([data-ui]) .ui-sheet[data-sheet-gesture][data-sheet-dragging] {
+  translate: var(--_ui-sheet-drag-x, 0px) var(--_ui-sheet-drag-y, 0px);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where([data-ui]) .ui-sheet[data-sheet-gesture] {
+    transition: none;
+  }
+}
+
 :where([data-ui]) .ui-popup-portal > [data-popper-positioner] {
   z-index: 1001;
 }
@@ -551,13 +596,28 @@
   font-size: var(--ui-small-font-size, 12px);
   line-height: 1.5;
 }
-:where([data-ui]) :is(.ui-badge, .ui-inline-alert)[data-tone='success'] {
+:where([data-ui])
+  :is(
+    .ui-badge,
+    .ui-inline-alert,
+    .ui-event-calendar-event
+  )[data-tone='success'] {
   border-color: var(--ui-success, #37734c);
 }
-:where([data-ui]) :is(.ui-badge, .ui-inline-alert)[data-tone='warning'] {
+:where([data-ui])
+  :is(
+    .ui-badge,
+    .ui-inline-alert,
+    .ui-event-calendar-event
+  )[data-tone='warning'] {
   border-color: var(--ui-warning-border, #a78d4d);
 }
-:where([data-ui]) :is(.ui-badge, .ui-inline-alert)[data-tone='error'] {
+:where([data-ui])
+  :is(
+    .ui-badge,
+    .ui-inline-alert,
+    .ui-event-calendar-event
+  )[data-tone='error'] {
   border-color: var(--ui-error, #9d251e);
 }
 :where([data-ui]) .ui-separator {
@@ -595,6 +655,48 @@
   min-height: var(--ui-row-height, 32px);
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
   background: var(--ui-skeleton-surface, var(--ui-muted-surface, #fcfcfd));
+}
+:where([data-ui]).ui-avatar {
+  display: inline-grid;
+  position: relative;
+  place-items: center;
+  flex: none;
+  inline-size: var(--ui-control-height, 32px);
+  block-size: var(--ui-control-height, 32px);
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--ui-muted-surface, #fcfcfd);
+  color: var(--ui-text, #262626);
+  font-weight: var(--ui-heading-weight, 500);
+}
+:where([data-ui]).ui-avatar[data-size='small'] {
+  inline-size: var(--ui-table-control-height, 26px);
+  block-size: var(--ui-table-control-height, 26px);
+  font-size: var(--ui-small-font-size, 12px);
+}
+:where([data-ui]).ui-avatar[data-size='large'] {
+  inline-size: var(--ui-row-height, 32px);
+  block-size: var(--ui-row-height, 32px);
+  font-size: var(--ui-heading-font-size, 14px);
+}
+:where([data-ui]).ui-avatar[data-shape='circle'] {
+  border-radius: 50%;
+}
+:where([data-ui]) .ui-avatar-fallback {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+:where([data-ui]).ui-avatar > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  visibility: hidden;
+  object-fit: cover;
+}
+:where([data-ui]).ui-avatar > img[data-loaded] {
+  visibility: visible;
 }
 :where([data-ui]) .ui-progress {
   width: 100%;
@@ -714,6 +816,11 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 1;
+}
+:where([data-ui]).ui-slider:not([data-orientation='vertical'])
+  .ui-slider-thumb-slot {
+  margin-inline-start: calc(var(--ui-slider-thumb-size) / -2);
+  transform: translateY(-50%);
 }
 :where([data-ui]) .ui-slider-thumb {
   display: block;

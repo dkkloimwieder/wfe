@@ -1,4 +1,8 @@
-import { attachDiagnostics, withCleanup } from '../shared/browser/runner.mjs'
+import {
+  loadPage,
+  attachDiagnostics,
+  withCleanup,
+} from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -22,7 +26,7 @@ export async function dateTodayCase({ browser, url, report }, boundary) {
     const page = await context.newPage()
     detachDiagnostics = attachDiagnostics(page, report)
     await page.clock.setFixedTime(new Date(boundary.instant))
-    await page.goto(url)
+    await loadPage(page, url)
     await page.waitForFunction(() => Boolean(window.datePickerFixture))
     await page.evaluate(() =>
       window.datePickerFixture.set({ value: undefined }),

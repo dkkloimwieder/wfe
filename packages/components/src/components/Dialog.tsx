@@ -1,21 +1,19 @@
+import type { LocalePreferences } from '../internal/locale'
+import { inspectComposition } from '../internal/controlDiagnostics'
+import { renderDialogRoot } from './dialogRoot'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { buttonAttributes } from '../internal/buttonPresentation'
 import type { ButtonAppearanceProps } from '../internal/buttonPresentation'
 import * as Core from '../internal/controls/dialog'
 import { createEffect, omit, untrack } from 'solid-js'
-import { DialogScope, createDialogScope, useDialogScope } from './dialogScope'
+import { useDialogScope } from './dialogScope'
 import type { Component } from 'solid-js'
 import type { ValidComponent } from '@solidjs/web'
 import type { PolymorphicProps } from '../vendor/kobalte/core/src/polymorphic'
 
-export type DialogRootProps = Core.DialogRootProps
+export type DialogRootProps = Core.DialogRootProps & LocalePreferences
 export function DialogRoot(props: DialogRootProps) {
-  const scope = createDialogScope()
-  return (
-    <DialogScope value={scope}>
-      <Core.Root {...props} />
-    </DialogScope>
-  )
+  return renderDialogRoot(props, 'dialog')
 }
 export type DialogPortalProps = Core.DialogPortalProps
 export function DialogPortal(props: DialogPortalProps) {
@@ -23,7 +21,9 @@ export function DialogPortal(props: DialogPortalProps) {
   return (
     <Core.Portal {...props} mount={props.mount ?? scope.mount()}>
       <div data-ui="" style={{ display: 'contents' }}>
-        <div class="ui-dialog-portal">{props.children}</div>
+        <div data-slot={`${scope.family}-portal`} class="ui-dialog-portal">
+          {props.children}
+        </div>
       </div>
     </Core.Portal>
   )
@@ -40,8 +40,10 @@ export function DialogTrigger<T extends ValidComponent = 'button'>(
   const scope = useDialogScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-trigger`}
       {...attributes}
       data-ui=""
+      dir={props.dir ?? scope.reading.preferredDir()}
       ref={[scope.setTrigger, untrack(() => props.ref)]}
     />
   )
@@ -55,7 +57,10 @@ export function DialogCloseButton<T extends ValidComponent = 'button'>(
 ) {
   const attributes = buttonAttributes(props) as typeof props
   const Primitive = Core.CloseButton as Component<typeof props>
-  return <Primitive {...attributes} />
+  const scope = useDialogScope()
+  return (
+    <Primitive data-slot={`${scope.family}-close-button`} {...attributes} />
+  )
 }
 
 export type DialogOverlayProps<
@@ -65,8 +70,10 @@ export function DialogOverlay<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DialogOverlayProps<T>>,
 ) {
   const Primitive = Core.Overlay as Component<typeof props>
+  const scope = useDialogScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-overlay`}
       {...props}
       class={styledClasses('ui-dialog-overlay', props.class)}
     />
@@ -109,6 +116,9 @@ export function DialogContent<T extends ValidComponent = 'div'>(
   const Primitive = Core.Content as Component<typeof props>
   const scope = useDialogScope()
   const context = Core.useDialogContext()
+  const composition = inspectComposition(scope.name, {
+    title: `${scope.name}.Title`,
+  })
   createEffect(
     () => {
       const open = context.isOpen()
@@ -128,6 +138,7 @@ export function DialogContent<T extends ValidComponent = 'div'>(
   )
   return (
     <Primitive
+      data-slot={`${scope.family}-content`}
       {...(omit(
         props,
         'initialFocus',
@@ -135,8 +146,10 @@ export function DialogContent<T extends ValidComponent = 'div'>(
         'restoreFocus',
       ) as typeof props)}
       data-ui=""
+      dir={props.dir ?? scope.reading.dir()}
+      lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('ui-dialog-content', props.class)}
-      ref={[scope.setContent, untrack(() => props.ref)]}
+      ref={[scope.setContent, untrack(() => props.ref), composition]}
       onOpenAutoFocus={(event: Event) => {
         props.onOpenAutoFocus?.(event)
         if (event.defaultPrevented || props.initialFocus === undefined) return
@@ -191,8 +204,10 @@ export function DialogTitle<T extends ValidComponent = 'h2'>(
   props: PolymorphicProps<T, DialogTitleProps<T>>,
 ) {
   const Primitive = Core.Title as Component<typeof props>
+  const scope = useDialogScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-title`}
       {...props}
       class={styledClasses('ui-dialog-title', props.class)}
     />
@@ -206,8 +221,10 @@ export function DialogDescription<T extends ValidComponent = 'p'>(
   props: PolymorphicProps<T, DialogDescriptionProps<T>>,
 ) {
   const Primitive = Core.Description as Component<typeof props>
+  const scope = useDialogScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-description`}
       {...props}
       class={styledClasses('ui-dialog-description', props.class)}
     />

@@ -15,7 +15,10 @@ export function useGalleryAppearance() {
   const queryUrl = createMemo(url, {
     equals: (previous, next) => previous.search === next.search,
   })
-  const overrides = createMemo(() => galleryOverrides(queryUrl()))
+  const overrides = createMemo(() => galleryOverrides(queryUrl()), {
+    equals: (left, right) =>
+      left.preset === right.preset && left.scheme === right.scheme,
+  })
   const preset = () => overrides().preset ?? appearance.preset()
   const choice = (): AppearanceChoice => {
     const { scheme, preset } = overrides()

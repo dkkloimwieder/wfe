@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { OBSERVE, createSignal, flush } from 'solid-js'
 import { Combobox } from '@wfe/components'
+import { expectUnitWarnings } from './diagnostics'
 
 afterEach(cleanup)
 const settle = async () => {
@@ -25,7 +26,7 @@ function mount(controlledText = false, uncontrolled = false) {
         name="choice"
         options={['Alpha', 'Beta']}
         defaultFilter={() => true}
-        defaultValue="Alpha"
+        defaultValue={controlledText ? undefined : 'Alpha'}
         value={uncontrolled ? undefined : value()}
         onValueChange={requested}
         inputValue={controlledText ? text() : undefined}
@@ -58,6 +59,9 @@ for (const immediate of [false, true]) {
     const h = mount()
     try {
       await settle()
+      expectUnitWarnings([
+        '[wfe] Combobox: Both value and defaultValue are set. Pass value for controlled state or defaultValue for local state.',
+      ])
       expect(h.input.value).toBe('Beta')
       h.form.reset()
       h.setLabel('After rejected reset')

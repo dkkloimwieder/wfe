@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from 'solid-js'
+import { createMemo, createSignal, lazy } from 'solid-js'
 import { Button, Checkbox, Input } from '@wfe/components'
 import { ChartView } from '@wfe/generator/chart'
 import type { ChartValue } from '@wfe/components/chart'
@@ -11,8 +11,17 @@ const initial: readonly Row[] = [
   { id: 'mar', month: 'March', actual: 29, target: 34 },
 ]
 
+const LayerPaintReview = lazy(() =>
+  import('./LayerPaintReview').then(({ LayerPaintReview }) => ({
+    default: LayerPaintReview,
+  })),
+)
+
 /** Records, accepted edits, and callback feedback belong to this application. */
 export function ChartDescriptions() {
+  if (new URLSearchParams(globalThis.location?.search).has('galleryLayerPaint'))
+    return <LayerPaintReview />
+
   const [revision, setRevision] = createSignal(0)
   const [empty, setEmpty] = createSignal(false)
   const [donut, setDonut] = createSignal(true)

@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import { choiceControl } from '../shared/controls/select-review.mjs'
 import { expect } from '@playwright/test'
 
@@ -7,7 +8,8 @@ export async function sharedStyleCases({ page, url, record, settle }) {
       await record(
         `field behavior: ${theme} ${density} readonly and disabled controls`,
         async () => {
-          await page.goto(
+          await loadPage(
+            page,
             `${url}?fields=1${density === 'comfortable' ? '&comfortable=1' : ''}`,
           )
           await page.locator('main[data-ui]').evaluate((node, theme) => {
@@ -46,7 +48,9 @@ export async function sharedStyleCases({ page, url, record, settle }) {
   await record(
     'field behavior: readonly compound choice retains the accepted value',
     async () => {
-      await page.goto(`${url}?choices=1`)
+      await loadPage(page, `${url}?choices=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.choiceFixture)),
+      })
       await page.evaluate(() =>
         window.choiceFixture.configure({ readOnly: true }),
       )
@@ -65,7 +69,7 @@ export async function sharedStyleCases({ page, url, record, settle }) {
     async () => {
       await page.emulateMedia({ forcedColors: 'active' })
       try {
-        await page.goto(`${url}?fields=1`)
+        await loadPage(page, `${url}?fields=1`)
         const input = page.getByLabel('Account name', { exact: true })
         await input.focus()
         await expect(input).toBeFocused()

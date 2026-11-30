@@ -1,5 +1,6 @@
 import { createFixtureDisposal } from '../shared/fixtureDisposal'
 import { Theme } from '@wfe/components/theme'
+import type { ThemeProps } from '@wfe/components/theme'
 import { render } from '@solidjs/web'
 import { OBSERVE, createSignal, flush, untrack } from 'solid-js'
 import {
@@ -17,6 +18,7 @@ import type { DateTimePickerProps } from '@wfe/components'
 import { nativeEvents } from '@wfe/components/events'
 
 type State = {
+  preset?: ThemeProps['preset']
   messages?: Partial<DatePickerMessages>
   value?: string
   disabled: boolean
@@ -100,7 +102,10 @@ function App() {
       datetimeValid,
     }))
   return (
-    <Theme style={{ 'min-height': '100dvh', display: 'flow-root' }}>
+    <Theme
+      preset={state().preset}
+      style={{ 'min-height': '100dvh', display: 'flow-root' }}
+    >
       <main
         data-ui=""
         data-ui-portal-root=""

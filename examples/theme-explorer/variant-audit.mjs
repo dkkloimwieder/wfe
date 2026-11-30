@@ -1,3 +1,4 @@
+import { reviewPresetIds } from '../shared/appearance/theme-preset-cases.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openVariants, variantGroups } from './variant-browser.mjs'
@@ -23,7 +24,6 @@ const roles = {
     '.ui-input-group',
     '.ui-control-frame:has(> :is(.ui-input, .ui-textarea, .ui-native-select, .choice-input)):not(.ui-input-affix *, .choice-control *)',
     '.popup-trigger:not(.ui-input-affix *, .choice-control *)',
-    '.ui-date-range-picker > .ui-button:first-child',
     '.ui-file-input',
     '.ui-field-value',
     '.ui-input:not(.ui-control-frame *, .ui-input-affix *, .ui-input-group *, .choice-control *)',
@@ -130,7 +130,7 @@ function collectSamples(roles) {
           ),
           parts: Array.from(
             node.querySelectorAll(
-              ':scope > svg, :scope > img, :scope > svg > .ui-disclosure-arrow, :scope > svg > .ui-disclosure-decoration, :scope > .ui-switch-thumb, :scope > .ui-check-mark',
+              ':scope > svg, :scope > img, :scope > .ui-icon-text-slot > :is(svg, img), :scope > svg > .ui-disclosure-arrow, :scope > svg > .ui-disclosure-decoration, :scope > .ui-switch-thumb, :scope > .ui-check-mark',
             ),
             styleId,
           ),
@@ -225,7 +225,7 @@ export async function writeVariantAudit(output, name, modes, revision) {
     'Measurements use Chromium computed styles. Both values of each changed property are recorded in the accompanying JSON. A delta ID is local to a mode. “No rest” identifies an open-only or otherwise unmatched specimen.',
   ]
   const escape = (value) => value.replaceAll('|', '\\|')
-  for (const preset of ['default', 'vanilla', 'laser']) {
+  for (const preset of reviewPresetIds) {
     for (const role of Object.keys(roles)) {
       lines.push(
         '',
@@ -268,7 +268,7 @@ export async function writeVariantAudit(output, name, modes, revision) {
 
 // Compare the added paint. Resting variants can have different colors and
 // shadow stacks, including transparent placeholders for optional layers.
-function visibleChange(rest, style, delta, ignore) {
+function visibleChange(rest, style, delta, ignore, part = false) {
   const result = {}
   for (const [key, [before, after]] of Object.entries(delta)) {
     if (ignore?.includes(key)) continue
@@ -318,7 +318,7 @@ function visibleChange(rest, style, delta, ignore) {
       if (added.length || removed.length) result[key] = { added, removed }
       continue
     }
-    if (key !== 'fill' && key !== 'stroke') result[key] = after
+    if (part || (key !== 'fill' && key !== 'stroke')) result[key] = after
   }
   return JSON.stringify(
     Object.fromEntries(
@@ -366,12 +366,29 @@ export function variantStateGroups(modes, exceptions = []) {
         changes = new Map()
         groups.set(key, changes)
       }
-      const signature = visibleChange(
-        styles[baseline.style],
-        styles[entry.style],
-        deltas[delta],
-        exception?.ignore,
+      const paint = JSON.parse(
+        visibleChange(
+          styles[baseline.style],
+          styles[entry.style],
+          deltas[delta],
+          exception?.ignore,
+        ),
       )
+      for (const [index, part] of entry.partDeltas.entries()) {
+        if (!part) continue
+        const partPaint = JSON.parse(
+          visibleChange(
+            styles[baseline.parts[index]],
+            styles[entry.parts[index]],
+            part,
+            undefined,
+            true,
+          ),
+        )
+        for (const [property, value] of Object.entries(partPaint))
+          paint[`part ${index + 1} ${property}`] = value
+      }
+      const signature = JSON.stringify(paint)
       let controls = changes.get(signature)
       if (!controls) {
         controls = []

@@ -98,3 +98,21 @@
   flex: 1 1 0%;
   min-height: min(12rem, 40%);
 }
+
+.event-calendar-example {
+  display: grid;
+  gap: var(--ui-gap);
+}
+.event-calendar-example-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-gap);
+}
+.event-calendar-example-stage {
+  block-size: max(38rem, calc(100dvh - 14rem));
+  min-inline-size: 0;
+}
+.event-calendar-example-stage[data-compact] {
+  inline-size: min(100%, 390px);
+}

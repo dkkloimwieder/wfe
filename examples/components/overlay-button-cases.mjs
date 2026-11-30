@@ -1,12 +1,14 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
 export async function overlayButtonCases({ page, url, record, settle }) {
   const open = (dark = false) =>
-    page.goto(`${url}?overlayButtons=1${dark ? '&dark=1' : ''}`)
+    loadPage(page, `${url}?overlayButtons=1${dark ? '&dark=1' : ''}`)
   const part = (name) => page.locator(`[data-button-part="${name}"]`)
   const read = () => page.evaluate(() => window.overlayButtonFixture.read())
   const configure = async (next) => {
+    await page.waitForFunction(() => window.overlayButtonFixture !== undefined)
     await page.evaluate(
       (next) => window.overlayButtonFixture.configure(next),
       next,

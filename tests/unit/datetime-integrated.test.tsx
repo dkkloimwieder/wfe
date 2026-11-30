@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, within } from '@solidjs/testing-library'
+import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { createSignal, flush } from 'solid-js'
 import { DateTimePicker } from '@wfe/components'
 
@@ -90,7 +90,6 @@ test('popup date selection stages changes until Apply and Cancel discards them',
   const h = render(() => (
     <DateTimePicker
       label="Appointment"
-      timeView="clock"
       value="2026-03-09T13:15:27.123Z"
       timeZone="UTC"
       onValueChange={changed}
@@ -149,11 +148,54 @@ test('popup cancellation and edits never publish through disabled or readonly co
   expect(changed).not.toHaveBeenCalled()
 })
 
-test('default columns share a popup with the calendar and never commit intermediate choices', async () => {
+test('queued stage positioning runs only while the popup stays open', async () => {
+  const h = render(() => (
+    <DateTimePicker
+      label="Appointment"
+      value="2026-03-09T13:15:27.123Z"
+      timeZone="UTC"
+      onValueChange={() => {}}
+    />
+  ))
+  const trigger = h.getByRole('button', {
+    name: 'Open Appointment date and time picker',
+  })
+  fireEvent.click(trigger)
+  flush()
+  const popup = await h.findByRole('dialog')
+  const positioner = popup.closest<HTMLElement>('[data-popper-positioner]')!
+  const style = vi.spyOn(positioner.style, 'setProperty')
+  const startedPositioning = () =>
+    style.mock.calls.some(
+      ([name]) => name === '--kb-popper-content-overflow-padding',
+    )
+  try {
+    fireEvent.click(h.getByRole('button', { name: 'Tuesday, March 10, 2026' }))
+    flush()
+    style.mockClear()
+    await Promise.resolve()
+    expect(startedPositioning()).toBe(true)
+
+    fireEvent.click(h.getByRole('button', { name: 'Back to date' }))
+    flush()
+    fireEvent.click(h.getByRole('button', { name: 'Cancel' }))
+    flush()
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    expect(popup.isConnected).toBe(true)
+    style.mockClear()
+    await Promise.resolve()
+    expect(startedPositioning()).toBe(false)
+  } finally {
+    style.mockRestore()
+  }
+})
+
+test('explicit columns share a popup with the calendar and never commit intermediate choices', async () => {
   const changed = vi.fn()
   const h = render(() => (
     <DateTimePicker
       label="Start"
+      timeView="columns"
       value="2026-10-25T13:15:27.123Z"
       timeZone="UTC"
       onValueChange={changed}
@@ -202,8 +244,12 @@ test('staged popup rejects DST gaps and preserves accepted precision when correc
     h.getByRole('button', { name: 'Open Start date and time picker' }),
   )
   flush()
-  const hours = await h.findByRole('listbox', { name: 'Hour' })
-  fireEvent.click(hours.querySelector<HTMLElement>('[data-time-value="2"]')!)
+  fireEvent.click(
+    await h.findByRole('button', { name: 'Sunday, March 10, 2024' }),
+  )
+  flush()
+  const dial = await h.findByRole('slider', { name: 'Hour' })
+  fireEvent.keyDown(dial, { key: 'ArrowUp' })
   flush()
   expect(
     h.getByRole<HTMLButtonElement>('button', { name: 'Apply date and time' })
@@ -216,7 +262,7 @@ test('staged popup rejects DST gaps and preserves accepted precision when correc
   expect(new FormData(h.container.querySelector('form')!).get('start')).toBe(
     '2024-03-10T06:30:45.123Z',
   )
-  fireEvent.click(hours.querySelector<HTMLElement>('[data-time-value="3"]')!)
+  fireEvent.keyDown(dial, { key: 'ArrowUp' })
   flush()
   fireEvent.click(h.getByRole('button', { name: 'Apply date and time' }))
   flush()
@@ -250,17 +296,16 @@ test('rejected valid text stays within the composite and seeds its popup until o
   expect(input.value).toBe('2026-10-25 15:20')
   fireEvent.click(trigger)
   flush()
-  const hours = await h.findByRole('listbox', { name: 'Hour' })
-  expect(
-    within(hours).getByRole('option', { selected: true }).textContent,
-  ).toBe('15')
-  expect(
-    within(h.getByRole('listbox', { name: 'Minute' })).getByRole('option', {
-      selected: true,
-    }).textContent,
-  ).toBe('20')
-  fireEvent.click(h.getByRole('button', { name: 'Monday, October 26, 2026' }))
+  fireEvent.click(
+    await h.findByRole('button', { name: 'Monday, October 26, 2026' }),
+  )
   flush()
+  expect(h.getByRole<HTMLInputElement>('textbox', { name: 'Hour' }).value).toBe(
+    '15',
+  )
+  expect(
+    h.getByRole<HTMLInputElement>('textbox', { name: 'Minute' }).value,
+  ).toBe('20')
   fireEvent.click(h.getByRole('button', { name: 'Apply date and time' }))
   flush()
   expect(changed).toHaveBeenLastCalledWith('2026-10-26T15:20:27.123Z')
@@ -306,10 +351,7 @@ test('outside-month calendar redraw preserves the composite draft but outside fo
   flush()
   expect(day.isConnected).toBe(false)
   expect(input.value).toBe('2024-02-29 15:20')
-  const hour = within(h.getByRole('listbox', { name: 'Hour' })).getByRole(
-    'option',
-    { selected: true },
-  )
+  const hour = h.getByRole('slider', { name: 'Hour' })
   hour.focus()
   flush()
   expect(input.value).toBe('2024-02-29 15:20')

@@ -29,6 +29,8 @@ export const layersForPreset = (
 /** Surface scheme index of the preset's default mode: 0 black and white, 1 light, 2 dark. */
 export const schemeForPreset = (preset: GalleryConfig['preset']) =>
   ({ monochrome: 0, light: 1, dark: 2 })[presetDefaults[preset].mode]
+export const primaryForPreset = (preset: GalleryConfig['preset']) =>
+  preset === 'clean' ? 0 : defaults.primary
 export const galleryThemeOptions = (route: GalleryConfig) => ({
   // Decoration choices configure Sketchy only, as in the appearance review.
   decorations:

@@ -25,6 +25,10 @@ export interface CreateSingleSelectListStateProps
   extends CollectionBase, Omit<SingleSelection, 'disallowEmptySelection'> {
   /** Filter function to generate a filtered list of nodes. */
   filter?: (nodes: Iterable<CollectionNode>) => Iterable<CollectionNode>
+  getDefaultFocusedKey?: (
+    collection: ReturnType<ListState['collection']>,
+    selectedKey: string | undefined,
+  ) => string | undefined
 }
 
 export interface SingleSelectListState extends ListState {
@@ -56,12 +60,18 @@ export function createSingleSelectListState(
     return selection != null ? [selection] : []
   })
 
-  const defaultCreateListStateProps = omit(props, 'onSelectionChange')
+  const defaultCreateListStateProps = omit(
+    props,
+    'onSelectionChange',
+    'getDefaultFocusedKey',
+  )
 
   const createListStateProps = merge(defaultCreateListStateProps, {
     selectionMode: 'single',
     disallowEmptySelection: true,
     allowDuplicateSelectionEvents: true,
+    getDefaultFocusedKey: (collection: ReturnType<ListState['collection']>) =>
+      props.getDefaultFocusedKey?.(collection, selectedKey()),
     selectedKeys,
     onSelectionChange: (keys: Set<string>) => {
       const key = (keys as Set<string>).values().next().value

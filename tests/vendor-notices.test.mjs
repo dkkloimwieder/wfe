@@ -43,6 +43,7 @@ test('all captured subsets and every source notice are represented', async () =>
     'dnd',
     'icons',
     'kobalte',
+    'markdown',
     'matching',
     'virtual',
   ])

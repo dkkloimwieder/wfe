@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components/breadcrumbs",
+  "purpose": "Show the current location and links to its parents.",
+  "members": ["Breadcrumbs"],
+  "example": "import { Breadcrumbs } from '@wfe/components/breadcrumbs'\n\nexport function Example() {\n  return (\n    <Breadcrumbs>\n      <Breadcrumbs.List>\n        <Breadcrumbs.Item><Breadcrumbs.Link href=\"/\">Home</Breadcrumbs.Link></Breadcrumbs.Item>\n        <Breadcrumbs.Item><Breadcrumbs.Current>Records</Breadcrumbs.Current></Breadcrumbs.Item>\n      </Breadcrumbs.List>\n    </Breadcrumbs>\n  )\n}",
+  "gallery": "breadcrumbs",
+  "requiredParts": ["Breadcrumbs.List", "Breadcrumbs.Item"]
+}

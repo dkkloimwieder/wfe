@@ -11,14 +11,14 @@
 // This module imports values only from import-free modules, so Node can run it.
 //
 // Optional tokens. Sketchy leaves these unset, so each component keeps its
-// resting paint; Vanilla and Laser set them in the plain presentation block.
+// resting paint. The plain presets can set them in their presentation blocks.
 //   --ui-toggle-checked-surface, --ui-toggle-checked-border,
 //   --ui-toggle-checked-text: checked checkbox, switch and radio paint.
 //   --ui-switch-track, --ui-switch-thumb, --ui-switch-checked-thumb: switch parts.
 //   --ui-textarea-radius: multi-line field corners.
 import type { PaletteColor, SurfaceScheme, PaletteRoles } from './palette'
 
-export type TokenPreset = 'default' | 'vanilla' | 'laser'
+export type TokenPreset = keyof typeof presetDefaults
 export type TokenMode = 'light' | 'dark' | 'monochrome'
 export type TokenDensity = 'default' | 'compact' | 'comfortable'
 export type TokenLevel = 0 | 1 | 2 | 3
@@ -129,7 +129,7 @@ export function contrastText(color: string) {
   return luminance > 0.179 ? '#000000' : '#ffffff'
 }
 
-/** Vanilla and Laser surfaces. Vanilla surfaces 2 to 4 use 98.5% of the Sketchy channels. */
+/** Plain preset surfaces. Vanilla surfaces 2 to 4 use 98.5% of the Sketchy channels. */
 export const presetSchemes = {
   vanilla: {
     light: ['#ffffff', '#f8f8f9', '#f1f1f1', '#e2e2e2'],
@@ -139,6 +139,11 @@ export const presetSchemes = {
   laser: {
     light: ['#edf2fb', '#ffffff', '#e3ebf7', '#c6d3e6'],
     dark: ['#050505', '#0b0b0b', '#121b2b', '#222d43'],
+    monochrome: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+  },
+  clean: {
+    light: ['#f4f4f3', '#ffffff', '#fafafa', '#efefed'],
+    dark: ['#141413', '#1a1a19', '#212120', '#282827'],
     monochrome: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
   },
 } as const
@@ -163,7 +168,17 @@ export const presetDefaults = {
     glow: true,
     layers: { canvas: 0, pane: 1, content: 1 },
   },
+  clean: {
+    mode: 'light',
+    decoration: false,
+    glow: false,
+    layers: { canvas: 0, pane: 1, content: 1 },
+  },
 } as const
+
+export const themePresets = Object.keys(
+  presetDefaults,
+) as readonly TokenPreset[]
 
 const surfaces = (values: readonly string[]) =>
   Object.fromEntries(values.map((value, i) => [`--ui-surface-${i + 1}`, value]))
@@ -172,7 +187,23 @@ const dividers = (values: readonly string[]) =>
 const surfaceDividers = dividers(
   [1, 2, 3, 4].map((n) => `var(--ui-surface-${n})`),
 )
-const plain: readonly TokenPreset[] = ['vanilla', 'laser']
+const plain = themePresets.filter(
+  (preset) => !presetDefaults[preset].decoration,
+)
+
+// Palette steps that need more contrast on Clean surfaces and hover fills.
+const cleanPalette: Readonly<
+  Record<string, Partial<Pick<PaletteColor, 'light' | 'dark'>>>
+> = {
+  blue: { light: '#186ab6' },
+  teal: { light: '#087756' },
+  green: { light: '#257735' },
+  violet: { dark: '#aa8efb' },
+  orange: { light: '#af4905' },
+  yellow: { light: '#81640d' },
+  'light-blue': { light: '#416c8d' },
+  'dark-blue': { dark: '#49a5f2' },
+}
 
 function paletteTokens(role: PaletteRole, color: PaletteColor) {
   return {
@@ -275,6 +306,15 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         // Text
         '--ui-text': light.text[0],
         '--ui-muted-text': light.text[1],
+        '--ui-chart-muted-text': 'initial',
+        '--ui-chart-series-2': 'initial',
+        '--ui-chart-series-3': 'initial',
+        '--ui-chart-series-4': 'initial',
+        '--ui-chart-series-5': 'initial',
+        '--ui-chart-heatmap-1': 'initial',
+        '--ui-chart-heatmap-2': 'initial',
+        '--ui-chart-heatmap-3': 'initial',
+        '--ui-chart-heatmap-4': 'initial',
         '--ui-heading-color':
           'color-mix(in srgb, var(--ui-text) 80%, var(--ui-muted-text))',
         '--ui-sidebar-neutral': 'var(--ui-text)',
@@ -296,6 +336,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-sidebar-primary': 'var(--ui-primary)',
         '--ui-button-color': 'var(--ui-primary)',
         '--ui-button-on-color': 'var(--ui-on-primary)',
+        '--ui-button-inverted-face': 'initial',
         ...Object.fromEntries(
           paletteRoles.flatMap((role) => [
             [`--ui-${role}-hover`, `var(--ui-${role})`],
@@ -467,7 +508,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
   }
   blocks.push(
     {
-      title: 'Plain presentation shared by Vanilla and Laser',
+      title: 'Plain presentation shared by undecorated presets',
       when: { preset: plain },
       tokens: {
         ...surfaceDividers,
@@ -696,14 +737,140 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-popup-shadow': 'none',
       },
     },
+    {
+      title: 'Clean',
+      when: { preset: 'clean' },
+      tokens: {
+        ...surfaces(presetSchemes.clean.light),
+        ...paletteTokens('secondary', { ...blue, ...cleanPalette.blue }),
+        ...paletteTokens('accent', { ...blue, ...cleanPalette.blue }),
+        '--ui-canvas-surface': 'var(--ui-surface-1)',
+        '--ui-pane-surface': 'var(--ui-surface-2)',
+        '--ui-surface': 'var(--ui-surface-2)',
+        '--ui-popup-surface': 'var(--ui-surface-2)',
+        '--ui-radius': '0px',
+        '--ui-radio-radius': '50%',
+        '--ui-control-line-height': '20px',
+        '--ui-label-line-height': '20px',
+        '--ui-heading-line-height': '20px',
+        '--ui-button-inverted-face':
+          'color-mix(in srgb, var(--ui-text) 12%, var(--ui-control-surface))',
+        '--ui-text': '#171717',
+        '--ui-muted-text': '#686865',
+        // The chart engine applies its own opacity to tick labels.
+        '--ui-chart-muted-text': 'var(--ui-text)',
+        '--ui-chart-series-2': 'var(--ui-success)',
+        '--ui-chart-series-3': cleanPalette.blue?.light ?? blue.light,
+        '--ui-chart-series-4': 'var(--ui-error)',
+        '--ui-chart-series-5': 'var(--ui-warning-text)',
+        // Keep labels legible over every step of a labeled heatmap.
+        '--ui-chart-heatmap-1':
+          'color-mix(in srgb, var(--ui-text) 10%, var(--ui-surface))',
+        '--ui-chart-heatmap-2':
+          'color-mix(in srgb, var(--ui-text) 18%, var(--ui-surface))',
+        '--ui-chart-heatmap-3':
+          'color-mix(in srgb, var(--ui-text) 26%, var(--ui-surface))',
+        '--ui-chart-heatmap-4':
+          'color-mix(in srgb, var(--ui-text) 35%, var(--ui-surface))',
+        '--ui-border': '#e2e2e0',
+        '--ui-control-border': '#858582',
+        '--ui-table-row-divider': 'var(--ui-border)',
+        '--ui-table-column-divider': 'transparent',
+        '--ui-highlight': '#f4f4f3',
+        '--ui-choice-selected-fill':
+          'color-mix(in srgb, var(--ui-primary) 12%, var(--ui-surface))',
+        '--ui-action-hover-overlay':
+          'color-mix(in srgb, var(--ui-control-border) 10%, transparent)',
+        '--ui-switch-track': 'var(--ui-control-surface)',
+        '--ui-switch-thumb': 'var(--ui-control-border)',
+        '--ui-disabled-border': 'var(--ui-border)',
+        '--ui-disabled-text': '#a8a8a6',
+        // Reset a dotted canvas inherited from an enclosing decorated Theme.
+        '--ui-dot-pattern': 'none',
+        '--ui-focus-ring': 'var(--ui-text)',
+        '--ui-focus-width': '2px',
+        '--ui-error': '#d60020',
+        '--ui-warning-border': '#a48a49',
+        '--ui-overlay': 'rgb(250 250 250 / 72%)',
+        '--ui-popup-shadow':
+          '0 2px 4px -1px rgb(23 23 23 / 6%), 0 9px 22px -6px rgb(23 23 23 / 16%)',
+      },
+    },
+    {
+      title: 'Clean, default density sizing',
+      when: { preset: 'clean', density: 'default' },
+      tokens: {
+        '--ui-font-size': '14px',
+        '--ui-small-font-size': '13px',
+        '--ui-line-height': '20px',
+        '--ui-control-height': '34px',
+        '--ui-gap': '8px',
+        '--ui-control-padding-x': '10px',
+        '--ui-input-padding-x': '10px',
+      },
+    },
+    {
+      title: 'Clean, dark mode',
+      when: { preset: 'clean', mode: 'dark' },
+      tokens: {
+        ...surfaces(presetSchemes.clean.dark),
+        '--ui-popup-surface': 'var(--ui-surface-3)',
+        '--ui-text': '#dedcd7',
+        '--ui-muted-text': '#9e9c97',
+        '--ui-chart-series-3': blue.dark,
+        '--ui-border': '#3a3937',
+        '--ui-control-border': '#777672',
+        '--ui-highlight': '#262625',
+        '--ui-disabled-text': '#5f5e5b',
+        '--ui-focus-ring': '#dedede',
+        '--ui-error': '#ec7a72',
+        '--ui-overlay': 'rgb(10 10 10 / 72%)',
+        '--ui-popup-shadow': '0 2px 4px -1px #0008, 0 9px 22px -6px #000c',
+      },
+    },
+    {
+      title: 'Clean, black and white mode',
+      when: { preset: 'clean', mode: 'monochrome' },
+      tokens: {
+        ...surfaces(presetSchemes.clean.monochrome),
+        '--ui-text': '#000000',
+        '--ui-chart-series-3': 'initial',
+        '--ui-muted-text': '#000000',
+        '--ui-border': '#000000',
+        '--ui-control-border': '#000000',
+        '--ui-disabled-border': '#e2e2e0',
+        '--ui-highlight': '#f4f4f4',
+        '--ui-error': '#000000',
+        '--ui-warning-border': 'var(--ui-border)',
+        '--ui-popup-shadow': 'none',
+      },
+    },
   )
+  for (const primary of [null, 'neutral'])
+    blocks.push({
+      title: primary ? 'Clean with neutral primary' : 'Clean default primary',
+      when: { preset: 'clean', primary },
+      tokens: {
+        '--ui-primary': 'var(--ui-text)',
+        '--ui-on-primary': 'var(--ui-control-surface)',
+      },
+    })
   for (const role of paletteRoles)
-    for (const color of source[`${role}Colors`])
+    for (const color of source[`${role}Colors`]) {
+      const name = paletteColorName(color)
       blocks.push({
         title: `${color.name} ${role}`,
-        when: { [role]: paletteColorName(color) },
+        when: { [role]: name },
         tokens: paletteTokens(role, color),
       })
+      const steps = cleanPalette[name]
+      if (steps)
+        blocks.push({
+          title: `Clean ${color.name} ${role}`,
+          when: { preset: 'clean', [role]: name },
+          tokens: paletteTokens(role, { ...color, ...steps }),
+        })
+    }
   for (const level of [0, 1, 2] as const) {
     const surface = `var(--ui-surface-${level + 1})`
     blocks.push(

@@ -8,7 +8,7 @@ import { renderAfterRegistration } from '../../../../../internal/fieldRendering.
  * https://github.com/adobe/react-spectrum/blob/5c1920e50d4b2b80c826ca91aff55c97350bf9f9/packages/@react-aria/menu/src/useMenuTrigger.ts
  */
 
-import { createEffect, merge, omit, untrack } from 'solid-js'
+import { createEffect, merge, omit, onSettled, untrack } from 'solid-js'
 import { callHandler } from '../../../utils/src/index.ts'
 
 import * as Button from '../button/index.tsx'
@@ -98,14 +98,13 @@ export function SelectTrigger<T extends ValidComponent = 'button'>(
     onTypeSelect: (key) => selectionManager().select(key),
   })
 
+  const listboxAriaLabelledBy = () =>
+    fieldProps.ariaLabelledBy() ??
+    (fieldProps.ariaLabel() ? fieldProps.id() : undefined)
   const ariaLabelledBy = () => {
     return (
-      [
-        context.listboxAriaLabelledBy() ?? fieldProps.ariaLabelledBy(),
-        context.valueId(),
-      ]
-        .filter(Boolean)
-        .join(' ') || undefined
+      [listboxAriaLabelledBy(), context.valueId()].filter(Boolean).join(' ') ||
+      undefined
     )
   }
 
@@ -227,20 +226,7 @@ export function SelectTrigger<T extends ValidComponent = 'button'>(
     (id) => context.registerTriggerId(id),
   )
 
-  createEffect(
-    () =>
-      [
-        fieldProps.ariaLabelledBy(),
-        fieldProps.ariaLabel() && !fieldProps.ariaLabelledBy()
-          ? fieldProps.id()
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' ') || undefined,
-    (value) => {
-      context.setListboxAriaLabelledBy(value)
-    },
-  )
+  onSettled(() => context.registerListboxLabel(listboxAriaLabelledBy))
 
   return renderAfterRegistration(() => (
     <Button.Root<

@@ -3,9 +3,8 @@ import type { Accessor } from 'solid-js'
 
 import type { ListState } from '../list/index.ts'
 import type { Placement } from '../popper/utils.ts'
-import type { CollectionItemWithRef } from '../primitives/index.ts'
 import type { FocusStrategy, KeyboardDelegate } from '../selection/index.ts'
-import type { GraceIntent, Side } from './utils.ts'
+import type { GraceIntent, MenuCollectionItem, Side } from './utils.ts'
 
 export interface MenuDataSet {
   'data-expanded': string | undefined
@@ -15,6 +14,7 @@ export interface MenuDataSet {
 export interface MenuContextValue {
   dataset: Accessor<MenuDataSet>
   isOpen: Accessor<boolean>
+  opening: Accessor<object | undefined>
   contentPresent: Accessor<boolean>
   currentPlacement: Accessor<Placement>
   pointerGraceTimeoutId: Accessor<number>
@@ -40,7 +40,7 @@ export interface MenuContextValue {
   setPointerGraceIntent: (intent: GraceIntent | null) => void
   registerNestedMenu: (element: HTMLElement) => () => void
   registerItemToParentDomCollection:
-    ((item: CollectionItemWithRef) => () => void) | undefined
+    ((item: MenuCollectionItem) => () => void) | undefined
   registerTriggerId: (id: string) => () => void
   registerContentId: (id: string) => () => void
   nestedMenus: Accessor<Array<Element>>

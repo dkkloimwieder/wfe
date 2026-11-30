@@ -1,3 +1,4 @@
+import { loadPage, inBrowserCase } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
@@ -73,7 +74,7 @@ page.on('console', (message) => {
     report.warnings.push(message.text())
 })
 async function run(name, fn) {
-  await fn()
+  await inBrowserCase(name, fn)
   report.cases.push(name)
   console.log('PASS', name)
 }
@@ -97,7 +98,7 @@ const base =
   process.env.BENCH_URL ?? `http://127.0.0.1:${server.address().port}/`
 let failure
 try {
-  await page.goto(base + '?qualification=1')
+  await loadPage(page, base + '?qualification=1', { report })
   await run('the first page fills both shapes at 10,000 rows', async () => {
     await expect(status).toHaveAttribute('data-sync-status', 'ready')
     await expectShapes(10_000)
@@ -332,11 +333,11 @@ try {
   await run(
     'with the worker registered and the network blocked, a reload renders the page',
     async () => {
-      await tab.goto(base)
+      await loadPage(tab, base, { report })
       await controlled()
       await saved(10_000)
       await context.setOffline(true)
-      await tab.reload()
+      await loadPage(tab, undefined, { report })
       await expect(tab.locator('[data-sync-status]')).toHaveAttribute(
         'data-sync-status',
         'ready',
@@ -473,12 +474,12 @@ try {
     const deepRoute = new URL('pallets/42', base).href
     await context.setOffline(true)
     try {
-      await tab.goto(deepRoute)
+      await loadPage(tab, deepRoute, { report })
       await expect(tab.locator('[data-sync-status]')).toHaveAttribute(
         'data-sync-status',
         'ready',
       )
-      await tab.reload()
+      await loadPage(tab, undefined, { report })
       assert.equal(tab.url(), deepRoute)
       await expect(tab.locator('[data-sync-status]')).toHaveAttribute(
         'data-sync-status',
@@ -519,7 +520,7 @@ try {
         await tab.getByRole('button', { name: 'Add row' }).click()
         await expect(pending).toHaveAttribute('data-sync-pending', '1')
         await expect(row).toContainText('recorded, not uploaded')
-        await tab.reload()
+        await loadPage(tab, undefined, { report })
         await expect(row).toHaveAttribute('data-sync-version', '0')
         await expect(row).toHaveAttribute('data-sync-state', 'pending')
         await expect(row).toContainText('recorded, not uploaded')

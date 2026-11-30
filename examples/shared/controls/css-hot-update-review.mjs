@@ -1,3 +1,4 @@
+import { loadPage } from '../browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -112,7 +113,7 @@ export async function reviewImportedCssUpdates({
         )
           report.warnings.push(message.text())
       })
-      await target.goto(`${url}?consumer=1`)
+      await loadPage(target, `${url}?consumer=1`)
       await waitForValue(target, value)
       await reviewCssProvenance(target, url)
     } catch (error) {

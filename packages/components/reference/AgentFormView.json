@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/generator/agent",
+  "purpose": "Expose a generated form to a scoped runtime bridge.",
+  "members": ["AgentFormView"],
+  "example": "import { createSignal } from 'solid-js'\nimport { createAgentRegistry } from '@wfe/agent'\nimport { AgentFormView } from '@wfe/generator/agent'\nimport { createForm } from '@wfe/form'\n\nexport function Example() {\n  const initial = { name: '' }\n  const [values, setValues] = createSignal<Readonly<typeof initial>>(initial)\n  const form = createForm({\n    values,\n    defaults: () => initial,\n    onValuesChange: setValues,\n    validate: () => ({}),\n    onSubmit: () => ({ ok: true }),\n  })\n  return (\n    <AgentFormView\n      registry={createAgentRegistry()}\n      description={{ id: 'project', fields: [{ field: 'name', label: 'Name', control: 'text' }] }}\n      bindings={{ form }}\n    />\n  )\n}",
+  "exampleLink": "../examples/README.md#generator"
+}

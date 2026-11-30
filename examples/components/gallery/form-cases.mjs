@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -7,7 +8,7 @@ export async function galleryFormCases({ page, url, record }) {
     async () => {
       for (const scheme of [1, 2]) {
         await page.setViewportSize({ width: 1280, height: 900 })
-        await page.goto(`${url}?gallery=everything&scheme=${scheme}`)
+        await loadPage(page, `${url}?gallery=everything&scheme=${scheme}`)
         const previewHost = page.locator('.gallery-example-host')
         const form = previewHost.getByRole('form', { name: 'Everything form' })
         await expect(form).toBeVisible()
@@ -38,6 +39,20 @@ export async function galleryFormCases({ page, url, record }) {
         await expect(quantity).toBeFocused()
         await quantity.fill('24')
         await form.getByText('Send notifications', { exact: true }).click()
+        const appointment = form.getByRole('textbox', { name: 'Appointment' })
+        await form
+          .getByRole('button', {
+            name: 'Open Appointment date and time picker',
+          })
+          .click()
+        const popup = page.getByRole('dialog', { name: 'Appointment' })
+        await popup.locator('[data-date="2026-10-20"]').click()
+        const dial = popup.getByRole('slider', { name: 'Hour' })
+        await expect(dial).toBeFocused()
+        await dial.press('ArrowDown')
+        await expect(appointment).toHaveValue('2026-10-20 14:30')
+        await popup.getByRole('button', { name: 'Apply date and time' }).click()
+        await expect(appointment).toHaveValue('2026-10-20 13:30')
         await form
           .getByRole('button', { name: 'Save example', exact: true })
           .click()
@@ -52,6 +67,7 @@ export async function galleryFormCases({ page, url, record }) {
         ).toHaveValue('')
         await expect(form.getByLabel('Saved example')).toHaveCount(0)
         await expect(quantity).toHaveValue('12')
+        await expect(appointment).toHaveValue('2026-10-20 14:30')
         await expect(
           form.getByRole('checkbox', {
             name: 'Send notifications',

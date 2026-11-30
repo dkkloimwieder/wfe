@@ -39,6 +39,7 @@ import type {
   ThemeMode,
   ThemeOptions,
   ThemePreset,
+  themePresets,
   ThemePrimary,
   ThemeProps,
   ThemeSecondary,
@@ -93,6 +94,7 @@ export type ExportedTypes = Assert<
     ThemeMode: ThemeMode
     ThemeOptions: ThemeOptions
     ThemePreset: ThemePreset
+    themePresets: typeof themePresets
     ThemePrimary: ThemePrimary
     ThemeProps: ThemeProps
     ThemeSecondary: ThemeSecondary

@@ -1,6 +1,8 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 export async function rangeCalendarCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2]) {
       await record(
         `gallery: calendar ranges ${preset} scheme ${scheme} preserve controlled dates and popup focus`,
@@ -11,7 +13,7 @@ export async function rangeCalendarCases({ url, record, reviewPage }) {
               height: 1000,
             })
             const route = `${url}?gallery=calendar-ranges&preset=${preset}&scheme=${scheme}`
-            await page.goto(route)
+            await loadPage(page, route)
             const inline = page.locator('[data-range-inline]')
             const cell = (value) => inline.locator(`[data-date="${value}"]`)
             const draft = page.getByRole('textbox', {
@@ -71,6 +73,24 @@ export async function rangeCalendarCases({ url, record, reviewPage }) {
               .getByText('Accept range changes', { exact: true })
               .click()
             const trigger = page.getByRole('button', { name: /^Booking range/ })
+            expect(
+              await trigger.evaluate((node) => {
+                const frame = node.closest('.ui-date-range-picker')
+                const parent = frame.parentElement
+                parent.style.maxInlineSize = 'none'
+                const size = frame.getBoundingClientRect().width
+                const token = getComputedStyle(frame).getPropertyValue(
+                  '--ui-field-max-width',
+                )
+                const reference = document.createElement('div')
+                reference.style.inlineSize = token
+                reference.style.position = 'absolute'
+                parent.append(reference)
+                const maximum = reference.getBoundingClientRect().width
+                reference.remove()
+                return size <= maximum + 1
+              }),
+            ).toBe(true)
             const dialog = page.getByRole('dialog', {
               name: 'Booking range calendar',
               exact: true,
@@ -142,7 +162,7 @@ export async function rangeCalendarCases({ url, record, reviewPage }) {
             await expect(
               inline.locator('[data-date="2026-12-03"]:not([data-outside])'),
             ).toBeFocused()
-            await page.goto(route + '&state=readonly')
+            await loadPage(page, route + '&state=readonly')
             await cell('2026-11-06').press('Enter')
             await expect(page.locator('[data-range-request]')).toHaveText(
               'No range change requested',
@@ -151,7 +171,7 @@ export async function rangeCalendarCases({ url, record, reviewPage }) {
               'aria-readonly',
               'true',
             )
-            await page.goto(route + '&state=disabled')
+            await loadPage(page, route + '&state=disabled')
             await expect(cell('2026-11-06')).toBeDisabled()
             expect(
               await page.evaluate(

@@ -1,0 +1,50 @@
+{
+  "importPath": "@wfe/components/gantt",
+  "purpose": "Show scheduled intervals on a timeline by row.",
+  "members": ["Gantt"],
+  "example": "import { Gantt } from '@wfe/components/gantt'\n\nexport function Example() {\n  return (\n    <Gantt label=\"Schedule\" rows={[]} intervals={[]} range={{ start: new Date(\"2026-11-01\"), end: new Date(\"2026-11-30\") }} />\n  )\n}",
+  "gallery": "gantt",
+  "actions": [
+    {
+      "name": "select",
+      "argument": "GanttInterval",
+      "reports": "onSelectionChange"
+    },
+    {
+      "name": "expand",
+      "argument": "string",
+      "reports": "onExpandedChange"
+    },
+    {
+      "name": "changeInterval",
+      "argument": "GanttChange",
+      "reports": "onChange"
+    },
+    {
+      "name": "activate",
+      "argument": "GanttInterval",
+      "reports": "onActivate"
+    }
+  ],
+  "defaults": {
+    "Gantt": {
+      "expandedIds": [],
+      "selectedIds": [],
+      "rowHeight": 40,
+      "labelWidth": 200,
+      "timeZone": "UTC",
+      "locale": "en-US",
+      "keyboardStep": 3600000,
+      "height": "480px",
+      "label": "Schedule"
+    }
+  },
+  "state": [
+    "data-readonly",
+    "data-interval",
+    "data-milestone",
+    "data-critical",
+    "data-row",
+    "data-narrow"
+  ]
+}

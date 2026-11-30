@@ -1138,7 +1138,8 @@ export function mountChartRenderer<
       },
       {
         measureText: options.measureText ?? domText.measureText,
-        typography: domText.typography(),
+        locale: options.locale,
+        typography: { ...domText.typography(), ...(options.dir ? { direction: options.dir } : {}) },
       },
     )
   }

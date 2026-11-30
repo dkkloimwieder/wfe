@@ -4,7 +4,6 @@ import {
   createSignal,
   For,
   Show,
-  untrack,
   useContext,
 } from 'solid-js'
 import { FieldContext } from '../internal/fieldContext'
@@ -42,10 +41,13 @@ export function ColorPicker(props: ColorPickerProps) {
       throw new RangeError('ColorPicker value requires #RRGGBB')
     return text.toLowerCase()
   })
-  const [draft, setDraft] = createSignal(untrack(canonical))
-  const [open, setOpen] = createSignal(false)
+  const [draft, setDraft] = createSignal(canonical)
   const disabled = () => props.disabled ?? field?.disabled()
   const readonly = () => props.readonly ?? field?.readonly()
+  const locked = () => Boolean(disabled() || readonly())
+  const [open, setOpen] = createSignal<boolean>((previous) =>
+    locked() ? false : (previous ?? false),
+  )
   const invalid = () => !/^#[\da-f]{6}$/i.test(draft())
   const channels = createMemo(() =>
     [1, 3, 5].map((offset) =>
@@ -53,21 +55,12 @@ export function ColorPicker(props: ColorPickerProps) {
     ),
   )
   let input: HTMLInputElement | undefined
-  createEffect(canonical, (value) => {
-    setDraft(value)
-  })
   createEffect(
     () =>
       disabled() || readonly() || !invalid()
         ? ''
         : (props.messages?.invalid ?? 'Enter a color as #RRGGBB.'),
     (text) => input?.setCustomValidity(text),
-  )
-  createEffect(
-    () => Boolean(disabled() || readonly()),
-    (blocked) => {
-      if (blocked) setOpen(false)
-    },
   )
   function change(text: string) {
     if (disabled() || readonly()) return

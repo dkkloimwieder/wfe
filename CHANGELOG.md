@@ -1,5 +1,75 @@
 # Changelog
 
+## Unreleased
+
+- MarkdownEditor accepts image uploads through paste, drop, and file choice in both modes. The issue tracker shows application-owned uploads and in-place Markdown editing.
+
+- Add MarkdownEditor with Rich text and Markdown modes, native form submission, and draft controls.
+- Add MarkdownView for CommonMark and GFM, with task changes that the application can accept or reject.
+- Add the Clean theme preset with square controls and light, dark, and monochrome modes.
+- Use Clean chart tokens to distinguish generated series fields. Sketchy, Vanilla, and Laser keep their released layer colors.
+- Slider, Tabs, and Calendar now inherit right-to-left direction from the document by default.
+- Add optional swipe dismissal to Sheet and preset heights for bottom sheets. The grip stays visible while the content scrolls.
+
+- Add optional locale formatting, decimal input, and keyboard, wheel, and button stepping to NumberInput.
+- Add LocaleProvider for scoped formatting and reading direction. Carry the settings into popup content.
+- Keep LogViewport and the calendar edit recipe from shifting surrounding controls. Announce accepted keyboard changes to an image crop.
+
+- Add AttachmentList previews, upload states, and file actions. Add ImageCrop with keyboard and pointer controls.
+- Add LogViewport for chat history and streaming logs with reader-controlled following.
+- Restore Popover trigger focus when Escape arrives before the popup takes focus.
+- Fit DateTimePicker popup height to each stage and cap DateRangePicker at the shared field width.
+- Move calendar events with Space on the event. Keep Gantt and calendar labels fully visible.
+
+- DateTimePicker, TimePicker, and generated forms now use the clock for time entry by default and still accept the deprecated `timeView="columns"` option.
+- Add range selection and event creation requests to EventCalendar. Drag empty time or press Enter on a selection to request creation directly. Edit mode supports double-click activation, move, and resize.
+- Put timed overflow controls near their events. Show the all-day label in clock-change weeks and distinguish times from titles in event lists.
+- Add week, day, and agenda views to EventCalendar. The time grid shows real slots on clock-change days. The agenda keeps date headings in view as you scroll.
+- Align calendar event labels and continuation marks. Fit the phone toolbar on two rows and keep its date field required.
+
+- Add EventCalendar with month navigation, event overflow, and a compact day list.
+- Keep the native one-time-code input over its cells in Sketchy.
+
+- Add a one-time-code input with one native field, grouped cells, and whole-code paste.
+- Add Avatar image fallbacks and keyboard-accessible HoverCard link previews.
+- Keep FormGrid footer buttons attached during hydration.
+- Model viewport scrolling in modal unit tests.
+- Add offline benchmarks for runtime agent actions and Solid source answers.
+- Ship an agent skill with a generated component intent table and two runnable recipes.
+- Use gallery appearance settings and inline validation alerts in the Solid starter.
+- Define the agent composition plan for Solid source, JSON screens, and runtime actions.
+- Generate an indexed component reference and ship a versioned JSON manifest at `@wfe/components/manifest.json`.
+- Add control slots, action descriptions, and composition warnings in application development builds.
+- Add a Solid starter and a preview for local JSON screens and application bindings.
+- Add a versioned JSON screen format with catalog validation, a generated schema, and an optional agent bridge.
+- Include Agent in the package inventory and align the console and generated form with the Admin layout.
+- Add a scoped agent bridge for opted-in generated forms.
+- Report agent step outcomes and add opt-in journal and undo for draft edits.
+- Give Admin section tables the full content area and show every table title in its header.
+- Update TanStack DB to `1.0.0-rc.1.6` and DB IVM to `1.0.0-rc.1.4`.
+- Keep Tooltip explanations open when users click an `aria-disabled` trigger.
+- Generate distinct IDs for dropdown, context, and submenu triggers. Keep IDs that callers supply.
+- Match menu typeahead against visible item labels and skip hidden or decorative text.
+- Inherit text direction for Tree and ToggleGroup arrow keys unless the caller supplies a direction.
+- Send native form events after users pick or clear a date, range, datetime, or time.
+- Use shared disabled colors on the standalone TimeClock face.
+- Restore focus after tenant selection so Escape closes the Admin drawer at tablet width.
+- Keep submenus open when keyboard navigation reaches them before the root menu sets focus.
+- Close only the submenu when Escape reaches its trigger during opening.
+- Keep table header filters open when a nested choice returns focus to its trigger.
+- Focus the new gallery heading after navigation from a compact sidebar flyout.
+- Keep Table demo row edits open when a choice popup closes.
+- Report Chromium network-change retries in browser runs.
+- Keep short Admin tables within their height limits and scroll long lists inside the tables.
+- Keep nested controls open and focused when users reopen them immediately in a Sheet or Dialog.
+- Expose retained popups to assistive technology when they open inside a Sheet or Dialog.
+- Document `nativeEvents` as a supported API for direct browser listeners with owner cleanup.
+- Add Solid hydration keys to the precompiled Node entries for Components, Generator, and Shell.
+- Report size per built package export and check for gzip growth in the consumer gate.
+- Add an opt-in gallery smoke list for Chromium, Firefox, and WebKit.
+- Reduce duplicate reactive subscriptions when controls track native event names.
+- Dispose example fixtures directly on Solid 2.0.4.
+
 ## v0.0.14 (2026-11-28)
 
 - Add a User application to the [gallery](examples/README.md#components) with Home, Support, Notifications, Account, and Preferences in one shell.

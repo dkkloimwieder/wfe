@@ -11,11 +11,34 @@ import type { Polygon } from '../../../utils/src/index.ts'
 
 import type { BasePlacement, Placement } from '../popper/utils.ts'
 
-import { isKeyboardReachable } from '../../../../../internal/renderedElement.ts'
+import {
+  getRenderedText,
+  isKeyboardReachable,
+} from '../../../../../internal/renderedElement.ts'
 import type {
   CollectionItemWithRef,
   CollectionNode,
 } from '../primitives/index.ts'
+
+export interface MenuCollectionItem extends CollectionItemWithRef {
+  readLabel: () => string
+}
+
+export function getMenuSearchText(item: CollectionNode<MenuCollectionItem>) {
+  return item.rawValue.readLabel()
+}
+
+export function readMenuLabel(
+  element: Element | undefined,
+  descriptionId?: string,
+) {
+  return getRenderedText(
+    element,
+    (part) =>
+      part.id === descriptionId ||
+      part.matches('kbd, svg, [role="img"], script, style, template'),
+  )
+}
 
 export function isMenuItemReachable(
   item: CollectionNode<CollectionItemWithRef>,

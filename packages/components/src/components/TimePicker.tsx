@@ -1,9 +1,11 @@
+import { getElementDirection, useLocaleScope } from '../internal/locale'
+import { localeTimeFormat } from '../internal/dateLocale'
+import { warnMixedControlProps } from '../internal/controlDiagnostics'
 import {
   createEditableDraft,
   createDraftValidity,
 } from '../internal/editableDraft'
 import {
-  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -11,6 +13,7 @@ import {
   Show,
   useContext,
 } from 'solid-js'
+import { createPickerFormEvents } from '../internal/pickerFormEvents'
 import {
   ControlSurface,
   type ControlDecorationProps,
@@ -26,7 +29,7 @@ import {
 import { Button, Input } from './NativeFields'
 import { Icon } from './Icon'
 import { Popover } from './Popover'
-import { TimeSelection } from './TimeSelection'
+import { TimeSelection, type TimeSelectionProps } from './TimeSelection'
 import {
   resolveTimePickerMessages,
   timePickerMessages,
@@ -41,9 +44,11 @@ export type TimePickerProps = ControlDecorationProps & {
   value?: string
   onValueChange: (value: string | undefined) => void
   onValidityChange?: (valid: boolean) => void
-  timeView?: 'columns' | 'clock'
+  /** Defaults to 'clock'. The 'columns' view is deprecated. */
+  timeView?: TimeSelectionProps['timeView']
   timeFormat?: TimeInputFormat
   locale?: string
+  direction?: 'ltr' | 'rtl'
   min?: string
   max?: string
   disabled?: boolean
@@ -82,6 +87,13 @@ function format(value: Clock, pattern: TimeInputFormat, locale?: string) {
 }
 
 export function TimePicker(props: TimePickerProps) {
+  const scope = useLocaleScope()
+  const locale = () => props.locale ?? scope.locale()
+  const dir = () => props.direction ?? scope.dir()
+  const timeFormat = () =>
+    props.timeFormat ??
+    (scope.localizedDefaults() ? localeTimeFormat(locale()!) : undefined)
+  warnMixedControlProps('TimePicker', props, ['value', 'defaultValue'])
   const messages = resolveTimePickerMessages(() => props.messages)
   const field = useContext(FieldContext)
   const generated = createUniqueId()
@@ -89,7 +101,7 @@ export function TimePicker(props: TimePickerProps) {
   const id = () => props.id ?? field?.baseControlId() ?? generated
   const disabled = () => props.disabled ?? field?.disabled()
   const readonly = () => props.readonly ?? field?.readonly()
-  const pattern = () => timeInputPattern(props.timeFormat)
+  const pattern = () => timeInputPattern(timeFormat())
   const accepted = createMemo(() => canonicalParts(props.value))
   const bounds = createMemo(() => ({
     min: canonicalParts(props.min),
@@ -97,12 +109,12 @@ export function TimePicker(props: TimePickerProps) {
   }))
   const display = () => {
     const value = accepted()
-    return value ? format(value, pattern(), props.locale) : ''
+    return value ? format(value, pattern(), locale()) : ''
   }
   const [draft, setLocalDraft] = createEditableDraft(() => [
     display(),
-    props.timeFormat,
-    props.locale,
+    timeFormat(),
+    locale(),
   ])
   function withPrecision(value: Clock): Clock {
     return { ...value, second: value.second ?? accepted()?.second }
@@ -116,12 +128,17 @@ export function TimePicker(props: TimePickerProps) {
   }
   const invalid = createMemo(() => {
     if (!draft().trim()) return false
-    const parsed = parseTimeInput(draft(), pattern(), props.locale)
+    const parsed = parseTimeInput(draft(), pattern(), locale())
     return !parsed || !inRange(withPrecision(parsed))
   })
   const localInvalid = invalid
   const error = () => messages.invalidTime(pattern())
   let input: HTMLInputElement | undefined
+  let valueInput: HTMLInputElement | undefined
+  const formEvents = createPickerFormEvents(
+    () => input,
+    () => valueInput,
+  )
   let trigger: HTMLButtonElement | undefined
   let popup: HTMLDivElement | undefined
   let alive = true
@@ -136,16 +153,13 @@ export function TimePicker(props: TimePickerProps) {
     nativeWhenLocked: 'preserve',
     onValidityChange: (valid) => props.onValidityChange?.(valid),
   })
-  const [open, setOpen] = createSignal(false)
+  const locked = () => Boolean(disabled() || readonly())
+  const [open, setOpen] = createSignal<boolean>((previous) =>
+    locked() ? false : (previous ?? false),
+  )
   const [hour, setHour] = createSignal(0)
   const [minute, setMinute] = createSignal(0)
   const [second, setSecond] = createSignal(0)
-  createEffect(
-    () => Boolean(disabled() || readonly()),
-    (locked) => {
-      if (locked) setOpen(false)
-    },
-  )
   function change(value: string) {
     if (disabled() || readonly()) return
     setLocalDraft(value)
@@ -153,7 +167,7 @@ export function TimePicker(props: TimePickerProps) {
       props.onValueChange(undefined)
       return
     }
-    const parsed = parseTimeInput(value, pattern(), props.locale)
+    const parsed = parseTimeInput(value, pattern(), locale())
     if (!parsed) return
     const next = withPrecision(parsed)
     if (!inRange(next)) return
@@ -164,7 +178,7 @@ export function TimePicker(props: TimePickerProps) {
   function changeOpen(value: boolean) {
     if (value && (disabled() || readonly())) return
     if (value) {
-      const seed = parseTimeInput(draft(), pattern(), props.locale) ??
+      const seed = parseTimeInput(draft(), pattern(), locale()) ??
         accepted() ??
         bounds().min ?? { hour: 0, minute: 0 }
       setHour(seed.hour)
@@ -182,8 +196,10 @@ export function TimePicker(props: TimePickerProps) {
     if (disabled() || readonly() || !inRange(selected())) return
     const previousFocus = popup?.ownerDocument.activeElement
     const owned = Boolean(previousFocus && popup?.contains(previousFocus))
-    change(format(selected(), pattern(), props.locale))
-    setLocalDraft(display())
+    formEvents.commit(() => {
+      change(format(selected(), pattern(), locale()))
+      setLocalDraft(display())
+    })
     const active = trigger?.ownerDocument.activeElement
     if (
       alive &&
@@ -197,15 +213,31 @@ export function TimePicker(props: TimePickerProps) {
     setOpen(false)
   }
   return (
-    <div class="ui-date-picker ui-time-picker" data-ui="">
+    <div
+      dir={dir()}
+      data-slot="time-picker-root"
+      class="ui-date-picker ui-time-picker"
+      data-ui=""
+    >
       <Show when={!field}>
-        <label for={id()} class="ui-label">
+        <label data-slot="time-picker-label" for={id()} class="ui-label">
           {props.label}
         </label>
       </Show>
-      <Popover open={open()} onOpenChange={changeOpen}>
-        <ControlSurface class="ui-input-affix" decoration={props.decoration}>
+      <Popover
+        locale={locale()}
+        dir={dir()}
+        open={open()}
+        onOpenChange={changeOpen}
+        overlap={props.timeView !== 'columns'}
+      >
+        <ControlSurface
+          data-slot="time-picker-surface"
+          class="ui-input-affix"
+          decoration={props.decoration}
+        >
           <Input
+            data-slot="time-picker-input"
             id={id()}
             type="text"
             value={draft()}
@@ -224,7 +256,9 @@ export function TimePicker(props: TimePickerProps) {
             ref={(node) => {
               input = node
             }}
-            onValueChange={change}
+            onValueChange={(value, event) => {
+              if (!formEvents.isNotification(event)) change(value)
+            }}
             onBlur={() => {
               if (!invalid()) setLocalDraft(display())
             }}
@@ -247,6 +281,7 @@ export function TimePicker(props: TimePickerProps) {
             }}
           />
           <Popover.Trigger
+            data-slot="time-picker-trigger"
             type="button"
             class="ui-date-trigger"
             data-ui-action="adornment"
@@ -259,6 +294,7 @@ export function TimePicker(props: TimePickerProps) {
             <Icon glyph={iconClock} />
           </Popover.Trigger>
           <Button
+            data-slot="time-picker-clear-button"
             type="button"
             class="ui-input-clear"
             data-ui-action="adornment"
@@ -267,7 +303,7 @@ export function TimePicker(props: TimePickerProps) {
             onClick={() => {
               if (disabled() || readonly()) return
               input?.focus({ preventScroll: true })
-              change('')
+              formEvents.commit(() => change(''))
             }}
           >
             <Icon name="cross" />
@@ -275,6 +311,14 @@ export function TimePicker(props: TimePickerProps) {
         </ControlSurface>
         <Popover.Portal>
           <Popover.Content
+            data-slot="time-picker-content"
+            data-time-view={props.timeView ?? 'clock'}
+            dir={
+              dir() ??
+              (props.timeView !== 'columns' && trigger
+                ? getElementDirection(trigger)
+                : undefined)
+            }
             class="ui-date-popup ui-time-popup"
             ref={(node) => {
               popup = node
@@ -287,19 +331,19 @@ export function TimePicker(props: TimePickerProps) {
                     ?.querySelector<HTMLElement>(
                       '[role=slider], [role=option][tabindex="0"]',
                     )
-                    ?.focus()
+                    ?.focus({ preventScroll: props.timeView !== 'columns' })
               })
             }}
           >
-            <Popover.Title>
+            <Popover.Title data-slot="time-picker-title">
               {messages.timePickerTitle(props.label)}
             </Popover.Title>
             <FieldContext value={null}>
               <TimeSelection
                 value={{ hour: hour(), minute: minute(), second: second() }}
                 timeView={props.timeView}
-                timeFormat={props.timeFormat}
-                locale={props.locale}
+                timeFormat={timeFormat()}
+                locale={locale()}
                 messages={props.messages}
                 disabled={disabled()}
                 readonly={readonly()}
@@ -311,6 +355,7 @@ export function TimePicker(props: TimePickerProps) {
                 }}
               />
               <Button
+                data-slot="time-picker-apply-button"
                 type="button"
                 disabled={disabled() || readonly() || !inRange(selected())}
                 onClick={apply}
@@ -323,13 +368,22 @@ export function TimePicker(props: TimePickerProps) {
       </Popover>
       <Show when={props.name}>
         <input
+          data-slot="time-picker-hidden-input"
           type="hidden"
           name={props.name}
           value={props.value ?? ''}
           disabled={disabled()}
+          ref={(node) => {
+            valueInput = node
+          }}
         />
       </Show>
-      <span id={errorId} class="ui-field-error" hidden={!localInvalid()}>
+      <span
+        data-slot="time-picker-error"
+        id={errorId}
+        class="ui-field-error"
+        hidden={!localInvalid()}
+      >
         {error()}
       </span>
     </div>

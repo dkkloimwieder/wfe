@@ -11,7 +11,6 @@ import {
 import type { CalendarRange, IconName } from '@wfe/components'
 import {
   DashboardHeaderActions,
-  DashboardPanel,
   DashboardShell,
   SidebarContextSwitcher,
   SidebarGroup,
@@ -332,7 +331,7 @@ const defaultPageSizes = [10, 25, 50]
 export function BlockTable<T>(
   props: Omit<TableProps<T>, 'title'> & {
     title: string
-    layout?: 'main' | 'panel'
+    layout?: 'main' | 'short'
     pageSizes?: readonly number[] | false
     /** Changing application filters sends the current workspace back to page one. */
     pageScope?: readonly unknown[]
@@ -347,17 +346,18 @@ export function BlockTable<T>(
     (props.pagination ||
       (!props.renderBody &&
         (props.clientPagination || props.pageSizes !== false)))
-  const workspace = () => (
+  const short = () => props.layout === 'short'
+  return (
     <ReadOnlyTable
       {...omit(props, 'class', 'layout', 'pageSizes', 'pageScope')}
-      titleVisible={props.layout !== 'panel'}
       class={[
         'blocks-table',
-        props.layout === 'panel' ? 'blocks-table-short' : 'blocks-table-main',
+        short() ? 'blocks-table-short' : 'blocks-table-main',
+        short() && hasPagination() && 'blocks-table-short-paged',
         props.class,
       ]}
       selection
-      fill={props.layout !== 'panel'}
+      fill={!short()}
       toolbarLayout="wrap"
       minWidth={props.minWidth ?? '42rem'}
       cellWrap={props.cellWrap ?? 'normal'}
@@ -400,19 +400,6 @@ export function BlockTable<T>(
             })
       }
     />
-  )
-  return (
-    <Show when={props.layout === 'panel'} fallback={workspace()}>
-      <DashboardPanel
-        class="blocks-workspace-panel"
-        data-block-pagination={hasPagination() ? '' : undefined}
-        role="group"
-        title={props.title}
-        titleAs="h3"
-      >
-        {workspace()}
-      </DashboardPanel>
-    </Show>
   )
 }
 

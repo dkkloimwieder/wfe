@@ -1,0 +1,83 @@
+{
+  "importPath": "@wfe/components/combobox",
+  "purpose": "Search and choose from a list of options.",
+  "members": ["Combobox"],
+  "example": "import { Combobox } from '@wfe/components/combobox'\n\nexport function Example() {\n  return (\n    <Combobox\n      options={['Ada']}\n      itemComponent={(props) => <Combobox.Item item={props.item}><Combobox.ItemLabel>{props.item.rawValue}</Combobox.ItemLabel></Combobox.Item>}\n    >\n      <Combobox.Label>Assignee</Combobox.Label>\n      <Combobox.Control><Combobox.Input /><Combobox.Trigger>Choices</Combobox.Trigger></Combobox.Control>\n      <Combobox.Portal><Combobox.Content><Combobox.Listbox /></Combobox.Content></Combobox.Portal>\n    </Combobox>\n  )\n}",
+  "gallery": "choices",
+  "requiredParts": [
+    "Combobox.Control",
+    "Combobox.Input",
+    "Combobox.Content",
+    "Combobox.Listbox"
+  ],
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-disabled",
+    "data-readonly",
+    "data-required",
+    "data-invalid",
+    "data-selected",
+    "data-highlighted",
+    "data-key",
+    "data-placeholder-shown"
+  ],
+  "slots": [
+    "combobox-root",
+    "combobox-control",
+    "combobox-input",
+    "combobox-trigger",
+    "combobox-icon",
+    "combobox-label",
+    "combobox-description",
+    "combobox-error-message",
+    "combobox-content",
+    "combobox-listbox",
+    "combobox-item",
+    "combobox-item-label",
+    "combobox-item-description",
+    "combobox-item-indicator",
+    "combobox-section",
+    "combobox-arrow",
+    "combobox-hidden-select",
+    "combobox-status",
+    "combobox-footer"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "select",
+      "argument": "Option | Option[] | null",
+      "reports": "onValueChange"
+    },
+    {
+      "name": "setInputValue",
+      "argument": "string",
+      "reports": "onInputChange"
+    }
+  ],
+  "defaults": {
+    "Combobox": {
+      "defaultOpen": false,
+      "multiple": false,
+      "allowsEmptyCollection": true,
+      "disallowEmptySelection": false,
+      "allowDuplicateSelectionEvents": true,
+      "gutter": 8,
+      "sameWidth": true,
+      "modal": false,
+      "defaultFilter": "contains",
+      "triggerMode": "input",
+      "removeOnBackspace": true
+    }
+  }
+}

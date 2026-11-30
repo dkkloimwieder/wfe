@@ -1,20 +1,19 @@
 /* Options, menu and command items, tree rows, and calendar days share the
    same interactions. An item can also mark an active keyboard descendant. */
 :is([data-ui], [data-ui-tokens])
-  :is(.popup-option, .ui-menu-item, .ui-tree-item, .ui-calendar td button) {
+  :is(
+    .popup-option,
+    .ui-menu-item,
+    .ui-tree-item,
+    .ui-calendar td button,
+    .ui-event-calendar-date,
+    .ui-event-calendar-week-strip button
+  ) {
   --_ui-choice-selected: 0 0 transparent;
   --_ui-choice-state-shadow: initial;
   --_ui-choice-hover-effect: initial;
   --_ui-choice-hover-shadow: initial;
-  --_ui-choice-hover-text: none;
   --_ui-action-decoration-opacity: 0;
-
-  &.ui-command-option {
-    --_ui-choice-hover-text: var(
-      --ui-laser-text-glow,
-      var(--_ui-laser-text-glow, none)
-    );
-  }
 
   @media (forced-colors: none) {
     box-shadow: var(--_ui-choice-hover-shadow, var(--_ui-choice-state-shadow));
@@ -34,10 +33,7 @@
         --_ui-choice-hover-shadow:
           var(--_ui-choice-hover-effect),
           var(--_ui-choice-state-shadow, 0 0 transparent);
-        text-shadow: var(
-          --ui-choice-hover-text-shadow,
-          var(--_ui-choice-hover-text)
-        );
+        text-shadow: var(--ui-choice-hover-text-shadow, none);
       }
     }
 

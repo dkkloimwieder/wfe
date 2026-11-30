@@ -1,3 +1,5 @@
+import { getElementDirection, useLocaleScope } from '../internal/locale'
+import { localeWeekStart } from '../internal/dateLocale'
 import { resolveCalendarMessages, type CalendarMessages } from './dateMessages'
 import {
   calendarRangeValue,
@@ -11,7 +13,7 @@ import {
   omit,
   onSettled,
   Show,
-  createEffect,
+  createRenderEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -20,12 +22,13 @@ import {
 import { Button, Input } from './NativeFields'
 import { nativeEvents } from '../utils/nativeEvents'
 import {
+  calendarWeeks,
   parseDate,
   dateValue,
   isSupportedDateYear,
   isDateWithinBounds,
 } from '../utils/date'
-import { dateFormatter } from '../utils/intlFormat'
+import { dateFormatter, numberFormatter } from '../utils/intlFormat'
 import { utcDate, modifyDate } from '../vendor/corvu-calendar/utils'
 import { navigateDay } from '../vendor/corvu-calendar/navigation'
 
@@ -91,16 +94,34 @@ type CalendarViewProps = CalendarProps & {
   rangeEnd?: string
 }
 function CalendarView(props: CalendarViewProps) {
+  const scope = useLocaleScope()
+  const locale = () => props.locale ?? scope.locale() ?? 'en-US'
+  const direction = () => props.direction ?? scope.dir()
   const messages = resolveCalendarMessages(() => props.messages)
+  const monthCount = createMemo(() => {
+    const count = props.numberOfMonths ?? 1
+    if (!Number.isInteger(count) || count < 1 || count > 3)
+      throw new RangeError('Calendars support one to three visible months')
+    return count
+  })
   const initial = untrack(
     () => props.value ?? props.initialMonth ?? '1970-01-01',
   )
-  const [focused, setFocused] = createSignal(
-    parseDate(initial) ? initial : '1970-01-01',
+  const initialDay = parseDate(initial) ? initial : '1970-01-01'
+  const selectedDay = createMemo(() => {
+    const value = props.value
+    return parseDate(value) ? value : undefined
+  })
+  const [focused, setFocused] = createSignal<string>(
+    (previous) => selectedDay() ?? previous ?? initialDay,
   )
-  const [month, setMonth] = createSignal(
-    untrack(() => focused().slice(0, 7) + '-01'),
-  )
+  const [month, setMonth] = createSignal<string>((previous) => {
+    const first = previous ?? initialDay.slice(0, 7) + '-01'
+    const day = selectedDay()
+    // A selection change fits into the current viewport. Layout changes alone
+    // keep the month the user last navigated to.
+    return day ? firstMonthFor(day, first, untrack(monthCount)) : first
+  })
   const [choosing, setChoosing] = createSignal(false)
   const title = createUniqueId()
   let heading!: HTMLButtonElement
@@ -110,7 +131,16 @@ function CalendarView(props: CalendarViewProps) {
   onSettled(() => () => {
     alive = false
   })
-  const start = () => Math.max(0, Math.min(6, props.startOfWeek ?? 1))
+  const weekStart = createMemo(() =>
+    Math.max(
+      0,
+      Math.min(
+        6,
+        props.startOfWeek ??
+          (scope.localizedDefaults() ? localeWeekStart(locale()) : 1),
+      ),
+    ),
+  )
   const disabled = (day: Date) => {
     const value = dateValue(day)
     return Boolean(
@@ -121,41 +151,26 @@ function CalendarView(props: CalendarViewProps) {
     )
   }
   const formatter = () =>
-    dateFormatter(props.locale ?? 'en-US', {
+    dateFormatter(locale(), {
       calendar: 'gregory',
       month: 'long',
       year: 'numeric',
       timeZone: 'UTC',
     })
   const label = (day: Date) =>
-    dateFormatter(props.locale ?? 'en-US', {
+    dateFormatter(locale(), {
       calendar: 'gregory',
       dateStyle: 'full',
       timeZone: 'UTC',
     }).format(day)
-  const monthCount = createMemo(() => {
-    const count = props.numberOfMonths ?? 1
-    if (!Number.isInteger(count) || count < 1 || count > 3)
-      throw new RangeError('Calendars support one to three visible months')
-    return count
-  })
   const monthViews = createMemo(() =>
     Array.from({ length: monthCount() }, (_, index) => {
       const first = modifyDate(parseDate(month())!, { month: index })
       if (!isSupportedDateYear(first.getUTCFullYear())) return undefined
       const value = dateValue(first)
-      const offset = (first.getUTCDay() - start() + 7) % 7
       return {
         value,
-        weeks: Array.from({ length: 6 }, (_, week) =>
-          Array.from({ length: 7 }, (_, day) =>
-            utcDate(
-              first.getUTCFullYear(),
-              first.getUTCMonth(),
-              1 - offset + week * 7 + day,
-            ),
-          ),
-        ),
+        weeks: calendarWeeks(first, weekStart()),
       }
     }).filter((view): view is NonNullable<typeof view> => view !== undefined),
   )
@@ -172,18 +187,22 @@ function CalendarView(props: CalendarViewProps) {
   )
   const selected = (value: string) =>
     props.selected?.(value) ?? props.value === value
-  function showDate(value: string, force = false) {
+  function firstMonthFor(value: string, first: string, count: number) {
     const target = value.slice(0, 7) + '-01'
-    const views = monthViews()
-    if (force || target < month()) setMonth(target)
-    else if (target > views.at(-1)!.value) {
-      const first = modifyDate(parseDate(target)!, { month: 1 - monthCount() })
-      setMonth(
-        isSupportedDateYear(first.getUTCFullYear())
-          ? dateValue(first)
-          : '0001-01-01',
-      )
-    }
+    if (target < first) return target
+    const last = modifyDate(parseDate(first)!, { month: count - 1 })
+    if (parseDate(target)! <= last) return first
+    const next = modifyDate(parseDate(target)!, { month: 1 - count })
+    return isSupportedDateYear(next.getUTCFullYear())
+      ? dateValue(next)
+      : '0001-01-01'
+  }
+  function showDate(value: string, force = false) {
+    setMonth(
+      force
+        ? value.slice(0, 7) + '-01'
+        : firstMonthFor(value, month(), monthCount()),
+    )
   }
   const tabDay = createMemo(() => {
     const all = visibleDays()
@@ -192,17 +211,10 @@ function CalendarView(props: CalendarViewProps) {
       all.find((day) => !disabled(day))
     )
   })
-  createEffect(
-    () => props.value,
-    (value) => {
-      if (!parseDate(value)) return
-      const previous = untrack(() => host?.ownerDocument.activeElement)
-      const owned = previous && untrack(() => host?.contains(previous))
-      setFocused(value!)
-      untrack(() => showDate(value!))
-      if (owned && previous) focusDate(value!, previous)
-    },
-  )
+  createRenderEffect(selectedDay, (day) => {
+    const previous = host?.ownerDocument.activeElement
+    if (day && previous && host.contains(previous)) focusDate(day, previous)
+  })
   function focusDate(value: string, previous?: Element) {
     queueMicrotask(() =>
       untrack(() => {
@@ -254,11 +266,11 @@ function CalendarView(props: CalendarViewProps) {
             <For each={Array.from({ length: 7 }, (_, index) => index)}>
               {(index) => (
                 <th scope="col">
-                  {dateFormatter(props.locale ?? 'en-US', {
+                  {dateFormatter(locale(), {
                     calendar: 'gregory',
                     weekday: 'short',
                     timeZone: 'UTC',
-                  }).format(utcDate(2024, 0, 7 + ((start() + index) % 7)))}
+                  }).format(utcDate(2024, 0, 7 + ((weekStart() + index) % 7)))}
                 </th>
               )}
             </For>
@@ -320,8 +332,11 @@ function CalendarView(props: CalendarViewProps) {
                                   day,
                                   event.key,
                                   event.shiftKey,
-                                  start(),
-                                  props.direction === 'rtl',
+                                  weekStart(),
+                                  (direction() ??
+                                    getElementDirection(
+                                      event.currentTarget,
+                                    )) === 'rtl',
                                   disabled,
                                 )
                                 if (
@@ -337,7 +352,11 @@ function CalendarView(props: CalendarViewProps) {
                             })}
                           >
                             <span class="ui-calendar-day-number">
-                              {day.getUTCDate()}
+                              {scope.localizedDefaults()
+                                ? numberFormatter(locale(), {
+                                    useGrouping: false,
+                                  }).format(day.getUTCDate())
+                                : day.getUTCDate()}
                             </span>
                           </Button>
                         </Show>
@@ -360,7 +379,7 @@ function CalendarView(props: CalendarViewProps) {
       data-multiple-months={monthCount() > 1 ? '' : undefined}
       tabindex={-1}
       data-ui=""
-      dir={props.direction}
+      dir={direction()}
       onKeyDown={(event) => {
         if (choosing() && event.key === 'Escape') {
           event.preventDefault()
@@ -495,7 +514,7 @@ function CalendarView(props: CalendarViewProps) {
                       })
                     }}
                   >
-                    {dateFormatter(props.locale ?? 'en-US', {
+                    {dateFormatter(locale(), {
                       calendar: 'gregory',
                       month: 'long',
                       timeZone: 'UTC',

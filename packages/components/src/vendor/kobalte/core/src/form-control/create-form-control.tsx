@@ -16,7 +16,21 @@ export function createFormControl(
   props: Parameters<typeof _createFormControl>[0],
 ): { formControlContext: ReturnType<typeof _createFormControl> } {
   const context = _createFormControl(props)
-  if (!isServer) return { formControlContext: context }
+  if (!isServer) {
+    return {
+      formControlContext: {
+        ...context,
+        getAriaDescribedBy(describedBy) {
+          if (context.validationState() === 'invalid')
+            return context.getAriaDescribedBy(describedBy)
+          return (
+            [context.descriptionId(), describedBy].filter(Boolean).join(' ') ||
+            undefined
+          )
+        },
+      },
+    }
+  }
 
   // SSR collects sibling IDs without signal setters. The primitive still formats ARIA.
   const ids: Record<

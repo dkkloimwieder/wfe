@@ -6,7 +6,7 @@
  * https://github.com/adobe/react-spectrum/blob/bfce84fee12a027d9cbc38b43e1747e3e4b4b169/packages/@react-stately/selection/src/SelectionManager.ts
  */
 
-import type { Accessor } from 'solid-js'
+import { createProjection, type Accessor } from 'solid-js'
 
 import type { Collection, CollectionNode } from '../primitives/index.ts'
 import {
@@ -23,6 +23,7 @@ import {
 export class SelectionManager implements MultipleSelectionManager {
   private collection: Accessor<Collection<CollectionNode>>
   private state: MultipleSelectionState
+  private focusByKey: Readonly<Record<string, boolean>>
 
   constructor(
     collection: Accessor<Collection<CollectionNode>>,
@@ -30,6 +31,10 @@ export class SelectionManager implements MultipleSelectionManager {
   ) {
     this.collection = collection
     this.state = state
+    this.focusByKey = createProjection<Record<string, boolean>>(() => {
+      const key = state.focusedKey()
+      return key === undefined ? {} : { [`key:${key}`]: true }
+    }, {})
   }
 
   /** The type of selection that is allowed in the collection. */
@@ -65,6 +70,11 @@ export class SelectionManager implements MultipleSelectionManager {
   /** The current focused key in the collection. */
   focusedKey(): string | undefined {
     return this.state.focusedKey()
+  }
+
+  /** Track the focus status of a single item. */
+  isFocusedKey(key: string) {
+    return this.focusByKey[`key:${key}`] === true
   }
 
   /** Sets the focused key. */

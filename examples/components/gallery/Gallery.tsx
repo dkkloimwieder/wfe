@@ -10,8 +10,11 @@ import {
   untrack,
 } from 'solid-js'
 import { Breadcrumbs, Button, Icon, InlineAlert } from '@wfe/components'
-import { DashboardShell, SidebarGroup } from '@wfe/components/layout'
-import { nativeEvents } from '@wfe/components/events'
+import {
+  DashboardShell,
+  SidebarGroup,
+  SidebarLink,
+} from '@wfe/components/layout'
 import { DefaultAppearance } from '../../shared/appearance/DefaultAppearance'
 import { AppearanceReview } from '../../shared/appearance/AppearanceReview'
 import { DemoThemePicker } from '../../shared/settings/DemoThemePicker'
@@ -64,10 +67,13 @@ function GalleryContent() {
   )
   const routeUrl = (next: GalleryRoute) => {
     const { preset, scheme } = appearance.overrides()
-    return galleryUrl(appearance.url(), next, {
+    const url = galleryUrl(appearance.url(), next, {
       preset,
       scheme: scheme === undefined ? undefined : schemeIndex[scheme],
     })
+    if (appearance.url().searchParams.has('galleryStress'))
+      url.searchParams.set('galleryStress', '')
+    return url
   }
   const directHref = () => {
     const current = route()
@@ -96,7 +102,10 @@ function GalleryContent() {
       })
     })
   }
-  function change(next: Partial<GalleryRoute>, commit = true) {
+  function change(
+    next: Partial<GalleryRoute>,
+    { commit = true, focusHeading = true } = {},
+  ) {
     if (!alive) return
     const current = route()
     const candidate = { ...current, ...next }
@@ -106,7 +115,7 @@ function GalleryContent() {
     appearance.setUrl(url)
     if (candidate.id !== current.id) {
       reveal(candidate.id)
-      focusTitle()
+      if (focusHeading) focusTitle()
     }
   }
   onSettled(() => {
@@ -238,37 +247,25 @@ function GalleryContent() {
                       each={entries.filter((entry) => entry.group === group)}
                     >
                       {(item) => (
-                        <a
+                        <SidebarLink
                           href={href({
                             ...route(),
                             id: item.id,
                             state: 'normal',
                           })}
-                          aria-current={
-                            route().id === item.id ? 'page' : undefined
+                          active={route().id === item.id}
+                          onSelect={() =>
+                            change(
+                              { id: item.id, state: 'normal' },
+                              { focusHeading: false },
+                            )
                           }
-                          data-ui-text="system"
-                          ref={nativeEvents<HTMLAnchorElement>({
-                            click: (event) => {
-                              if (
-                                event.defaultPrevented ||
-                                event.button !== 0 ||
-                                event.ctrlKey ||
-                                event.metaKey ||
-                                event.shiftKey ||
-                                event.altKey
-                              )
-                                return
-                              event.preventDefault()
-                              change({ id: item.id, state: 'normal' })
-                              close()
-                              controls.close()
-                              focusTitle()
-                            },
-                          })}
+                          closeGroup={close}
+                          closeNavigation={controls.close}
+                          focusTarget={() => heading}
                         >
                           {item.label}
-                        </a>
+                        </SidebarLink>
                       )}
                     </For>
                   )}
@@ -322,7 +319,7 @@ function GalleryContent() {
               showDecorationControls={route().preset === 'default'}
               decorations={route().decorations}
               onDecorationsChange={(decorations, commit) =>
-                change({ decorations }, commit)
+                change({ decorations }, { commit })
               }
               scheme={schemes[route().scheme]!}
               primary={primaryColors[route().primary]!}

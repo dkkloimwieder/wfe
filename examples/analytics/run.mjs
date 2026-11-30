@@ -1,4 +1,5 @@
 import {
+  loadPage,
   startStaticServer,
   launchBrowser,
   attachDiagnostics,
@@ -169,7 +170,7 @@ await withArtifactRun(
           revoke(url)
         }
       })
-      await page.goto(url)
+      await loadPage(page, url)
       await page.waitForFunction(() => Boolean(window.analyticsFixture))
       await reviewThemeHost(page)
       const start = (state) =>

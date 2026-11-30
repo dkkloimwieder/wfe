@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Format and show a value.",
+  "members": ["ValueDisplay"],
+  "example": "import { ValueDisplay } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <ValueDisplay value={1200} format=\"number-grouped\" />\n  )\n}",
+  "gallery": "display",
+  "state": ["data-ui-text"]
+}

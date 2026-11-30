@@ -1,4 +1,5 @@
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -47,7 +48,7 @@ await withArtifactRun(
         console: () => 'observe',
       })
       const errors = report.errors
-      await page.goto(server.url)
+      await loadPage(page, server.url)
       await page.waitForFunction(() => window.styleFixture)
       assert.equal(
         await page.evaluate(

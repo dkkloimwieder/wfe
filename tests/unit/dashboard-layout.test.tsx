@@ -1,5 +1,12 @@
 import { cleanup, fireEvent, render, within } from '@solidjs/testing-library'
-import { Show, createContext, createSignal, flush, useContext } from 'solid-js'
+import {
+  Show,
+  createContext,
+  createSignal,
+  flush,
+  getOwner,
+  useContext,
+} from 'solid-js'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ActivityList, DashboardHeaderActions, TileRow } from '@wfe/components'
 import {
@@ -7,6 +14,7 @@ import {
   DashboardPanel,
   DashboardShell,
   EntryPanel,
+  SidebarContextSwitcher,
 } from '@wfe/components/layout'
 import type { ActivityListItem, EntryPanelProps } from '@wfe/components/layout'
 
@@ -64,6 +72,85 @@ test('shell resolves media breakpoints without a ResizeObserver', () => {
   expect(
     h.container.firstElementChild?.hasAttribute('data-ui-responsive-ready'),
   ).toBe(true)
+})
+
+test('Escape closes the drawer immediately after choosing a sidebar context', async () => {
+  vi.stubGlobal('ResizeObserver', undefined)
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  const tenants = [
+    { id: 'first', kind: 'Tenant', name: 'Northwind' },
+    { id: 'second', kind: 'Tenant', name: 'Contoso' },
+  ]
+  const [tenant, setTenant] = createSignal(tenants[0]!)
+  const h = render(() => (
+    <DashboardShell
+      title="Security"
+      navigation={() => (
+        <SidebarContextSwitcher
+          value={tenant()}
+          options={tenants}
+          onValueChange={setTenant}
+        />
+      )}
+    >
+      <button>Reset changes</button>
+    </DashboardShell>
+  ))
+  const toggle = h.getByRole('button', { name: /^Navigation$/ })
+  fireEvent.click(toggle)
+  flush()
+  fireEvent.click(
+    h.getByRole('button', { name: /Change context: Tenant Northwind/ }),
+  )
+  const option = await h.findByRole('button', { name: 'Tenant Contoso' })
+  option.focus()
+  fireEvent.click(option)
+  flush()
+  expect(tenant().name).toBe('Contoso')
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+  flush()
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(toggle)
+})
+
+test('the sidebar context parent key reuses its read owner on updates', () => {
+  const owners = new Set<ReturnType<typeof getOwner>>()
+  const parent = (name: string) => ({ id: 'parent', kind: 'Tenant', name })
+  const [currentParent, setParent] = createSignal(parent('Northwind'))
+  const value = { id: 'child', kind: 'Project', name: 'Security' }
+  const h = render(() => (
+    <SidebarContextSwitcher
+      parent={readParent()}
+      value={value}
+      options={[value]}
+      onValueChange={() => {}}
+    />
+  ))
+  fireEvent.click(
+    h.getByRole('button', { name: 'Change context: Project Security' }),
+  )
+  flush()
+  const button = h.getByRole('button', {
+    name: 'Up one level: Tenant Northwind',
+  })
+  const initialOwners = new Set(owners)
+  setParent(parent('Contoso'))
+  flush()
+  expect(h.getByRole('button', { name: 'Up one level: Tenant Contoso' })).toBe(
+    button,
+  )
+  expect([...owners].filter((owner) => !initialOwners.has(owner))).toHaveLength(
+    0,
+  )
+
+  function readParent() {
+    owners.add(getOwner())
+    return currentParent()
+  }
 })
 
 test('shell titles, custom headers and actions stay reactive independently of main padding', () => {

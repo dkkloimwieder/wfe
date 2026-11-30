@@ -4,17 +4,25 @@ import { demoSettings } from '../../shared/settings/demoSettings'
 import { useDemoSetting } from '../../shared/settings/useDemoSetting'
 import { BlocksAppShell, createBlockAppRoute } from './BlocksAppShell'
 import { BlocksAppCatalog, catalogSections } from './BlocksAppCatalog'
-import { BlocksBilling } from './BlocksBilling'
+import {
+  billingSections,
+  billingTableSection,
+  BlocksBilling,
+} from './BlocksBilling'
 import { BlocksCreateTenant } from './BlocksCreateTenant'
 import { DashboardContent, dashboardTableSections } from './BlocksDashboard'
 import { dashboardGroups } from './BlocksDashboardSidebar'
 import { BlocksIntegrations, integrationSections } from './BlocksIntegrations'
-import { BlocksIssueTracker, supportSections } from './BlocksIssueTracker'
+import {
+  BlocksIssueTracker,
+  supportSections,
+  supportTableSections,
+} from './BlocksIssueTracker'
 import { RecordsContent, recordGroups } from './BlocksRecordsSidebar'
 import { BlocksTenantAdmin, tenantTableSections } from './BlocksTenantAdmin'
 import { BlocksTenantSettings, settingsSections } from './BlocksTenantSettings'
 import { BlocksUserAccount } from './BlocksUserAccount'
-import { BlocksUserDetail } from './BlocksUserDetail'
+import { accessSections, BlocksUserDetail } from './BlocksUserDetail'
 import { BlocksUserHome } from './BlocksUserHome'
 import { BlocksUserInvitation } from './BlocksUserInvitation'
 import { BlocksUserNotifications } from './BlocksUserNotifications'
@@ -45,7 +53,7 @@ const groups = [
     title: 'Services',
     icon: 'navigation',
     family: 'services',
-    sections: ['Billing and usage', ...integrationSections],
+    sections: [...billingSections, ...integrationSections],
   },
   ...recordGroups
     .filter((group) => group.title !== 'Support')
@@ -74,7 +82,7 @@ const groups = [
     title: 'Platform',
     icon: 'key',
     family: 'access',
-    sections: ['User access', 'Create tenant'],
+    sections: [...accessSections, 'Create tenant'],
   },
 ] as const
 
@@ -151,6 +159,10 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
   const { route, active, section, select } = router
   const integrationSection = () =>
     integrationSections.find((name) => name === section('services'))
+  const billingSection = () =>
+    billingSections.find((name) => name === section('services'))
+  const accessSection = () =>
+    accessSections.find((name) => name === section('access'))
   const title = () => {
     if (active('home')) return 'Member home'
     if (integrationSection()) return 'Integrations and webhooks'
@@ -216,7 +228,9 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
       }
       fillTable={
         active('records') ||
-        section('support') === 'Tickets' ||
+        supportTableSections.some((name) => name === section('support')) ||
+        billingSection() === billingTableSection ||
+        accessSection() !== undefined ||
         section('workspace') === 'My tickets' ||
         section('workspace') === 'Notifications inbox' ||
         section('preferences') === 'Saved table views' ||
@@ -261,7 +275,8 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
       />
       <BlocksBilling
         contentOnly
-        visible={section('services') === 'Billing and usage'}
+        visible={billingSection() !== undefined}
+        section={billingSection()}
         tenant={tenant()}
       />
       <BlocksIntegrations
@@ -296,7 +311,8 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
       />
       <BlocksUserDetail
         contentOnly
-        visible={section('access') === 'User access'}
+        visible={accessSection() !== undefined}
+        section={accessSection()}
       />
       <BlocksCreateTenant
         contentOnly

@@ -99,9 +99,9 @@ No successful Kobalte replay certifies those families.
 ## Retirement and qualification
 
 Beads `wfe-0dj.3` tracks popup repair retirement.
-Beads `wfe-0dj.5` tracks owned native listener retirement after matched upstream evidence.
-Keep the repairs until matched upstream evidence satisfies those tasks.
+Keep the popup repairs until matched upstream evidence satisfies that task.
 A newer version or equal final text alone does not establish that evidence.
+The [native event API](contracts.md#native-event-listener-ownership) supports direct listener order and cleanup.
 
 Run source and built-package behavior tests for changed contracts.
 Retain server rendering, hydration, diagnostics, owner cleanup, and actual heap evidence where those contracts require them.

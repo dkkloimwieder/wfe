@@ -60,7 +60,11 @@ const applicationChoices = choicesFor([
   'All applications',
   ...applications.map(({ name }) => name),
 ])
-const seriesColors = ['var(--ui-primary)', 'var(--ui-accent)', 'var(--ui-text)']
+const seriesColors = [
+  'var(--ui-primary)',
+  'var(--ui-accent)',
+  'var(--ui-chart-series-2, var(--ui-text))',
+]
 const lineStyles = ['solid', 'dashed', 'dotted'] as const
 const dashPatterns = [undefined, '5 3', '2 3']
 const chartTooltip = { use: tooltip, portal: tooltipPortal }
@@ -430,7 +434,7 @@ export function DashboardContent(props: {
       <BlockTable
         class="blocks-attention-table"
         table={attentionTable}
-        layout={tablePage() ? 'main' : 'panel'}
+        layout={tablePage() ? 'main' : 'short'}
         minWidth="32rem"
         pageScope={[tenant(), application(), range()]}
         filterMode={tablePage() ? 'live' : 'staged'}
@@ -463,7 +467,7 @@ export function DashboardContent(props: {
       <BlockTable
         class="blocks-deployments-table"
         table={deploymentTable}
-        layout={tablePage() ? 'main' : 'panel'}
+        layout={tablePage() ? 'main' : 'short'}
         minWidth="32rem"
         pageScope={[tenant(), application(), range()]}
         filterMode={tablePage() ? 'live' : 'staged'}
@@ -595,6 +599,7 @@ export function DashboardContent(props: {
         <Sheet.Portal>
           <Sheet.Overlay />
           <Sheet.Content
+            size="wide"
             initialFocus={() => resolveButton}
             restoreFocus={() => reviewTrigger}
           >

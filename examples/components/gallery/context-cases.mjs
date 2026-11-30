@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { artifactPath } from '../../../scripts/artifacts.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -8,7 +9,7 @@ export async function contextCases({ page, url, record }) {
     'contexts: controlled siblings, parent navigation, search, focus and compact menus',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?contexts=1`)
+      await loadPage(page, `${url}?contexts=1`)
       await reviewContexts(page)
       await page.setViewportSize({ width: 390, height: 844 })
       await page

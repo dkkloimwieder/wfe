@@ -20,7 +20,7 @@ export default defineConfig([
   },
   {
     ...shared,
-    plugins: [solid({ solid: { generate: 'ssr' } })],
+    plugins: [solid({ solid: { generate: 'ssr', hydratable: true } })],
     outDir: 'dist/server',
     dts: false,
   },

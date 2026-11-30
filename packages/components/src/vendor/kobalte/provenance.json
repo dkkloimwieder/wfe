@@ -31,15 +31,15 @@
     },
     "core/src/combobox/combobox-base.tsx": {
       "upstreamSha256": "56463e986f4c7c008a4a42ba83c31c872213236de1547165fc8af9fcac4a3694",
-      "localSha256": "c6251292e4bc31c9f4d78c8746cbb0dbd94605cc57aedf3217bfa9fe2d47bc94"
+      "localSha256": "0419eb63d5e247932c52a8d95cd72e8ce662c6659041615a480aefd980a7ca9a"
     },
     "core/src/combobox/combobox-content.tsx": {
       "upstreamSha256": "7545e2833b0ee4267c6636048ebf904c6a749dbce09e0ee5689908cdd69d13f2",
-      "localSha256": "0440ed696012c01b90ff5f1b9f098fd2a426eed456257d32728377dd07105306"
+      "localSha256": "c247b29b31c02642e4b9546c999b8fa0b9d24470a04a359e48fb287125cf4ca7"
     },
     "core/src/combobox/combobox-context.tsx": {
       "upstreamSha256": "2e2612b2aba86388bc1f0fa42277e4fc4e9145a956b4fac8f97353c263fcbd0f",
-      "localSha256": "cc7ca3417f5342576333bf0c31c9a199dac672ca61cef512917ab91aa12aaa34"
+      "localSha256": "808ecb8e0985454a28bd3af25e629fe22a8de69da7cae9d75626ab83a2fac3c1"
     },
     "core/src/combobox/combobox-control.tsx": {
       "upstreamSha256": "869cab919275bcd2e11b828fbdc9c136407d9bea345414d119601740556cb518",
@@ -91,7 +91,7 @@
     },
     "core/src/dismissable-layer/dismissable-layer.tsx": {
       "upstreamSha256": "f877e291437c4170dd5d4ffd735334b9433c67b233027ec7848a448d2775b4d3",
-      "localSha256": "fa03849a6d9f89786155ac837c0a4e363ea6de891fd46e41c7cf083ac4f69011"
+      "localSha256": "80a3d7dfe47a1e1fb3f341c07b1fea9217fc55d0cbdb4380e5c21f4af7507e06"
     },
     "core/src/dismissable-layer/index.ts": {
       "upstreamSha256": "50c0ae43bbc053ee7620849f0081c846653befb3f2ea8931a9469d9974a3b04b",
@@ -107,7 +107,7 @@
     },
     "core/src/form-control/create-form-control.tsx": {
       "upstreamSha256": "52ead3c2375aab9f90e38a54e27412f5230544bb22cad88e46bdb136d41b58df",
-      "localSha256": "603daf58e8788fa11308e18fb5f632bf256aefe479077b7b8f34483993d1ddf3"
+      "localSha256": "06cde0f87724182e776bc720a026e440452cf6cc8ca7b67d2934c5d697c27a5f"
     },
     "core/src/form-control/form-control-context.tsx": {
       "upstreamSha256": "345ba63f0fd0cfc7865f941b537dcc306b243a8e90324d4fab04f603ced260c3",
@@ -119,7 +119,7 @@
     },
     "core/src/form-control/form-control-error-message.tsx": {
       "upstreamSha256": "7fe3d873ec101a387e419cfe2aca2704239c557d2f951cb1c22b4a3ff9d28ce2",
-      "localSha256": "24154d66603274c28e6ef6179d44d36cdfda010db78d0d7ea9a61630e1d91862"
+      "localSha256": "c9041f3e15d4297b3258c6a4d85c829f7d866e735a99e6d01415cb6ab634fa0f"
     },
     "core/src/form-control/form-control-label.tsx": {
       "upstreamSha256": "114fcc0afeb0f1abd257204de4aac063e8531475b42e3e9e282f0afb34f8d1a2",
@@ -139,7 +139,7 @@
     },
     "core/src/i18n/create-default-locale.ts": {
       "upstreamSha256": "7f0b93ffe190e1d52c5d769afca7cb91f4ec7519d716171f00395edcf5719132",
-      "localSha256": "467a268c899cf8582ce0254507a8c8c4104558a85d94f2bdd6c6ae1e30b87b4f"
+      "localSha256": "3b5141311d14f61550c5cc8e73da7ea97d1b03c1e1b8c2553cabfbf492f237b7"
     },
     "core/src/i18n/create-filter.ts": {
       "upstreamSha256": "d473db8ee59bcfe935e2f1ca28e23584174efddaeafa1abb538f73da32aec968",
@@ -151,7 +151,7 @@
     },
     "core/src/i18n/i18n-provider.tsx": {
       "upstreamSha256": "329c75f1dd69c9980f9373b480e2092a88c8b017255919e9212e1535ab0b11be",
-      "localSha256": "5d1e9d2a8d85cedf95b7f3805aecaca0f2329667d561d88345d18d691668abbb"
+      "localSha256": "9bc7ecc7dfd06b8709cbbf7569a8adf572bbd84e37d66f421a2504fe5a81f224"
     },
     "core/src/i18n/index.tsx": {
       "upstreamSha256": "9b9534f39f7035c23badc6349cc7ca9a59cf372976a278d5c18052d597171649",
@@ -163,15 +163,15 @@
     },
     "core/src/list/create-list-state.ts": {
       "upstreamSha256": "4bacec0e368bf3cd0d960c60a197a2dbc4729bafe357c9fbfca45819e83f9e4f",
-      "localSha256": "ba7fae42117e46724e5fe4848ea7c9eb501dec7a4ef65c62012b8324a4cc2aef"
+      "localSha256": "b71995ed2740f1b73d4ba19915751948ebf8b136b6e4d42edcfdf3036bb656cc"
     },
     "core/src/list/create-selectable-list.ts": {
       "upstreamSha256": "bffa9b53748afa274fe5713cac75c3b3d3cf42847f37a5d0a9ec7b3cf02d5a7b",
-      "localSha256": "1ef77791e65eadc42e61f30994bfbea5fc8b77820e0e5b962594e44b301fed98"
+      "localSha256": "f0fe1d19192f2b9cdc1a7ee0af39b3046d39735747bb26484e89eb2304f91276"
     },
     "core/src/list/create-single-select-list-state.ts": {
       "upstreamSha256": "bbbfe5e6a3426585c0c6b24a7712b2b20169947eef1273b986ba2fe702293281",
-      "localSha256": "a5991e3db39fce86a23fe186f125eac29423f4281fc463e9513cfdef424aa338"
+      "localSha256": "dd97d4e070a05a23d33c276c5723246b8d2374ecf107bdf7c9618195ec5da930"
     },
     "core/src/list/index.ts": {
       "upstreamSha256": "6c50b713c91f6606b2edd79a3cfc5102a8d0d52682b45fff8c62f2b1386a5a12",
@@ -183,7 +183,7 @@
     },
     "core/src/list/list-keyboard-delegate.ts": {
       "upstreamSha256": "f06be684893e3ae6aea81c0871e0a57132c6c83ddc8f541837975115d707ae74",
-      "localSha256": "0fb33ead941252a6f0243bb95149df2bf56d03f860191b0010a91dd30ebf6ccc"
+      "localSha256": "db96f628dfa9dff37acc2e5ff13ac5d9c767752ccba6cfc4118d9f5365a2d01a"
     },
     "core/src/listbox/index.tsx": {
       "upstreamSha256": "9056b04306685111c24ba5efcbe325e80ae43b27e130b705cf95b68d13e40149",
@@ -211,7 +211,7 @@
     },
     "core/src/listbox/listbox-item.tsx": {
       "upstreamSha256": "2e7400eac5057bd05d58a16869db36becf08f51fb616e4b0ee549a8813857502",
-      "localSha256": "7caccc5a66ed7f96e8ba231124614d10c9a50689420a2c8c3baaa15fe2008616"
+      "localSha256": "129c17282b86616abfe184e54b450635b00e5c7b12d774d232a4ec62965a69aa"
     },
     "core/src/listbox/listbox-root.tsx": {
       "upstreamSha256": "045c776361a7d5d4013a90e868ca7dec9a91120ff596e1d26e623a418cdef946",
@@ -247,7 +247,7 @@
     },
     "core/src/popper/popper-context.tsx": {
       "upstreamSha256": "bd5e5b98c2e854d9ad8719d506204d6ca78ff4caf1fb77ce91a60ca0cfde3f56",
-      "localSha256": "90b86533b7fd1de684099c7af7b35b720e23ff7ef216ad5e53c23bae71c170de"
+      "localSha256": "d13f0df92863b14e7f89566c4c320ef26e1cdf310293290a8e4c507018c6a1d4"
     },
     "core/src/popper/popper-positioner.tsx": {
       "upstreamSha256": "687ac8f98312e0b17c446ecb9d35cb91086fc1f8881ca3943c3b987bc3448621",
@@ -255,7 +255,7 @@
     },
     "core/src/popper/popper-root.tsx": {
       "upstreamSha256": "1a1e65b6cb0204c6194050e74a385756f49937cdf4fb1fb1d3d0a6671dd0d7ee",
-      "localSha256": "ae2da0186673a945f255fb5246826b4f74b7bb4eb60cfb2fcb7f89b99fc7b156"
+      "localSha256": "53eeee8a09f0666de4b1b81a992242238632b58ccb6b6b2ad716e6ff7ace3451"
     },
     "core/src/popper/utils.ts": {
       "upstreamSha256": "07d61d76d4eee8d2f5428ec06104a607417a4f246f068dd9ec634ffddf2d7f06",
@@ -323,7 +323,7 @@
     },
     "core/src/primitives/create-tag-name/create-tag-name.ts": {
       "upstreamSha256": "ce030e8da74403bf92c40ee82b8159afe9f9076c728268d7fc63e71e17ee449e",
-      "localSha256": "f39b5990ee756890dc48e7ffbdcfbc8a4ef3b14eabddc4f40fb3e41f25deb373"
+      "localSha256": "166256148ed537e3f4b4ef471e6c03f822d678d68306483b3ba66112a344dd79"
     },
     "core/src/primitives/create-tag-name/index.ts": {
       "upstreamSha256": "7d5f0dfe21de563970d7df2a12bdc6101a63309899dd52ab33142e38249a0495",
@@ -351,15 +351,15 @@
     },
     "core/src/select/select-base.tsx": {
       "upstreamSha256": "96659e93e1ebd146d4a18b8f5d986c1e088d4283956f050a060e0df1c13465e7",
-      "localSha256": "40cdbd44639440f920430e9c0011279640a422923db53dd1452b38fc7f6f4e27"
+      "localSha256": "2040aceca66c0e943115138157c368d734c6c09c90364d5977659ec08f09af29"
     },
     "core/src/select/select-content.tsx": {
       "upstreamSha256": "75f9d9d9a3ac570a9805d952ea3aec8a2d87b942e1e74c7c3be8c17698a97b27",
-      "localSha256": "dff17d7a6a94e01d632112387a6ae1babd766977e8e3ad6a652ee4e118f7ae96"
+      "localSha256": "d2fed52f0977ef765a2d566df966b267e6d0df5c70717976cf9f38b621ca2edc"
     },
     "core/src/select/select-context.tsx": {
       "upstreamSha256": "de40a7fdde2451b44ecd48b3587810ffa905b238a1fed6ed8af9a611c14b359b",
-      "localSha256": "25337ecdccff628782ec92e6dc5c387a39db533f195b8911bd3bacbe478f3561"
+      "localSha256": "4c1a0aaab24b533ad129cf9c3086d6fbf7b8e24d5c44517bd382343860d460ea"
     },
     "core/src/select/select-hidden-select.tsx": {
       "upstreamSha256": "1f28e233f332f8e936723a293516d5fcdfca072ce98568039feebdaf3194e30a",
@@ -387,7 +387,7 @@
     },
     "core/src/select/select-trigger.tsx": {
       "upstreamSha256": "921c83e5b1f6de4db1655c9901e7edfd3f225156ace486e63a67324de2448a1a",
-      "localSha256": "38e5beb52fbbb0c42f9ac4a4e963358d02d5276f574222b40b363d40911cd904"
+      "localSha256": "084f8a0d55c5e5e5ccfb2b41f578b7bad88b82a59e346e12a0f2b06deb99ac1d"
     },
     "core/src/select/select-value.tsx": {
       "upstreamSha256": "227ad55032bacd010aee6f558922a34e74031b56df84acc854d25c4e955d8d69",
@@ -399,7 +399,7 @@
     },
     "core/src/selection/create-multiple-selection-state.ts": {
       "upstreamSha256": "a923e491fad439ecc271eb249edcea61568477c77b6eb05b6cf89b5f01a72415",
-      "localSha256": "2729d651ae5a5990e9a441252e637e2d184e441c8662d130bb85ceaf8efd15b7"
+      "localSha256": "6eb1be3d210240a0c898bc7f083614b68c91acb2698a821811547d1453b8622c"
     },
     "core/src/selection/create-selectable-collection.ts": {
       "upstreamSha256": "6e78d0791b4c5c08e14ee6f2ba6c8385bb97217d383c3dedcb5c86f89c83e856",
@@ -407,7 +407,7 @@
     },
     "core/src/selection/create-selectable-item.ts": {
       "upstreamSha256": "84eda2b15a5a0cdb3fb3c330908338f39c49e4a10334fd1d818e9aa64c50d5ba",
-      "localSha256": "473946105d0165fe340c4ec3ce8084ab7884806adb3bf515bacb3afb8eb79c4e"
+      "localSha256": "e927452986935d6d136f842723ad20008ce67e0ef4c66fdcb08b3bf75a7858d3"
     },
     "core/src/selection/create-type-select.ts": {
       "upstreamSha256": "21ca2fe77dd205e03513645d73b3bcb2fd7c0cbae18c264e1d12f73bfe7630e3",
@@ -419,11 +419,11 @@
     },
     "core/src/selection/selection-manager.ts": {
       "upstreamSha256": "0ba88140f6308f1f7221a8c5d4c15fe65af634b406e0091afc296074db648f3d",
-      "localSha256": "c805db89ab5f6bafd694c5cd71cdd0e7fff1ec21f463bba4f25e7f8ea3ad0631"
+      "localSha256": "02648761e766f8de9966a9b69528e32f4cecc765831813acae0c93d7dc48b4d8"
     },
     "core/src/selection/types.ts": {
       "upstreamSha256": "3095d9d5d38cf2d8f2e4c60da96476c9aa0119252aaba8679e34ed4290b491a5",
-      "localSha256": "a933193452bedf416aca852c7cf0c8f29f5d9b20ce8f8cfdaa196d89497e5157"
+      "localSha256": "e14370b27485af17180bad820317deb3745370d5f1702e590cef7c7632a6da43"
     },
     "core/src/selection/utils.ts": {
       "upstreamSha256": "fb76d422fb51fea475f7f8c866df8bfc405a85dfba4c8f4dfcc2402b561b4a2c",
@@ -491,7 +491,7 @@
     },
     "core/src/checkbox/checkbox-input.tsx": {
       "upstreamSha256": "e2b22b16d0601f55e6da2a520c95f6c64189a1b7fca32fb2434d600a6a3f65ff",
-      "localSha256": "ab364de553554a8c6963f46d1656101286b29dc126cde7625834d7cf16fa7906"
+      "localSha256": "5f6ae7a4dfe4562927c0b0d44ab05cab8e9141d799aaf8481e240aaf892ded70"
     },
     "core/src/checkbox/checkbox-label.tsx": {
       "upstreamSha256": "2b07e5bdba40c9bc50bc7818d085180efd3bfbb3fed6557401385151ab04699a",
@@ -523,7 +523,7 @@
     },
     "core/src/switch/switch-input.tsx": {
       "upstreamSha256": "486b17b9b18bf7f2d89b66c7b60eca2ebdeec8d873e1dbfa681730c84b001606",
-      "localSha256": "42edc9c63d1e1b3bcac001668ebb2541ac00031925a0204110f7b81acf4457da"
+      "localSha256": "82c9b4ed74819ce0caf78f6570227a5601e559ef29baf52aa56c2b2593d28d6d"
     },
     "core/src/switch/switch-label.tsx": {
       "upstreamSha256": "acbf8dbfa50d1a2688c0f3f103012ffb287d2797be744483100ba7cbc8401dcd",
@@ -567,7 +567,7 @@
     },
     "core/src/radio-group/radio-group-item-input.tsx": {
       "upstreamSha256": "15cf2415e1bf86c9fcb382e89d76f4b7709874409edbe5d97488dcc9fda17b96",
-      "localSha256": "b87d956f24799c5e0558724dd9febfc8231be73e0ed51a1901d976a64b142de1"
+      "localSha256": "c5692b01431d9bfc5432e383ff3e1a9b75ee8ca236698109aacd5521bdd67af8"
     },
     "core/src/radio-group/radio-group-item-label.tsx": {
       "upstreamSha256": "09f51cbd811281c680c36c6e0d8bed774082845042f3346e56a6000f1bad32e8",
@@ -599,7 +599,7 @@
     },
     "core/src/dialog/dialog-content.tsx": {
       "upstreamSha256": "6a546448d168e425dc2ca85f2af709b3f5fac62eaefcee71930c9c1eb6b1d1ec",
-      "localSha256": "aca8051521c8339ee1bb3bb9090443f34dbc3c0961c87c48b9114d2ccbfefdc0"
+      "localSha256": "085922b69889225ea5b7cfcbe30ad307b2a03d8a893396517290ed2359474a0a"
     },
     "core/src/dialog/dialog-description.tsx": {
       "upstreamSha256": "30ad41d2e856aca6a18cc27b03d22c350f89615af39928c7bc2b4a4074f373e2",
@@ -615,7 +615,7 @@
     },
     "core/src/dialog/dialog-root.tsx": {
       "upstreamSha256": "918a59efdb57a806df146e2018f17514313607417aa43f10371082de409c7dd1",
-      "localSha256": "db9af1c36d0486e9c8f74c3de6d70b2339de180f55476463a191e489d9f07ac0"
+      "localSha256": "c0176b98d45737fa7f0d7a3f0fc05a62b92534df2cfa35704c1002725260d1d2"
     },
     "core/src/dialog/dialog-title.tsx": {
       "upstreamSha256": "0a6fbf0d8c55bebfa0588169d4c29f33194f6a83665b7b7dc839159d42153efa",
@@ -655,7 +655,7 @@
     },
     "core/src/popover/popover-content.tsx": {
       "upstreamSha256": "3590614a44f7cf251de7b6e28a5a268034def8e5b7e2333459c5d85180185191",
-      "localSha256": "aa8e00a07f0aa6f35cae1aba73fbc0d958d65f5fbc77e5e84b620040ca5b9333"
+      "localSha256": "036f7011234ac5f2f5384424740814a86e619a167bf204876235ed685191555d"
     },
     "core/src/popover/popover-description.tsx": {
       "upstreamSha256": "6d08f57d4050ae8b50aaa3fdcd03ecec388ee8074de943cc6e039a2dce4ef7ea",
@@ -691,11 +691,11 @@
     },
     "core/src/menu/utils.ts": {
       "upstreamSha256": "b9199b711c70d8a79d80f4ad68c53a78447aff4a59167f58ff589f13bb2767e5",
-      "localSha256": "8b9bb8a0e7e2e5f65f953e75f37a6949856a928ea7ad80fabb8b954c7e8ee647"
+      "localSha256": "87de0d9ccd67cdf24f7f34ba37800ab1fa83d255f115ea291b09cd021ca7bd1c"
     },
     "core/src/menu/menu-context.tsx": {
       "upstreamSha256": "186d264d143d9d1f46331834d049c72206a351ecefb60d7423c976e64eb9c6cc",
-      "localSha256": "9345e36fc0b28e573f7f9ec4bc1a89fb12e5e9908a5f45edf600be2be1f1fc58"
+      "localSha256": "1f2c81860e8ca6813d31328884492f5e89c5311fa7d13c7fe74e58edc02b1f10"
     },
     "core/src/menu/menu-root-context.tsx": {
       "upstreamSha256": "032617418949da1e6fb788228d801c6ad6216c3b8bcdb49e1fd68893153ff2c0",
@@ -704,7 +704,7 @@
     "core/src/menu/menu.tsx": {
       "upstreamSha256": "883f8180b27c97fc5682dbefe77f20a6b8f19957fc8ff3985a277e0cb69fda24",
       "capturedLocalSha256": "987b68e1051bd2171346ba75d870965a468f53b7f75ad279a8b6b44647aa66f6",
-      "localSha256": "91eec6965b066a70d9d9bfa017c4dddc6818a819b199b369d22ba2b3c0862c27"
+      "localSha256": "9776d7fd1163591f0dbd7f054c963e23dd65444d4e4bb53cd40eed01ab6daa25"
     },
     "core/src/menu/menu-item.context.tsx": {
       "upstreamSha256": "93dff793f383ec183fb0d8720aa51b51e0982e931c38b15fe0a36c5d9f6752c0",
@@ -712,7 +712,7 @@
     },
     "core/src/menu/menu-item-base.tsx": {
       "upstreamSha256": "15265c8d60951902d12a57639121f5259e8136d1c763cfd9936a5117c71ba942",
-      "localSha256": "5d6bb2861490e3b6c83d5e033a849194aba1182e3e1061ba6f1e7d112b80c536"
+      "localSha256": "408f8044408f2628cada2a47bf80d798459138c8dc48d65665ec76c0e5445657"
     },
     "core/src/menu/menu-checkbox-item.tsx": {
       "upstreamSha256": "657d0df5b581365feaeb06a130ca438c2edeebebcb54a9ad11cb00d370126859",
@@ -720,11 +720,11 @@
     },
     "core/src/menu/menu-trigger.tsx": {
       "upstreamSha256": "f84193e20660c32b05cb7c9930b8472bab1c2b21b0de66d5077d9ad58124456e",
-      "localSha256": "5883e379aaee32f578b9c37e63b7ce97ab8eee619d079833ddb4a2a1295f3a9a"
+      "localSha256": "5b73fac696562e0c23f9871df63876beba16dfceff2d9796839bbfb4a929d3d6"
     },
     "core/src/menu/menu-content-base.tsx": {
       "upstreamSha256": "11a1a2cafbcacdcd467319e7113d1ebed1b70292b54e38612efe1be6d9d98cfd",
-      "localSha256": "5ab606bea8b528dae3149997b3088b8e2e5b673ab25c4e0734a81310535cd225"
+      "localSha256": "52b5f2960ee268ad4f4ec2fdd3d77d7b8c0b41220992f32d55d93353baab1da8"
     },
     "core/src/menu/menu-content.tsx": {
       "upstreamSha256": "7e82fab333ca2d2dbf691677bf6107be457a0eae26fc99dc791194557b046f73",
@@ -792,7 +792,7 @@
     },
     "core/src/menu/menu-sub-trigger.tsx": {
       "upstreamSha256": "1608b5c0f6f8c02bfb038c1c8d7f67234f6748acf5cc63fb0176b4113b9c6d6c",
-      "localSha256": "af7fe2dca77be3e62acb13143f68d57c93cdb34cb867b90c4f929c95896a0acd"
+      "localSha256": "c7993b120d6d5f95b0b42aaa88aa6ea9e96f527051567f6368d02bb523c14f2e"
     },
     "core/src/menu/index.ts": {
       "upstreamSha256": "9131eff4d80ca2555471ca195836f929c53dce538ed3d110f01fe34e3e30c2a8",
@@ -821,11 +821,11 @@
     },
     "core/src/tooltip/tooltip-context.tsx": {
       "upstreamSha256": "b6750ab422f0bf64b179a56aefcb7fde50a361f7736cdaca7ef6b804cae15bc6",
-      "localSha256": "8ad64bc93a936dcd07f15093b75ba65fca215f4f362f8795342a94a79b873127"
+      "localSha256": "9b4a8448017c1221450ce6141e9bf644d08b78a9d9f32ecff87af92ec11969e0"
     },
     "core/src/tooltip/tooltip-content.tsx": {
       "upstreamSha256": "72dbcf5a4ffa7e632815db84dc94e590694bc3d884d9b4430ecbdf3e3de126a3",
-      "localSha256": "d9a0efd142e5a230ae20de2c2aff698014df9a042698c78f0ffa1f1d2c1e8bcb"
+      "localSha256": "9f84d72ff084618e34e14ba6b93238b48db670af137693908a4edf9c20964b49"
     },
     "core/src/tooltip/tooltip-portal.tsx": {
       "upstreamSha256": "aac83f5db0c9e5b6939a92c4c26f83bf97068e870fdb75147d7e5151eaccdbd0",
@@ -837,11 +837,11 @@
     },
     "core/src/tooltip/tooltip-root.tsx": {
       "upstreamSha256": "4e2d9cecff5703dd83ba43b9f4e980aae2b840b1e87753733ec835623add5e6a",
-      "localSha256": "8212075c46d6f415a6206e81004777c4a4f612ea2aef697153eec5900c40411b"
+      "localSha256": "623b23ff6919f26a691c719566e8e9db8ec3c0aca8f02d2f3793319a3ee6f3b3"
     },
     "core/src/tooltip/tooltip-trigger.tsx": {
       "upstreamSha256": "f43f59f01928ef012dfd03789ef92833c2052aa063aceb89ed3580c7bf3f2a14",
-      "localSha256": "499fa08e1db4ef9dc256aa09610eb84050d804d238f04d31e538321f42798dd5"
+      "localSha256": "aac861a3943c54e3d755a774fc4bb810212c3a6b1153a54cd93b3fe7a0cc2509"
     },
     "core/src/tooltip/index.tsx": {
       "upstreamSha256": "fc3a71b5da5d96e1e2aeee1bab0023dfc7e55e11541747fefffab01d4129daab",
@@ -849,7 +849,7 @@
     },
     "core/src/tabs/tabs-root.tsx": {
       "upstreamSha256": "4281864dc12623f568b32bb5115d0e7ac36b791e4a3a57f264bee305a91a95f2",
-      "localSha256": "687835f58191ec99f83a325e3732dc3da879b5ec2703212b226edc045c35d509"
+      "localSha256": "089bc58c03baaffe392b65bd1397c63e010fa8c724702f2409897413c9ee6c35"
     },
     "core/src/tabs/tabs-context.tsx": {
       "upstreamSha256": "8d2ce88704fc2042f397e874eb5320c08f02009b47e6364fb1971531dfeced4f",
@@ -857,15 +857,15 @@
     },
     "core/src/tabs/tabs-list.tsx": {
       "upstreamSha256": "a23d5dd9018426bcfe19fdf748e063a52b25c83c479a4fac1909fd8f5cc5301d",
-      "localSha256": "46d4cc6e5d16195f658339ec811b8da6ed084ef587152730b523612090581843"
+      "localSha256": "db785230bcce91931f34ae5a0533ecbfa8b9e42621224d7e0453dae000434f99"
     },
     "core/src/tabs/tabs-trigger.tsx": {
       "upstreamSha256": "4f87e61158f8b4fdd84eefe215d851c7e238ccbf5e5dcb3ecce304c4ea6c94cb",
-      "localSha256": "76a458cc3edd28e808da9227213babb998c34b6fe361d8a57ddc0e6e971c04a3"
+      "localSha256": "565b95dc5f0b61cc7dcf29fae7b9f650c770111b782d314ac2f9cf926021a3ed"
     },
     "core/src/tabs/tabs-content.tsx": {
       "upstreamSha256": "885c5610e29044462c2f0e3896f20d13c4a7d688d5491a8565407ef3e07359f3",
-      "localSha256": "2be3bab6dd698f15d44c0c612e33b5efe3a1c8d71507bb21d698096497781847"
+      "localSha256": "aa5c8e7fb2c14827cf71ab0c1f74dbbbe9e70bec3a159df78bd82119cf62a278"
     },
     "core/src/tabs/tabs-keyboard-delegate.ts": {
       "upstreamSha256": "b151f708efd6c3d2cba799da7195d9e12a191584e8ca940aeedd36752f7d32ec",
@@ -893,6 +893,92 @@
     }
   },
   "repairs": {
+    "choice-close-focus": {
+      "sources": [
+        "core/src/combobox/combobox-base.tsx",
+        "core/src/combobox/combobox-content.tsx",
+        "core/src/combobox/combobox-context.tsx",
+        "core/src/select/select-content.tsx"
+      ],
+      "change": "Recover focus on accepted close in both modes, including retained content. Honor focus set by the caller or a newer popup. Return to the Combobox input without reopening it.",
+      "reason": "wfe-w2y.89.33"
+    },
+    "choice-focus-after-callback": {
+      "sources": [
+        "core/src/combobox/combobox-base.tsx",
+        "core/src/combobox/combobox-content.tsx",
+        "core/src/select/select-content.tsx"
+      ],
+      "change": "Dispatch an uncanceled autofocus event for an accepted close. Apply caller updates before restoring focus. If selection leaves Combobox open, restore input focus only when focus stayed put and no newer popup is open.",
+      "reason": "wfe-w2y.89.39, wfe-w2y.89.40, wfe-w2y.89.41, wfe-w2y.89.42"
+    },
+    "diagnostics:dialog-presence": {
+      "sources": ["core/src/dialog/dialog-root.tsx"],
+      "change": "Derive zero-duration presence from accepted open state and forceMount.",
+      "reason": "wfe-efi"
+    },
+    "diagnostics:menu-item-focus": {
+      "sources": [
+        "core/src/menu/menu-item-base.tsx",
+        "core/src/selection/create-selectable-item.ts"
+      ],
+      "change": "Keep menu registration stable and derive the item that needs DOM focus.",
+      "reason": "wfe-hkd"
+    },
+    "diagnostics:combobox-input": {
+      "sources": [
+        "core/src/combobox/combobox-base.tsx",
+        "core/src/list/create-list-state.ts"
+      ],
+      "change": "Derive the input draft and focus reset from the accepted selection. Keep the input change callback.",
+      "reason": "wfe-gte"
+    },
+    "diagnostics:native-reset": {
+      "sources": [
+        "core/src/checkbox/checkbox-input.tsx",
+        "core/src/switch/switch-input.tsx",
+        "core/src/radio-group/radio-group-item-input.tsx",
+        "core/src/form-control/create-form-control.tsx",
+        "core/src/form-control/form-control-error-message.tsx"
+      ],
+      "change": "Keep the accepted native check state during form reset. Register error message IDs independently of validity and derive whether a control describes the error.",
+      "reason": "wfe-w2y.60.85"
+    },
+    "diagnostics:popup-state": {
+      "sources": [
+        "core/src/combobox/combobox-base.tsx",
+        "core/src/menu/menu.tsx",
+        "core/src/menu/menu-item-base.tsx",
+        "core/src/select/select-base.tsx",
+        "core/src/select/select-context.tsx",
+        "core/src/select/select-trigger.tsx"
+      ],
+      "change": "Read menu items and accessible names at their source. Derive Combobox results from query and open state. Keep equal option keys stable.",
+      "reason": "wfe-w2y.60.85"
+    },
+    "diagnostics:selection-focus": {
+      "sources": [
+        "core/src/selection/create-multiple-selection-state.ts",
+        "core/src/selection/types.ts",
+        "core/src/selection/selection-manager.ts",
+        "core/src/selection/create-selectable-item.ts",
+        "core/src/listbox/listbox-item.tsx",
+        "core/src/primitives/create-tag-name/create-tag-name.ts"
+      ],
+      "change": "Derive selection behavior from configuration and request state. Track focus by item key and preserve equal listbox attributes. Derive the element tag from the actual element or its fallback.",
+      "reason": "wfe-w2y.60.84 and wfe-w2y.60.85"
+    },
+    "diagnostics:tabs-focus": {
+      "sources": [
+        "core/src/tabs/tabs-root.tsx",
+        "core/src/tabs/tabs-trigger.tsx",
+        "core/src/tabs/tabs-content.tsx",
+        "core/src/list/create-list-state.ts",
+        "core/src/list/create-single-select-list-state.ts"
+      ],
+      "change": "Derive the tab stop from the selected key and explicit focus requests in one update. Track trigger state in the collection and apply measured panel focusability to the DOM.",
+      "reason": "wfe-w2y.60.84"
+    },
     "ui:interact-outside": {
       "source": "core/src/dismissable-layer/dismissable-layer.tsx",
       "change": "Dispatch a cancelable event from the dismissable layer so a containing view can keep a popup open.",
@@ -901,6 +987,14 @@
     "core/src/popper/popper-root.tsx": {
       "change": "Position new popups immediately, then coalesce automatic position updates on the next animation frame. This keeps size middleware out of ResizeObserver delivery and cancels queued updates when the popup closes.",
       "reason": "owner decision: keep"
+    },
+    "popper:stage-position": {
+      "sources": [
+        "core/src/popper/popper-context.tsx",
+        "core/src/popper/popper-root.tsx"
+      ],
+      "change": "Expose the existing position update through Popper context so the datetime picker can position its new stage before paint.",
+      "reason": "wfe-w2y.89.34"
     },
     "core/src/menu/menu-item-label.tsx": {
       "change": "Resolve the generated label ID at tracked read sites and snapshot the forwarded ref once at mount. Preserve reactive caller IDs and label registration.",
@@ -998,6 +1092,18 @@
       "change": "Use one recovery helper for Dialog, Popover, and Menu and their related controls. Preserve the item that receives focus after submenu closure.",
       "reason": "UI SDK behavior review"
     },
+    "popup-reopen-focus": {
+      "change": "Keep focus that returns before a modal trap runs. Skip close callbacks and delayed Menu selection closure after the control reopens. Share close recovery with modal Select and Combobox. Close Combobox once after selection or dismissal.",
+      "reason": "wfe-w2y.109"
+    },
+    "submenu-opening-focus": {
+      "change": "Preserve keyboard focus on a submenu trigger as it opens and in nested menus during deferred root focus.",
+      "reason": "wfe-w2y.95"
+    },
+    "submenu-trigger-escape": {
+      "change": "Let the child dismiss layer receive Escape when its expanded trigger still holds focus.",
+      "reason": "wfe-w2y.108"
+    },
     "anchor-rendering": {
       "change": "Request closure once when an open popup loses its rendered element anchor. Retain virtual coordinates and clipped anchors.",
       "reason": "UI SDK behavior review"
@@ -1009,6 +1115,53 @@
     "closed-popup-setup": {
       "change": "Skip idle Tooltip presence timers and wait for a collection to need order observation. Clear Menu content refs only on the client.",
       "reason": "UI SDK behavior review"
+    },
+    "tooltip-aria-disabled-press": {
+      "change": "Keep tooltip content open on an aria-disabled trigger press, including outside-pointer handling. Let the resulting focus open it when closed.",
+      "reason": "UI SDK behavior review"
+    },
+    "distinct-menu-trigger-ids": {
+      "change": "Generate distinct DropdownMenu and submenu trigger IDs with a part-specific suffix. Preserve caller IDs.",
+      "reason": "UI SDK behavior review"
+    },
+    "visible-menu-typeahead-labels": {
+      "change": "Read the current rendered item label on search. Skip hidden and decorative parts. Preserve explicit text values.",
+      "reason": "UI SDK behavior review"
+    },
+    "retained-modal-popup-visibility": {
+      "source": "core/src/dismissable-layer/dismissable-layer.tsx",
+      "change": "Track enabled descendant layers as modal visibility targets. Keep an exiting portal visible until focus leaves. Register retained Select and Combobox content only while open.",
+      "reason": "wfe-w2y.111: release background hiding from retained descendant portals when they open."
+    },
+    "nested-popup-touch-dismissal": {
+      "source": "core/src/dismissable-layer/dismissable-layer.tsx",
+      "change": "Record whether a touch starts inside an open child popup. Keep that record until the outside interaction check runs on click.",
+      "reason": "wfe-w2y.60.60. Applying a clock value must leave the parent Sheet open."
+    },
+    "nested-popup-focus-registration": {
+      "source": "core/src/dismissable-layer/dismissable-layer.tsx",
+      "change": "Publish child registration to native handlers immediately. Keep a reactive copy for modal background visibility.",
+      "reason": "wfe-w2y.89.49. Select autofocus can run before Solid publishes the child registration signal."
+    },
+    "ui:browser-locale": {
+      "source": "core/src/i18n/create-default-locale.ts",
+      "change": "Read the browser language through the shared component locale reader.",
+      "reason": "wfe-w2y.60.9: scoped locale and direction"
+    },
+    "ui:scoped-locale": {
+      "source": "core/src/i18n/i18n-provider.tsx",
+      "change": "Read shared locale and direction before using the existing Kobalte defaults.",
+      "reason": "wfe-w2y.60.9: scoped locale and direction"
+    },
+    "ui:menu-placement-direction": {
+      "source": "core/src/menu/menu.tsx",
+      "change": "Track the submenu placement that follows the scoped reading direction.",
+      "reason": "wfe-w2y.60.9: scoped locale and direction"
+    },
+    "ui:tabs-dom-direction": {
+      "source": "core/src/tabs/tabs-list.tsx",
+      "change": "Use the shared DOM direction reader before the LTR fallback.",
+      "reason": "wfe-w2y.60.9: scoped locale and direction"
     }
   },
   "ports": [

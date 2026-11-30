@@ -6,6 +6,7 @@ import { createTable } from '@wfe/components/table'
 import { ChartView } from '@wfe/generator/chart'
 import type { ChartViewBindings as SubpathChartViewBindings } from '@wfe/generator/chart'
 import { FormView, TableView } from '@wfe/generator'
+import { expectUnitErrors } from './diagnostics'
 import type {
   ChartDescription,
   ChartViewBindings,
@@ -101,6 +102,7 @@ test('rejects invalid aliases before new cells mount in the same update', () => 
   flush()
   expect(h.getByRole('alert').textContent).toContain('invalid label')
   expect(cell).toHaveBeenCalledTimes(1)
+  expectUnitErrors('Error: Generator: invalid label for "name"')
 })
 
 test('validates later scalar descriptors before calling an earlier custom renderer', () => {

@@ -61,13 +61,13 @@ export function StepList(props: StepListProps) {
         {messages.complete}
       </span>
       <ol role="list">
-        <For each={props.steps}>
+        <For each={props.steps} keyed={(step) => step.id}>
           {(step, index) => {
-            const current = () => step.id === props.current
-            const complete = () => step.complete ?? index() < currentIndex()
+            const current = () => step().id === props.current
+            const complete = () => step().complete ?? index() < currentIndex()
             const reachable = () =>
               current() ||
-              (step.reachable ?? (complete() || index() < currentIndex()))
+              (step().reachable ?? (complete() || index() < currentIndex()))
             return (
               <li>
                 <Button
@@ -79,7 +79,7 @@ export function StepList(props: StepListProps) {
                   data-complete={complete() ? '' : undefined}
                   disabled={!reachable()}
                   onClick={() => {
-                    if (reachable() && !current()) props.onStepChange(step.id)
+                    if (reachable() && !current()) props.onStepChange(step().id)
                   }}
                 >
                   <span class="ui-step-list-marker" aria-hidden="true">
@@ -87,7 +87,7 @@ export function StepList(props: StepListProps) {
                       <Icon name="check" />
                     </Show>
                   </span>
-                  <span>{step.label}</span>
+                  <span>{step().label}</span>
                 </Button>
               </li>
             )

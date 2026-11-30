@@ -1,7 +1,8 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 
 export async function reviewMessages(page, url) {
-  await page.goto(`${url}?messages`)
+  await loadPage(page, `${url}?messages`)
   const input = page.getByRole('textbox', { name: 'Artículo', exact: true })
   await input.fill('Lámpara')
   await input.evaluate((node) => {

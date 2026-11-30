@@ -37,7 +37,11 @@ export function createChartRendererAdapter<
           width: layout.initialWidth,
           height: layout.initialHeight,
         },
-        { measureText: options.measureText },
+        {
+          measureText: options.measureText,
+          locale: options.locale,
+          typography: options.dir ? { direction: options.dir } : undefined,
+        },
       )
       return resolveChartRenderer(scene, options.renderer).prerender(scene, {
         ariaLabel: options.ariaLabel,

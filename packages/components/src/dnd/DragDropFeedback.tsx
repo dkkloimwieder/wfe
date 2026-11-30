@@ -2,10 +2,8 @@ import { createEffect, createSignal, createUniqueId, omit } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import { Portal, Show } from '@solidjs/web'
 import type { JSX } from '@solidjs/web'
-import { IconButton } from '../components/NativeFields'
-import type { ButtonProps } from '../components/NativeFields'
-import { Icon } from '../components/Icon'
-import { iconGripVertical } from '../icons'
+import { DragHandleButton } from '../internal/DragHandleButton'
+import type { ButtonProps } from '../internal/Button'
 import { styledClasses } from '../internal/classes'
 import { portalMount } from '../internal/portalMount'
 import type {
@@ -160,16 +158,13 @@ export type DragHandleProps = Omit<ButtonProps, 'type'> & {
 export function DragHandle(props: DragHandleProps) {
   const attributes = omit(props, 'drag', 'label', 'ref', 'children')
   return (
-    <IconButton
+    <DragHandleButton
       {...attributes}
-      tone={props.tone ?? 'neutral'}
-      type="button"
-      aria-label={props.label}
-      class={styledClasses('ui-dnd-handle', props.class)}
-      data-dragging={props.drag.dragging() ? '' : undefined}
+      label={props.label}
+      dragging={props.drag.dragging()}
       ref={[props.ref, (element) => props.drag.handleRef(element)]}
     >
-      {props.children ?? <Icon glyph={iconGripVertical} />}
-    </IconButton>
+      {props.children}
+    </DragHandleButton>
   )
 }

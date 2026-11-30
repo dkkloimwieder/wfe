@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, within } from '@solidjs/testing-library'
 import { createSignal, flush } from 'solid-js'
@@ -143,6 +144,37 @@ test('disabled clock face cannot take focus or change by pointer', () => {
   expect(changed).not.toHaveBeenCalled()
 })
 
+test('the disabled clock face uses shared disabled tokens while readonly stays distinct', () => {
+  const stylesheet = document.createElement('style')
+  stylesheet.textContent = readFileSync(
+    'packages/components/src/styles/states.css',
+    'utf8',
+  )
+  document.head.append(stylesheet)
+  try {
+    const [disabled, setDisabled] = createSignal(true)
+    const h = render(() => (
+      <TimeClock
+        value={{ hour: 9, minute: 15, second: 0 }}
+        onValueChange={() => {}}
+        disabled={disabled()}
+        readonly={!disabled()}
+      />
+    ))
+    const face = h.getByRole('slider')
+    face.style.setProperty('--ui-disabled-text', 'gray')
+    expect(getComputedStyle(face).getPropertyValue('--ui-text')).toBe('gray')
+    setDisabled(false)
+    flush()
+    expect(face.getAttribute('aria-readonly')).toBe('true')
+    expect(getComputedStyle(face).getPropertyValue('--ui-text')).not.toBe(
+      'gray',
+    )
+  } finally {
+    stylesheet.remove()
+  }
+})
+
 test('time columns provide roving keyboard selection and exact minute values without committing another unit', () => {
   const [value, setValue] = createSignal<ClockValue>({
     hour: 13,
@@ -153,6 +185,7 @@ test('time columns provide roving keyboard selection and exact minute values wit
     <TimeSelection
       value={value()}
       onValueChange={setValue}
+      timeView="columns"
       timeFormat="hh:mm:ss a"
     />
   ))

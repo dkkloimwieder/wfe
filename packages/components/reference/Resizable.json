@@ -1,0 +1,29 @@
+{
+  "importPath": "@wfe/components/resizable",
+  "purpose": "Adjust the size of adjacent panels.",
+  "members": ["Resizable", "ResizeHandle"],
+  "example": "import { Resizable } from '@wfe/components/resizable'\n\nexport function Example() {\n  return <Resizable primaryLabel=\"Records\" primary={<div>Records</div>}>\n    <div>Details</div>\n  </Resizable>\n}",
+  "gallery": "resizable",
+  "requiredParts": [],
+  "state": ["data-orientation"],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "number",
+      "reports": "onSizeChange"
+    }
+  ],
+  "defaults": {
+    "Resizable": {
+      "defaultSize": 30,
+      "defaultCollapsed": false,
+      "orientation": "horizontal"
+    },
+    "ResizeHandle": {
+      "orientation": "vertical",
+      "min": 10,
+      "max": 90,
+      "step": 1
+    }
+  }
+}

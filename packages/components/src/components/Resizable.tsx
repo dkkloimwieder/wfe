@@ -1,3 +1,4 @@
+import { getElementDirection, useLocale } from '../internal/locale'
 import { ownsFocus } from '../internal/ownedFocus'
 import {
   createEffect,
@@ -70,6 +71,7 @@ function percent(value: number) {
 
 /** One controlled separator for pane grids, including TableWorkspace. */
 export function ResizeHandle(props: ResizeHandleProps) {
+  const scope = useLocale()
   function configuration() {
     return bounds(props.min, props.max, props.step)
   }
@@ -97,9 +99,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
   function sign() {
     return (
       (props.reverse ? -1 : 1) *
-      (vertical() && node && getComputedStyle(node).direction === 'rtl'
-        ? -1
-        : 1)
+      (vertical() && node && getElementDirection(node) === 'rtl' ? -1 : 1)
     )
   }
   function stop() {
@@ -357,6 +357,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
           ? 'Double-click or press Enter to close or reopen the pane'
           : undefined)
       }
+      dir={props.dir ?? scope.dir()}
       class={styledClasses('ui-resize-handle', props.class)}
       ref={references}
       role="separator"
@@ -394,6 +395,7 @@ export type ResizableProps = Omit<
 
 /** Two retained panes. Size is the primary share of space excluding the handle. */
 export function Resizable(props: ResizableProps) {
+  const scope = useLocale()
   const [localCollapsed, setLocalCollapsed] = createSignal(
     untrack(() => props.defaultCollapsed ?? false),
   )
@@ -471,6 +473,7 @@ export function Resizable(props: ResizableProps) {
     <div
       {...attributes}
       data-ui=""
+      dir={props.dir ?? scope.dir()}
       class={styledClasses('ui-resizable', props.class)}
       data-collapsed={collapsed() ? '' : undefined}
       data-orientation={props.orientation ?? 'horizontal'}
@@ -494,6 +497,7 @@ export function Resizable(props: ResizableProps) {
         {props.primary}
       </div>
       <ResizeHandle
+        dir={props.dir}
         value={collapsed() ? 0 : size()}
         collapsed={collapsed()}
         onToggle={() => changeCollapsed(!collapsed())}

@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components/hover-card",
+  "purpose": "Show an interactive preview when a native link receives hover or keyboard focus.",
+  "members": ["HoverCard"],
+  "example": "import { HoverCard } from '@wfe/components/hover-card'\n\nexport function Example() {\n  return <HoverCard href=\"/people/nadia\" label=\"Nadia Chen preview\" content={<p>Software researcher</p>}>Nadia Chen</HoverCard>\n}\n",
+  "gallery": "hover-card",
+  "slots": ["hover-card-trigger", "hover-card-content"]
+}

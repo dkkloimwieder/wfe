@@ -67,7 +67,7 @@ export function TooltipContent<T extends ValidComponent = 'div'>(
     props as TooltipContentProps,
   )
 
-  const others = omit(mergedProps, 'ref', 'style')
+  const others = omit(mergedProps, 'ref', 'style', 'onPointerDownOutside')
 
   createEffect(
     () => others.id,
@@ -100,6 +100,15 @@ export function TooltipContent<T extends ValidComponent = 'div'>(
             mergedProps.style,
           )}
           onFocusOutside={(e) => e.preventDefault()}
+          onPointerDownOutside={(event) => {
+            mergedProps.onPointerDownOutside?.(event)
+            const trigger = context.triggerRef?.()
+            if (
+              trigger?.getAttribute('aria-disabled') === 'true' &&
+              trigger.contains(event.target as Node | null)
+            )
+              event.preventDefault()
+          }}
           onDismiss={() => context.hideTooltip(true)}
           {...context.dataset()}
           {...others}

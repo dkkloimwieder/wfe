@@ -1,4 +1,5 @@
 import {
+  loadPage,
   attachDiagnostics,
   captureDiagnostic,
   errorDetails,
@@ -104,7 +105,7 @@ await withArtifactRun(
       }
       const base = process.env.BENCH_URL ?? server.url + '/'
       const tile = (id) => page.locator(`[data-tile-id="${id}"]`)
-      await page.goto(base + '?qualification=1')
+      await loadPage(page, base + '?qualification=1')
       await expect(tile('capacity')).toContainText('1,250')
       await settle()
       await run(

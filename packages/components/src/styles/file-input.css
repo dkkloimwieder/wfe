@@ -53,3 +53,40 @@
 :where([data-ui]).ui-file-input[data-dragging] {
   border-color: var(--ui-primary, #1971c2);
 }
+
+:where([data-ui]) .ui-image-crop-stage {
+  position: relative;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+:where([data-ui]) .ui-image-crop-stage > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+:where([data-ui]) .ui-image-crop-area {
+  position: absolute;
+  box-sizing: border-box;
+  border: var(--ui-border-width, 1px) solid var(--ui-primary);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+:where([data-ui]) .ui-image-crop-area[aria-disabled='true'] {
+  border-color: var(--ui-disabled-border, #f0f0f0);
+  touch-action: auto;
+  user-select: auto;
+  cursor: default;
+}
+:where([data-ui]) .ui-image-crop-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+[data-ui].ui-image-crop .ui-image-crop-area .ui-image-crop-handle {
+  background: var(--ui-surface);
+}
+:where([data-ui]) .ui-image-crop-handle:not(:disabled) {
+  cursor: grab;
+}

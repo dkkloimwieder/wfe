@@ -1,0 +1,73 @@
+{
+  "importPath": "@wfe/components/dropdown-menu",
+  "purpose": "Show a list of actions from a trigger.",
+  "members": ["DropdownMenu"],
+  "example": "import { DropdownMenu } from '@wfe/components/dropdown-menu'\n\nexport function Example() {\n  return (\n    <DropdownMenu>\n      <DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>\n      <DropdownMenu.Portal>\n        <DropdownMenu.Content><DropdownMenu.Item onSelect={() => {}}>Inspect</DropdownMenu.Item></DropdownMenu.Content>\n      </DropdownMenu.Portal>\n    </DropdownMenu>\n  )\n}",
+  "gallery": "overlays",
+  "requiredParts": [
+    "DropdownMenu.Trigger",
+    "DropdownMenu.Content",
+    "DropdownMenu.Item"
+  ],
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-disabled",
+    "data-highlighted",
+    "data-checked",
+    "data-unchecked",
+    "data-key"
+  ],
+  "slots": [
+    "dropdown-menu-portal",
+    "dropdown-menu-trigger",
+    "dropdown-menu-content",
+    "dropdown-menu-item",
+    "dropdown-menu-item-label",
+    "dropdown-menu-item-description",
+    "dropdown-menu-item-indicator",
+    "dropdown-menu-checkbox-item",
+    "dropdown-menu-radio-group",
+    "dropdown-menu-radio-item",
+    "dropdown-menu-group",
+    "dropdown-menu-group-label",
+    "dropdown-menu-separator",
+    "dropdown-menu-sub-trigger",
+    "dropdown-menu-sub-content",
+    "dropdown-menu-arrow",
+    "dropdown-menu-icon"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "select",
+      "argument": "void",
+      "reports": "DropdownMenu.Item.onSelect"
+    },
+    {
+      "name": "toggle",
+      "argument": "void",
+      "reports": "DropdownMenu.CheckboxItem.onChange"
+    },
+    {
+      "name": "selectRadio",
+      "argument": "TValue",
+      "reports": "DropdownMenu.RadioGroup.onChange"
+    }
+  ],
+  "defaults": {
+    "DropdownMenu": {
+      "defaultOpen": false,
+      "modal": true
+    }
+  }
+}

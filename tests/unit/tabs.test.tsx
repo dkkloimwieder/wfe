@@ -1,9 +1,102 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cleanup, render } from '@solidjs/testing-library'
-import { createSignal, flush, onCleanup, Errored } from 'solid-js'
+import { cleanup, fireEvent, render } from '@solidjs/testing-library'
+import { createSignal, flush, onCleanup, Errored, OBSERVE } from 'solid-js'
+import { attribution } from 'solid-js/attribution'
 import { Tabs } from '@wfe/components/tabs'
 import { TabsKeyboardDelegate } from '../../packages/components/src/vendor/kobalte/core/src/tabs/tabs-keyboard-delegate'
 afterEach(cleanup)
+
+test('controlled selection updates the trigger in one run and preserves manual focus', () => {
+  const [value, setValue] = createSignal('a')
+  const [visible, setVisible] = createSignal(true)
+  const diagnostics: string[] = []
+  const unsubscribe = OBSERVE!.diagnostics.subscribe((event) => {
+    diagnostics.push(event.code)
+  })
+  // Track relay diagnostics and runs. The browser sweep covers cost checks.
+  const release = attribution.enable({ log: false, checks: false })
+  const triggerRuns = new Map<Element, number>()
+  const stopCounting = OBSERVE!.records.subscribe('rerun', (event, node) => {
+    const element: unknown = node && Reflect.get(node, '_devElement')
+    if (
+      event.nodeKind === 'effect' &&
+      element instanceof Element &&
+      element.matches('[role="tab"]')
+    )
+      triggerRuns.set(element, (triggerRuns.get(element) ?? 0) + 1)
+  })
+  try {
+    const view = render(() => (
+      <>
+        <button>Outside</button>
+        <Tabs
+          value={value()}
+          onValueChange={setValue}
+          panelMount="active"
+          activationMode="manual"
+        >
+          <Tabs.List aria-label="Sections">
+            <Tabs.Trigger value="disabled" disabled>
+              Disabled
+            </Tabs.Trigger>
+            <Tabs.Trigger value="a">First</Tabs.Trigger>
+            {visible() && <Tabs.Trigger value="b">Second</Tabs.Trigger>}
+          </Tabs.List>
+          <Tabs.Content value="a">First panel</Tabs.Content>
+          <Tabs.Content value="b">Second panel</Tabs.Content>
+        </Tabs>
+      </>
+    ))
+    const first = view.getByRole('tab', { name: 'First' })
+    let second = view.getByRole('tab', { name: 'Second' })
+    const outside = view.getByRole('button', { name: 'Outside' })
+    outside.focus()
+    const runs = []
+    for (let index = 0; index < 8; index++) {
+      triggerRuns.clear()
+      const next = index % 2 === 0 ? second : first
+      setValue(next === second ? 'b' : 'a')
+      flush()
+      expect(next.getAttribute('aria-selected')).toBe('true')
+      expect(next.tabIndex).toBe(0)
+      expect(next.hasAttribute('data-highlighted')).toBe(true)
+      runs.push([triggerRuns.get(first), triggerRuns.get(second)])
+    }
+    expect(runs).toEqual(Array.from({ length: 8 }, () => [1, 1]))
+
+    for (let index = 0; index < 8; index++) {
+      first.focus()
+      flush()
+      fireEvent.keyDown(first, { key: 'ArrowRight' })
+      flush()
+      expect(document.activeElement).toBe(second)
+      expect(second.tabIndex).toBe(0)
+      expect(first.getAttribute('aria-selected')).toBe('true')
+      fireEvent.click(second)
+      flush()
+      expect(second.getAttribute('aria-selected')).toBe('true')
+      setValue('a')
+      flush()
+      expect(document.activeElement).toBe(second)
+      expect(second.tabIndex).toBe(0)
+      outside.focus()
+      flush()
+      expect(second.tabIndex).toBe(0)
+      setVisible(false)
+      flush()
+      expect(view.queryByRole('tab', { name: 'Second' })).toBeNull()
+      expect(first.tabIndex).toBe(0)
+      setVisible(true)
+      flush()
+      second = view.getByRole('tab', { name: 'Second' })
+    }
+    expect(diagnostics).toEqual([])
+  } finally {
+    stopCounting()
+    release()
+    unsubscribe()
+  }
+})
 test('content padding opts out on the same retained panel without forwarding the prop', () => {
   const [padding, setPadding] = createSignal<'default' | 'none'>('default')
   const h = render(() => (
@@ -139,6 +232,9 @@ test('uncontrolled selection falls back after the selected trigger leaves', () =
   const h = render(() => (
     <Tabs defaultValue="a" onValueChange={changes}>
       <Tabs.List aria-label="Dynamic sections">
+        <Tabs.Trigger value="muted" disabled>
+          Unavailable
+        </Tabs.Trigger>
         <Tabs.Trigger value="a">First</Tabs.Trigger>
         {visible() && <Tabs.Trigger value="b">Second</Tabs.Trigger>}
       </Tabs.List>

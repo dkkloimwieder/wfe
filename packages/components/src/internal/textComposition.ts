@@ -14,6 +14,7 @@ export function isCompositionKey(event: KeyboardEvent) {
 export function createTextComposition(
   accepted: () => string,
   commit: (value: string) => void,
+  restoreOnEdit = true,
 ) {
   const [draft, setDraft] = createSignal<string>()
   let started = false
@@ -36,7 +37,7 @@ export function createTextComposition(
     // The binding applies a changed accepted value after the owner settles.
     // Restore explicitly if rejection keeps the value that was already bound.
     const value = untrack(accepted)
-    if (value === previousDraft) restoreTextValue(input, value)
+    if (restoreOnEdit && value === previousDraft) restoreTextValue(input, value)
   }
 
   function edit(input: HTMLInputElement, event: InputEvent) {
@@ -56,7 +57,7 @@ export function createTextComposition(
       endedWith = undefined
     } else {
       if (!echo) commit(input.value)
-      restoreTextValue(input, untrack(accepted))
+      if (restoreOnEdit) restoreTextValue(input, untrack(accepted))
     }
   }
 

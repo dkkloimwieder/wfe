@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -6,7 +7,7 @@ export async function galleryActionCases({ page, url, record }) {
     'gallery: new form actions support submission control and icons',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=form-actions`)
+      await loadPage(page, `${url}?gallery=form-actions`)
       const host = page.locator('.gallery-example-host')
       const form = host.locator('form')
       const save = form.getByRole('button', { name: 'Save', exact: true })
@@ -61,7 +62,7 @@ export async function galleryActionCases({ page, url, record }) {
     'gallery: new table controls and row actions are reachable and reactive',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=column-controls`)
+      await loadPage(page, `${url}?gallery=column-controls`)
       const host = page.locator('.gallery-example-host')
       const table = host.locator('table')
       await expect(table).toBeVisible()

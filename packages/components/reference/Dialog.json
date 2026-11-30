@@ -1,0 +1,37 @@
+{
+  "importPath": "@wfe/components/dialog",
+  "purpose": "Show related content or actions in a dialog.",
+  "members": ["Dialog"],
+  "example": "import { Dialog } from '@wfe/components/dialog'\n\nexport function Example() {\n  return (\n    <Dialog>\n      <Dialog.Trigger>Open help</Dialog.Trigger>\n      <Dialog.Portal>\n        <Dialog.Overlay />\n        <Dialog.Content>\n          <Dialog.Title>Help</Dialog.Title>\n          <Dialog.CloseButton>Close</Dialog.CloseButton>\n        </Dialog.Content>\n      </Dialog.Portal>\n    </Dialog>\n  )\n}",
+  "gallery": "dialogs",
+  "requiredParts": ["Dialog.Content", "Dialog.Title"],
+  "state": ["data-expanded", "data-closed", "data-variant", "data-tone"],
+  "slots": [
+    "dialog-portal",
+    "dialog-trigger",
+    "dialog-overlay",
+    "dialog-content",
+    "dialog-title",
+    "dialog-description",
+    "dialog-close-button"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    }
+  ],
+  "notes": "Give Content a Title or an explicit ARIA name. Use a Trigger for user opening, or manage open in the application.",
+  "defaults": {
+    "Dialog": {
+      "defaultOpen": false,
+      "modal": true
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "importPath": "@wfe/components/select",
+  "purpose": "Choose options from a list that opens from a trigger.",
+  "members": ["Select"],
+  "example": "import { Select } from '@wfe/components/select'\n\nexport function Example() {\n  return (\n    <Select\n      options={['Open']}\n      itemComponent={(props) => <Select.Item item={props.item}><Select.ItemLabel>{props.item.rawValue}</Select.ItemLabel></Select.Item>}\n    >\n      <Select.Label>Status</Select.Label>\n      <Select.Trigger><Select.Value<string>>{(state) => state.selectedOption()}</Select.Value></Select.Trigger>\n      <Select.Portal><Select.Content><Select.Listbox /></Select.Content></Select.Portal>\n    </Select>\n  )\n}",
+  "gallery": "choices",
+  "requiredParts": ["Select.Trigger", "Select.Content", "Select.Listbox"],
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-disabled",
+    "data-readonly",
+    "data-required",
+    "data-invalid",
+    "data-selected",
+    "data-highlighted",
+    "data-key",
+    "data-placeholder-shown"
+  ],
+  "slots": [
+    "select-root",
+    "select-trigger",
+    "select-value",
+    "select-icon",
+    "select-label",
+    "select-description",
+    "select-error-message",
+    "select-content",
+    "select-listbox",
+    "select-item",
+    "select-item-label",
+    "select-item-description",
+    "select-item-indicator",
+    "select-section",
+    "select-arrow",
+    "select-hidden-select",
+    "select-status",
+    "select-footer"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "select",
+      "argument": "Option | Option[] | null",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "Select": {
+      "defaultOpen": false,
+      "multiple": false,
+      "disallowEmptySelection": false,
+      "allowDuplicateSelectionEvents": true,
+      "gutter": 8,
+      "sameWidth": true,
+      "modal": false
+    }
+  },
+  "notes": "Name the trigger with Select.Label or an explicit ARIA name. Select.Value displays the selected option."
+}

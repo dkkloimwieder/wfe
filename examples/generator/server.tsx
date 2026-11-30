@@ -1,6 +1,6 @@
 import { generateHydrationScript, renderToString } from '@solidjs/web'
 import { applications, applicationName } from './applications'
-import { ExampleAppearance } from './ExampleAppearance'
+import { agentPreset, ExampleAppearance } from './ExampleAppearance'
 import { recordRoute } from './record-route'
 export function render(
   name: string = 'records',
@@ -12,7 +12,7 @@ export function render(
     html:
       generateHydrationScript() +
       renderToString(() => (
-        <ExampleAppearance>
+        <ExampleAppearance preset={agentPreset(name, initialUrl)}>
           <App
             reviewCells={reviewCells}
             initialRoute={recordRoute(initialUrl)}

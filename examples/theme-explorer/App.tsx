@@ -33,10 +33,13 @@ import {
   defaults,
   galleryThemeOptions,
   layersForPreset,
+  primaryForPreset,
   schemeForPreset,
 } from '../shared/appearance/galleryConfig'
 import type { GalleryConfig } from '../shared/appearance/galleryConfig'
 import type { ThemeMode } from '@wfe/components/theme'
+import { demoThemeChoices } from '../shared/settings/demoAppearance'
+import { isThemePreset } from '../shared/settings/settingsRecord'
 import {
   Buttons,
   Dialogs,
@@ -55,11 +58,6 @@ import {
 import '../shared/appearance/style.css'
 import '../shared/appearance/gallery-layout.css'
 
-const presets: readonly { value: Preset; label: string }[] = [
-  { value: 'default', label: 'Sketchy' },
-  { value: 'vanilla', label: 'Vanilla' },
-  { value: 'laser', label: 'Laser' },
-]
 const modes = [
   { value: '1', label: 'Light' },
   { value: '2', label: 'Dark' },
@@ -72,8 +70,8 @@ const modeName = (scheme: number): ThemeMode =>
 export function ThemeExplorer() {
   const [config, setConfig] = createSignal<GalleryConfig>({ ...defaults })
   const [overrides, setOverrides] = createSignal<
-    Record<Preset, Record<string, string>>
-  >({ default: {}, vanilla: {}, laser: {} })
+    Partial<Record<Preset, Record<string, string>>>
+  >({})
   const [computed, setComputed] = createSignal<Record<string, string>>({})
   const [copyStatus, setCopyStatus] = createSignal('')
   let probe: HTMLElement | undefined
@@ -81,7 +79,8 @@ export function ThemeExplorer() {
   let alive = true
 
   const preset = () => config().preset
-  const active = () => overrides()[preset()]
+  const noOverrides: Record<string, string> = {}
+  const active = () => overrides()[preset()] ?? noOverrides
   const options = () => ({
     ...galleryThemeOptions(config()),
     preset: config().preset,
@@ -132,14 +131,17 @@ export function ThemeExplorer() {
     }
   })
   function choosePreset(value: string) {
-    const next: Preset =
-      value === 'vanilla' || value === 'laser' ? value : 'default'
+    if (!isThemePreset(value)) return
     setConfig((current) => ({
       ...current,
-      preset: next,
+      preset: value,
       scheme:
-        schemeForPreset(next) !== 1 ? schemeForPreset(next) : current.scheme,
-      layers: layersForPreset(next),
+        schemeForPreset(value) !== 1 ? schemeForPreset(value) : current.scheme,
+      primary:
+        current.primary === primaryForPreset(current.preset)
+          ? primaryForPreset(value)
+          : current.primary,
+      layers: layersForPreset(value),
     }))
     setCopyStatus('')
     refresh()
@@ -201,7 +203,7 @@ export function ThemeExplorer() {
                 <SelectField
                   label="Preset"
                   value={config().preset}
-                  choices={presets}
+                  choices={demoThemeChoices}
                   onValueChange={choosePreset}
                 />
               </Field>

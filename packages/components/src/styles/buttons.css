@@ -65,8 +65,8 @@
   }
 }
 :where([data-ui]) .ui-button[data-variant='inverted'] {
-  border-color: var(--_button-contrast);
-  background: var(--_button-contrast);
+  border-color: var(--ui-button-inverted-face, var(--_button-contrast));
+  background: var(--ui-button-inverted-face, var(--_button-contrast));
   color: var(--_button-color);
 }
 :where([data-ui])

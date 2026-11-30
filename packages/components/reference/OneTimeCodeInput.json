@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components/one-time-code-input",
+  "purpose": "Enter a short, fixed-length code through one native form field.",
+  "members": ["OneTimeCodeInput"],
+  "example": "import { OneTimeCodeInput } from '@wfe/components/one-time-code-input'\n\nexport function Example() {\n  return <OneTimeCodeInput label=\"Verification code\" name=\"code\" length={6} groups={[3, 3]} />\n}\n",
+  "gallery": "one-time-code",
+  "slots": ["one-time-code-root"]
+}

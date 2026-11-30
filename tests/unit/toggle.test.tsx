@@ -277,3 +277,41 @@ test('unmount releases click and group handlers even if callers retain the nodes
   fireEvent.keyDown(board, { key: 'Home' })
   expect(change).not.toHaveBeenCalled()
 })
+
+test('ToggleGroup reads document direction and honors an explicit direction', () => {
+  const previous = document.documentElement.getAttribute('dir')
+  document.documentElement.dir = 'rtl'
+  const [explicit, setExplicit] = createSignal<'ltr' | 'rtl'>()
+  try {
+    const h = render(() => (
+      <ToggleGroup
+        aria-label="View"
+        items={[
+          { value: 'list', label: 'List' },
+          { value: 'board', label: 'Board' },
+          { value: 'grid', label: 'Grid' },
+        ]}
+        value="board"
+        direction={explicit()}
+        onValueChange={() => {}}
+      />
+    ))
+    const board = h.getByRole('button', { name: 'Board' })
+    board.focus()
+    fireEvent.keyDown(board, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(h.getByRole('button', { name: 'Grid' }))
+
+    board.focus()
+    fireEvent.keyDown(board, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(h.getByRole('button', { name: 'List' }))
+
+    setExplicit('ltr')
+    flush()
+    board.focus()
+    fireEvent.keyDown(board, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(h.getByRole('button', { name: 'Grid' }))
+  } finally {
+    if (previous === null) document.documentElement.removeAttribute('dir')
+    else document.documentElement.dir = previous
+  }
+})

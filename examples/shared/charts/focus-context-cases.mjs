@@ -1,10 +1,11 @@
+import { loadPage } from '../browser/runner.mjs'
 import { expect } from '@playwright/test'
 
 /** Gallery navigation must dispose both linked chart adapters. */
 export async function focusContextCases({ url, record, reviewPage }) {
   await record('gallery: linked chart navigation disposes both charts', () =>
     reviewPage(async (page) => {
-      await page.goto(`${url}?gallery=chart-focus-context`)
+      await loadPage(page, `${url}?gallery=chart-focus-context`)
       const host = page.locator('[data-focus-context]')
       await expect(host.getByRole('img')).toHaveCount(2)
       await host

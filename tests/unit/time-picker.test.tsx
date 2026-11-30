@@ -130,11 +130,16 @@ test('time messages update validation without resetting drafts or republishing v
   expect(input.validity.customError).toBe(true)
 })
 
-test('time popup uses shared choices, waits for apply, preserves focus and accepted seconds', async () => {
+test('explicit columns wait for apply and preserve focus and accepted seconds', async () => {
   const [value, setValue] = createSignal<string | undefined>('09:15:42')
   const changed = vi.fn((next: string | undefined) => setValue(next))
   const h = render(() => (
-    <TimePicker label="Start" value={value()} onValueChange={changed} />
+    <TimePicker
+      label="Start"
+      value={value()}
+      timeView="columns"
+      onValueChange={changed}
+    />
   ))
   const trigger = h.getByRole('button', { name: 'Open Start time picker' })
   fireEvent.click(trigger)
@@ -167,8 +172,12 @@ test('time popup supports seconds and localized period selection without changin
   const input = h.getByLabelText<HTMLInputElement>('Time')
   fireEvent.keyDown(input, { key: 'ArrowDown', altKey: true })
   flush()
-  await choose(h, /^AM\/PM$/, 'AM')
-  await choose(h, /^Second$/, '20')
+  fireEvent.click(await h.findByRole('button', { name: 'AM' }))
+  flush()
+  const second = h.getByRole('textbox', { name: 'Second' })
+  second.focus()
+  fireEvent.input(second, { target: { value: '20' } })
+  flush()
   fireEvent.click(h.getByRole('button', { name: 'Apply time' }))
   flush()
   expect(changed).toHaveBeenLastCalledWith('00:15:20')
@@ -196,16 +205,11 @@ test('readonly and disabled time controls reject synthetic edits and do not open
   }
 })
 
-test('standalone clock stages exact minute changes until Apply', async () => {
+test('the default clock stages exact minute changes until Apply', async () => {
   const [value, setValue] = createSignal<string | undefined>('09:15:42')
   const changed = vi.fn((next: string | undefined) => setValue(next))
   const h = render(() => (
-    <TimePicker
-      label="Start"
-      value={value()}
-      timeView="clock"
-      onValueChange={changed}
-    />
+    <TimePicker label="Start" value={value()} onValueChange={changed} />
   ))
   fireEvent.click(h.getByRole('button', { name: 'Open Start time picker' }))
   flush()

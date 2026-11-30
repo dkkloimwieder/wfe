@@ -1,5 +1,6 @@
 import {
   createEffect,
+  createMemo,
   createSignal,
   latest,
   onCleanup,
@@ -14,6 +15,7 @@ import type {
   FormPhase,
   FormShape,
   FormSnapshot,
+  FormValueObservation,
 } from './types'
 import {
   copyValues,
@@ -33,14 +35,28 @@ type Attempt<T> = {
 export function createForm<T extends object & FormShape<T>>(
   bindings: FormBindings<T>,
 ): FormContract<T> {
-  const [phase, setPhase] = createSignal<FormPhase>('idle')
-  const [errors, setErrors] = createSignal<FormErrors<T>>({})
-  const [failure, setFailure] = createSignal<unknown>(undefined)
+  const values = createMemo(() => copyValues(bindings.values()), {
+    equals: sameValues,
+  })
+  const emptyErrors: FormErrors<T> = Object.freeze({})
+  const [phase, setPhase] = createSignal<FormPhase>((): FormPhase => {
+    values()
+    return 'idle'
+  })
+  const [errors, setErrors] = createSignal<FormErrors<T>>(() => {
+    values()
+    return emptyErrors
+  })
+  const [failure, setFailure] = createSignal<unknown>(() => {
+    values()
+    return undefined
+  })
   let alive = true
   let sequence = 0
   let active: Attempt<T> | undefined
   let awaitingValues = false
   let requestRevision = 0
+  let draftObservers: Set<() => void> | undefined
   const requests: Array<() => void> = []
   let queuedSubmission: Attempt<T> | undefined
   function cancelQueued(status: 'cancelled' | 'disposed' = 'cancelled') {
@@ -52,18 +68,39 @@ export function createForm<T extends object & FormShape<T>>(
     if (!alive || awaitingValues) return
     requests.shift()?.()
   }
-  function requestValues(request: () => void) {
+  function discardRequests() {
+    requests.length = 0
+    const observers = draftObservers
+    draftObservers = undefined
+    for (const discard of observers ?? []) discard()
+  }
+  function requestValues(
+    request: () => void | ((values: Readonly<T>) => void),
+    discard?: () => void,
+  ) {
+    if (discard) (draftObservers ??= new Set()).add(discard)
     requests.push(() => {
-      synchronize()
+      try {
+        synchronize()
+      } catch (error) {
+        if (discard && draftObservers?.delete(discard)) discard()
+        throw error
+      }
       awaitingValues = true
       const revision = ++requestRevision
+      let complete: ReturnType<typeof request>
       try {
-        request()
+        complete = request()
+      } catch (error) {
+        if (discard && draftObservers?.delete(discard)) discard()
+        throw error
       } finally {
         onFlush(() => {
           if (!alive || revision !== requestRevision) return
           try {
             synchronize()
+            if (discard) draftObservers?.delete(discard)
+            complete?.(accepted)
             awaitingValues = false
             drain()
           } catch (error) {
@@ -71,7 +108,7 @@ export function createForm<T extends object & FormShape<T>>(
             // Fail its queued submission and leave the form available for retry.
             awaitingValues = false
             requestRevision++
-            requests.length = 0
+            discardRequests()
             cancel()
             queuedSubmission?.resolve({ status: 'error', error })
             queuedSubmission?.controller.abort()
@@ -84,16 +121,19 @@ export function createForm<T extends object & FormShape<T>>(
     })
     drain()
   }
-  let accepted = untrack(() => copyValues(bindings.values()))
+  let accepted = untrack(values)
   function clear() {
     setPhase('idle')
-    setErrors({})
+    setErrors(emptyErrors)
     setFailure(undefined)
   }
   function cancel(status: 'cancelled' | 'disposed' = 'cancelled') {
+    if (alive) clear()
+    abortAttempt(status)
+  }
+  function abortAttempt(status: 'cancelled' | 'disposed') {
     const run = active
     active = undefined
-    if (alive) clear()
     if (run) {
       run.resolve({ status })
       run.controller.abort()
@@ -101,26 +141,20 @@ export function createForm<T extends object & FormShape<T>>(
   }
   function accept(next: Readonly<T>) {
     if (sameValues(next, accepted)) return
-    accepted = copyValues(next)
-    cancel()
+    accepted = next
+    abortAttempt('cancelled')
   }
   function synchronize() {
     // Copy inside latest so store fields, as well as signal values, see accepted
     // application writes from this event. Requests alone never imply acceptance.
     accept(untrack(() => latest(() => copyValues(bindings.values()))))
   }
-  createEffect(
-    () => copyValues(bindings.values()),
-    (value) => {
-      accept(value)
-    },
-    { defer: true },
-  )
+  createEffect(values, accept, { defer: true })
   onCleanup(() => {
     alive = false
     cancel('disposed')
     cancelQueued('disposed')
-    requests.length = 0
+    discardRequests()
   })
   function current(run: Attempt<T>) {
     if (!alive || active !== run) return false
@@ -167,6 +201,27 @@ export function createForm<T extends object & FormShape<T>>(
       finish(run, { status: 'error', error })
     }
   }
+  function setValue<K extends keyof T>(
+    field: K,
+    value: T[K],
+    observation?: FormValueObservation<T, K>,
+  ) {
+    if (!alive) {
+      observation?.complete()
+      return
+    }
+    const discard = observation && (() => observation.complete())
+    requestValues(() => {
+      const previous = accepted
+      if (observation?.before?.(previous) === false) {
+        if (discard && draftObservers?.delete(discard)) discard()
+        return
+      }
+      const next = observation?.update ? observation.update(previous) : value
+      bindings.onValuesChange(copyValues<T>({ ...previous, [field]: next }))
+      return observation && ((after) => observation.complete([previous, after]))
+    }, discard)
+  }
   const contract: FormContract<T> = {
     get values() {
       return bindings.values()
@@ -186,12 +241,8 @@ export function createForm<T extends object & FormShape<T>>(
     get dirty() {
       return !sameValues(bindings.values(), bindings.defaults())
     },
-    setValue(field, value) {
-      if (!alive) return
-      requestValues(() => {
-        bindings.onValuesChange(copyValues<T>({ ...accepted, [field]: value }))
-      })
-    },
+    setValue,
+    setValueObserved: setValue,
     reset() {
       if (!alive) return
       cancel()
@@ -229,7 +280,7 @@ export function createForm<T extends object & FormShape<T>>(
         synchronize()
         run.snapshot = copySnapshot(accepted)
         active = run
-        setErrors({})
+        setErrors(emptyErrors)
         setFailure(undefined)
         setPhase('validating')
         void execute(run)

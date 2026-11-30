@@ -6,7 +6,7 @@ type Handlers<T extends HTMLElement> = {
   ) => void
 }
 
-/** Native listener repair: release handlers even if a browser event retains the node. */
+/** Attach native listeners to one element and release them when the owner disposes. */
 export function nativeEvents<T extends HTMLElement>(handlers: Handlers<T>) {
   return createNativeListenerRef<T>(
     () => () => Object.entries(handlers) as Array<[string, EventListener]>,

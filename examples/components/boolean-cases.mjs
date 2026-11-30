@@ -1,7 +1,12 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 
 export async function booleanCases({ page, url, record, press, settle }) {
-  const open = () => page.goto(`${url}?booleans=1`)
+  const open = async () => {
+    await loadPage(page, `${url}?booleans=1`, {
+      ready: () => page.waitForFunction(() => Boolean(window.booleanFixture)),
+    })
+  }
   const checkbox = () =>
     page.getByRole('checkbox', { name: 'Include details', exact: true })
   const switched = () =>

@@ -32,7 +32,8 @@
 :where([data-ui]) .ui-calendar [data-outside] {
   color: var(--ui-muted-text, #999999);
 }
-:where([data-ui]) .ui-date-popup {
+:where([data-ui]) .ui-date-popup,
+:where([data-ui]):is(.ui-attachment-list, .ui-image-crop) {
   padding: var(--ui-gap, 8px);
 }
 :where([data-ui]) .ui-date-trigger {
@@ -53,7 +54,9 @@
   display: none;
 }
 
-:where([data-ui]) .ui-calendar td button:focus-visible {
+:where([data-ui]) .ui-calendar td button:focus-visible,
+:where([data-ui])
+  :is(.ui-event-calendar-date, .ui-event-calendar-time-slot):focus-visible {
   outline-offset: -2px;
 }
 :where([data-ui]) .ui-calendar-heading {
@@ -89,6 +92,41 @@
 :where([data-ui]) .ui-datetime-stages > * {
   min-inline-size: 0;
 }
+:where([data-ui]) .ui-datetime-stages[data-time-view='columns'] > * {
+  display: contents;
+}
+:where([data-ui]) .ui-datetime-stages[data-time-view='columns'] > * > * {
+  min-inline-size: 0;
+}
+
+:where([data-ui]) .ui-datetime-popup[data-time-view='clock'] {
+  inline-size: calc(
+    18rem + 2 * var(--ui-gap, 8px) + 2 * var(--ui-border-width, 1px)
+  );
+  grid-template-columns: minmax(0, 1fr);
+}
+:where([data-ui]) .ui-datetime-stages[data-time-view='clock'] {
+  display: block;
+}
+:where([data-ui]) .ui-datetime-time-stage {
+  display: grid;
+  gap: var(--ui-gap, 8px);
+}
+:where([data-ui]) .ui-datetime-stages > [hidden],
+:where([data-ui]) .ui-datetime-popup > .ui-field-error[hidden] {
+  display: none;
+}
+:where([data-ui]) .ui-datetime-popup .ui-form-actions > [aria-hidden='true'] {
+  visibility: hidden;
+}
+:where([data-ui]) .ui-time-popup[data-time-view='clock'] {
+  grid-template-columns: minmax(0, 1fr);
+  max-inline-size: min(
+    calc(100dvw - 2 * var(--ui-gap, 8px)),
+    var(--kb-popper-content-available-width, 100dvw)
+  );
+}
+
 @media (max-width: 600px) {
   :where([data-ui]) .ui-datetime-stages[data-time-view='columns'] {
     flex-direction: column;
@@ -110,14 +148,17 @@
   max-inline-size: 100%;
   min-inline-size: 0;
 }
-:where([data-ui]) .ui-calendar :is([data-range-start], [data-range-end]) {
+:where([data-ui]) .ui-calendar :is([data-range-start], [data-range-end]),
+:where([data-ui])
+  .ui-event-calendar-date[aria-current='date']
+  > span:first-child,
+:where([data-ui]) .ui-event-calendar-time-dates > [aria-current='date'] {
   font-weight: var(--ui-strong-font-weight, 700);
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
 :where([data-ui]) .ui-date-range-picker.ui-input-affix {
   display: inline-flex;
-  max-inline-size: 100%;
   background-color: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
 }
 :where([data-ui]) .ui-date-range-picker > .ui-affix-trigger > span {

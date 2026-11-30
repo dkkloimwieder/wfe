@@ -3,6 +3,7 @@ import { For, Show, createSignal } from 'solid-js'
 import {
   Button,
   ButtonLink,
+  CheckboxField,
   Icon,
   IconButton,
   Field,
@@ -29,6 +30,7 @@ import {
 import type { GalleryState } from '../appearance/galleryConfig'
 import { TableWorkspaceExample } from './TableWorkspaceExample'
 import { SheetOptions, type SheetSize } from './SheetOptions'
+import { SheetRecipes } from './SheetRecipes'
 export type RecipeProps = { state: GalleryState }
 export function Fields(props: RecipeProps) {
   const [name, setName] = createSignal('Sample record')
@@ -188,35 +190,16 @@ export function Dates(props: RecipeProps) {
         readonly={props.state === 'readonly'}
         invalid={props.state === 'invalid'}
       >
-        <Label>Datetime (time columns)</Label>
-        <DateTimePicker
-          label="Datetime (time columns)"
-          value={instant()}
-          onValueChange={setInstant}
-          timeZone="UTC"
-          dateFormat="yyyy-MM-dd"
-        />
-        <HelpText>
-          This example uses UTC. Applications choose the timezone.
-        </HelpText>
-        <FieldError>Review the datetime.</FieldError>
-      </Field>
-      <Field
-        disabled={props.state === 'disabled'}
-        readonly={props.state === 'readonly'}
-        invalid={props.state === 'invalid'}
-      >
         <Label>Datetime (clock)</Label>
         <DateTimePicker
           label="Datetime (clock)"
           value={instant()}
           onValueChange={setInstant}
-          timeView="clock"
           timeZone="UTC"
           dateFormat="yyyy-MM-dd"
         />
         <HelpText>
-          Both examples share one value. Pick a date, then use the clock.
+          Choose a date, then use the clock. This example uses UTC.
         </HelpText>
         <FieldError>Review the datetime.</FieldError>
       </Field>
@@ -238,6 +221,7 @@ export function Dialogs(props: { sheetOptions?: boolean }) {
   const [confirm, setConfirm] = createSignal(false)
   const [side, setSide] = createSignal<SheetSide>('right')
   const [size, setSize] = createSignal<SheetSize>('wide')
+  const [swipe, setSwipe] = createSignal(false)
   let returnFocus: HTMLHeadingElement | undefined
   return (
     <section class="example-actions">
@@ -291,7 +275,11 @@ export function Dialogs(props: { sheetOptions?: boolean }) {
             </Sheet.Trigger>
             <Sheet.Portal>
               <Sheet.Overlay />
-              <Sheet.Content side={side()} size={size()}>
+              <Sheet.Content
+                side={side()}
+                size={size()}
+                swipeToDismiss={swipe() || undefined}
+              >
                 <Sheet.Title>
                   {size() === 'wide' ? 'Wide sheet' : 'Sheet'}
                 </Sheet.Title>
@@ -311,6 +299,12 @@ export function Dialogs(props: { sheetOptions?: boolean }) {
           onSideChange={setSide}
           onSizeChange={setSize}
         />
+        <CheckboxField
+          label="Enable sheet swipe"
+          checked={swipe()}
+          onCheckedChange={setSwipe}
+        />
+        <SheetRecipes />
       </Show>
     </section>
   )

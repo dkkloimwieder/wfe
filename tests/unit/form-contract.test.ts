@@ -1,6 +1,7 @@
 import { createFixtureDisposal } from '../../examples/shared/fixtureDisposal'
 import {
   action,
+  createEffect,
   createRoot,
   createSignal,
   createStore,
@@ -12,6 +13,38 @@ import { createForm } from '@wfe/form'
 import { initialValues } from '../../examples/form-contract/values'
 import type { ExampleValues } from '../../examples/form-contract/values'
 import type { FormBindings, FormErrors, FormReply, FormScalar } from '@wfe/form'
+
+it('clears prior validation errors in the same pass as an accepted edit', async () => {
+  const frames: Array<readonly [string, string | undefined]> = []
+  const h = createRoot((dispose) => {
+    const [values, setValues] = createSignal({ name: '' })
+    const form = createForm<{ name: string }>({
+      values,
+      defaults: () => ({ name: '' }),
+      onValuesChange: setValues,
+      validate: () => ({ fields: { name: 'Enter a name.' } }),
+      onSubmit: () => ({ ok: true }),
+    })
+    createEffect(
+      () => [form.values.name, form.errors.fields?.name] as const,
+      (frame) => {
+        frames.push(frame)
+      },
+    )
+    return { dispose, form }
+  })
+  try {
+    await h.form.submit()
+    flush()
+    frames.length = 0
+    h.form.setValue('name', 'Ada')
+    flush()
+    expect(frames).toEqual([['Ada', undefined]])
+  } finally {
+    h.dispose()
+  }
+})
+
 function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (error: unknown) => void

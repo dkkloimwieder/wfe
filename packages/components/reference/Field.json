@@ -1,0 +1,15 @@
+{
+  "importPath": "@wfe/components/fields",
+  "purpose": "Associate a control with its label, help, and error.",
+  "members": [
+    "Field",
+    "Label",
+    "HelpText",
+    "FieldError",
+    "FieldSet",
+    "InputGroup",
+    "FieldValue"
+  ],
+  "example": "import { Field, Label, Input, HelpText } from '@wfe/components/fields'\n\nexport function Example() {\n  return (\n    <Field>\n      <Label>Name</Label>\n      <Input />\n      <HelpText>Use your legal name.</HelpText>\n    </Field>\n  )\n}",
+  "gallery": "fields"
+}

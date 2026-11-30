@@ -1,3 +1,4 @@
+import { warnMixedControlProps } from '../internal/controlDiagnostics'
 import { resolveMessages } from '../internal/messages'
 import { styledClasses } from '../internal/classes'
 import { createToastState } from '../internal/controls/toast'
@@ -41,6 +42,7 @@ export type ToastRootProps = JSX.HTMLAttributes<HTMLDivElement> &
     messages?: Partial<ToastMessages>
   }
 export function ToastRoot(props: ToastRootProps) {
+  warnMixedControlProps('Toast', props, ['open', 'defaultOpen'])
   const messages = resolveMessages(
     useContext(ToastMessagesContext),
     () => props.messages,
@@ -124,6 +126,7 @@ function ToastSurface(
   const events = ownedElementEvents(merge(props, handlers))
   return (
     <div
+      data-slot="toast-root"
       {...attributes}
       role="status"
       aria-live={props.priority ?? 'polite'}
@@ -144,6 +147,7 @@ export function ToastRegion(props: ToastRegionProps) {
   return (
     <ToastMessagesContext value={messages}>
       <div
+        data-slot="toast-region"
         {...attributes}
         data-ui=""
         role="region"
@@ -159,6 +163,7 @@ export function ToastTitle(props: JSX.HTMLAttributes<HTMLHeadingElement>) {
   const events = ownedElementEvents(props)
   return (
     <h3
+      data-slot="toast-title"
       {...attributes}
       class={styledClasses('ui-toast-title', props.class)}
       ref={[props.ref, events]}
@@ -172,6 +177,7 @@ export function ToastDescription(
   const events = ownedElementEvents(props)
   return (
     <p
+      data-slot="toast-description"
       {...attributes}
       class={styledClasses('ui-toast-description', props.class)}
       ref={[props.ref, events]}
@@ -191,6 +197,7 @@ export function ToastCloseButton(props: ToastCloseButtonProps) {
   if (!state) throw new Error('Use Toast.CloseButton inside Toast.Root')
   return (
     <Button
+      data-slot="toast-close-button"
       {...attributes}
       aria-label={props['aria-label'] ?? messages.dismissLabel}
       onClick={(event) => {

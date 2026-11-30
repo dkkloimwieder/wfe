@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import { artifactPath } from '../../scripts/artifacts.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -6,8 +7,9 @@ export async function iconCases({ page, url, record, settle }) {
   await record(
     'icons: decorative glyph accessibility and checkbox focus',
     async () => {
-      await page.goto(`${url}?icons=1`)
-      await page.waitForFunction(() => Boolean(window.iconFixture))
+      await loadPage(page, `${url}?icons=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.iconFixture)),
+      })
       const glyphs = page.locator('[data-glyphs] svg')
       assert.equal(await glyphs.count(), 10)
       assert.deepEqual(
@@ -36,8 +38,9 @@ export async function iconCases({ page, url, record, settle }) {
   await record(
     'icons: explicit select slots replace automatic carets in both directions',
     async () => {
-      await page.goto(`${url}?icons=1`)
-      await page.waitForFunction(() => Boolean(window.iconFixture))
+      await loadPage(page, `${url}?icons=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.iconFixture)),
+      })
       const slot = page.locator('[data-slot-select]')
       for (const dir of ['ltr', 'rtl']) {
         for (const content of ['default', 'custom', 'empty']) {
@@ -74,8 +77,9 @@ export async function iconCases({ page, url, record, settle }) {
   await record(
     'icons: neutral triangle directions and native caret variants',
     async () => {
-      await page.goto(`${url}?icons=1`)
-      await page.waitForFunction(() => Boolean(window.iconFixture))
+      await loadPage(page, `${url}?icons=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.iconFixture)),
+      })
       for (const dir of ['ltr', 'rtl']) {
         await page.evaluate((dir) => window.iconFixture.configure({ dir }), dir)
         const triangles = await page

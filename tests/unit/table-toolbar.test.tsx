@@ -4,6 +4,7 @@ import { createSignal, Errored, flush, onCleanup } from 'solid-js'
 import { Button } from '@wfe/components'
 import { createTable } from '@wfe/components/table'
 import { TableView } from '@wfe/generator'
+import { expectUnitErrors } from './diagnostics'
 
 beforeEach(() =>
   vi.stubGlobal('matchMedia', () => ({
@@ -124,6 +125,9 @@ for (const mode of ['replace', 'add', 'remove'] as const) {
     flush()
     expect(mounted.getByRole('alert').textContent).toContain(
       'remount the table view to replace its toolbar action component',
+    )
+    expectUnitErrors(
+      'Error: Generator: remount the table view to replace its toolbar action component',
     )
   })
 }

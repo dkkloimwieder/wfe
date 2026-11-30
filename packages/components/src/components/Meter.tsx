@@ -1,3 +1,4 @@
+import { useLocale } from '../internal/locale'
 import { createMemo, createUniqueId, omit, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { styledClasses } from '../internal/classes'
@@ -33,6 +34,7 @@ export type MeterProps = Omit<
 
 /** A measurement against a known limit. The rail stops at max. */
 export function Meter(props: MeterProps) {
+  const scope = useLocale()
   const attributes = omit(
     props,
     'label',
@@ -65,9 +67,12 @@ export function Meter(props: MeterProps) {
     return reached
   })
   const valueText = createMemo(() => {
-    const formatter = numberFormatter(props.locale ?? 'en-US', {
-      maximumSignificantDigits: 21,
-    })
+    const formatter = numberFormatter(
+      props.locale ?? scope.locale() ?? 'en-US',
+      {
+        maximumSignificantDigits: 21,
+      },
+    )
     return messages.valueOfMaximum(
       formatter.format(value()),
       formatter.format(max()),

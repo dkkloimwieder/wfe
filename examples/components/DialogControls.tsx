@@ -98,7 +98,7 @@ export function DialogControls() {
       <Dialog
         id="main-dialog"
         open={uncontrolled ? undefined : open()}
-        defaultOpen={uncontrolled}
+        defaultOpen={uncontrolled ? true : undefined}
         modal={modal()}
         forceMount={forceMount()}
         onOpenChange={(value) => {

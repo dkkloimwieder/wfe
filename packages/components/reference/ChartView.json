@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/generator/chart",
+  "purpose": "Render a chart from a generator description and app data.",
+  "members": ["ChartView"],
+  "example": "import { ChartView } from '@wfe/generator/chart'\n\nconst description = {\n  id: 'amounts',\n  ariaLabel: 'Amounts by month',\n  kind: 'line',\n  x: { field: 'month', scale: 'linear' },\n  y: { field: 'amount' },\n} as const\n\nexport function Example() {\n  return <ChartView description={description} bindings={{ rows: () => [{ month: 1, amount: 20 }, { month: 2, amount: 18 }] }} />\n}",
+  "exampleLink": "../examples/README.md#charts"
+}

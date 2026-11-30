@@ -1,6 +1,7 @@
 :where([data-ui]) input,
 :where([data-ui]) textarea,
-:where([data-ui]) select {
+:where([data-ui]) select,
+:where([data-ui]) .ui-code-cell-face {
   width: 100%;
   min-width: 0;
   color: inherit;
@@ -9,6 +10,7 @@
 :where([data-ui]) input,
 :where([data-ui]) textarea,
 :where([data-ui]) select,
+:where([data-ui]) .ui-code-cell-face,
 :where([data-ui]) .popup-trigger,
 :where([data-ui]) .ui-check-control,
 :where([data-ui]) .ui-radio-control,
@@ -20,6 +22,7 @@
 :where([data-ui]) input,
 :where([data-ui]) textarea,
 :where([data-ui]) select,
+:where([data-ui]) .ui-code-cell-face,
 :where([data-ui]) .popup-trigger {
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
 }
@@ -38,6 +41,7 @@
 :where([data-ui])
   :is(
     .ui-input,
+    .ui-code-cell-face,
     .ui-native-select,
     .choice-input,
     .popup-trigger,
@@ -49,6 +53,8 @@
 :where([data-ui])
   :is(
     .ui-input,
+    .ui-input-affix:has(> :where(input.ui-input)),
+    .ui-date-range-picker.ui-input-affix,
     .ui-textarea,
     .ui-field-value,
     .ui-native-select,
@@ -58,10 +64,56 @@
   max-inline-size: var(--ui-field-max-width, 30rem);
 }
 
+:where([data-ui]) .ui-code {
+  position: relative;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+:where([data-ui]) .ui-code-cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-gap, 8px);
+}
+
+:where([data-ui]) .ui-control-frame.ui-code-cell {
+  inline-size: var(--ui-control-height, 32px);
+}
+
+:where([data-ui]) .ui-code-cell-face {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding-inline: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+:where([data-ui]) .ui-code-separator {
+  color: var(--ui-muted-text, #999999);
+}
+
+:where([data-ui]) .ui-control-frame.ui-code-editor {
+  --ui-control-border-width: 0px;
+  position: absolute;
+  inset: 0;
+  max-inline-size: none;
+  opacity: 0;
+}
+
+:where([data-ui]) .ui-code-editor > input {
+  max-inline-size: none;
+  block-size: 100%;
+}
+
 :where([data-ui])
   :is(.ui-input-affix, .filter-input)
   > :is(
-    button.ui-button:is(.ui-input-clear, .ui-date-trigger),
+    button.ui-button:is(
+        .ui-input-clear,
+        .ui-date-trigger,
+        [data-slot='number-input-step']
+      ),
     button.clear-input
   ),
 :where([data-ui]) .choice-control > button.choice-toggle {

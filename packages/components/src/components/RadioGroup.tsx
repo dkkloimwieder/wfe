@@ -1,3 +1,8 @@
+import { useLocale } from '../internal/locale'
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import {
   renderAfterRegistration,
   renderCompoundFieldRoot,
@@ -7,7 +12,7 @@ import {
   createCompoundFieldTarget,
 } from '../internal/compoundField'
 import type { CompoundFieldProps } from '../internal/compoundField'
-import { omit } from 'solid-js'
+import { omit, untrack } from 'solid-js'
 import type { ControlDecorationProps } from '../internal/controlDecoration'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import * as Core from '../internal/controls/radio-group'
@@ -25,11 +30,17 @@ export function RadioGroupRoot<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, RadioGroupRootProps<T>>,
 ) {
   const Primitive = Core.Root as Component<typeof props>
+  warnMixedControlProps('RadioGroup', props, ['value', 'defaultValue'])
+  const composition = inspectComposition('RadioGroup', {
+    name: true,
+  })
+  const locale = useLocale()
   const state = createCompoundField(props)
   const target = createCompoundFieldTarget(props, false)
   return renderCompoundFieldRoot(() =>
     renderAfterRegistration(() => (
       <Primitive
+        data-slot="radio-group-root"
         {...(omit(
           props,
           'decoration',
@@ -43,11 +54,13 @@ export function RadioGroupRoot<T extends ValidComponent = 'div'>(
         validationState={state.validationState()}
         onChange={(value) => (props.onValueChange ?? props.onChange)?.(value)}
         {...target}
+        dir={props.dir ?? locale.dir()}
         data-ui=""
         data-ui-control-decoration={
           props.decoration === false ? 'none' : props.decoration
         }
         class={styledClasses('ui-radio-group', props.class)}
+        ref={[untrack(() => props.ref), composition]}
       />
     )),
   )
@@ -60,8 +73,24 @@ export function RadioGroupItem<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, RadioGroupItemProps<T>>,
 ) {
   const Primitive = Core.Item as Component<typeof props>
+  const composition = inspectComposition('RadioGroup.Item', {
+    parts: [
+      ['radio-group-item-input', 'RadioGroup.ItemInput'],
+      ['radio-group-item-control', 'RadioGroup.ItemControl'],
+    ],
+    name: {
+      slot: 'radio-group-item-input',
+      label: 'RadioGroup.ItemLabel',
+      part: 'RadioGroup.ItemInput',
+    },
+  })
   return (
-    <Primitive {...props} class={styledClasses('ui-radio-item', props.class)} />
+    <Primitive
+      data-slot="radio-group-item"
+      {...props}
+      class={styledClasses('ui-radio-item', props.class)}
+      ref={[untrack(() => props.ref), composition]}
+    />
   )
 }
 
@@ -74,6 +103,7 @@ export function RadioGroupItemInput<T extends ValidComponent = 'input'>(
   const Primitive = Core.ItemInput as Component<typeof props>
   return (
     <Primitive
+      data-slot="radio-group-item-input"
       {...props}
       class={styledClasses('ui-toggle-input', props.class)}
     />
@@ -89,6 +119,7 @@ export function RadioGroupItemControl<T extends ValidComponent = 'div'>(
   const Primitive = Core.ItemControl as Component<typeof props>
   return (
     <Primitive
+      data-slot="radio-group-item-control"
       {...props}
       data-ui-control-surface=""
       class={styledClasses('ui-radio-control', props.class)}
@@ -105,6 +136,7 @@ export function RadioGroupItemIndicator<T extends ValidComponent = 'div'>(
   const Primitive = Core.ItemIndicator as Component<typeof props>
   return (
     <Primitive
+      data-slot="radio-group-item-indicator"
       {...props}
       class={styledClasses('ui-radio-indicator', props.class)}
     />
@@ -118,7 +150,13 @@ export function RadioGroupLabel<T extends ValidComponent = 'span'>(
   props: PolymorphicProps<T, RadioGroupLabelProps<T>>,
 ) {
   const Primitive = Core.Label as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-label', props.class)} />
+  return (
+    <Primitive
+      data-slot="radio-group-label"
+      {...props}
+      class={styledClasses('ui-label', props.class)}
+    />
+  )
 }
 
 export type RadioGroupItemLabelProps<
@@ -128,7 +166,13 @@ export function RadioGroupItemLabel<T extends ValidComponent = 'label'>(
   props: PolymorphicProps<T, RadioGroupItemLabelProps<T>>,
 ) {
   const Primitive = Core.ItemLabel as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-label', props.class)} />
+  return (
+    <Primitive
+      data-slot="radio-group-item-label"
+      {...props}
+      class={styledClasses('ui-label', props.class)}
+    />
+  )
 }
 
 export type RadioGroupDescriptionProps = Core.RadioGroupDescriptionProps & {
@@ -138,7 +182,13 @@ export function RadioGroupDescription<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, RadioGroupDescriptionProps>,
 ) {
   const Primitive = Core.Description as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-help', props.class)} />
+  return (
+    <Primitive
+      data-slot="radio-group-description"
+      {...props}
+      class={styledClasses('ui-help', props.class)}
+    />
+  )
 }
 
 export type RadioGroupItemDescriptionProps<
@@ -148,7 +198,13 @@ export function RadioGroupItemDescription<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, RadioGroupItemDescriptionProps<T>>,
 ) {
   const Primitive = Core.ItemDescription as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-help', props.class)} />
+  return (
+    <Primitive
+      data-slot="radio-group-item-description"
+      {...props}
+      class={styledClasses('ui-help', props.class)}
+    />
+  )
 }
 
 export type RadioGroupErrorMessageProps<
@@ -160,6 +216,7 @@ export function RadioGroupErrorMessage<T extends ValidComponent = 'div'>(
   const Primitive = Core.ErrorMessage as Component<typeof props>
   return (
     <Primitive
+      data-slot="radio-group-error-message"
       {...props}
       class={styledClasses('ui-field-error', props.class)}
     />

@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/agent",
+  "purpose": "Read scoped state and call registered actions through a runtime bridge.",
+  "members": ["createAgentRegistry"],
+  "example": "import { createAgentRegistry } from '@wfe/agent'\n\nexport function createPageRegistry() {\n  return createAgentRegistry()\n}",
+  "exampleLink": "../examples/README.md#generator"
+}

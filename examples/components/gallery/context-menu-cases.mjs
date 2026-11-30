@@ -1,7 +1,9 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 
 export async function contextMenuCases({ page, url, record }) {
-  for (const preset of ['default', 'vanilla', 'laser']) {
+  for (const preset of reviewPresetIds) {
     for (const scheme of [1, 2]) {
       await record(
         `gallery: context menu ${preset} scheme ${scheme} preserves actions focus and drafts`,
@@ -10,7 +12,8 @@ export async function contextMenuCases({ page, url, record }) {
             width: scheme === 2 ? 390 : 1280,
             height: scheme === 2 ? 844 : 900,
           })
-          await page.goto(
+          await loadPage(
+            page,
             `${url}?gallery=context-menu&preset=${preset}&scheme=${scheme}`,
           )
           const host = page.getByRole('group', {
@@ -102,7 +105,7 @@ export async function contextMenuCases({ page, url, record }) {
     'gallery: context menu touch holds and narrow layout keep controls reachable',
     async () => {
       await page.setViewportSize({ width: 390, height: 844 })
-      await page.goto(`${url}?gallery=context-menu`)
+      await loadPage(page, `${url}?gallery=context-menu`)
       const host = page.getByRole('group', {
         name: 'Project record',
         exact: true,

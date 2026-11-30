@@ -1,0 +1,36 @@
+{
+  "model": "owner-selected-model",
+  "seed": 20261128,
+  "clock": "2026-11-28T15:00:00.000Z",
+  "viewport": { "width": 1280, "height": 900 },
+  "limits": { "calls": 6, "batchSteps": 4, "replyMs": 2500 },
+  "pageOperationPrompts": "prompts/page-operation.json",
+  "sourceInstructions": "prompts/source/instructions.md",
+  "sourcePrompts": {
+    "draft-name": "prompts/source/draft-name.md",
+    "reserved-name": "prompts/source/reserved-name.md",
+    "required-name": "prompts/source/required-name.md",
+    "billing-plan": "prompts/source/billing-plan.md",
+    "active-project": "prompts/source/active-project.md",
+    "project-notes": "prompts/source/project-notes.md",
+    "project-table": "prompts/source/project-table.md",
+    "invalid-screen": "prompts/source/invalid-screen.md",
+    "custom-view": "prompts/source/custom-view.md",
+    "project-tabs": "prompts/source/project-tabs.md"
+  },
+  "documentationConditions": {
+    "current-guides": [
+      "docs/adoption.md",
+      "docs/contracts.md",
+      "docs/forms.md",
+      "docs/inputs.md",
+      "docs/tables.md",
+      "docs/generator.md"
+    ],
+    "reference-and-skill": [
+      "docs/components.md",
+      "packages/components/manifest.json",
+      "packages/components/skills/wfe/"
+    ]
+  }
+}

@@ -44,3 +44,8 @@ The same card surface, containment, and scrolling apply to default and custom
 tooltip bodies. Local and portal placement receive the same exclusion bounds;
 portals convert those bounds to viewport coordinates. Existing scoped fallback
 mounts, pinning, Escape handling, focus, and cleanup remain supported.
+
+The locale-defaults repair supplies the chart host locale to Date tick fallbacks
+and numeric tooltip values. Tooltip content carries the scene direction and
+locale when the tooltip moves to a portal. Authored format callbacks retain
+precedence.

@@ -5,6 +5,7 @@ import { createForm } from '@wfe/form'
 import { createTable } from '@wfe/components/table'
 import { FormView, LayoutView, TableView } from '@wfe/generator'
 import type { FormDescription } from '@wfe/generator'
+import { expectUnitErrors } from './diagnostics'
 
 beforeEach(() =>
   vi.stubGlobal('matchMedia', () => ({
@@ -160,6 +161,7 @@ test.each([1, '', '  '])(
     h.setBad(label)
     await settle()
     expect(h.getByRole('alert').textContent).toContain('invalid label')
+    expectUnitErrors('Error: Generator: invalid label for "name"')
   },
 )
 test('table action labels default to operation IDs without changing column labels', () => {

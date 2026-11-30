@@ -1,3 +1,4 @@
+import { reviewPresetIds } from '../shared/appearance/theme-preset-cases.ts'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -5,6 +6,7 @@ import { chromium, expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 import { buildHydrationPair } from '../shared/browser/hydration-build.mjs'
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -62,7 +64,7 @@ await withArtifactRun(
         const noScript = await browser.newContext({ javaScriptEnabled: false })
         try {
           const serverPage = await noScript.newPage()
-          await serverPage.goto(server.url)
+          await loadPage(serverPage, server.url)
           const serverTree = serverPage.getByRole('tree', { name: 'Files' })
           await expect(serverTree.getByRole('treeitem')).toHaveCount(6)
           await expect(serverTree.locator('[tabindex="0"]')).toHaveCount(1)
@@ -92,7 +94,7 @@ await withArtifactRun(
             ? 'reject'
             : 'observe',
       })
-      await page.goto(server.url)
+      await loadPage(page, server.url)
       const item = (name) => page.getByRole('treeitem', { name, exact: true })
       const button = (name) => page.getByRole('button', { name, exact: true })
       const tree = page.getByRole('tree', { name: 'Files' })
@@ -178,8 +180,8 @@ await withArtifactRun(
         'external collapse and removal recover focus without stealing it from outside',
       )
 
-      for (const preset of ['default', 'vanilla', 'laser']) {
-        await button(preset).click()
+      for (const preset of reviewPresetIds) {
+        await button(preset === 'clean' ? 'Clean' : preset).click()
         for (const width of [1100, 390]) {
           await page.setViewportSize({ width, height: 850 })
           await item('Beta').focus()
@@ -196,8 +198,8 @@ await withArtifactRun(
         }
         report.cases.push(`${preset}: light wide and dark narrow layout`)
       }
-      for (const preset of ['default', 'vanilla', 'laser']) {
-        await button(preset).click()
+      for (const preset of reviewPresetIds) {
+        await button(preset === 'clean' ? 'Clean' : preset).click()
         const single = page.locator('[aria-label="Single select"]')
         const multi = page.locator('[aria-label="Multiselect"]')
         await single.click()

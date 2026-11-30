@@ -1,5 +1,6 @@
 import { assertEditingControlModules } from '../shared/editing-module-audit.mjs'
 import {
+  loadPage,
   startStaticServer,
   launchBrowser,
   selectGroups,
@@ -145,7 +146,7 @@ await withArtifactRun(
       }
       const cdp = await page.context().newCDPSession(page)
       await cdp.send('Performance.enable')
-      await page.goto(url)
+      await loadPage(page, url)
       const call = (name, ...args) =>
         page.evaluate(
           ({ name, args }) => window.editingFixture[name](...args),
@@ -254,7 +255,9 @@ await withArtifactRun(
           path + '.summary.json',
         )
         await promisify(execFile)(process.execPath, [
-          fileURLToPath(new URL('../inspect-heap.mjs', import.meta.url)),
+          fileURLToPath(
+            new URL('../../bench/inspect-heap.mjs', import.meta.url),
+          ),
           path,
         ])
         const summary = JSON.parse(

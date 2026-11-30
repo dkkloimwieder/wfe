@@ -62,6 +62,11 @@ It imports external Solid through a peer dependency and does not bundle another 
 
 ### Behavior and options
 
+#### Native date and time events
+
+DatePicker, DateRangePicker, DateTimePicker, and TimePicker send one native `change` event when a pick or clear changes their field value.
+A form's `onChange` handler can read the updated data. If the picker changes a text field, it also sends `input` from that field.
+
 #### Values and defaults
 
 `FormBindings<T>` supplies `values`, `defaults`, `onValuesChange`, `validate`, and `onSubmit`.

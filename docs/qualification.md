@@ -13,7 +13,18 @@ The workspace uses TypeScript 7.0.2, Vitest 5.1.0, Vite 8.3.8, tsdown 0.23.5, an
 
 ## Package builds
 
-Run `pnpm build` to rebuild all five packages in dependency order. JSX packages expose declarations, preserved JSX, and server and client output. Form and Sync expose declarations and JavaScript. If pnpm invokes a package's `prepare` script, the script reuses existing output only when its input hash matches. The hash covers package source, configuration, declared build inputs, and workspace dependency hashes. Run an explicit build after changing source if a repeat install skips prepare.
+Run `pnpm build` to rebuild all six packages in dependency order. JSX packages expose declarations, preserved JSX, and server and client output. Agent, Form, and Sync expose declarations and JavaScript. If pnpm invokes a package's `prepare` script, the script reuses existing output only when its input hash matches. The hash covers package source, configuration, declared build inputs, and workspace dependency hashes. Run an explicit build after changing source if a repeat install skips prepare.
+
+### Package sizes
+
+Run `node scripts/report-sizes.mjs` after `pnpm build`.
+The report lists raw, minified, and gzip bytes for each built export and its local dependencies.
+It measures built files before an application removes unused code.
+Each export total includes the files it shares with other exports. The shared-file table lists each of those files once.
+The report adds the gzip size of each minified file. Imports from other packages stay outside that total.
+`pnpm test:consumers` runs the report with `--check`.
+The size gate fails if an export's gzip total grows by more than 10 percent and more than 1,000 bytes.
+If you accept a size change, run `node scripts/report-sizes.mjs --update` after the build to update `tests/size-baseline.json`.
 
 ## Run the commit gate
 
@@ -27,7 +38,7 @@ pnpm check
 | `pnpm lint`           | Oxlint syntax rules, followed by the separate type-aware pass.          |
 | `pnpm test:integrity` | Theme tokens, controls, imports, generated icons, and vendor integrity. |
 | `pnpm build`          | Workspace package output.                                               |
-| `pnpm test:consumers` | Package exports and strict external consumers.                          |
+| `pnpm test:consumers` | Package size limits, exports, and strict external consumers.            |
 | `pnpm types`          | Package type checks.                                                    |
 | `pnpm types:unit`     | Unit test type checks.                                                  |
 | `pnpm types:examples` | Type checks for example projects in the inventory.                      |
@@ -57,11 +68,18 @@ node scripts/qualify.mjs --plan
 | Commit gate                           | Starts with `pnpm check`, which already includes the unit suite.                                                                                       |
 | Standalone checks                     | Run the direct source tests, analytics server tests, Theme and Theme Explorer browser tests, import guards, and vendor bundle audit.                   |
 | Example builds and browser tests      | Cover source, built-package, and development modes where the inventory classifies them as required.                                                    |
+| Popup disposal heap                   | Runs the focused popup disposal case and measures objects retained after 200 editing cycles.                                                           |
 | Hydration                             | Test retained server markup, state updates, focus, interaction, and cleanup.                                                                           |
 | Live components and preview isolation | Test hot updates, browser interaction, diagnostics, and concurrent preview servers.                                                                    |
 | Optional WAMN                         | Run prepared integration inputs with `pnpm test:qualification --wamn`. Prepare the inputs with the [fixture instructions](../examples/README.md#wamn). |
 
+`components-popup-disposal-heap` uses the development build of the components example. It selects the case that removes popup portals and aborts pending saves. The stage enables the workload with `BENCH_WORKLOAD=1` and writes heap captures to its own directory under the run. A heap capture records the objects that remain in browser memory.
+
+The runner compares application objects at cycles 10, 100, and 200. After disposal, it expects the shared scroll registry signal to remain. All other tracked application objects must be gone. The runner writes its results to `components-popup-disposal-heap.json`.
+
 The runner executes stages one at a time and stops at the first failure. It clears inherited case selectors, preview URLs, and performance flags. It preserves `BENCH_EXECUTABLE_PATH` for a specific Chromium executable. Set `PLAYWRIGHT_BROWSERS_PATH` to use an existing browser installation.
+
+On Linux, Chromium can abort page requests when the host adds or removes a network interface address. Docker can trigger this when it creates or removes a virtual network link. Browser runners use `loadPage` to retry a load up to twice after `net::ERR_NETWORK_CHANGED`. The run report records the count, case name, URL, and error for each retry. Diagnostic listeners collect errors during every attempt.
 
 The Node boundary jobs run the commit gate and direct source test at 22.22.2, 24.15.0, and 26.0.0. The browser qualification job runs on Node 24. See the [CI workflow](../.github/workflows/check.yml).
 
@@ -84,4 +102,36 @@ node scripts/reproduce-action-disposal.mjs
 
 Set `NATIVE_TAB_MODE` to `loopback`, `fetch`, or `fulfill` to compare how Chromium opens a native link. Use `BENCH_OUTPUT` for a fresh report path. Use `DISPOSAL_OUTPUT` for a fresh directory for the disposal reproduction.
 
+### Browser smoke matrix
+
+The `browser-smoke` list runs 25 focus and keyboard cases against the component gallery.
+It covers overlays, choice controls, Tabs, date and time pickers, Table header filters, and the Admin and User applications.
+It runs separately from `pnpm check`. The smoke list leaves out Chromium protocol, heap, and performance cases.
+
+If Firefox is missing, install it with `pnpm exec playwright install firefox`.
+With the gallery running on port 7792, run the list with this command.
+
+```sh
+BENCH_BROWSER=firefox BENCH_URL=http://localhost:7792/ BENCH_DEVELOPMENT=1 node examples/components/run.mjs --browser-smoke
+```
+
+The shared runner uses Chromium by default. Set `BENCH_BROWSER=webkit` to run the list on a host with a working WebKit installation.
+Set `BENCH_CONTINUE=1` to record all failures in one run.
+
 The vendor integrity stage compares captured files and installed patches with recorded hashes and import boundaries. See [vendor repair replay](vendor-repair-replay.md) and the [dependency patch records](../patches/README.md).
+
+## Agent benchmarks
+
+Run these commands from the repository root after `pnpm build`.
+The first command scores page operations with the scripted oracle.
+The second scores ten hand-written source answers.
+
+```sh
+node bench/agent/page-operation.mjs bench/agent/agents/oracle.mjs
+node bench/agent/source-generation.mjs bench/agent/reference
+```
+
+To run a model later, supply a local adapter module or a folder of candidate TSX files.
+The runs are serial and advisory. Reports go under `test-results/runs`.
+The regular gate tests the scripted agents, reference answers, and two failing source answers.
+[Adapter and scoring instructions](../bench/README.md#agent-benchmarks)

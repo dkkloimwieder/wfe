@@ -6,18 +6,13 @@ import {
   galleryThemeOptions,
   layersForPreset,
 } from '../shared/appearance/galleryConfig'
+import { demoThemeChoices } from '../shared/settings/demoAppearance'
 import { forceState, installForcedStateRules } from './force-states'
 import groups from './variant-groups.json'
 import type { Specimen, State } from './variant-types'
 import './variants.css'
 
-const presets = (
-  [
-    { value: 'default', label: 'Sketchy' },
-    { value: 'vanilla', label: 'Vanilla' },
-    { value: 'laser', label: 'Laser' },
-  ] as const
-).map(({ value, label }) => ({
+const presets = demoThemeChoices.map(({ value, label }) => ({
   value,
   label,
   options: galleryThemeOptions({

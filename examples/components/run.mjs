@@ -1,4 +1,6 @@
 import {
+  loadPage,
+  inBrowserCase,
   attachDiagnostics,
   captureDiagnostic,
   errorDetails,
@@ -16,6 +18,16 @@ import { tableTitleCases } from './gallery/table-title-cases.mjs'
 import { subtableCases } from './gallery/subtable-cases.mjs'
 import { reviewTheme } from '../shared/appearance/theme-review.mjs'
 import { galleryCases } from './gallery/gallery-cases.mjs'
+import { localizedNumberCases } from './gallery/localized-number-cases.mjs'
+import { localeCases } from './gallery/locale-cases.mjs'
+import { sheetCases } from './gallery/sheet-cases.mjs'
+import { attachmentCases } from './gallery/attachment-cases.mjs'
+import { logViewportCases } from './gallery/log-viewport-cases.mjs'
+import { markdownCases } from './gallery/markdown-cases.mjs'
+import { markdownEditorCases } from './gallery/markdown-editor-cases.mjs'
+import { oneTimeCodeCases } from './gallery/one-time-code-cases.mjs'
+import { eventCalendarCases } from './gallery/event-calendar-cases.mjs'
+import { avatarHoverCardCases } from './gallery/avatar-hover-card-cases.mjs'
 import { fileCases } from './file-cases.mjs'
 import { resizableCases } from './resizable-cases.mjs'
 import { accordionCases } from './accordion-cases.mjs'
@@ -42,13 +54,24 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { loadavg } from 'node:os'
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import { choiceCases } from './choice-cases.mjs'
 import { nativeFieldCases } from './native-field-cases.mjs'
 import { fieldConfigurationCases } from '../table-editing/field-configuration-cases.mjs'
 import { editingCallbackCases } from '../table-editing/editing-callback-cases.mjs'
 import { applicationRecordCases } from '../table-editing/application-record-cases.mjs'
 import { withArtifactRun, artifactPath } from '../../scripts/artifacts.mjs'
+import { browserSmokeCases } from './browser-smoke.mjs'
+import { runGalleryStress } from './gallery/stress.mjs'
+
+const smoke = process.argv.includes('--browser-smoke')
+const workload = !smoke && process.env.BENCH_WORKLOAD === '1'
+const captureDiagnostics = smoke || workload
+
+if (process.argv.includes('--gallery-stress')) {
+  await runGalleryStress()
+  process.exit(process.exitCode)
+}
 
 await withArtifactRun(
   { suite: 'components', hydration: process.argv.includes('--hydration') },
@@ -76,6 +99,11 @@ await withArtifactRun(
       const casePattern = process.env.BENCH_CASE_PATTERN
         ? new RegExp(process.env.BENCH_CASE_PATTERN)
         : undefined
+      if (smoke) report.smoke = 'browser-smoke'
+      if (captureDiagnostics) {
+        report.diagnostics = []
+        report.windowErrors = []
+      }
       report.selected = []
       report.skipped = []
       if (!process.env.BENCH_URL) {
@@ -150,19 +178,56 @@ await withArtifactRun(
           },
         })
       }
-      const url = process.env.BENCH_URL ?? server.url
+      const url = (process.env.BENCH_URL ?? server.url).replace(/\/$/, '')
       browser = await launchBrowser({
         chromium,
         launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
       })
       report.browser = browser.version()
-      async function createPage() {
-        const page = await browser.newPage({
-          viewport: { width: 1280, height: 900 },
-        })
+      report.browserEngine = browser.browserType().name()
+      const viewport = { width: 1280, height: 900 }
+      // Firefox applies its site activation to the browser context.
+      const firefoxSmoke =
+        smoke && report.browserEngine === 'firefox'
+          ? await browser.newContext({ viewport })
+          : undefined
+      async function createPage(options) {
+        const page =
+          firefoxSmoke && !options
+            ? await firefoxSmoke.newPage()
+            : await browser.newPage({ viewport, ...options })
         page.setDefaultTimeout(7000)
-        const accessibility = await page.context().newCDPSession(page)
-        await accessibility.send('Accessibility.enable')
+        if (!smoke && report.browserEngine === 'chromium') {
+          const accessibility = await page.context().newCDPSession(page)
+          await accessibility.send('Accessibility.enable')
+        }
+        if (captureDiagnostics) {
+          await page.exposeBinding(
+            'reportSmokeSolidDiagnostic',
+            ({ page }, event) =>
+              report.diagnostics.push({ url: page.url(), ...event }),
+          )
+          await page.exposeBinding(
+            'reportSmokeWindowError',
+            (_source, error) => {
+              report.windowErrors.push(error)
+              report.errors.push(error.message)
+            },
+          )
+          await page.addInitScript(() => {
+            window.addEventListener(
+              'error',
+              (event) => {
+                if (!(event instanceof ErrorEvent)) return
+                void window.reportSmokeWindowError({
+                  message: event.message,
+                  filename: event.filename,
+                })
+              },
+              true,
+            )
+          })
+        }
         await page.addInitScript(() => {
           window.hiddenFocusViolations = []
           const setAttribute = Element.prototype.setAttribute
@@ -185,7 +250,7 @@ await withArtifactRun(
         const detach = attachDiagnostics(page, report, {
           console: ({ type, text }) => {
             if (!['warning', 'error'].includes(type)) return 'observe'
-            if (text.startsWith('[HOT_SCOPE_TIME]')) {
+            if (!smoke && text.startsWith('[HOT_SCOPE_TIME]')) {
               report.timing.push(text)
               return 'observe'
             }
@@ -202,14 +267,22 @@ await withArtifactRun(
         return page
       }
       let page = await createPage()
+      if (firefoxSmoke) {
+        // Start with a user visit before the smoke list opens direct links.
+        await loadPage(page, url + '/', {
+          report,
+          caseName: 'Activate gallery',
+        })
+        await page.getByRole('heading', { level: 1 }).first().click()
+      }
       const reviewFocus = async (target) =>
         assert.deepEqual(
           await target.evaluate(() => window.hiddenFocusViolations ?? []),
           [],
           'focus never enters a newly hidden accessibility subtree',
         )
-      async function reviewPage(work) {
-        const target = await createPage()
+      async function reviewPage(work, options) {
+        const target = await createPage(options)
         await withCleanup(async () => {
           try {
             await work(target)
@@ -278,9 +351,15 @@ await withArtifactRun(
       }
       const focused = (locator) =>
         locator.evaluate((node) => node === document.activeElement)
+      async function openEditing(query = '') {
+        await loadPage(page, `${url}?editing${query}`, {
+          ready: () =>
+            page.waitForFunction(() => Boolean(window.editingFixture)),
+        })
+      }
       async function start(size = 8, mode = 'row') {
         if (!(await page.evaluate(() => Boolean(window.editingFixture))))
-          await page.goto(`${url}?editing`)
+          await openEditing()
         await call('start', size, mode)
         await page.waitForFunction(() => window.editingFixture.ready())
         await settle()
@@ -302,7 +381,9 @@ await withArtifactRun(
       }
       async function record(name, work) {
         if (
-          process.env.BENCH_SCENARIOS === '0' ||
+          (smoke
+            ? !browserSmokeCases.includes(name)
+            : process.env.BENCH_SCENARIOS === '0') ||
           (casePattern && !casePattern.test(name))
         ) {
           report.skipped.push(name)
@@ -311,12 +392,15 @@ await withArtifactRun(
         report.selected.push(name)
         const warnings = report.warnings.length
         const errors = report.errors.length
+        const diagnostics = report.diagnostics?.length
         try {
-          await work()
+          await inBrowserCase(name, work)
           await settle()
           await reviewFocus(page)
           assert.deepEqual(report.errors.slice(errors), [])
           assert.deepEqual(report.warnings.slice(warnings), [])
+          if (captureDiagnostics)
+            assert.deepEqual(report.diagnostics.slice(diagnostics), [])
           report.cases.push(name)
           console.log(`PASS ${name}`)
         } catch (error) {
@@ -329,12 +413,22 @@ await withArtifactRun(
       await record(
         'theme: public defaults, nested layouts, fonts and portals',
         async () => {
-          await page.goto(`${url}?theme=1`)
+          await loadPage(page, `${url}?theme=1`)
           await reviewTheme(page)
         },
       )
       await matchingCases({ page, url, record })
       await galleryCases({ page, url, record, settle, reviewPage })
+      await eventCalendarCases({ url, record, reviewPage })
+      await logViewportCases({ url, record, reviewPage })
+      await markdownCases({ url, record, reviewPage })
+      await markdownEditorCases({ url, record, reviewPage })
+      await attachmentCases({ url, record, reviewPage })
+      await localeCases({ url, record, reviewPage })
+      await sheetCases({ url, record, reviewPage })
+      await localizedNumberCases({ url, record, reviewPage })
+      await oneTimeCodeCases({ url, record, reviewPage })
+      await avatarHoverCardCases({ url, record, reviewPage })
       // Gallery documents and the following control fixtures own separate pages.
       await reviewFocus(page)
       await page.close()
@@ -364,7 +458,7 @@ await withArtifactRun(
       await record(
         'popup inherits live scope themes without changing placement or size',
         async () => {
-          await page.goto(`${url}?standalone=1`)
+          await loadPage(page, `${url}?standalone=1`)
           await page.locator('.popup-trigger').click()
           const content = page.locator('.popup-content')
           const before = await content.boundingBox()
@@ -389,7 +483,7 @@ await withArtifactRun(
       await record(
         'vendored Combobox opens, filters, and selects through owned input events',
         async () => {
-          await page.goto(`${url}?combobox=1`)
+          await loadPage(page, `${url}?combobox=1`)
           const input = page.getByRole('combobox', { name: 'Category' })
           await input.fill('Bet')
           await page.getByRole('option', { name: 'Beta', exact: true }).click()
@@ -407,7 +501,7 @@ await withArtifactRun(
           assert.equal(await input.inputValue(), 'Beta')
         },
       )
-      await page.goto(`${url}?editing`)
+      await openEditing()
       await applicationRecordCases({
         page,
         call,
@@ -438,7 +532,7 @@ await withArtifactRun(
       await record(
         'standalone popup keeps scalar values separate from labels and permits empty selection',
         async () => {
-          await page.goto(`${url}?standalone=1`)
+          await loadPage(page, `${url}?standalone=1`)
           await page.locator('[data-editor]').click()
           await settle()
           await option('Low').click()
@@ -462,7 +556,7 @@ await withArtifactRun(
       await record(
         'standalone keyboard navigation skips disabled options and Escape preserves the value',
         async () => {
-          await page.goto(`${url}?standalone=1`)
+          await loadPage(page, `${url}?standalone=1`)
           const control = page.locator('[data-editor]')
           await control.focus()
           await settle()
@@ -479,7 +573,7 @@ await withArtifactRun(
             (await page.evaluate(() => window.popupFixture.read())).value,
             'high',
           )
-          assert.equal(await focused(control), true)
+          await expect(control).toBeFocused()
           await control.press('ArrowDown')
           await settle()
           await press('Home')
@@ -488,7 +582,7 @@ await withArtifactRun(
             (await page.evaluate(() => window.popupFixture.read())).value,
             'high',
           )
-          assert.equal(await focused(control), true)
+          await expect(control).toBeFocused()
           await page.evaluate(() =>
             window.popupFixture.configure({ disabled: true }),
           )
@@ -498,7 +592,7 @@ await withArtifactRun(
       await record(
         'standalone Tab and Shift Tab return to the trigger tab order',
         async () => {
-          await page.goto(`${url}?standalone=1`)
+          await loadPage(page, `${url}?standalone=1`)
           await page.locator('[data-editor]').click()
           await settle()
           await press('Tab')
@@ -523,7 +617,7 @@ await withArtifactRun(
       await record(
         'standalone outside clicks retain the destination focus',
         async () => {
-          await page.goto(`${url}?standalone=1`)
+          await loadPage(page, `${url}?standalone=1`)
           await page.locator('[data-editor]').click()
           await settle()
           const after = page.getByRole('button', {
@@ -559,7 +653,7 @@ await withArtifactRun(
           assert.equal(state.drafts.R0001.expanded, true)
           assert.equal(state.counts.requests, 0)
           assert.equal(state.identity, true)
-          assert.equal(await focused(trigger()), true)
+          await expect(trigger()).toBeFocused()
           await save().click()
           await idle()
           const saved = await read()
@@ -584,7 +678,7 @@ await withArtifactRun(
           await press('Home')
           await press('Escape')
           assert.equal((await read()).drafts.R0001.priority, 'high')
-          assert.equal(await focused(trigger()), true)
+          await expect(trigger()).toBeFocused()
           await cancel().click()
           assert.equal((await read()).sample[0].priority, 'normal')
         },
@@ -872,7 +966,17 @@ await withArtifactRun(
         throw new Error(
           `No component cases matched ${process.env.BENCH_CASE_PATTERN}`,
         )
-      if (process.env.BENCH_WORKLOAD === '1') {
+      if (smoke && !casePattern) {
+        const skipped = browserSmokeCases.filter(
+          (name) => !report.selected.includes(name),
+        )
+        assert.deepEqual(
+          skipped,
+          [],
+          'Every browser-smoke case must be registered',
+        )
+      }
+      if (workload) {
         const cdp = await page.context().newCDPSession(page)
         await cdp.send('Performance.enable')
         async function heap(name) {
@@ -922,7 +1026,9 @@ await withArtifactRun(
             path + '.summary.json',
           )
           await promisify(execFile)(process.execPath, [
-            fileURLToPath(new URL('../inspect-heap.mjs', import.meta.url)),
+            fileURLToPath(
+              new URL('../../bench/inspect-heap.mjs', import.meta.url),
+            ),
             path,
           ])
           const summary = JSON.parse(
@@ -942,17 +1048,28 @@ await withArtifactRun(
         }
         function assertDisposed(value) {
           if (!value.counts) return
-          assert.equal(value.sharedScrollSignal, true)
+          // The ownerless scroll registry survives disposal. The heap must
+          // contain exactly its one signal and no remaining component graph.
+          assert.equal(
+            value.counts['Solid plain signals'],
+            1,
+            'only the shared scroll signal survives disposal',
+          )
+          assert.equal(
+            value.sharedScrollSignal,
+            true,
+            'the surviving signal belongs to the shared scroll registry',
+          )
           for (const [key, count] of Object.entries(value.counts)) {
-            if (['JavaScript Maps', 'V8 allocation templates'].includes(key))
-              continue
-            // This ownerless window registry survives Table disposal by design.
-            // Its retaining path must identify that registry, not a component.
-            assert.equal(
-              count,
-              key === 'Solid plain signals' ? 1 : 0,
-              `${key} disposed`,
+            if (
+              [
+                'Solid plain signals',
+                'JavaScript Maps',
+                'V8 allocation templates',
+              ].includes(key)
             )
+              continue
+            assert.equal(count, 0, `${key} disposed`)
           }
         }
         if (report.cases.length) {
@@ -961,7 +1078,7 @@ await withArtifactRun(
           )
           assertDisposed(report.interactionsDisposed)
         }
-        await page.goto(`${url}?editing&size=100`)
+        await openEditing('&size=100')
         await page.waitForFunction(() => window.editingFixture.ready())
         await settle()
         await call('remember', 'R0001')
@@ -1024,6 +1141,7 @@ await withArtifactRun(
       }
       assert.deepEqual(report.errors, [])
       assert.deepEqual(report.warnings, [])
+      if (captureDiagnostics) assert.deepEqual(report.diagnostics, [])
       assert.deepEqual(report.failures, [])
     } catch (error) {
       report.failure = errorText(error)

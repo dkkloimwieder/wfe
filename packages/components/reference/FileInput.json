@@ -1,0 +1,42 @@
+{
+  "importPath": "@wfe/components/file-input",
+  "purpose": "Select files from the device or drop them onto a field.",
+  "members": ["FileInput"],
+  "example": "import { createSignal } from 'solid-js'\nimport { FileInput } from '@wfe/components/file-input'\n\nexport function Example() {\n  const [files, setFiles] = createSignal<File[]>([])\n  return <FileInput label=\"Attachment\" files={files()} onFilesChange={setFiles} />\n}",
+  "gallery": "files",
+  "state": [
+    "data-disabled",
+    "data-readonly",
+    "data-invalid",
+    "data-dragging",
+    "data-ui-text"
+  ],
+  "slots": [
+    "file-input-root",
+    "file-input-input",
+    "file-input-required",
+    "file-input-actions",
+    "file-input-browse-button",
+    "file-input-drop-help",
+    "file-input-empty",
+    "file-input-list",
+    "file-input-item",
+    "file-input-name",
+    "file-input-size",
+    "file-input-remove-button",
+    "file-input-error",
+    "file-input-feedback"
+  ],
+  "actions": [
+    {
+      "name": "chooseFiles",
+      "argument": "File[]",
+      "reports": "onFilesChange"
+    },
+    {
+      "name": "removeFile",
+      "argument": "number",
+      "reports": "onFilesChange"
+    }
+  ]
+}

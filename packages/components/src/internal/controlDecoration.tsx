@@ -15,14 +15,22 @@ export const CompoundControl = createContext(false)
 /** One decoration around a compound control, with no inner input frames. */
 export function ControlSurface(
   props: ControlDecorationProps & {
-    class?: string
+    class?: ClassValue
+    style?: JSX.CSSProperties
+    dir?: JSX.HTMLAttributes<HTMLDivElement>['dir']
+    hidden?: boolean
+    'data-slot'?: string
     children?: JSX.Element
   },
 ) {
   return (
     <CompoundControl value={true}>
       <div
+        data-slot={props['data-slot']}
         class={props.class}
+        style={props.style}
+        dir={props.dir}
+        hidden={props.hidden}
         data-ui-control-surface=""
         data-ui-control-decoration={
           props.decoration === false ? 'none' : props.decoration
@@ -40,6 +48,7 @@ export function ControlFrame(
     children: JSX.Element
     hidden?: boolean
     scrollable?: boolean
+    'data-slot'?: string
   },
 ) {
   const compound = useContext(CompoundControl)
@@ -68,6 +77,7 @@ export function ControlFrame(
   )
   return (
     <span
+      data-slot={props['data-slot']}
       class={styledClasses(
         'ui-control-frame',
         framed() ? props.frameClass : undefined,

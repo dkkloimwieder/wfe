@@ -1,0 +1,29 @@
+{
+  "importPath": "@wfe/components/diagram",
+  "purpose": "Lay out and display nodes and their connections.",
+  "members": ["Diagram", "layoutDiagram"],
+  "example": "import { Diagram } from '@wfe/components/diagram'\n\nexport function Example() {\n  return (\n    <Diagram label=\"Workflow\" nodes={[]} edges={[]} />\n  )\n}",
+  "gallery": "workflow",
+  "state": [
+    "data-diagram-node",
+    "data-diagram-edge",
+    "data-diagram-port-label",
+    "data-fit-content",
+    "data-side",
+    "data-selected"
+  ],
+  "actions": [
+    {
+      "name": "select",
+      "argument": "DiagramSelection | null",
+      "reports": "onSelectionChange"
+    }
+  ],
+  "defaults": {
+    "Diagram": {
+      "layout": "manual",
+      "height": 420,
+      "initialWidth": 640
+    }
+  }
+}

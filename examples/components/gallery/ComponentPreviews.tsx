@@ -1,3 +1,4 @@
+import { LocaleExample } from './LocaleExample'
 import { RangeCalendarExample } from './RangeCalendarExample'
 import {
   MeterExample,
@@ -6,6 +7,11 @@ import {
   SummaryListExample,
 } from './FlowExamples'
 import { ToggleExample } from './ToggleExample'
+import { OneTimeCodeExample } from './OneTimeCodeExample'
+import { LogViewportExample } from './LogViewportExample'
+import { AttachmentListExample, ImageCropExample } from './AttachmentExamples'
+import { AvatarExample } from './AvatarExample'
+import { HoverCardExample } from './HoverCardExample'
 import { SliderExample } from './SliderExample'
 import { ColorExample } from './ColorExample'
 import { ContextMenuExample } from './ContextMenuExample'
@@ -20,11 +26,11 @@ import { EntryExample } from './EntryExample'
 import { DashboardLayoutExample } from './DashboardLayoutExample'
 import { SubTables } from '../../shared/controls/SubTables'
 import { EverythingForm } from '../../shared/controls/EverythingForm'
-import { createEffect, lazy, onCleanup, untrack } from 'solid-js'
+import { createEffect, onCleanup, untrack } from 'solid-js'
 import { Dynamic } from '@solidjs/web'
 import { FileControls, fileLifecycle } from '../../shared/controls/FileControls'
 import {
-  NumberControls,
+  NumberExamples,
   numberLifecycle,
 } from '../../shared/controls/NumberControls'
 import { TabsControls, tabsLifecycle } from '../../shared/controls/TabsControls'
@@ -56,127 +62,31 @@ import {
   TableExample,
 } from '../../shared/controls/Recipes'
 import { entryFor } from './catalog'
+import { lazyComponentViews } from './LazyComponentPreviews'
 import type { GalleryId, GalleryState } from './catalog'
 import type { blockViews } from './BlocksPreviews'
 
-const TreeExample = lazy(() =>
-  import('../../shared/controls/TreeExample').then(({ TreeExample }) => ({
-    default: TreeExample,
-  })),
-)
-
-const WorkflowExample = lazy(() =>
-  import('../../shared/diagrams/DiagramExamples').then(
-    ({ WorkflowExample }) => ({
-      default: WorkflowExample,
-    }),
-  ),
-)
-const ErdExample = lazy(() =>
-  import('../../shared/diagrams/DiagramExamples').then(({ ErdExample }) => ({
-    default: ErdExample,
-  })),
-)
-
-const GanttExample = lazy(() =>
-  import('./GanttExample').then(({ GanttExample }) => ({
-    default: GanttExample,
-  })),
-)
-
-const DragExample = lazy(() =>
-  import('../../shared/drag-and-drop/DragExample').then(({ DragExample }) => ({
-    default: DragExample,
-  })),
-)
-
-const BoardExample = lazy(() =>
-  import('../../shared/drag-and-drop/BoardExample').then(
-    ({ BoardExample }) => ({
-      default: BoardExample,
-    }),
-  ),
-)
-
-const ThemeReview = lazy(() =>
-  import('./ThemeReview').then(({ ThemeReview }) => ({ default: ThemeReview })),
-)
-
-const IconsExample = lazy(() =>
-  import('./IconsExample').then((module) => ({ default: module.IconsExample })),
-)
-const FinancialExample = lazy(() =>
-  import('../../shared/charts/Financial').then((module) => ({
-    default: module.FinancialCharts,
-  })),
-)
-const StatisticsExample = lazy(() =>
-  import('../../shared/charts/Statistics').then((module) => ({
-    default: module.Statistics,
-  })),
-)
-const DescriptionExample = lazy(() =>
-  import('../../shared/charts/DescriptionExample').then((module) => ({
-    default: module.ChartDescriptions,
-  })),
-)
-const FocusContextExample = lazy(() =>
-  import('../../shared/charts/FocusContext').then((module) => ({
-    default: module.FocusContext,
-  })),
-)
-const TimeSeriesExample = lazy(() =>
-  import('../../shared/charts/TimeSeries').then((module) => ({
-    default: module.TimeSeries,
-  })),
-)
-const ChartLayersExample = lazy(() =>
-  import('../../shared/charts/Grammar').then((module) => ({
-    default: () => <module.ChartGrammar family="layers" />,
-  })),
-)
-const ChartDataExample = lazy(() =>
-  import('../../shared/charts/Grammar').then((module) => ({
-    default: () => <module.ChartGrammar family="data" />,
-  })),
-)
-const ChartPolarExample = lazy(() =>
-  import('../../shared/charts/Grammar').then((module) => ({
-    default: () => <module.ChartGrammar family="polar" />,
-  })),
-)
-
 const views = {
-  tree: TreeExample,
-  workflow: WorkflowExample,
-  erd: ErdExample,
-  'chart-financial': FinancialExample,
-  'chart-statistics': StatisticsExample,
-  'chart-descriptions': DescriptionExample,
-  'chart-focus-context': FocusContextExample,
-  'chart-time-series': TimeSeriesExample,
-  'chart-layers': ChartLayersExample,
-  'chart-data': ChartDataExample,
-  'chart-polar': ChartPolarExample,
+  ...lazyComponentViews,
   'calendar-ranges': RangeCalendarExample,
   sliders: SliderExample,
   toggles: ToggleExample,
+  'one-time-code': OneTimeCodeExample,
+  avatar: AvatarExample,
+  'hover-card': HoverCardExample,
   'context-menu': ContextMenuExample,
   commands: CommandRecipe,
-  themes: ThemeReview,
   gantt: () => (
     <div class="gallery-example-fill">
-      <GanttExample />
+      <lazyComponentViews.gantt />
     </div>
   ),
   kanban: () => (
     <div class="gallery-example-fill">
-      <BoardExample />
+      <lazyComponentViews.kanban />
     </div>
   ),
-  'drag-and-drop': DragExample,
   'decoration-geometry': DecorationGeometryExample,
-  icons: IconsExample,
   'input-decoration': InputDecorationExample,
   'form-actions': FormActionsExample,
   'column-controls': () => (
@@ -196,7 +106,9 @@ const views = {
   table: TableExample,
   subtables: SubTables,
   files: FileControls,
-  numbers: NumberControls,
+  attachments: AttachmentListExample,
+  'image-crop': ImageCropExample,
+  numbers: NumberExamples,
   colors: ColorExample,
   tabs: TabsControls,
   breadcrumbs: BreadcrumbControls,
@@ -211,15 +123,28 @@ const views = {
   display: DisplayControls,
   meter: MeterExample,
   'summary-list': SummaryListExample,
+  'locale-direction': LocaleExample,
+  'log-viewport': LogViewportExample,
 }
 type ComponentPreviewId = Exclude<GalleryId, keyof typeof blockViews>
+
+declare global {
+  interface Window {
+    galleryStressControl?: (alternate: boolean) => void
+  }
+}
 
 export function ComponentPreview(props: {
   id: ComponentPreviewId
   state: GalleryState
+  showCleanReview: boolean
   onNavigate?: (id: GalleryId) => void
 }) {
-  const entry = entryFor(untrack(() => props.id))
+  // The gallery remounts this owner when the example ID changes.
+  const id = untrack(() => props.id)
+  if (id === 'themes')
+    return <lazyComponentViews.themes showClean={props.showCleanReview} />
+  const entry = entryFor(id)
   const lifecycle = (
     {
       files: fileLifecycle,
@@ -243,6 +168,46 @@ export function ComponentPreview(props: {
   const previousFixture: unknown = fixtureKey
     ? Reflect.get(window, fixtureKey)
     : undefined
+  const stressControls: Partial<
+    Record<GalleryId, (alternate: boolean) => void>
+  > = {
+    accordion: (alternate) =>
+      accordionLifecycle.configure({
+        value: [alternate ? 'preferences' : 'contact'],
+      }),
+    booleans: (alternate) =>
+      window.booleanFixture.configure({
+        checked: alternate,
+        switched: alternate,
+      }),
+    choices: (alternate) =>
+      window.choiceFixture.configure({ query: alternate ? 'Gamma' : 'Alpha' }),
+    collapsible: (alternate) =>
+      collapsibleLifecycle.configure({ open: alternate }),
+    display: (alternate) =>
+      window.displayFixture.configure({
+        open: alternate,
+        value: alternate ? 30 : 60,
+      }),
+    numbers: (alternate) =>
+      numberLifecycle.configure({ value: alternate ? 123.5 : 21 }),
+    overlays: (alternate) =>
+      window.overlayFixture.configure({ popover: alternate }),
+    resizable: (alternate) =>
+      resizableLifecycle.configure({ size: alternate ? 40 : 35 }),
+    tabs: (alternate) =>
+      tabsLifecycle.configure({
+        value: alternate ? 'notes' : 'details',
+        activeValue: alternate ? 'summary' : 'draft',
+        dir: alternate ? 'rtl' : 'ltr',
+      }),
+  }
+  if (new URLSearchParams(location.search).has('galleryStress')) {
+    window.galleryStressControl = stressControls[id]
+    onCleanup(() => {
+      delete window.galleryStressControl
+    })
+  }
   function applyState(state: GalleryState) {
     const disabled = state === 'disabled',
       readonly = state === 'readonly',
@@ -300,7 +265,7 @@ export function ComponentPreview(props: {
   })
   return (
     <Dynamic
-      component={views[props.id]}
+      component={views[id]}
       state={props.state}
       onNavigate={props.onNavigate}
       embedded

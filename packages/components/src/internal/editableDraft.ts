@@ -3,19 +3,14 @@ import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
 /** A formatted draft resets only when its accepted presentation changes. */
 export function createEditableDraft(
   presentation: () => readonly [string, ...unknown[]],
-  onPresentationChange?: () => void,
 ) {
   const accepted = createMemo(presentation, {
     equals: (left, right) =>
       left.length === right.length &&
       left.every((value, index) => value === right[index]),
   })
-  const [draft, setDraft] = createSignal(untrack(() => accepted()[0]))
-  createEffect(accepted, ([value]) => {
-    setDraft(value)
-    onPresentationChange?.()
-  })
-  return [draft, setDraft] as const
+  const [draft, setDraft] = createSignal(() => accepted()[0])
+  return [draft, setDraft, accepted] as const
 }
 
 /** Keep native draft validity and coordinator notifications in one place. */

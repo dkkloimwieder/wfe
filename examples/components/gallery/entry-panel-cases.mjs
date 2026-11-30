@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { artifactPath } from '../../../scripts/artifacts.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -6,12 +7,13 @@ export async function entryPanelCases({ page, url, record }) {
   await record(
     'entry panel: centered, responsive, scrollable and application-owned form',
     async () => {
+      const frame = page.locator('.ui-entry-panel[data-size="container"]')
+      const surface = frame.locator('.ui-entry-panel-surface')
       for (const scheme of [1, 2]) {
         await page.setViewportSize({ width: 1280, height: 900 })
-        await page.goto(`${url}?galleryPreview=entry&scheme=${scheme}`)
-        const frame = page.locator('.ui-entry-panel')
-        const surface = page.locator('.ui-entry-panel-surface')
+        await loadPage(page, `${url}?galleryPreview=entry&scheme=${scheme}`)
 
+        await expect(frame).toHaveAccessibleName('Welcome')
         await frame.evaluate((n) => (n.hidden = true))
         await expect(frame).toBeHidden()
         await frame.evaluate((n) => (n.hidden = false))
@@ -21,10 +23,10 @@ export async function entryPanelCases({ page, url, record }) {
         assert.ok(Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 1)
         assert.ok(b.width <= 480 && b.height < 600)
         const equalActions = async () => {
-          const row = await page
+          const row = await frame
             .locator('.ui-entry-panel-actions')
             .boundingBox()
-          const buttons = await page
+          const buttons = await frame
             .locator('.ui-entry-panel-actions > button')
             .evaluateAll((nodes) =>
               nodes.map((n) => n.getBoundingClientRect().toJSON()),
@@ -39,12 +41,14 @@ export async function entryPanelCases({ page, url, record }) {
         }
         await equalActions()
 
-        await page.getByLabel('Name', { exact: true }).fill('Ada')
-        await page.getByLabel('Email', { exact: true }).fill('ada@example.test')
-        await page
+        await frame.getByLabel('Name', { exact: true }).fill('Ada')
+        await frame
+          .getByLabel('Email', { exact: true })
+          .fill('ada@example.test')
+        await frame
           .getByRole('button', { name: 'Continue', exact: true })
           .click()
-        await expect(page.getByRole('status')).toHaveText(
+        await expect(frame.getByRole('status')).toHaveText(
           'Example submitted. No request was sent.',
         )
         await page.screenshot({
@@ -59,16 +63,16 @@ export async function entryPanelCases({ page, url, record }) {
           await frame.evaluate((n) => n.scrollWidth <= n.clientWidth),
           true,
         )
-        await page.getByRole('button', { name: 'Clear', exact: true }).click()
-        await expect(page.getByLabel('Name', { exact: true })).toHaveValue('')
-        await expect(page.getByRole('status')).toBeEmpty()
+        await frame.getByRole('button', { name: 'Clear', exact: true }).click()
+        await expect(frame.getByLabel('Name', { exact: true })).toHaveValue('')
+        await expect(frame.getByRole('status')).toBeEmpty()
       }
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=entry`)
-      const frame = await page.locator('.ui-entry-panel').boundingBox()
+      await loadPage(page, `${url}?gallery=entry`)
+      const panel = await frame.boundingBox()
       const stage = await page.locator('.gallery-stage').boundingBox()
       assert.ok(
-        Math.abs(frame.height - stage.height) < 1,
+        Math.abs(panel.height - stage.height) < 1,
         'container mode fills the available gallery pane',
       )
     },

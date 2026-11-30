@@ -4,6 +4,7 @@ import { preview } from 'vite'
 import { chromium } from '@playwright/test'
 import { reviewTheme } from '../shared/appearance/theme-review.mjs'
 import {
+  loadPage,
   attachDiagnostics,
   createRecorder,
   errorDetails,
@@ -40,7 +41,7 @@ await withArtifactRun(
       const errors = report.errors
       const record = createRecorder(report)
       await record('Public-only Theme consumer passed', async () => {
-        await page.goto(server.resolvedUrls.local[0])
+        await loadPage(page, server.resolvedUrls.local[0])
         await reviewTheme(page)
         assert.deepEqual(errors, [])
         assert.deepEqual(report.warnings, [])

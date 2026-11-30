@@ -1,0 +1,44 @@
+{
+  "importPath": "@wfe/components/switch",
+  "purpose": "Turn a setting on or off.",
+  "members": ["Switch"],
+  "example": "import { Switch } from '@wfe/components/switch'\n\nexport function Example() {\n  return (\n    <Switch>\n      <Switch.Input />\n      <Switch.Control><Switch.Thumb /></Switch.Control>\n      <Switch.Label>Notify me</Switch.Label>\n    </Switch>\n  )\n}",
+  "gallery": "booleans",
+  "requiredParts": ["Switch.Input", "Switch.Control"],
+  "state": [
+    "data-checked",
+    "data-unchecked",
+    "data-disabled",
+    "data-readonly",
+    "data-required",
+    "data-invalid"
+  ],
+  "slots": [
+    "switch-root",
+    "switch-input",
+    "switch-control",
+    "switch-thumb",
+    "switch-label",
+    "switch-description",
+    "switch-error-message"
+  ],
+  "actions": [
+    {
+      "name": "toggle",
+      "argument": "void",
+      "reports": "onCheckedChange"
+    },
+    {
+      "name": "setChecked",
+      "argument": "boolean",
+      "reports": "onCheckedChange"
+    }
+  ],
+  "notes": "Give the input a name with Switch.Label, an enclosing Field and Label, or an explicit ARIA name. The value prop sets the native form value.",
+  "defaults": {
+    "Switch": {
+      "defaultChecked": false,
+      "value": "on"
+    }
+  }
+}

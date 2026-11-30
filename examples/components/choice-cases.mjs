@@ -1,7 +1,13 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
 
 export async function choiceCases({ page, url, record, press, settle }) {
-  const open = () => page.goto(`${url}?choices=1`)
+  const open = async () => {
+    await loadPage(page, `${url}?choices=1`, {
+      ready: () => page.waitForFunction(() => Boolean(window.choiceFixture)),
+    })
+  }
   const select = () => page.getByRole('button', { name: /Selected category/ })
   const input = () => page.getByRole('combobox', { name: 'Find category' })
   const read = () => page.evaluate(() => window.choiceFixture.read())
@@ -108,16 +114,10 @@ export async function choiceCases({ page, url, record, press, settle }) {
       await settle()
       const gamma = page.getByRole('option', { name: 'Gamma', exact: true })
       assert.equal(await gamma.getAttribute('data-highlighted'), '')
-      assert.equal(
-        await gamma.evaluate((node) => node === document.activeElement),
-        true,
-      )
+      await expect(gamma).toBeFocused()
       await press('Enter')
       assert.equal((await read()).value, 'gamma')
-      assert.equal(
-        await select().evaluate((node) => node === document.activeElement),
-        true,
-      )
+      await expect(select()).toBeFocused()
     },
   )
   await record(
@@ -355,10 +355,7 @@ export async function choiceCases({ page, url, record, press, settle }) {
         'option',
       )
       await press('Escape')
-      assert.equal(
-        await select().evaluate((node) => node === document.activeElement),
-        true,
-      )
+      await expect(select()).toBeFocused()
       await press('ArrowDown')
       await press('Tab')
       await press('Enter')

@@ -1,9 +1,14 @@
-import { iconForm, iconLayoutGrid, iconMenu, iconPanelsTopLeft } from '../icons'
+import {
+  iconForm,
+  iconLayoutGrid,
+  iconMenu,
+  iconPanelsTopLeft,
+} from '../icons/controls'
 import { useThemeDecoration } from '../internal/themePreset'
-import { For, Show } from 'solid-js'
+import { IconGraphic } from '../internal/IconGraphic'
 import type { IconDefinition } from '../icons/types'
 import { trianglePath, triangleTransform } from '../internal/triangle'
-import { styledClasses, type ClassValue } from '../internal/classes'
+import type { ClassValue } from '../internal/classes'
 
 const paths = {
   form: 'M3 1h10v14H3zM5 4h6M5 8h6M5 12h3',
@@ -64,71 +69,36 @@ export function Icon(props: IconProps) {
           ? 'right'
           : undefined
   return (
-    <svg
-      class={styledClasses('ui-icon', props.class)}
-      width="16"
-      height="16"
-      viewBox={glyph()?.viewBox ?? '0 0 16 16'}
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      aria-hidden="true"
-      {...{ focusable: 'false' }}
-    >
-      <Show
-        when={glyph()}
-        fallback={
-          <path
-            d={plainDirection() ? 'M6 3 11 8 6 13' : paths[props.name!]}
-            class={
-              direction()
-                ? plainDirection()
-                  ? 'ui-direction-chevron'
-                  : 'ui-direction-triangle'
-                : undefined
-            }
-            transform={
-              plainDirection()
-                ? direction() === 'down'
-                  ? 'rotate(90 8 8)'
-                  : direction() === 'left'
-                    ? 'rotate(180 8 8)'
-                    : undefined
-                : direction()
-                  ? triangleTransform(direction()!)
+    <IconGraphic
+      class={props.class}
+      glyph={glyph()}
+      fallback={
+        <path
+          d={plainDirection() ? 'M6 3 11 8 6 13' : paths[props.name!]}
+          class={
+            direction()
+              ? plainDirection()
+                ? 'ui-direction-chevron'
+                : 'ui-direction-triangle'
+              : undefined
+          }
+          transform={
+            plainDirection()
+              ? direction() === 'down'
+                ? 'rotate(90 8 8)'
+                : direction() === 'left'
+                  ? 'rotate(180 8 8)'
                   : undefined
-            }
-            vector-effect={direction() ? 'non-scaling-stroke' : undefined}
-            shape-rendering={
-              decorated() && pixelAligned.has(props.name!)
-                ? 'crispEdges'
-                : 'auto'
-            }
-          />
-        }
-        keyed
-      >
-        {(glyph) => <For each={glyph.nodes}>{renderIconNode}</For>}
-      </Show>
-    </svg>
+              : direction()
+                ? triangleTransform(direction()!)
+                : undefined
+          }
+          vector-effect={direction() ? 'non-scaling-stroke' : undefined}
+          shape-rendering={
+            decorated() && pixelAligned.has(props.name!) ? 'crispEdges' : 'auto'
+          }
+        />
+      }
+    />
   )
-}
-
-function renderIconNode(node: IconDefinition['nodes'][number]) {
-  switch (node[0]) {
-    case 'path':
-      return <path {...node[1]} vector-effect="non-scaling-stroke" />
-    case 'circle':
-      return <circle {...node[1]} vector-effect="non-scaling-stroke" />
-    case 'rect':
-      return <rect {...node[1]} vector-effect="non-scaling-stroke" />
-    case 'line':
-      return <line {...node[1]} vector-effect="non-scaling-stroke" />
-    case 'ellipse':
-      return <ellipse {...node[1]} vector-effect="non-scaling-stroke" />
-    case 'polyline':
-      return <polyline {...node[1]} vector-effect="non-scaling-stroke" />
-    case 'polygon':
-      return <polygon {...node[1]} vector-effect="non-scaling-stroke" />
-  }
 }

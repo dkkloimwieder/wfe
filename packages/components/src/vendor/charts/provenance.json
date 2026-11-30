@@ -39,7 +39,7 @@
     "charts-core/src/adapter-renderer.ts": {
       "source": "packages/charts-core/src/adapter-renderer.ts",
       "upstreamSha256": "413383ab291694abaca06f34e904708e654522b4ae8d8d750f0da1436455074c",
-      "localSha256": "e30a98b37bc960e6caa8571a0d43ed55060827b31ecae4689b1b2c42bf40a2e6",
+      "localSha256": "02bea5d0930dddb9b25f1d36098094f280b75fce303b6353d6d64496f41fa7c6",
       "repair": "runtime-theme"
     },
     "charts-core/src/adapter-shared.ts": {
@@ -66,7 +66,8 @@
     "charts-core/src/configured-scale.ts": {
       "source": "packages/charts-core/src/configured-scale.ts",
       "upstreamSha256": "11486a486dd8b9e3e775f40143a8f42741cb59d065784595b6edb07596c40501",
-      "localSha256": "11486a486dd8b9e3e775f40143a8f42741cb59d065784595b6edb07596c40501"
+      "localSha256": "7c8656505e22ba380779d47221c4d2e4ee4c6f52f6d95a2635162937ecbc5303",
+      "repair": "locale-defaults"
     },
     "charts-core/src/cursor-host-contract.ts": {
       "source": "packages/charts-core/src/cursor-host-contract.ts",
@@ -87,7 +88,7 @@
     "charts-core/src/dom-types.ts": {
       "source": "packages/charts-core/src/dom-types.ts",
       "upstreamSha256": "ec65f9426f7a6c4c17a265a9fa6d3ae6b4b9c8f4d1f3a44a07f61f9dcc04db22",
-      "localSha256": "3d2f9091f5adcb14677273575fc1fd0579396806fef9719e9e217784f1e35e96",
+      "localSha256": "3d54d93b74db3b303545823fe61d937b579f6c5e45312b85cc10b274ea7594b4",
       "repair": "tooltip-placement"
     },
     "charts-core/src/dot-layout.ts": {
@@ -287,7 +288,7 @@
     "charts-core/src/renderer.ts": {
       "source": "packages/charts-core/src/renderer.ts",
       "upstreamSha256": "88f82846122831e006b8d4b5cda50d9e7e3c4dde6725e3a1545094748cba4e33",
-      "localSha256": "dd16366b96a6ce333f160e5b1e600f4db5146060b41b1f3599a546383a5201ed",
+      "localSha256": "a1145dd1cf66c375743537c5cb8ed0a835ccf027b82d3abf2eb6745b2692859b",
       "repair": "typography-cache"
     },
     "charts-core/src/resolved-layout-position.ts": {
@@ -358,7 +359,8 @@
     "charts-core/src/scene.ts": {
       "source": "packages/charts-core/src/scene.ts",
       "upstreamSha256": "1325b4edadb9bb5c0121f0fae481fc8c109090de4146d4d95d14eee47319ad22",
-      "localSha256": "1325b4edadb9bb5c0121f0fae481fc8c109090de4146d4d95d14eee47319ad22"
+      "localSha256": "b5ff7104aca0595469d15f90667dd46ec6c4e314066602df50bdc8cbe853d0f9",
+      "repair": "locale-defaults"
     },
     "charts-core/src/stack-ends-internal.ts": {
       "source": "packages/charts-core/src/stack-ends-internal.ts",
@@ -418,7 +420,8 @@
     "charts-core/src/tooltip-model.ts": {
       "source": "packages/charts-core/src/tooltip-model.ts",
       "upstreamSha256": "f03f78c105c83b757f824c6103a4d1af496610121404976edb09b1b64de300b8",
-      "localSha256": "f03f78c105c83b757f824c6103a4d1af496610121404976edb09b1b64de300b8"
+      "localSha256": "5dd7c88b182ba07432a0775610c1f28cc772e1cdbea40f5eb8dce43d4a55c854",
+      "repair": "locale-defaults"
     },
     "charts-core/src/tooltip-placement.ts": {
       "source": "packages/charts-core/src/tooltip-placement.ts",
@@ -441,7 +444,7 @@
     "charts-core/src/tooltip.ts": {
       "source": "packages/charts-core/src/tooltip.ts",
       "upstreamSha256": "9b647224edbc0c3809304816c7d5e8b974169f79b890513061882a16e7948c9f",
-      "localSha256": "9c5ff98bfca834cbedb35de900c580d3f9bbc6a8daeb8a30902d58cba006da3c",
+      "localSha256": "9367b2aa3316449ba2a328faba96362963d59a24223a4fc5d9f48135fde1a523",
       "repair": "tooltip-placement"
     },
     "charts-core/src/transform-bin.ts": {
@@ -504,7 +507,7 @@
     "charts-core/src/types.ts": {
       "source": "packages/charts-core/src/types.ts",
       "upstreamSha256": "3066a54864ee34b2ba4d4c070efb2accb18e0e1ba44de87814ae4d66243aab0e",
-      "localSha256": "67a32c5a69e9f3938d135873ee8ee8ee14d8c6a21e4bc9bed6cf24826aa2c5f6",
+      "localSha256": "529f51e56104278d65063900b5e4d55ddc0847ac4440608467df7e63fd1dd1c4",
       "repair": "portal-mount"
     },
     "charts-scales/src/band-kernel.ts": {
@@ -545,7 +548,7 @@
   },
   "licenseSha256": "a09cf172b475f76e0cb456e3cd346b1aa3fe5169ae5454f9f7fbe98b3e93c85f",
   "repairs": {
-    "charts-core/src/adapter-renderer.ts": "Pass optional ChartRuntimeOptions through initial and recreated runtime creation. Existing definition theme precedence remains unchanged.",
+    "charts-core/src/adapter-renderer.ts": "Pass optional ChartRuntimeOptions through initial and recreated runtime creation. Existing definition theme precedence remains unchanged. Pass the host locale and direction to the prerendered scene.",
     "charts-core/src/bar.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Runtime behavior is unchanged.",
     "charts-core/src/interactive-legend.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Runtime behavior is unchanged.",
     "charts-core/src/legend-static.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Runtime behavior is unchanged.",
@@ -555,17 +558,20 @@
     "charts-core/src/nearest.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Those existing type repairs are retained. The tooltip-placement repair additionally: Resolve focused tooltip exclusion bounds from the existing translated and clipped interaction index. Protect full referenced rect, dot, and single-observation area geometry; protect selected points locally on spanning paths and aggregate selected groups.",
     "charts-core/src/reconcile.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Runtime behavior is unchanged.",
     "charts-core/src/tooltip-portal.ts": "Preserve the optional scoped fallback mount and native popover lifecycle from the earlier portal-mount repair. Convert both exclusion-bound corners from scene to viewport coordinates for native popovers and scoped fallback mounts. Propagate placement availability and retain overflow scrolling, existing scoped mounting, and lifecycle cleanup. Hide the portal when asynchronous resize or scroll placement finds no safe region while retaining positioning listeners for recovery.",
-    "charts-core/src/tooltip.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Those existing type repairs are retained. The tooltip-placement repair additionally: Use the shared opaque tooltip card for default and custom bodies, with bounded dimensions and scrolling. Pass focused geometry bounds through both local and portal positioning, hide unavailable placements, and retain tooltip accessibility labels.",
-    "charts-core/src/types.ts": "Strict unused generic parameter names are retained. Add a typed optional fallback portal mount so owned UI tokens and controls retain their scope.",
+    "charts-core/src/tooltip.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Those existing type repairs are retained. The tooltip-placement repair additionally: Use the shared opaque tooltip card for default and custom bodies, with bounded dimensions and scrolling. Pass focused geometry bounds through both local and portal positioning, hide unavailable placements, and retain tooltip accessibility labels. Carry the chart direction and locale on the tooltip element, including when it moves to a portal.",
+    "charts-core/src/types.ts": "Strict unused generic parameter names are retained. Add a typed optional fallback portal mount so owned UI tokens and controls retain their scope. Carry optional formatting locale through chart layout, scale and tooltip contexts.",
     "charts-core/src/polar.ts": "Strict TypeScript compatibility: preserve bounded source-index invariants and mark unused imports or generic names. This changes no runtime behavior.",
     "charts-core/src/rect.ts": "Strict TypeScript compatibility: preserve bounded source-index invariants and mark unused imports or generic names. This changes no runtime behavior.",
     "charts-core/src/transform-internal.ts": "Strict TypeScript compatibility: preserve bounded source-index invariants and mark unused imports or generic names. This changes no runtime behavior.",
     "charts-core/src/transform-select.ts": "Strict TypeScript compatibility: preserve bounded source-index invariants and mark unused imports or generic names. This changes no runtime behavior.",
     "charts-core/src/tooltip-placement.ts": "Place tooltips in free side regions outside referenced geometry with the configured gap. Keep preferred full fits and safe alternate sides; constrain oversized cards to the largest useful free region and return no placement if none exists. Legacy callers without exclusion bounds retain point placement.",
     "charts-core/src/tooltip-position.ts": "Apply free-region size limits and remeasure flowing custom content before final placement. Keep tooltips bounded and scrollable without clamping them across referenced geometry.",
-    "charts-core/src/dom-types.ts": "Carry optional referenced-mark exclusion bounds in scene coordinates through the tooltip portal position context without changing existing extension call requirements.",
+    "charts-core/src/dom-types.ts": "Carry optional referenced-mark exclusion bounds in scene coordinates through the tooltip portal position context without changing existing extension call requirements. Accept an optional locale and reading direction on the renderer host.",
     "charts-core/src/dom-text.ts": "Reuse font style and measured text on data-only updates. Read computed typography again after the host marks the styles dirty.",
-    "charts-core/src/renderer.ts": "Invalidate typography when fonts settle or inherited attributes, including direction and theme preset, change. Refresh responsive styles on resize and release listeners and observers on destroy."
+    "charts-core/src/renderer.ts": "Invalidate typography when fonts settle or inherited attributes, including direction and theme preset, change. Refresh responsive styles on resize and release listeners and observers on destroy. Use the host locale and direction when the live chart resolves its scene.",
+    "charts-core/src/configured-scale.ts": "Use the host locale for Date labels when the scale and its author provide no formatter.",
+    "charts-core/src/scene.ts": "Pass the configured locale to scale resolution and retain it for tooltip formatting.",
+    "charts-core/src/tooltip-model.ts": "Format default tooltip numbers in the scene locale. Keep custom format callbacks authoritative."
   },
-  "repairSha256": "b0fa93ac3aff983bc6ce751d60766016c10f502d1efb97de58b83b1c106963af"
+  "repairSha256": "6f29bfc01d235f67611a57924174acd38a9fb6793776422b4a50685b22d7f2f1"
 }

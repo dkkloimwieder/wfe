@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/generator/screen",
+  "purpose": "Validate a JSON screen and mount it with application bindings.",
+  "members": ["ScreenView", "validateScreenShape", "resolveScreenBindings"],
+  "example": "import { ScreenView } from '@wfe/generator/screen'\n\nexport function Example() {\n  return (\n    <ScreenView\n      document={{\n        version: 1,\n        id: 'project',\n        form: { source: 'project', fields: [{ name: 'name', type: 'text', label: 'Name' }], actions: [] },\n      }}\n      catalog={{\n        fieldTypes: ['text'],\n        sources: { project: { fields: { name: { type: 'text', value: 'North' } } } },\n      }}\n    />\n  )\n}",
+  "exampleLink": "../examples/README.md#generator"
+}

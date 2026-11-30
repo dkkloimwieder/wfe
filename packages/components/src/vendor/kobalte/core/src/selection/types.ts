@@ -116,6 +116,7 @@ export interface MultipleSelectionState extends FocusState {
 }
 
 export interface MultipleSelectionManager extends FocusState {
+  isFocusedKey(key: string): boolean
   /** The type of selection that is allowed in the collection. */
   selectionMode: Accessor<SelectionMode>
 

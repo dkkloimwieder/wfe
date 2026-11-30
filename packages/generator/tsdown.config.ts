@@ -1,7 +1,12 @@
 import { defineConfig } from 'tsdown'
 import solid from '@solidjs/vite-plugin'
 const shared = {
-  entry: ['./src/index.ts', './src/chart/index.ts'],
+  entry: [
+    './src/index.ts',
+    './src/chart/index.ts',
+    './src/agent/index.tsx',
+    './src/screen/index.tsx',
+  ],
   format: ['esm'] as const,
   unbundle: true,
   fixedExtension: false,
@@ -20,7 +25,7 @@ export default defineConfig([
   },
   {
     ...shared,
-    plugins: [solid({ solid: { generate: 'ssr' } })],
+    plugins: [solid({ solid: { generate: 'ssr', hydratable: true } })],
     outDir: 'dist/server',
     dts: false,
   },

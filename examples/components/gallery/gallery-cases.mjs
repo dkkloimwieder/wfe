@@ -1,3 +1,5 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { treeCases } from './tree-cases.mjs'
 import { diagramCases } from './diagram-cases.mjs'
 import { focusContextCases } from '../../shared/charts/focus-context-cases.mjs'
@@ -67,10 +69,12 @@ const catalog = [
   ['chart-polar', 'Polar charts'],
   ['calendar-ranges', 'Calendar ranges'],
   ['toggles', 'Toggles and groups'],
+  ['one-time-code', 'One-time-code input'],
   ['sliders', 'Sliders and ranges'],
   ['context-menu', 'Context menus'],
   ['themes', 'Theme boundaries'],
   ['gantt', 'Gantt'],
+  ['event-calendar', 'Event calendar'],
   ['drag-and-drop', 'Drag and drop'],
   ['kanban', 'Issue board'],
   ['decoration-geometry', 'Decoration geometry'],
@@ -85,6 +89,7 @@ const catalog = [
   ['choices', 'Select and combobox'],
   ['booleans', 'Checkbox, switch and radio'],
   ['numbers', 'Numbers'],
+  ['locale-direction', 'Locale and direction'],
   ['dates', 'Date, time and datetime'],
   ['files', 'File selection'],
   ['tabs', 'Tabs'],
@@ -97,6 +102,8 @@ const catalog = [
   ['overlays', 'Popover, menu and tooltip'],
   ['dialogs', 'Dialogs and confirmations'],
   ['display', 'Display and status'],
+  ['avatar', 'Avatar'],
+  ['hover-card', 'Hover card'],
   ['table', 'Table'],
   ['pagination', 'Pagination and header actions'],
 ]
@@ -114,10 +121,12 @@ const applicationBlocks = new Set([
 
 async function reviewContainedExample(target, url, id, scheme) {
   await target.setViewportSize({ width: 1280, height: 900 })
-  await target.goto(`${url}?gallery=${id}&scheme=${scheme}`)
-  await expect(
-    target.locator('.gallery-example-host .gallery-preview'),
-  ).toBeVisible()
+  await loadPage(target, `${url}?gallery=${id}&scheme=${scheme}`, {
+    ready: () =>
+      expect(
+        target.locator('.gallery-example-host .gallery-preview'),
+      ).toBeVisible(),
+  })
   await expect(target.getByRole('main')).toHaveCount(1)
   const localDensity = [
     'blocks-user-preferences',
@@ -125,8 +134,18 @@ async function reviewContainedExample(target, url, id, scheme) {
     'blocks-user-app',
   ].includes(id)
   // Count the example scopes along with the gallery theme.
+  const cleanReview =
+    id === 'themes' &&
+    (await target.locator('.gallery-shell').getAttribute('data-ui-preset')) ===
+      'clean'
   const themeOwners =
-    id === 'themes' ? 8 : id === 'decoration-geometry' || localDensity ? 2 : 1
+    id === 'themes'
+      ? cleanReview
+        ? 10
+        : 8
+      : id === 'decoration-geometry' || localDensity
+        ? 2
+        : 1
   await expect(target.locator('[data-ui-theme-owner]')).toHaveCount(themeOwners)
   if (localDensity)
     await expect(
@@ -142,9 +161,41 @@ async function reviewContainedExample(target, url, id, scheme) {
 }
 
 export async function galleryCases({ page, url, record, settle, reviewPage }) {
+  await record('gallery: loading captions follow the preset casing', () =>
+    reviewPage(async (page) => {
+      const previews = /\/ComponentPreviews(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/
+      for (const [preset, transform] of [
+        ['default', 'uppercase'],
+        ['clean', 'uppercase'],
+      ]) {
+        let release
+        const wait = new Promise((resolve) => {
+          release = resolve
+        })
+        const hold = async (route) => {
+          await wait
+          await route.continue()
+        }
+        await page.route(previews, hold)
+        try {
+          await loadPage(page, `${url}?gallery=fields&preset=${preset}`, {
+            waitUntil: 'domcontentloaded',
+          })
+          const caption = page.getByRole('status', { name: 'Example loading' })
+          await expect(caption).toHaveText('Loading example')
+          await expect(caption).toHaveCSS('text-transform', transform)
+          release()
+          await expect(caption).toHaveCount(0)
+        } finally {
+          release()
+          await page.unroute(previews, hold)
+        }
+      }
+    }),
+  )
   await treeCases({ url, record, reviewPage })
   await diagramCases({ url, record, reviewPage })
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2])
       await record(`gallery: linked time range ${preset} ${scheme}`, () =>
         reviewPage(async (page) => {
@@ -152,13 +203,14 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
             width: scheme === 2 ? 390 : 1280,
             height: 1000,
           })
-          await page.goto(
+          await loadPage(
+            page,
             `${url}?gallery=chart-focus-context&preset=${preset}&scheme=${scheme}`,
           )
           await reviewFocusContext(page)
         }),
       )
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2])
       await record(`gallery: chart descriptions ${preset} ${scheme}`, () =>
         reviewPage(async (page) => {
@@ -166,7 +218,8 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
             width: scheme === 2 ? 390 : 1280,
             height: 1000,
           })
-          await page.goto(
+          await loadPage(
+            page,
             `${url}?gallery=chart-descriptions&preset=${preset}&scheme=${scheme}`,
           )
           await reviewChartDescriptions(page)
@@ -182,13 +235,16 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await sliderCases({ url, record, reviewPage })
   await contextMenuCases({ page, url, record })
   await galleryNavigationFocusCases({ page, url, record })
-  await galleryThemeCases({ page, url, record })
+  await galleryThemeCases({ page, url, record, reviewPage })
   await decorationGeometryCases({ page, url, record })
   await record(
     'gallery: Sketchy hover ring leaves a selected tab intact',
     async () => {
       for (const scheme of [1, 2]) {
-        await page.goto(`${url}?gallery=tabs&preset=default&scheme=${scheme}`)
+        await loadPage(
+          page,
+          `${url}?gallery=tabs&preset=default&scheme=${scheme}`,
+        )
         const list = page.getByRole('tablist', { name: 'Record sections' })
         const tab = list.getByRole('tab', { name: 'Details', selected: true })
         const neighbor = list.getByRole('tab', { name: 'Unavailable' })
@@ -244,7 +300,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await record(
     'gallery: pagination and header actions remain application-owned',
     async () => {
-      await page.goto(`${url}?gallery=pagination`)
+      await loadPage(page, `${url}?gallery=pagination`)
       const host = page.locator('#paged-records')
       await expect(host.locator('tr[data-row]')).toHaveCount(3)
       await expect(
@@ -274,7 +330,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await appearanceCases({ page, url, record })
   await galleryLoadingCases({ page, url, record })
   await galleryFormCases({ page, url, record })
-  await galleryTimeCases({ page, url, record })
+  await galleryTimeCases({ page, url, record, reviewPage })
   await galleryCommandCases({ page, url, record })
   await galleryCommandLinkCases({ url, record, reviewPage })
   const preview = () => page.locator('.gallery-example-host')
@@ -294,10 +350,10 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
     preview().getByRole('textbox', { name: 'Name', exact: true })
   await record('gallery: Sheet opens on every side at both sizes', async () => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto(`${url}?gallery=dialogs`)
+    await loadPage(page, `${url}?gallery=dialogs`)
     const options = preview().getByRole('group', { name: 'Sheet options' })
-    const sideControl = choiceControl(options, { name: 'Side', exact: true })
-    const sizeControl = choiceControl(options, { name: 'Size', exact: true })
+    const sideControl = choiceControl(options, { name: /\bSide\b/ })
+    const sizeControl = choiceControl(options, { name: /\bSize\b/ })
     for (const side of ['left', 'right', 'top', 'bottom']) {
       await selectValue(sideControl, side)
       for (const size of ['default', 'wide']) {
@@ -325,7 +381,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await record(
     'gallery: table cell ranges copy in displayed order',
     async () => {
-      await page.goto(`${url}?gallery=table`)
+      await loadPage(page, `${url}?gallery=table`)
       const table = preview().getByRole('table', {
         name: 'Records',
         exact: true,
@@ -389,11 +445,176 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
     })
   }
   await record(
+    'gallery: blocks short tables keep their title and scroll inside',
+    async () => {
+      async function reviewShortTable(
+        scope,
+        title,
+        rem,
+        expectOverflow = false,
+      ) {
+        const workspace = scope.getByRole('region', {
+          name: title,
+          exact: true,
+        })
+        const heading = workspace.locator(
+          ':scope > .table-workspace-header .table-workspace-title-text',
+        )
+        await expect(heading).toHaveText(title)
+        await expect(heading).toBeVisible()
+        await expect(workspace.locator('thead th').first()).toBeAttached()
+        const size = await workspace.evaluate(
+          (element, rem) => ({
+            actual: element.getBoundingClientRect().height,
+            bound:
+              rem *
+              parseFloat(getComputedStyle(document.documentElement).fontSize),
+          }),
+          rem,
+        )
+        assert.ok(
+          size.actual > 0 && size.actual <= size.bound,
+          `${title} height ${size.actual}px exceeds ${size.bound}px`,
+        )
+        const scroll = await workspace
+          .locator('.table-scroll')
+          .evaluate((body) => {
+            const before = body.scrollTop
+            body.scrollTop = body.scrollHeight
+            const after = body.scrollTop
+            body.scrollTop = before
+            return {
+              overflow: body.scrollHeight > body.clientHeight,
+              scrolled: after > 0,
+              overflowY: getComputedStyle(body).overflowY,
+            }
+          })
+        if (expectOverflow)
+          assert.ok(scroll.overflow, `${title} rows must overflow`)
+        if (scroll.overflow)
+          assert.ok(
+            scroll.scrolled && ['auto', 'scroll'].includes(scroll.overflowY),
+            `${title} body must scroll`,
+          )
+      }
+
+      for (const preset of reviewPresetIds) {
+        for (const viewport of ['full', 'phone']) {
+          for (const admin of [false, true]) {
+            await reviewPage(async (target) => {
+              await target.setViewportSize(
+                viewport === 'phone'
+                  ? { width: 390, height: 820 }
+                  : { width: 1440, height: 900 },
+              )
+              const settings = `preset=${preset}&viewport=${viewport}`
+              const tickets = admin
+                ? 'blocks-admin-app'
+                : 'blocks-issue-tracker'
+              await loadPage(
+                target,
+                `${url}?gallery=${tickets}&${settings}${admin ? '#support-tickets' : ''}`,
+              )
+              await target
+                .getByRole('button', { name: 'Open TKT-1150', exact: true })
+                .click()
+              const sheet = target.getByRole('dialog')
+              await sheet
+                .getByRole('tab', { name: 'Logs', exact: true })
+                .click()
+              await reviewShortTable(sheet, 'Ticket logs', 12, true)
+              await sheet
+                .getByRole('tab', { name: 'Attachments', exact: true })
+                .click()
+              await reviewShortTable(sheet, 'Ticket attachments', 12)
+              const panel = sheet.getByRole('tabpanel', {
+                name: 'Attachments',
+                exact: true,
+              })
+              await panel.locator('input[type="file"]').setInputFiles(
+                Array.from({ length: 10 }, (_, index) => ({
+                  name: `log-${index}.txt`,
+                  mimeType: 'text/plain',
+                  buffer: Buffer.from('Test attachment'),
+                })),
+              )
+              await panel
+                .getByRole('button', { name: 'Add internal attachments' })
+                .click()
+              await reviewShortTable(sheet, 'Ticket attachments', 12, true)
+
+              const dashboard = admin ? 'blocks-admin-app' : 'blocks-dashboard'
+              await loadPage(target, `${url}?gallery=${dashboard}&${settings}`)
+              const app = target.locator(
+                '.gallery-preview .blocks-page[data-ui-responsive-ready]',
+              )
+              if (admin) {
+                const nav = app.locator(':scope > .ui-dashboard-navigation')
+                const toggle = app.locator(
+                  ':scope > .ui-dashboard-header > .ui-dashboard-toggle',
+                )
+                await expect(app).toBeVisible()
+                if (await toggle.isVisible()) await toggle.click()
+                const link = nav.getByRole('link', {
+                  name: 'Platform dashboard',
+                  exact: true,
+                  includeHidden: true,
+                })
+                const group = link.locator('xpath=ancestor::details')
+                if (!(await group.evaluate((details) => details.open)))
+                  await group.locator(':scope > summary').click()
+                await link.click()
+              }
+              const main = app.locator(':scope > .ui-dashboard-main')
+              await reviewShortTable(
+                main,
+                'Tenants needing attention',
+                20,
+                !admin,
+              )
+              await reviewShortTable(main, 'Recent deployments', 20, true)
+            })
+          }
+        }
+      }
+    },
+  )
+  await record(
+    'gallery: blocks-admin-app returns focus to its tablet navigation toggle',
+    () =>
+      reviewPage(async (target) => {
+        await target.setViewportSize({ width: 820, height: 1180 })
+        await loadPage(
+          target,
+          `${url}?gallery=blocks-admin-app&viewport=tablet`,
+        )
+        const app = target.locator('.gallery-preview .blocks-page')
+        const toggle = app.getByRole('button', { name: 'Admin navigation' })
+        const navigation = app.getByRole('navigation', {
+          name: 'Admin navigation',
+        })
+        await toggle.press('Enter')
+        const tenant = navigation.getByRole('button', {
+          name: /^Change tenant/,
+        })
+        await tenant.click()
+        await target
+          .getByRole('button', { name: 'Tenant Contoso', exact: true })
+          .click()
+        await expect(tenant).toHaveAccessibleName(
+          'Change tenant: Tenant Contoso',
+        )
+        await target.keyboard.press('Escape')
+        await expect(navigation).toBeHidden()
+        await expect(toggle).toBeFocused()
+      }),
+  )
+  await record(
     'gallery: blocks-user-app routes sections and opens ticket detail',
     () =>
       reviewPage(async (target) => {
         await target.setViewportSize({ width: 1440, height: 900 })
-        await target.goto(`${url}?gallery=blocks-user-app`)
+        await loadPage(target, `${url}?gallery=blocks-user-app`)
         const app = target.locator('.gallery-preview .blocks-page')
         const header = app.locator(':scope > .ui-dashboard-header')
         const heading = header.getByRole('heading', { level: 2 })
@@ -435,7 +656,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
         await expect(
           target.getByRole('link', { name: 'Direct link' }),
         ).toHaveAttribute('href', /#preferences-appearance$/)
-        await target.reload()
+        await loadPage(target)
         await expect(heading).toHaveText('Appearance')
         await target.goBack()
         await expect(heading).toHaveText('Profile')
@@ -447,7 +668,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
     'gallery: platform shell has breadcrumbs, an empty footer and collapsible catalog sections',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       await expect(preview().locator('.gallery-preview')).toBeVisible()
       const navigation = page.getByRole('navigation', {
         name: 'Component catalog',
@@ -564,7 +785,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       const catalogLink = (name) =>
         navigation.getByRole('link', { name, exact: true })
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       await ready()
       await expect(catalogLink('Fields')).toHaveAttribute(
         'aria-current',
@@ -629,7 +850,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
           diagnostics.push(message.text())
       })
       try {
-        await tab.goto(destination.href)
+        await loadPage(tab, destination.href)
         await expect(
           tab
             .locator('.gallery-example-host')
@@ -663,7 +884,8 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
         )
         await expect(preview().getByRole('table')).toBeVisible()
       }
-      await page.goto(
+      await loadPage(
+        page,
         `${url}?gallery=fields&state=readonly&viewport=phone&scheme=2`,
       )
       await expect(name()).toHaveAttribute('readonly', '')
@@ -673,13 +895,13 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
           .evaluate((node) => node.getBoundingClientRect().width),
         320,
       )
-      await page.goto(`${url}?galleryPreview=fields`)
+      await loadPage(page, `${url}?galleryPreview=fields`)
       await expect(
         page.getByRole('textbox', { name: 'Name', exact: true }),
       ).toHaveValue('Sample record')
 
       assert.equal(await page.locator('.gallery-shell').count(), 0)
-      await page.goto(`${url}?galleryPreview=booleans&state=disabled`)
+      await loadPage(page, `${url}?galleryPreview=booleans&state=disabled`)
       await expect(
         page.getByRole('checkbox', { name: 'Include details', exact: true }),
       ).toBeDisabled()
@@ -689,7 +911,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
     'gallery: recipes interact and reused examples receive semantic state changes',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       await ready()
       await preview()
         .getByRole('button', { name: /^Status / })
@@ -792,7 +1014,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await record(
     'gallery: appearance, content widths and semantic states preserve drafts and nodes',
     async () => {
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       await ready()
       const draft = name()
       await draft.fill('Retained gallery draft')
@@ -937,7 +1159,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
           popstate: listeners.popstate.size,
         })
       })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       await ready()
       const counts = await page.evaluate(() => window.galleryListenerCounts())
       const retired = await name().elementHandle()
@@ -967,12 +1189,12 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
 }
 
 export async function galleryNavigationFocusCases({ page, url, record }) {
-  for (const preset of ['default', 'vanilla', 'laser']) {
+  for (const preset of reviewPresetIds) {
     await record(
       `gallery: ${preset} navigation restores heading focus without stealing later focus`,
       async () => {
         await page.setViewportSize({ width: 1280, height: 900 })
-        await page.goto(`${url}?gallery=fields&preset=${preset}`)
+        await loadPage(page, `${url}?gallery=fields&preset=${preset}`)
         const everything = page.getByRole('link', {
           name: 'Everything form',
           exact: true,
@@ -1003,7 +1225,7 @@ export async function galleryNavigationFocusCases({ page, url, record }) {
         })
         assert.equal(kept, true)
         await page.setViewportSize({ width: 390, height: 844 })
-        await page.goto(`${url}?gallery=fields&preset=${preset}`)
+        await loadPage(page, `${url}?gallery=fields&preset=${preset}`)
         await page
           .getByRole('button', { name: 'Components', exact: true })
           .click()
@@ -1036,7 +1258,7 @@ async function appearanceCases({ page, url, record }) {
         await session.detach()
       }
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields&preset=default`)
       const preview = page.locator('.gallery-example-host')
       const name = preview.getByRole('textbox', { name: 'Name', exact: true })
       await name.fill('Retained draft')
@@ -1133,20 +1355,20 @@ async function appearanceCases({ page, url, record }) {
         .getByRole('slider', { name: /Dots inside buttons/ })
         .press('Home')
 
-      await page.reload()
+      await loadPage(page)
     },
   )
 }
 
 async function sidebarCases({ page, url, record }) {
   await record(
-    'gallery: sidebar sections touch the rail and each other',
+    'gallery: sidebar edges and sections use uniform spacing',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      for (const preset of ['default', 'vanilla', 'laser']) {
-        await page.goto(`${url}?gallery=fields&preset=${preset}`)
+      for (const preset of reviewPresetIds) {
+        await loadPage(page, `${url}?gallery=fields&preset=${preset}`)
         await page.locator('.gallery-example-host').waitFor()
-        const gaps = await page
+        const spacing = await page
           .locator('.ui-dashboard-navigation')
           .first()
           .evaluate((rail) => {
@@ -1154,7 +1376,11 @@ async function sidebarCases({ page, url, record }) {
             const left = frame.left + rail.clientLeft
             const right = left + rail.clientWidth
             let previousBottom = frame.top + rail.clientTop - rail.scrollTop
-            return [
+            const style = getComputedStyle(rail)
+            const expected = Number.parseFloat(
+              style.getPropertyValue('--_ui-sidebar-gap'),
+            )
+            const gaps = [
               ...rail.querySelectorAll(
                 ':scope > .ui-sidebar-group > .ui-section',
               ),
@@ -1168,11 +1394,18 @@ async function sidebarCases({ page, url, record }) {
               previousBottom = box.bottom
               return gap
             })
+            return {
+              expected,
+              gaps,
+              bottom: Number.parseFloat(style.paddingBlockEnd),
+            }
           })
-        const detail = `${preset} ${JSON.stringify(gaps)}`
-        assert.ok(gaps.length > 1, detail)
+        const detail = `${preset} ${JSON.stringify(spacing)}`
+        assert.ok(spacing.expected > 0 && spacing.gaps.length > 1, detail)
         assert.ok(
-          gaps.flat().every((gap) => Math.abs(gap) < 0.5),
+          [...spacing.gaps.flat(), spacing.bottom].every(
+            (gap) => Math.abs(gap - spacing.expected) < 0.5,
+          ),
           detail,
         )
       }
@@ -1183,7 +1416,7 @@ async function sidebarCases({ page, url, record }) {
     'gallery: long sidebar labels remain readable without overflowing controls',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       await page.locator('.gallery-example-host').waitFor()
       const longLabel = await page
         .locator('.ui-sidebar-group')
@@ -1215,7 +1448,7 @@ async function sidebarCases({ page, url, record }) {
     'gallery: divider triangle toggles only on activation without a toolbar row',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       await expect(page.locator('.gallery-example-host')).toBeVisible()
       const toggle = page.locator('.ui-dashboard-divider-toggle')
       await expect(page.locator('.gallery-sidebar-toggle')).toHaveCount(0)
@@ -1241,7 +1474,7 @@ async function sidebarCases({ page, url, record }) {
     'gallery: text-only sidebar groups support nested navigation and compact modes',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=collapsible`)
+      await loadPage(page, `${url}?gallery=collapsible`)
       const fixture = page.locator('#sidebar-review')
       const groups = fixture.locator('.ui-sidebar-group[data-text-only]')
       await expect(groups).toHaveCount(2)
@@ -1294,7 +1527,7 @@ async function sidebarCases({ page, url, record }) {
     'gallery: generic sidebar retains focus across external presentation changes',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=collapsible`)
+      await loadPage(page, `${url}?gallery=collapsible`)
       const previewHost = page.locator('.gallery-example-host')
       const fixture = previewHost.locator('#sidebar-review')
       const destination = previewHost.locator('#sidebar-destination')
@@ -1370,7 +1603,7 @@ async function sidebarCases({ page, url, record }) {
     'gallery: icon sidebar supports flyout, expansion and mobile navigation',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
+      await loadPage(page, `${url}?gallery=fields`)
       const preview = page.locator('.gallery-example-host')
       const name = preview.getByRole('textbox', { name: 'Name', exact: true })
       await name.fill('Sidebar draft')

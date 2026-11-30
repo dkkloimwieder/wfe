@@ -1,4 +1,5 @@
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -16,6 +17,20 @@ import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 
+// Sketchy adds measured paint to action surfaces after hydration.
+function localizedMarkup(region) {
+  return region.evaluate((node) => {
+    const clone = node.cloneNode(true)
+    for (const action of clone.querySelectorAll('[style]')) {
+      action.style.removeProperty('--ui-action-angle')
+      action.style.removeProperty('--ui-action-taper')
+      action.style.removeProperty('--ui-action-taper-y')
+      if (!action.style.length) action.removeAttribute('style')
+    }
+    return clone.innerHTML
+  })
+}
+
 await withArtifactRun(
   { suite: 'date-picker', hydration: true },
   async (artifacts) => {
@@ -29,6 +44,7 @@ await withArtifactRun(
     const output = artifacts.reportPath
     const report = { cases: [], errors: [], warnings: [], diagnostics: [] }
     let browser, html, server, detachDiagnostics
+    let localizedServer
 
     try {
       report.groups = selectGroups({ 'date-picker-hydration': true })
@@ -67,7 +83,7 @@ await withArtifactRun(
       })
       await withCleanup(async () => {
         const initial = await initialContext.newPage()
-        await initial.goto(url)
+        await loadPage(initial, url)
         await expect(
           initial.getByRole('textbox', { name: 'System date', exact: true }),
         ).toHaveValue('28/02/2024 21:15')
@@ -84,6 +100,29 @@ await withArtifactRun(
           initial.locator('[data-date-display="system"]'),
         ).toHaveText('28/02/2024 21:15')
         await reviewThemeHost(initial)
+        const localized = initial.getByRole('region', {
+          name: 'Localized hydration',
+        })
+        await expect(
+          localized.getByRole('textbox', { name: 'Localized date and time' }),
+        ).toHaveValue('29.02.2024 14:30')
+        await expect(
+          localized.getByRole('textbox', { name: 'Nested time' }),
+        ).toHaveValue('02:30 PM')
+        await expect(
+          localized.locator('[data-date-display="localized-amount"]'),
+        ).toHaveText('1.234,50')
+        await expect(
+          localized.getByRole('spinbutton', {
+            name: 'Localized numeric amount',
+          }),
+        ).toHaveValue(
+          new Intl.NumberFormat('de-DE', {
+            style: 'currency',
+            currency: 'EUR',
+          }).format(1234.5),
+        )
+        localizedServer = await localizedMarkup(localized)
         await expect(
           initial.locator('[data-date-display="browser"]'),
         ).toHaveText('')
@@ -105,12 +144,33 @@ await withArtifactRun(
       const context = await browser.newContext({ timezoneId: 'Asia/Kathmandu' })
       const page = await context.newPage()
       detachDiagnostics = attachDiagnostics(page, report)
-      await page.goto(url)
+      await loadPage(page, url)
       await expect(page.locator('html')).toHaveAttribute(
         'data-hydrated',
         'true',
       )
       await reviewThemeHost(page)
+      const localized = page.getByRole('region', {
+        name: 'Localized hydration',
+      })
+      await expect(
+        localized.getByRole('textbox', { name: 'Localized date and time' }),
+      ).toHaveValue('29.02.2024 14:30')
+      await expect(
+        localized.getByRole('textbox', { name: 'Nested time' }),
+      ).toHaveValue('02:30 PM')
+      assert.equal(await localizedMarkup(localized), localizedServer)
+      const amount = localized.getByRole('spinbutton', {
+        name: 'Localized numeric amount',
+      })
+      await amount.focus()
+      await expect(amount).toHaveValue('1234,5')
+      await amount.press('ArrowUp')
+      await expect(amount).toHaveValue('1234,5')
+      await amount.blur()
+      report.cases.push(
+        'Fixed nested locale scopes hydrate the same markup as the server',
+      )
       await expect(
         page.getByRole('textbox', { name: 'System date', exact: true }),
       ).toHaveValue('28/02/2024 21:15')

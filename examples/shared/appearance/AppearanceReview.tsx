@@ -3,8 +3,8 @@ import { paletteColorName, resolveThemeTokens } from '@wfe/components/theme'
 import type { ThemeOptions } from '@wfe/components/theme'
 import type { ButtonTone } from '@wfe/components'
 import { Button, Input, Field, Label } from '@wfe/components'
+import { DemoSchemePicker } from '../settings/DemoSchemePicker'
 import {
-  schemes,
   accentColors,
   primaryColors,
   secondaryColors,
@@ -168,39 +168,13 @@ export function AppearanceReview(props: {
         )}
       </Show>
       <div class="appearance-pickers">
-        <div
-          class="appearance-options"
-          role="group"
-          aria-label="Neutral surfaces"
-        >
-          <span data-ui-text="system">
-            {props.accent ? 'Neutral surfaces' : 'Surfaces'}
-          </span>
-          <For each={schemes}>
-            {(scheme) => (
-              <Button
-                aria-label={`${scheme.name} surfaces`}
-                aria-pressed={
-                  !props.systemScheme && props.scheme === scheme
-                    ? 'true'
-                    : 'false'
-                }
-                onClick={() => props.onSchemeChange(scheme)}
-              >
-                {scheme.name}
-              </Button>
-            )}
-          </For>
-          <Show when={props.onSystemScheme}>
-            <Button
-              aria-label="System surfaces"
-              aria-pressed={props.systemScheme ? 'true' : 'false'}
-              onClick={() => props.onSystemScheme?.()}
-            >
-              System
-            </Button>
-          </Show>
-        </div>
+        <DemoSchemePicker
+          label={props.accent ? 'Neutral surfaces' : 'Surfaces'}
+          value={props.scheme}
+          onChange={props.onSchemeChange}
+          system={props.systemScheme}
+          onSystem={props.onSystemScheme}
+        />
         <Show when={!props.accent}>{primaryRow()}</Show>
         <div class="appearance-options" role="group" aria-label="Button tone">
           <span data-ui-text="system">Tone</span>

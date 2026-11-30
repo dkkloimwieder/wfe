@@ -1,4 +1,6 @@
 import {
+  loadPage,
+  inBrowserCase,
   attachDiagnostics,
   captureDiagnostic,
   errorDetails,
@@ -114,7 +116,7 @@ await withArtifactRun(
           name: `View environment ${name}`,
           exact: true,
         })
-      const go = (query = '') => page.goto(url + query)
+      const go = (query = '') => loadPage(page, url + query)
       const initialize = async (query = '') => {
         await go(query)
         await page.waitForFunction(
@@ -129,7 +131,7 @@ await withArtifactRun(
           return
         }
         report.caseSelection.selected.push(name)
-        await work()
+        await inBrowserCase(name, work)
         await settle()
         assert.deepEqual(report.errors, [])
         assert.deepEqual(report.warnings, [])

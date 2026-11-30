@@ -1,0 +1,18 @@
+{
+  "importPath": "@wfe/components/kanban",
+  "purpose": "Arrange items in board columns and move items between columns.",
+  "members": ["KanbanBoard", "KanbanColumn", "KanbanItem"],
+  "example": "import { KanbanBoard } from '@wfe/components/kanban'\n\nexport function Example() {\n  return (\n    <KanbanBoard aria-label=\"Board\"><p>No cards</p></KanbanBoard>\n  )\n}",
+  "gallery": "kanban",
+  "defaults": {
+    "KanbanItem": {
+      "dragSurface": "handle"
+    }
+  },
+  "state": [
+    "data-frameless",
+    "data-drop-target",
+    "data-dragging",
+    "data-drag-surface"
+  ]
+}

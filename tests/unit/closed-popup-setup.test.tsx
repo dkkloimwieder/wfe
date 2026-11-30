@@ -189,3 +189,69 @@ test('controlled Tooltip can reject opening and later accept it with the same tr
   flush()
   await waitFor(() => expect(h.queryByRole('tooltip')).toBeNull())
 })
+
+test('clicking an aria-disabled Tooltip trigger keeps its explanation open', () => {
+  const clicked = vi.fn()
+  const h = render(() => (
+    <Tooltip triggerOnFocusOnly>
+      <Tooltip.Trigger aria-disabled="true" onClick={clicked}>
+        Export
+      </Tooltip.Trigger>
+      <Tooltip.Content>Export requires permission</Tooltip.Content>
+    </Tooltip>
+  ))
+  const trigger = h.getByRole('button')
+
+  fireEvent.pointerDown(trigger)
+  trigger.focus()
+  flush()
+  expect(h.getByRole('tooltip').textContent).toBe('Export requires permission')
+
+  fireEvent.pointerUp(trigger)
+  fireEvent.click(trigger)
+  flush()
+  expect(clicked).toHaveBeenCalledOnce()
+  expect(h.getByRole('tooltip').textContent).toBe('Export requires permission')
+})
+
+test('clicking an enabled Tooltip trigger still dismisses its explanation', () => {
+  const h = render(() => (
+    <Tooltip triggerOnFocusOnly>
+      <Tooltip.Trigger>Export</Tooltip.Trigger>
+      <Tooltip.Content>Export records</Tooltip.Content>
+    </Tooltip>
+  ))
+  const trigger = h.getByRole('button')
+  trigger.focus()
+  flush()
+  expect(h.getByRole('tooltip')).toBeTruthy()
+  fireEvent.click(trigger)
+  flush()
+  expect(h.queryByRole('tooltip')).toBeNull()
+})
+
+test('an open Tooltip treats a pointer press inside an aria-disabled trigger as internal', async () => {
+  const h = render(() => (
+    <>
+      <Tooltip triggerOnFocusOnly>
+        <Tooltip.Trigger aria-disabled="true">
+          <span>Export</span>
+        </Tooltip.Trigger>
+        <Tooltip.Content>Export requires permission</Tooltip.Content>
+      </Tooltip>
+      <button>Outside</button>
+    </>
+  ))
+  h.getByRole('button', { name: 'Export' }).focus()
+  await h.findByRole('tooltip')
+  // The outside interaction listener starts on the next task.
+  await new Promise((resolve) => setTimeout(resolve, 0))
+
+  fireEvent.pointerDown(h.getByText('Export'))
+  flush()
+  expect(h.getByRole('tooltip').textContent).toBe('Export requires permission')
+
+  fireEvent.pointerDown(h.getByRole('button', { name: 'Outside' }))
+  flush()
+  expect(h.queryByRole('tooltip')).toBeNull()
+})

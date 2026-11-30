@@ -92,7 +92,7 @@ export function Command(props: CommandProps) {
   })
   const results = createMemo(() =>
     props.filter === 'none' || !query().trim()
-      ? [...items()]
+      ? items()
       : matchSorter(items(), query().trim(), {
           keys: [(item) => [item.label, ...(item.keywords ?? [])]],
           baseSort: (left, right) => left.index - right.index,
@@ -113,16 +113,25 @@ export function Command(props: CommandProps) {
       ),
   )
   const delegate = new ListKeyboardDelegate(collection)
-  const [requestedActive, setActive] = createSignal<string>()
-  const active = createMemo(() => {
-    const key = requestedActive()
-    const item = key === undefined ? undefined : collection().getItem(key)
-    return item && !item.disabled ? key : delegate.getFirstKey()
+  const [requestedActive, requestActive] = createSignal<{ key?: string }>()
+  const activity = createMemo<{
+    request: ReturnType<typeof requestedActive>
+    key: string | undefined
+  }>((previous) => {
+    const request = requestedActive()
+    const items = collection()
+    let key = request === previous?.request ? previous?.key : request?.key
+    const item = key === undefined ? undefined : items.getItem(key)
+    // Remember the fallback so a removed item does not steal activity on return.
+    if (!item || item.disabled) key = delegate.getFirstKey()
+    return previous && previous.request === request && previous.key === key
+      ? previous
+      : { request, key }
   })
-  // Commit the fallback so an item that later returns does not steal activity.
-  createEffect(active, (key) => {
-    setActive(key)
-  })
+  const active = createMemo(() => activity().key)
+  function setActive(key?: string) {
+    requestActive({ key })
+  }
   const groups = createMemo(() => {
     const groups: Group[] = []
     for (const item of results()) {

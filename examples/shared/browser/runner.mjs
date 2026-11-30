@@ -1,8 +1,10 @@
 import { currentArtifacts } from '../../../scripts/artifacts.mjs'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { dirname, extname, resolve, sep } from 'node:path'
 import { inspect } from 'node:util'
+import { chromium as defaultChromium, firefox, webkit } from '@playwright/test'
 
 export function errorDetails(error, seen = new Set()) {
   if (!(error instanceof Error))
@@ -37,6 +39,69 @@ export const errorText = (error) =>
     : typeof error === 'string'
       ? error
       : inspect(error, { depth: 5, customInspect: false })
+
+const browserCase = new AsyncLocalStorage()
+const navigationRetryReports = new WeakMap()
+
+export function inBrowserCase(name, work) {
+  return browserCase.run(name, work)
+}
+
+/** Load a page, or reload it when no URL is supplied. */
+export async function loadPage(
+  page,
+  url,
+  { report, caseName, ready, ...options } = {},
+) {
+  const target = url ?? page.url()
+  const name = caseName ?? browserCase.getStore() ?? 'Initial page load'
+  const networkChanged = 'net::ERR_NETWORK_CHANGED'
+  for (let attempt = 0; ; attempt++) {
+    const requests = new WeakSet()
+    let failedRequest
+    const onRequest = (request) => requests.add(request)
+    const onFailure = (request) => {
+      const failure = request.failure()?.errorText
+      if (requests.has(request) && failure?.includes(networkChanged))
+        failedRequest ??= new Error(`${failure} loading ${request.url()}`)
+    }
+    page.on('request', onRequest)
+    page.on('requestfailed', onFailure)
+    try {
+      const response =
+        url === undefined
+          ? await page.reload(options)
+          : await page.goto(url, options)
+      if (failedRequest) throw failedRequest
+      await ready?.()
+      if (failedRequest) throw failedRequest
+      return response
+    } catch (error) {
+      const failure = failedRequest ?? error
+      if (attempt === 2 || !String(failure).includes(networkChanged))
+        throw error
+      const artifacts = currentArtifacts()
+      if (!report && !artifacts) throw error
+      let retries = report?.networkChangeRetries
+      if (report) retries ??= report.networkChangeRetries = []
+      else {
+        retries = navigationRetryReports.get(artifacts)
+        if (!retries) navigationRetryReports.set(artifacts, (retries = []))
+      }
+      retries.push({
+        case: name,
+        retry: attempt + 1,
+        url: target,
+        error: String(failure),
+      })
+      if (report) report.networkChangeRetryCount = retries.length
+      console.log(`RETRY ${attempt + 1}/2 ${name}: ${failure}`)
+    } finally {
+      page.off('requestfailed', onFailure)
+      page.off('request', onRequest)
+    }
+  }
+}
 
 const mime = {
   '.js': 'text/javascript',
@@ -150,29 +215,47 @@ export async function startStaticServer({
 }
 
 /** Inherit the host's transport preload and browser installation; override only when requested. */
-export function launchBrowser({
-  chromium,
-  executablePath = process.env.BENCH_EXECUTABLE_PATH,
+export async function launchBrowser({
+  chromium = defaultChromium,
+  executablePath,
   launchOptions = {},
-}) {
-  return chromium
-    .launch({
+} = {}) {
+  const engine = process.env.BENCH_BROWSER ?? 'chromium'
+  const engines = { chromium, firefox, webkit }
+  if (!Object.hasOwn(engines, engine)) {
+    throw new Error(
+      `Unknown BENCH_BROWSER value "${engine}". Use chromium, firefox, or webkit.`,
+    )
+  }
+  const browserType = engines[engine]
+  const executable =
+    executablePath ??
+    (engine === 'chromium' ? process.env.BENCH_EXECUTABLE_PATH : undefined)
+  let browser
+  try {
+    browser = await browserType.launch({
       headless: true,
       ...launchOptions,
-      ...(executablePath ? { executablePath } : {}),
+      ...(executable ? { executablePath: executable } : {}),
     })
-    .then((browser) => {
-      const artifacts = currentArtifacts()
-      if (artifacts) {
-        artifacts.manifest.runtime.browser = browser.version()
-        artifacts.manifest.runtime.executable =
-          executablePath ??
-          launchOptions.executablePath ??
-          chromium.executablePath?.() ??
-          null
-      }
-      return browser
-    })
+  } catch (cause) {
+    if (!String(cause).includes("Executable doesn't exist")) throw cause
+    throw new Error(
+      `Playwright could not find ${engine}. Run pnpm exec playwright install ${engine}.`,
+      { cause },
+    )
+  }
+  const artifacts = currentArtifacts()
+  if (artifacts) {
+    artifacts.manifest.runtime.browser = browser.version()
+    artifacts.manifest.runtime.browserEngine = engine
+    artifacts.manifest.runtime.executable =
+      executable ??
+      launchOptions.executablePath ??
+      browserType.executablePath?.() ??
+      null
+  }
+  return browser
 }
 
 export const generatorDiagnosticPolicy = {
@@ -212,6 +295,31 @@ export function attachDiagnostics(
     page.off('console', onConsole)
   }
 }
+export const strictDiagnosticPolicy = {
+  console: ({ type, text }) =>
+    ['warning', 'error'].includes(type) || /\[[A-Z][A-Z0-9_]+\]/.test(text)
+      ? 'reject'
+      : 'observe',
+  reactive: () => 'reject',
+}
+
+export async function attachStrictDiagnostics(page, report) {
+  await page.exposeBinding('recordWindowError', (_, message) => {
+    report.errors.push(message)
+  })
+  await page.addInitScript(() => {
+    window.addEventListener(
+      'error',
+      (event) => {
+        if (event instanceof ErrorEvent)
+          void window.recordWindowError(event.message)
+      },
+      true,
+    )
+  })
+  return attachDiagnostics(page, report, strictDiagnosticPolicy)
+}
+
 export async function readReactiveDiagnostics(
   page,
   report,
@@ -251,7 +359,7 @@ export function createRecorder(report, log = console.log) {
     active = true
     try {
       log(`Start: ${name}`)
-      await fn()
+      await inBrowserCase(name, fn)
       report.cases.push(name)
       log(`Pass: ${name}`)
     } finally {
@@ -305,6 +413,11 @@ export async function finalizeReport({
 }) {
   const artifacts = currentArtifacts()
   if (artifacts) {
+    const retries = navigationRetryReports.get(artifacts)
+    if (retries) {
+      report.networkChangeRetries = retries
+      report.networkChangeRetryCount = retries.length
+    }
     artifacts.report = report
     report.artifacts = {
       directory: artifacts.directory,

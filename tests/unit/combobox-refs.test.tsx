@@ -91,7 +91,7 @@ for (const mode of ['absent', 'callback', 'array'] as const) {
           {...reference}
           style={{ 'animation-name': 'none' }}
         >
-          <span>Choices</span>
+          <Combobox.Listbox />
         </Combobox.Content>
       </Combobox>
     ))

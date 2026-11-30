@@ -1,3 +1,4 @@
+import { inspectComposition } from '../internal/controlDiagnostics'
 import {
   resolveFileInputMessages,
   fileInputMessages,
@@ -15,10 +16,13 @@ import {
   omit,
   onCleanup,
   useContext,
+  untrack,
 } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { Button } from './NativeFields'
 import { FieldContext } from '../internal/fieldContext'
+import { FileSelectionContext } from '../internal/fileSelection'
+import { useLocaleScope } from '../internal/locale'
 import { styledClasses } from '../internal/classes'
 import {
   callHandler,
@@ -61,12 +65,19 @@ export type FileInputProps = Omit<
     maxFileSize?: number
     invalid?: boolean
     browseLabel?: string
+    /** Hide this list when an AttachmentList renders the same selection. */
+    showFiles?: boolean
     removeLabel?: (file: File) => string
   }
 
 /** Controlled file selection. Applications own file contents and submission. */
 export function FileInput(props: FileInputProps) {
-  const messages = resolveFileInputMessages(() => props.messages)
+  const selection = useContext(FileSelectionContext)
+  const composition = inspectComposition('FileInput', { name: true })
+  const locale = useLocaleScope()
+  const messages = resolveFileInputMessages(() =>
+    merge(locale.fileInputMessages() ?? {}, props.messages ?? {}),
+  )
   const field = useContext(FieldContext)
   const generated = `file-input-${createUniqueId()}`
   const id = () => props.id || field?.baseControlId() || generated
@@ -80,9 +91,12 @@ export function FileInput(props: FileInputProps) {
     Array<{ name: string; reason: FileRejection['reason'] }>
   >([])
   const [attempted, setAttempted] = createSignal(false)
-  const [dragging, setDragging] = createSignal(false)
+  const [dragging, setDragging] = createSignal<boolean>((previous) =>
+    locked() ? false : (previous ?? false),
+  )
   const feedbackId = `${generated}-feedback`
   const [resetTarget, setResetTarget] = createSignal<HTMLInputElement>()
+  let root: HTMLDivElement | undefined
   let input: HTMLInputElement | undefined
   let browse: HTMLButtonElement | undefined
   let alive = true
@@ -146,7 +160,7 @@ export function FileInput(props: FileInputProps) {
     ]
       .filter(Boolean)
       .join(' ') || undefined
-  function choose(files: File[]) {
+  function choose(files: File[], event: Event) {
     if (!alive || interactionLocked() || !files.length) return
     const accepted: File[] = []
     const rejected: FileRejection[] = []
@@ -161,7 +175,9 @@ export function FileInput(props: FileInputProps) {
       rejected.map(({ file, reason }) => ({ name: file.name, reason })),
     )
     if (rejected.length) props.onFilesRejected?.(rejected)
-    if (alive && accepted.length)
+    if (!alive || !accepted.length) return
+    if (selection) selection.choose(accepted, event)
+    else
       props.onFilesChange(
         props.multiple ? [...props.files, ...accepted] : accepted,
       )
@@ -183,12 +199,9 @@ export function FileInput(props: FileInputProps) {
       input?.setCustomValidity(message)
     },
   )
-  createEffect(locked, (locked) => {
-    if (locked) setDragging(false)
-  })
   const fileDrag = (event: DragEvent) =>
     Boolean(event.dataTransfer?.types.includes('Files'))
-  const dropEvents = ownedElementEvents({
+  const dropHandlers = {
     onDragOver(
       event: DragEvent & { currentTarget: HTMLDivElement; target: Element },
     ) {
@@ -218,9 +231,52 @@ export function FileInput(props: FileInputProps) {
       event.preventDefault()
       setDragging(false)
       if (!canceled && !interactionLocked())
-        choose(Array.from(event.dataTransfer?.files ?? []))
+        choose(Array.from(event.dataTransfer?.files ?? []), event)
     },
-  })
+  }
+  const dropEvents = ownedElementEvents(dropHandlers)
+
+  // An editor can use this picker for file events on its own text surfaces.
+  createEffect(
+    () => selection?.target(),
+    (target) => {
+      if (!target) return
+      function fromSurface(event: Event) {
+        return !root?.contains(event.target as Node)
+      }
+      type SurfaceDrag = Parameters<typeof dropHandlers.onDrop>[0]
+      function dragOver(event: DragEvent) {
+        if (fromSurface(event))
+          untrack(() => dropHandlers.onDragOver(event as SurfaceDrag))
+      }
+      function dragLeave(event: DragEvent) {
+        if (fromSurface(event))
+          untrack(() => dropHandlers.onDragLeave(event as SurfaceDrag))
+      }
+      function drop(event: DragEvent) {
+        if (!fromSurface(event) || !fileDrag(event)) return
+        event.stopPropagation()
+        untrack(() => dropHandlers.onDrop(event as SurfaceDrag))
+      }
+      function paste(event: ClipboardEvent) {
+        const files = Array.from(event.clipboardData?.files ?? [])
+        if (!files.length || !fromSurface(event)) return
+        event.preventDefault()
+        event.stopPropagation()
+        untrack(() => choose(files, event))
+      }
+      target.addEventListener('dragover', dragOver, true)
+      target.addEventListener('dragleave', dragLeave, true)
+      target.addEventListener('drop', drop, true)
+      target.addEventListener('paste', paste, true)
+      return () => {
+        target.removeEventListener('dragover', dragOver, true)
+        target.removeEventListener('dragleave', dragLeave, true)
+        target.removeEventListener('drop', drop, true)
+        target.removeEventListener('paste', paste, true)
+      }
+    },
+  )
   const events = ownedElementEvents(
     merge(omit(props, 'onDrop', 'onDragOver', 'onDragLeave'), {
       onChange(
@@ -236,7 +292,7 @@ export function FileInput(props: FileInputProps) {
               props.onChange as JSX.EventHandlerUnion<HTMLInputElement, Event>,
             )
           )
-            choose(Array.from(event.currentTarget.files ?? []))
+            choose(Array.from(event.currentTarget.files ?? []), event)
         } finally {
           event.currentTarget.value = ''
         }
@@ -269,6 +325,7 @@ export function FileInput(props: FileInputProps) {
     'invalid',
     'decoration',
     'browseLabel',
+    'showFiles',
     'removeLabel',
     'disabled',
     'readonly',
@@ -286,6 +343,7 @@ export function FileInput(props: FileInputProps) {
   })
   return (
     <div
+      data-slot="file-input-root"
       data-ui=""
       data-ui-control-surface=""
       data-ui-control-decoration={
@@ -299,9 +357,15 @@ export function FileInput(props: FileInputProps) {
       data-readonly={readonly() ? '' : undefined}
       data-invalid={invalidState() ? '' : undefined}
       data-dragging={dragging() ? '' : undefined}
-      ref={dropEvents}
+      ref={[
+        (node: HTMLDivElement) => {
+          root = node
+        },
+        dropEvents,
+      ]}
     >
       <input
+        data-slot="file-input-input"
         {...attributes}
         id={id()}
         type="file"
@@ -322,15 +386,21 @@ export function FileInput(props: FileInputProps) {
           },
           props.ref,
           events,
+          composition,
         ]}
       />
       <Show when={required()}>
-        <span id={`${generated}-required`} class="ui-help">
+        <span
+          data-slot="file-input-required"
+          id={`${generated}-required`}
+          class="ui-help"
+        >
           {messages.required}
         </span>
       </Show>
-      <div class="ui-file-actions">
+      <div data-slot="file-input-actions" class="ui-file-actions">
         <Button
+          data-slot="file-input-browse-button"
           ref={(node) => {
             browse = node
           }}
@@ -344,55 +414,73 @@ export function FileInput(props: FileInputProps) {
           {props.browseLabel ??
             (props.multiple ? messages.chooseFiles : messages.chooseFile)}
         </Button>
-        <span class="ui-help">
+        <span data-slot="file-input-drop-help" class="ui-help">
           {messages.dropHelp(Boolean(props.multiple))}
         </span>
       </div>
-      <Show
-        when={props.files.length}
-        fallback={<p class="ui-help">{messages.noFiles}</p>}
-      >
-        <ul class="ui-file-list">
-          <For
-            each={props.files.map((file, index) => ({ file, index }))}
-            keyed={(entry) => entry.index}
-          >
-            {(entry) => (
-              <li>
-                <span class="ui-file-name" data-ui-text="value">
-                  {entry().file.name}
-                </span>
-                <span class="ui-file-size" data-ui-text="value">
-                  {messages.fileSize(entry().file.size)}
-                </span>
-                <Button
-                  disabled={locked()}
-                  aria-label={
-                    props.removeLabel?.(entry().file) ??
-                    messages.removeFile(entry().file)
-                  }
-                  onClick={() => {
-                    if (!alive || interactionLocked()) return
-                    browse?.focus({ preventScroll: true })
-                    setFeedback([])
-                    props.onFilesChange(
-                      props.files.filter((_, index) => index !== entry().index),
-                    )
-                  }}
-                >
-                  {messages.remove}
-                </Button>
-              </li>
-            )}
-          </For>
-        </ul>
+      <Show when={props.showFiles !== false}>
+        <Show
+          when={props.files.length}
+          fallback={
+            <p data-slot="file-input-empty" class="ui-help">
+              {messages.noFiles}
+            </p>
+          }
+        >
+          <ul data-slot="file-input-list" class="ui-file-list">
+            <For
+              each={props.files.map((file, index) => ({ file, index }))}
+              keyed={(entry) => entry.index}
+            >
+              {(entry) => (
+                <li data-slot="file-input-item">
+                  <span
+                    data-slot="file-input-name"
+                    class="ui-file-name"
+                    data-ui-text="value"
+                  >
+                    {entry().file.name}
+                  </span>
+                  <span
+                    data-slot="file-input-size"
+                    class="ui-file-size"
+                    data-ui-text="value"
+                  >
+                    {messages.fileSize(entry().file.size)}
+                  </span>
+                  <Button
+                    data-slot="file-input-remove-button"
+                    disabled={locked()}
+                    aria-label={
+                      props.removeLabel?.(entry().file) ??
+                      messages.removeFile(entry().file)
+                    }
+                    onClick={() => {
+                      if (!alive || interactionLocked()) return
+                      browse?.focus({ preventScroll: true })
+                      setFeedback([])
+                      props.onFilesChange(
+                        props.files.filter(
+                          (_, index) => index !== entry().index,
+                        ),
+                      )
+                    }}
+                  >
+                    {messages.remove}
+                  </Button>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
       </Show>
       <Show when={showValidity()}>
-        <p id={validityId} class="ui-field-error">
+        <p data-slot="file-input-error" id={validityId} class="ui-field-error">
           {validityMessage()}
         </p>
       </Show>
       <div
+        data-slot="file-input-feedback"
         id={feedbackId}
         class="ui-field-error"
         role="status"

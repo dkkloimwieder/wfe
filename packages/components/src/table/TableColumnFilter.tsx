@@ -87,6 +87,22 @@ export function TableColumnFilter<const C extends TableColumnFilterConfig>(
   input: ConfiguredTableColumnFilterProps<C>,
 ) {
   const props = input as ColumnFilterControlProps
+  // A prop read must not allocate another hydration ID.
+  const booleanValue = createMemo(() => {
+    if (props.config.kind !== 'boolean') return ''
+    const value = props.value
+    return typeof value === 'boolean' ? String(value) : ''
+  })
+  const dateRange = createMemo(() => {
+    const value = props.value
+    return typeof value === 'object' && !('operator' in value)
+      ? value
+      : undefined
+  })
+  const operatorValue = createMemo(() => {
+    const value = props.value
+    return typeof value === 'object' && 'operator' in value ? value : undefined
+  })
   return (
     <Show
       when={props.config.kind !== 'boolean'}
@@ -96,7 +112,7 @@ export function TableColumnFilter<const C extends TableColumnFilterConfig>(
           label={props.label}
           clearLabel={props.clearLabel}
           kind="boolean"
-          value={typeof props.value === 'boolean' ? String(props.value) : ''}
+          value={booleanValue()}
           disabled={props.disabled}
           onValueChange={(value) =>
             props.onValueChange(value === '' ? undefined : value === 'true')
@@ -111,24 +127,13 @@ export function TableColumnFilter<const C extends TableColumnFilterConfig>(
             datePickerMessages={props.datePickerMessages}
             messages={props.messages}
             label={props.label}
-            value={
-              typeof props.value === 'object' && !('operator' in props.value)
-                ? props.value
-                : undefined
-            }
+            value={dateRange()}
             disabled={props.disabled}
             onValueChange={props.onValueChange}
           />
         }
       >
-        <OperatorFilter
-          {...props}
-          value={
-            typeof props.value === 'object' && 'operator' in props.value
-              ? props.value
-              : undefined
-          }
-        />
+        <OperatorFilter {...props} value={operatorValue()} />
       </Show>
     </Show>
   )
@@ -154,6 +159,10 @@ function OperatorFilter(
   let control: HTMLElement | undefined
   let valueControl: HTMLElement | undefined
   const choices = () => ('choices' in props.config ? props.config.choices : [])
+  const choiceKind = createMemo(() => {
+    const configuration = props.config
+    return 'choices' in configuration ? configuration.kind : undefined
+  })
   const selected = () =>
     props.value && 'values' in props.value ? props.value.values : []
   // Controlled values also reach event and hydration callbacks. Own their memos here.
@@ -366,10 +375,7 @@ function OperatorFilter(
             }}
           />
         </Show>
-        <Show
-          when={'choices' in props.config ? props.config.kind : undefined}
-          keyed
-        >
+        <Show when={choiceKind()} keyed>
           {(kind) => {
             const selectionProps =
               kind === 'select'

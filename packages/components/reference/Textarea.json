@@ -1,0 +1,21 @@
+{
+  "importPath": "@wfe/components/fields",
+  "purpose": "Accept text on several lines.",
+  "members": ["Textarea"],
+  "example": "import { Textarea } from '@wfe/components/fields'\n\nexport function Example() {\n  return (\n    <Textarea aria-label=\"Notes\" />\n  )\n}",
+  "gallery": "fields",
+  "defaults": {
+    "Textarea": {
+      "defaultValue": ""
+    }
+  },
+  "state": ["data-scroll-field", "data-ui-control-decoration"],
+  "slots": ["textarea-root", "textarea-frame"],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string",
+      "reports": "onValueChange"
+    }
+  ]
+}

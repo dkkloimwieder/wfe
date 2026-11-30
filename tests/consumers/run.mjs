@@ -23,6 +23,8 @@ for (const { name } of packages) {
   ])
 }
 run('Vite solid', runNode, ['tests/consumers/vite-solid/build.mjs'])
+run('Packed components', runNode, ['tests/consumers/packed-components/run.mjs'])
+run('Package sizes', runNode, ['scripts/report-sizes.mjs', '--check'])
 console.log(
   `Consumers passed in ${((performance.now() - started) / 1000).toFixed(2)}s`,
 )

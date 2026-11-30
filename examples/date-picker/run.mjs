@@ -1,4 +1,7 @@
+import { reviewPresetIds } from '../shared/appearance/theme-preset-cases.ts'
 import {
+  loadPage,
+  inBrowserCase,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -53,7 +56,7 @@ await withArtifactRun(
         viewport: { width: 1280, height: 900 },
       })
       detachDiagnostics = attachDiagnostics(page, report)
-      await page.goto(process.env.BENCH_URL ?? server.url + '/')
+      await loadPage(page, process.env.BENCH_URL ?? server.url + '/')
       await page.waitForFunction(() => Boolean(window.datePickerFixture))
       await reviewThemeHost(page)
       const input = page.getByLabel('Review date', { exact: true })
@@ -72,7 +75,7 @@ await withArtifactRun(
         page.evaluate(() => window.datePickerFixture.snapshot())
       async function test(name, run) {
         await page.evaluate(() => window.datePickerFixture.start())
-        await run()
+        await inBrowserCase(name, run)
         report.cases.push({ name, status: 'passed' })
         console.log('PASS ' + name)
       }
@@ -436,6 +439,67 @@ await withArtifactRun(
         await appointment.fill('03/11/2024 01:30')
         assert.equal((await state()).datetime.value, '2024-11-03T06:30:00.000Z')
       })
+      for (const preset of reviewPresetIds) {
+        await test(`Datetime clock enforces timezone rules and bounds in ${preset}`, async () => {
+          await set({ preset })
+          await expect(page.locator('[data-ui-theme-owner]')).toHaveAttribute(
+            'data-ui-preset',
+            preset,
+          )
+          const open = page.getByRole('button', {
+            name: 'Open Appointment date and time picker',
+          })
+          const popup = page.getByRole('dialog', { name: 'Appointment' })
+          const dial = popup.getByRole('slider', { name: 'Hour' })
+          const apply = popup.getByRole('button', {
+            name: 'Apply date and time',
+          })
+          await setDateTime({
+            value: '2024-03-09T07:30:00Z',
+            timeZone: 'America/New_York',
+            min: '2024-03-10T07:30:00Z',
+            max: '2024-03-10T07:45:00Z',
+          })
+          await open.click()
+          await popup.locator('[data-date="2024-03-10"]').click()
+          await expect(dial).toHaveAttribute('aria-valuenow', '2')
+          await expect(apply).toBeDisabled()
+          await dial.press('ArrowUp')
+          await expect(apply).toBeEnabled()
+          await dial.press('ArrowUp')
+          await expect(apply).toBeDisabled()
+          await dial.press('ArrowDown')
+          await expect(apply).toBeEnabled()
+          await apply.click()
+          assert.equal(
+            (await state()).datetime.value,
+            '2024-03-10T07:30:00.000Z',
+          )
+
+          for (const [disambiguation, expected] of [
+            [undefined, undefined],
+            ['earlier', '2024-11-03T05:30:00.000Z'],
+            ['later', '2024-11-03T06:30:00.000Z'],
+          ]) {
+            await setDateTime({
+              value: '2024-11-02T05:30:00Z',
+              min: undefined,
+              max: undefined,
+              disambiguation,
+            })
+            await open.click()
+            await popup.locator('[data-date="2024-11-03"]').click()
+            await expect(dial).toHaveAttribute('aria-valuenow', '1')
+            if (expected) {
+              await apply.click()
+              assert.equal((await state()).datetime.value, expected)
+            } else {
+              await expect(apply).toBeDisabled()
+              await popup.getByRole('button', { name: 'Cancel' }).click()
+            }
+          }
+        })
+      }
       await test('Datetime validity follows bounds, native submission, readonly and disabled state', async () => {
         const form = page.locator('#datetime-test-form')
         await appointment.fill('29/02/2024 25:00')
@@ -478,7 +542,7 @@ await withArtifactRun(
         await withCleanup(async () => {
           const local = await context.newPage()
           detachLocal = attachDiagnostics(local, report)
-          await local.goto(page.url())
+          await loadPage(local, page.url())
           await local.waitForFunction(() => Boolean(window.datePickerFixture))
           await local.evaluate(() =>
             window.datePickerFixture.setDateTime({

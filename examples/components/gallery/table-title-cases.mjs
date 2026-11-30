@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -8,7 +9,7 @@ export async function tableTitleCases({ page, url, record }) {
       for (const scheme of [1, 2]) {
         for (const width of [1280, 390]) {
           await page.setViewportSize({ width, height: 900 })
-          await page.goto(`${url}?galleryPreview=table&scheme=${scheme}`)
+          await loadPage(page, `${url}?galleryPreview=table&scheme=${scheme}`)
           const table = page.locator('.table-workspace')
           const title = table.locator('.table-workspace-title-face')
           await expect(title).toHaveText('Records')

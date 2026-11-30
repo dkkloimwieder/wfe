@@ -1,7 +1,16 @@
-import type { NumberInputMessages } from '@wfe/components'
+import type { NumberInputMessages, NumberInputFormat } from '@wfe/components'
 import { createSignal, flush } from 'solid-js'
-import { NumberInput, Button, Field, Label, HelpText } from '@wfe/components'
+import {
+  NumberInput,
+  Button,
+  CheckboxField,
+  Field,
+  FormGrid,
+  Label,
+  HelpText,
+} from '@wfe/components'
 import { nativeEvents } from '@wfe/components/events'
+import type { GalleryState } from '../appearance/galleryConfig'
 
 type Configuration = {
   messages?: Partial<NumberInputMessages>
@@ -102,4 +111,119 @@ declare global {
   interface Window {
     numberFixture: typeof numberLifecycle
   }
+}
+
+function LocalizedAmount(props: {
+  label: string
+  name: string
+  initial: number
+  locale: string
+  format?: NumberInputFormat
+  state?: GalleryState
+}) {
+  const [value, setValue] = createSignal<number | undefined>(
+    () => props.initial,
+  )
+  return (
+    <Field>
+      <Label>{props.label}</Label>
+      <NumberInput
+        name={props.name}
+        locale={props.locale}
+        format={props.format}
+        value={value()}
+        disabled={props.state === 'disabled'}
+        readonly={props.state === 'readonly'}
+        onValueChange={setValue}
+      />
+    </Field>
+  )
+}
+
+export function NumberExamples(props: { state?: GalleryState }) {
+  const [value, setValue] = createSignal<number | undefined>(0.2)
+  const [accept, setAccept] = createSignal(true)
+  const [result, setResult] = createSignal('')
+  return (
+    <div class="example-stack">
+      <NumberControls />
+      <section class="example-stack" aria-label="Localized numbers">
+        <h3>Localized numbers</h3>
+        <FormGrid as="form" aria-label="Localized number values" columns={2}>
+          <LocalizedAmount
+            label="Currency (EUR)"
+            name="currency"
+            locale="de-DE"
+            initial={1234.5}
+            format={{ style: 'currency', currency: 'EUR' }}
+            state={props.state}
+          />
+          <LocalizedAmount
+            label="Percent"
+            name="percent"
+            locale="en-US"
+            initial={0.25}
+            format={{ style: 'percent', maximumFractionDigits: 2 }}
+            state={props.state}
+          />
+          <LocalizedAmount
+            label="Distance (kilometers)"
+            name="distance"
+            locale="en-US"
+            initial={12.5}
+            format={{
+              style: 'unit',
+              unit: 'kilometer',
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            }}
+            state={props.state}
+          />
+          <LocalizedAmount
+            label="German number"
+            name="german"
+            locale="de-DE"
+            initial={1234.5}
+            state={props.state}
+          />
+          <LocalizedAmount
+            label="Arabic number"
+            name="arabic"
+            locale="ar-EG"
+            initial={1234.5}
+            state={props.state}
+          />
+        </FormGrid>
+      </section>
+      <section class="example-stack" aria-label="Number stepping">
+        <h3>Number stepping</h3>
+        <Field>
+          <Label>Step amount</Label>
+          <NumberInput
+            value={value()}
+            min={0.1}
+            max={2}
+            step={0.1}
+            largeStep={0.5}
+            stepOnWheel
+            steppers
+            incrementLabel="Increase step amount"
+            decrementLabel="Decrease step amount"
+            disabled={props.state === 'disabled'}
+            readonly={props.state === 'readonly'}
+            onValueChange={(next) => {
+              setResult(accept() ? 'Step accepted' : 'Step rejected')
+              if (accept()) setValue(next)
+            }}
+          />
+        </Field>
+        <CheckboxField
+          label="Accept step changes"
+          checked={accept()}
+          onCheckedChange={setAccept}
+        />
+        <output aria-label="Step result">{result()}</output>
+      </section>
+    </div>
+  )
 }

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TableView } from '@wfe/components/table'
+import { presetDefaults, themePresets } from '@wfe/components/theme'
+import { reviewPresetIds } from '../../examples/shared/appearance/theme-preset-cases'
+import { demoThemeChoices } from '../../examples/shared/settings/demoAppearance'
 import { demoSettings } from '../../examples/shared/settings/demoSettings'
 import { localSettings } from '../../examples/shared/settings/localSettings'
 import {
@@ -24,6 +27,19 @@ afterEach(() => {
 })
 
 describe('local settings', () => {
+  it('accepts and persists every preset offered by the picker', async () => {
+    expect(themePresets).toEqual([...reviewPresetIds])
+    expect(Object.keys(presetDefaults)).toEqual([...themePresets])
+    expect(demoThemeChoices.map(({ value }) => value)).toEqual([
+      ...themePresets,
+    ])
+    const store = localSettings(namespace, decode)
+    for (const preset of themePresets) {
+      await store.set('theme', preset)
+      expect(await localSettings(namespace, decode).get('theme')).toBe(preset)
+    }
+  })
+
   it('round-trips typed values and combines concurrent table updates', async () => {
     const store = localSettings(namespace, decode)
     await store.set('theme', 'laser')

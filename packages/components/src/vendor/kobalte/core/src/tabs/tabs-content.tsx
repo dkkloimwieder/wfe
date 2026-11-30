@@ -75,8 +75,6 @@ export function TabsContent<T extends ValidComponent = 'div'>(
     'forceMount',
   )
 
-  const [tabIndex, setTabIndex] = createSignal<number | undefined>(0)
-
   const id = () => props.id ?? context.generateContentId(props.value)
 
   const isSelected = () => context.listState().selectedKey() === props.value
@@ -84,9 +82,9 @@ export function TabsContent<T extends ValidComponent = 'div'>(
   const present = () => props.forceMount || isSelected()
 
   createEffect(
-    () => [ref(), present(), isSelected()] as const,
-    ([refEl, isPresent, selected]) => {
-      if (refEl == null || !isPresent || !selected) {
+    () => [ref(), present(), isSelected(), props.tabindex] as const,
+    ([refEl, isPresent, selected, tabindex]) => {
+      if (refEl == null || !isPresent || !selected || tabindex !== undefined) {
         return
       }
 
@@ -94,7 +92,12 @@ export function TabsContent<T extends ValidComponent = 'div'>(
         untrack(() => {
           // Detect if there are any tabbable elements and update the tabIndex accordingly.
           const walker = getFocusableTreeWalker(refEl, { tabbable: true })
-          setTabIndex(walker.nextNode() ? undefined : 0)
+          if (walker.nextNode()) {
+            if (refEl.hasAttribute('tabindex'))
+              refEl.removeAttribute('tabindex')
+          } else if (refEl.getAttribute('tabindex') !== '0') {
+            refEl.tabIndex = 0
+          }
         })
 
       updateTabIndex()
@@ -141,7 +144,7 @@ export function TabsContent<T extends ValidComponent = 'div'>(
         ref={references}
         id={id()}
         role="tabpanel"
-        tabindex={tabIndex()}
+        tabindex={0}
         aria-labelledby={context.generateTriggerId(props.value)}
         data-orientation={context.orientation()}
         data-selected={isSelected() ? '' : undefined}

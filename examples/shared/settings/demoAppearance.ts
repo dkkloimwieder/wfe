@@ -1,14 +1,21 @@
 import { createSignal, onSettled } from 'solid-js'
+import { themePresets } from '@wfe/components/theme'
 import type { ThemePreset } from '@wfe/components/theme'
 import type { SchemeSetting } from './SettingsStore'
 import { useDemoSetting } from './useDemoSetting'
 import { demoSettings } from './demoSettings'
 
-export const demoThemeChoices = [
-  { value: 'default', label: 'Sketchy' },
-  { value: 'vanilla', label: 'Vanilla' },
-  { value: 'laser', label: 'Laser' },
-] as const
+const themeLabels = {
+  default: 'Sketchy',
+  vanilla: 'Vanilla',
+  laser: 'Laser',
+  clean: 'Clean',
+} satisfies Record<ThemePreset, string>
+
+export const demoThemeChoices = themePresets.map((value) => ({
+  value,
+  label: themeLabels[value],
+}))
 
 export type AppearanceChoice = SchemeSetting | 'monochrome'
 

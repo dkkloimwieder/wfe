@@ -31,3 +31,17 @@ export function parseDate(value: string | undefined): Date | undefined {
 export function dateValue(date: Date): string {
   return `${String(date.getUTCFullYear()).padStart(4, '0')}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
 }
+
+/** Six civil weeks using UTC fields, independent of the display time zone. */
+export function calendarWeeks(first: Date, startOfWeek: number) {
+  const offset = (first.getUTCDay() - startOfWeek + 7) % 7
+  return Array.from({ length: 6 }, (_, week) =>
+    Array.from({ length: 7 }, (_, day) =>
+      utcDate(
+        first.getUTCFullYear(),
+        first.getUTCMonth(),
+        1 - offset + week * 7 + day,
+      ),
+    ),
+  )
+}

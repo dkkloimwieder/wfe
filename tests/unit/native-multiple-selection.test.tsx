@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { OBSERVE, createSignal, flush } from 'solid-js'
 import { Combobox, Select } from '@wfe/components'
+import { expectUnitWarnings } from './diagnostics'
 
 afterEach(cleanup)
 const settle = async () => {
@@ -12,7 +13,11 @@ const settle = async () => {
 }
 const options = ['Alpha', 'Beta', 'Gamma']
 type Family = 'select' | 'combobox'
-function mount(family: Family, controlled = false) {
+function mount(
+  family: Family,
+  controlled = false,
+  defaultValue = controlled ? undefined : ['Alpha'],
+) {
   const [value, setValue] = createSignal(['Alpha'])
   const [readonly, setReadonly] = createSignal(false)
   const [disabled, setDisabled] = createSignal(false)
@@ -30,7 +35,7 @@ function mount(family: Family, controlled = false) {
     get value() {
       return controlled ? value() : undefined
     },
-    defaultValue: ['Alpha'],
+    defaultValue,
     get readonly() {
       return readonly()
     },
@@ -220,6 +225,9 @@ test('filtering a controlled combobox preserves its accepted native selection wi
       )
     })
     await settle()
+    expectUnitWarnings([
+      '[wfe] Combobox: Both value and defaultValue are set. Pass value for controlled state or defaultValue for local state.',
+    ])
     const form = h.container.querySelector('form')!
     const native = form.querySelector('select')!
     const alpha = Array.from(native.options).find(
@@ -290,9 +298,13 @@ test.each(['select', 'combobox'] as const)(
   async (family) => {
     const capture = OBSERVE!.diagnostics.capture()
     let diagnostics: ReturnType<typeof capture.stop> = []
-    const h = mount(family, true)
+    const h = mount(family, true, ['Alpha'])
     try {
       await settle()
+      const name = family === 'select' ? 'Select' : 'Combobox'
+      expectUnitWarnings([
+        `[wfe] ${name}: Both value and defaultValue are set. Pass value for controlled state or defaultValue for local state.`,
+      ])
       h.form.reset()
       await settle()
       expect(h.submitted()).toEqual(['Alpha'])

@@ -15,6 +15,7 @@
     "./styles.css": {
       "default": "./dist/styles/styles.css"
     },
+    "./manifest.json": "./manifest.json",
     "./density": {
       "types": "./dist/styles/density.d.ts",
       "wfe-source": "./src/styles/density.ts",
@@ -190,6 +191,48 @@
       "node": "./dist/server/components/Resizable.js",
       "default": "./dist/components/Resizable.js"
     },
+    "./avatar": {
+      "types": "./dist/components/Avatar.d.ts",
+      "wfe-source": "./src/components/Avatar.tsx",
+      "solid": "./dist/components/Avatar.jsx",
+      "node": "./dist/server/components/Avatar.js",
+      "default": "./dist/components/Avatar.js"
+    },
+    "./hover-card": {
+      "types": "./dist/components/HoverCard.d.ts",
+      "wfe-source": "./src/components/HoverCard.tsx",
+      "solid": "./dist/components/HoverCard.jsx",
+      "node": "./dist/server/components/HoverCard.js",
+      "default": "./dist/components/HoverCard.js"
+    },
+    "./one-time-code-input": {
+      "types": "./dist/components/OneTimeCodeInput.d.ts",
+      "wfe-source": "./src/components/OneTimeCodeInput.tsx",
+      "solid": "./dist/components/OneTimeCodeInput.jsx",
+      "node": "./dist/server/components/OneTimeCodeInput.js",
+      "default": "./dist/components/OneTimeCodeInput.js"
+    },
+    "./attachment-list": {
+      "types": "./dist/components/AttachmentList.d.ts",
+      "wfe-source": "./src/components/AttachmentList.tsx",
+      "solid": "./dist/components/AttachmentList.jsx",
+      "node": "./dist/server/components/AttachmentList.js",
+      "default": "./dist/components/AttachmentList.js"
+    },
+    "./image-crop": {
+      "types": "./dist/components/ImageCrop.d.ts",
+      "wfe-source": "./src/components/ImageCrop.tsx",
+      "solid": "./dist/components/ImageCrop.jsx",
+      "node": "./dist/server/components/ImageCrop.js",
+      "default": "./dist/components/ImageCrop.js"
+    },
+    "./log-viewport": {
+      "types": "./dist/components/LogViewport.d.ts",
+      "wfe-source": "./src/components/LogViewport.tsx",
+      "solid": "./dist/components/LogViewport.jsx",
+      "node": "./dist/server/components/LogViewport.js",
+      "default": "./dist/components/LogViewport.js"
+    },
     "./file-input": {
       "types": "./dist/components/FileInput.d.ts",
       "wfe-source": "./src/components/FileInput.tsx",
@@ -253,6 +296,13 @@
       "node": "./dist/server/gantt/index.js",
       "default": "./dist/gantt/index.js"
     },
+    "./event-calendar": {
+      "types": "./dist/event-calendar/index.d.ts",
+      "wfe-source": "./src/event-calendar/index.ts",
+      "solid": "./dist/event-calendar/index.jsx",
+      "node": "./dist/server/event-calendar/index.js",
+      "default": "./dist/event-calendar/index.js"
+    },
     "./command": {
       "types": "./dist/command/index.d.ts",
       "wfe-source": "./src/command/index.ts",
@@ -280,6 +330,27 @@
       "solid": "./dist/toggle/index.jsx",
       "node": "./dist/server/toggle/index.js",
       "default": "./dist/toggle/index.js"
+    },
+    "./locale": {
+      "types": "./dist/locale/index.d.ts",
+      "wfe-source": "./src/locale/index.tsx",
+      "solid": "./dist/locale/index.jsx",
+      "node": "./dist/server/locale/index.js",
+      "default": "./dist/locale/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown/index.d.ts",
+      "wfe-source": "./src/markdown/index.ts",
+      "solid": "./dist/markdown/index.jsx",
+      "node": "./dist/server/markdown/index.js",
+      "default": "./dist/markdown/index.js"
+    },
+    "./markdown-editor": {
+      "types": "./dist/markdown-editor/index.d.ts",
+      "wfe-source": "./src/markdown-editor/index.ts",
+      "solid": "./dist/markdown-editor/index.jsx",
+      "node": "./dist/server/markdown-editor/index.js",
+      "default": "./dist/markdown-editor/index.js"
     },
     "./calendar": {
       "types": "./dist/calendar/index.d.ts",
@@ -334,7 +405,27 @@
     "@xyflow/system": "1.0.0",
     "d3-array": "3.2.5",
     "d3-scale": "4.0.3",
-    "d3-shape": "3.2.1"
+    "d3-shape": "3.2.1",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm-autolink-literal": "2.1.2",
+    "mdast-util-gfm-strikethrough": "2.0.1",
+    "mdast-util-gfm-table": "2.0.1",
+    "mdast-util-gfm-task-list-item": "2.0.1",
+    "mdast-util-to-markdown": "2.2.5",
+    "micromark": "4.0.3",
+    "micromark-extension-gfm-autolink-literal": "2.1.0",
+    "micromark-extension-gfm-strikethrough": "2.1.0",
+    "micromark-extension-gfm-table": "2.1.2",
+    "micromark-extension-gfm-task-list-item": "2.1.0",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-history": "1.5.2",
+    "prosemirror-inputrules": "1.7.0",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-schema-list": "1.6.1",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-transform": "1.12.7",
+    "prosemirror-view": "1.44.0"
   },
   "peerDependencies": {
     "@solidjs/web": ">=2.0.0 <3.0.0",
@@ -342,7 +433,9 @@
   },
   "files": [
     "dist",
-    "src"
+    "src",
+    "manifest.json",
+    "skills"
   ],
   "engines": {
     "node": ">=22.12.0"

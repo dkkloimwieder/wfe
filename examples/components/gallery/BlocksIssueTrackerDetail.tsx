@@ -1,5 +1,7 @@
-import { createMemo, createSignal, For, Show } from 'solid-js'
+import { createMemo, createSignal, For, lazy, Loading, Show } from 'solid-js'
 import {
+  AlertDialog,
+  AttachmentList,
   Button,
   DropdownMenu,
   EmptyState,
@@ -15,8 +17,18 @@ import {
   Sheet,
   SummaryList,
   Tabs,
-  Textarea,
+  SwitchField,
 } from '@wfe/components'
+import { MarkdownView } from '@wfe/components/markdown'
+import type {
+  MarkdownDraftState,
+  MarkdownImageUpload,
+} from '@wfe/components/markdown-editor'
+import {
+  issueImageAccept,
+  issueImageMaxFileSize,
+  type IssueImageUploads,
+} from './issueImageUploads'
 import {
   ActivityList,
   DashboardGrid,
@@ -43,7 +55,11 @@ import {
 import type { Ticket, TicketAttachment, TicketStatus } from './blocksData'
 
 type TicketDetail = ReturnType<typeof buildTicketDetail>
-export type TicketActivityChange = Partial<Omit<TicketDetail, 'logs'>>
+export type TicketActivityChange = Partial<Omit<TicketDetail, 'logs'>> & {
+  description?: string
+  messageEdits?: Readonly<Record<number, string>>
+  noteEdits?: Readonly<Record<number, string>>
+}
 export type TicketPatch = Partial<
   Pick<Ticket, 'assignee' | 'status' | 'priority'>
 >
@@ -53,6 +69,20 @@ const statusChoices = [
   ...choicesFor(ticketStatuses),
 ]
 const logChoices = choicesFor(['All levels', ...ticketLogLevels])
+const MarkdownEditor = lazy(() =>
+  import('@wfe/components/markdown-editor').then(({ MarkdownEditor }) => ({
+    default: MarkdownEditor,
+  })),
+)
+const cleanDraft: MarkdownDraftState = {
+  marked: false,
+  pendingUploads: 0,
+  failedUploads: 0,
+}
+const draftBlocked = (draft: MarkdownDraftState) =>
+  draft.marked || draft.pendingUploads > 0 || draft.failedUploads > 0
+type EditTarget = 'description' | `message-${number}` | `note-${number}`
+
 const replyModes = ['Public reply', 'Internal note'] as const
 type ReplyMode = (typeof replyModes)[number]
 type ReplyDraft = {
@@ -184,6 +214,11 @@ export function TicketSheet(props: {
     activity?: (time: string) => TicketActivityChange,
   ) => void
   restoreFocus: () => HTMLElement | undefined
+  open: boolean
+  onClose: () => void
+  images: IssueImageUploads
+  uploadFails: boolean
+  onUploadFails: (fails: boolean) => void
 }) {
   const initial = createMemo(() => buildTicketDetail(props.original))
   const [tab, setTab] = createSignal('Conversation')
@@ -203,12 +238,170 @@ export function TicketSheet(props: {
   const [uploadFiles, setUploadFiles] = createSignal<File[]>([])
   const [logLevel, setLogLevel] = createSignal('All levels')
   const [notice, setNotice] = createSignal('')
+  const [writing, setWriting] = createSignal(false)
+  const [replyState, setReplyState] = createSignal(cleanDraft)
+  const [editTarget, setEditTarget] = createSignal<EditTarget>()
+  const [editText, setEditText] = createSignal('')
+  const [editState, setEditState] = createSignal(cleanDraft)
+  const [leaveAction, setLeaveAction] = createSignal<() => void>()
+  const images = () => props.images.items(props.ticket.id)
+  const description = () =>
+    props.changes?.description ??
+    `${initial().messages[0]?.text ?? ''}
+
+- [ ] Review the report`
   const internal = () => replyKind() === 'Internal note'
-  function selectTab(value: string) {
-    setTab(value)
-    if (value === 'Internal notes') setReplyKind('Internal note')
-    if (value === 'Conversation') setReplyKind('Public reply')
+  function askLeave(action: () => void) {
+    if (
+      editState().marked ||
+      replyState().marked ||
+      editState().pendingUploads > 0 ||
+      replyState().pendingUploads > 0
+    )
+      setLeaveAction(() => action)
+    else action()
   }
+
+  function stopEditing() {
+    setEditTarget(undefined)
+    setEditText('')
+    setEditState(cleanDraft)
+  }
+
+  function closeDetail() {
+    askLeave(() => {
+      stopEditing()
+      setWriting(false)
+      setReplyState(cleanDraft)
+      setDrafts({ 'Public reply': emptyDraft, 'Internal note': emptyDraft })
+      props.onClose()
+    })
+  }
+
+  function selectTab(value: string) {
+    if (value === tab()) return
+    askLeave(() => {
+      stopEditing()
+      setReplyState(cleanDraft)
+      setTab(value)
+      if (value === 'Internal notes') setReplyKind('Internal note')
+      if (value === 'Conversation') setReplyKind('Public reply')
+    })
+  }
+
+  function startEdit(target: EditTarget, text: string) {
+    setEditText(text)
+    setEditState(cleanDraft)
+    setEditTarget(target)
+  }
+
+  function saveEdit(target: EditTarget, text: string) {
+    if (target === 'description')
+      props.onChange({}, () => ({ description: text }))
+    else {
+      const [kind, index] = target.split('-')
+      props.onChange({}, () =>
+        kind === 'message'
+          ? { messageEdits: { [Number(index)]: text } }
+          : { noteEdits: { [Number(index)]: text } },
+      )
+    }
+  }
+
+  function sendEditImage(file: File, upload: MarkdownImageUpload) {
+    props.images.send(props.ticket.id, file, upload, (rewrite) =>
+      setEditText(rewrite),
+    )
+  }
+
+  function sendReplyImage(file: File, upload: MarkdownImageUpload) {
+    const kind = replyKind()
+    props.images.send(props.ticket.id, file, upload, (rewrite) => {
+      setDrafts((current) => ({
+        ...current,
+        [kind]: { ...current[kind], text: rewrite(current[kind].text) },
+      }))
+    })
+  }
+
+  function Entry(entry: {
+    target: EditTarget
+    label: string
+    text: string
+    files?: readonly string[]
+  }) {
+    return (
+      <Show
+        when={editTarget() === entry.target}
+        fallback={
+          <>
+            <MarkdownView
+              value={entry.text}
+              allowImage={props.images.allowImage}
+              imageSource={props.images.imageSource}
+              onValueChange={(next) => saveEdit(entry.target, next)}
+              readonly={closed()}
+            />
+            <Show when={entry.files?.length}>
+              <p>Attachments: {entry.files?.join(', ')}</p>
+            </Show>
+            <Show when={entry.target !== 'description' && !closed()}>
+              <Button
+                variant="ghost"
+                disabled={Boolean(editTarget())}
+                onClick={() => startEdit(entry.target, entry.text)}
+              >
+                Edit {entry.label.toLowerCase()}
+              </Button>
+            </Show>
+          </>
+        }
+      >
+        <FormGrid
+          as="form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (closed() || draftBlocked(editState())) return
+            saveEdit(entry.target, editText())
+            stopEditing()
+          }}
+          footer={
+            <FormActions>
+              <Button
+                type="submit"
+                tone="primary"
+                disabled={closed() || draftBlocked(editState())}
+              >
+                Save {entry.label.toLowerCase()}
+              </Button>
+              <Button type="button" onClick={() => askLeave(stopEditing)}>
+                Cancel
+              </Button>
+            </FormActions>
+          }
+        >
+          <Loading fallback={<p role="status">Loading editor…</p>}>
+            <MarkdownEditor
+              label={entry.label}
+              value={editText()}
+              onValueChange={(next) => {
+                setEditText(next)
+              }}
+              onDraftChange={setEditState}
+              onImageUpload={sendEditImage}
+              imageAccept={issueImageAccept}
+              imageMaxFileSize={issueImageMaxFileSize}
+              allowImage={props.images.allowImage}
+              imageSource={props.images.imageSource}
+              readonly={closed()}
+              compact
+            />
+          </Loading>
+        </FormGrid>
+      </Show>
+    )
+  }
+
   const closed = () => props.ticket.status === 'Closed'
   const replyLabel = () => (internal() ? 'Add internal note' : 'Send reply')
   const submitLabel = () => {
@@ -239,7 +432,7 @@ export function TicketSheet(props: {
   function send() {
     const { status, files, text: draftText } = draft()
     const text = draftText.trim()
-    if (!text || closed()) return
+    if (!text || closed() || draftBlocked(replyState())) return
     const isPrivate = internal()
     props.onChange(status ? { status } : {}, (time) => {
       const attachments = describeFiles(files, time, isPrivate)
@@ -257,6 +450,8 @@ export function TicketSheet(props: {
       }
     })
     updateDraft({ ...emptyDraft, status: undefined })
+    setReplyState(cleanDraft)
+    setWriting(false)
     setTab(isPrivate ? 'Internal notes' : 'Conversation')
     setNotice(isPrivate ? 'Internal note added.' : 'Public reply sent.')
   }
@@ -294,7 +489,7 @@ export function TicketSheet(props: {
     { id: 'message', header: 'Message', accessorKey: 'message' },
   ])
   const conversation = createMemo(() => [
-    ...initial().messages,
+    ...initial().messages.slice(1),
     ...(props.changes?.messages ?? []),
   ])
   const notes = createMemo(() => [
@@ -308,7 +503,7 @@ export function TicketSheet(props: {
   const feedback = () =>
     ticketIsResolved(props.ticket.status) ? props.ticket.feedback : undefined
 
-  return (
+  const content = () => (
     <Sheet.Content
       size="wide"
       class="blocks-ticket-sheet"
@@ -340,6 +535,26 @@ export function TicketSheet(props: {
       </DashboardPanel>
       <DashboardGrid minPanelWidth="23rem" class="blocks-ticket-detail">
         <DashboardPanel>
+          <DashboardPanel
+            title="Description"
+            titleAs="h3"
+            headerEnd={
+              <Show when={!closed() && editTarget() !== 'description'}>
+                <Button
+                  disabled={Boolean(editTarget())}
+                  onClick={() => startEdit('description', description())}
+                >
+                  Edit description
+                </Button>
+              </Show>
+            }
+          >
+            <Entry
+              target="description"
+              label="Description"
+              text={description()}
+            />
+          </DashboardPanel>
           <Tabs value={tab()} onValueChange={selectTab} panelMount="active">
             <Tabs.List aria-label="Ticket detail">
               <For each={ticketTabs}>
@@ -349,18 +564,17 @@ export function TicketSheet(props: {
             <Tabs.Content value="Conversation">
               <ActivityList
                 items={conversation().map(
-                  ({ author, channel, time, text, files }) => ({
+                  ({ author, channel, time, text, files }, index) => ({
                     actor: `${author} · ${channel}`,
                     time: formatTime(time),
                     dateTime: time,
-                    text: files?.length ? (
-                      <>
-                        {text}
-                        <br />
-                        Attachments: {files.join(', ')}
-                      </>
-                    ) : (
-                      text
+                    text: (
+                      <Entry
+                        target={`message-${index}`}
+                        label="Comment"
+                        text={props.changes?.messageEdits?.[index] ?? text}
+                        files={files}
+                      />
                     ),
                     tone:
                       author === props.ticket.contact ? 'neutral' : 'success',
@@ -379,28 +593,34 @@ export function TicketSheet(props: {
                   fallback={<EmptyState>No internal notes yet.</EmptyState>}
                 >
                   <ActivityList
-                    items={notes().map(({ author, time, text, files }) => ({
-                      actor: author,
-                      time: formatTime(time),
-                      dateTime: time,
-                      text: files?.length ? (
-                        <>
-                          {text}
-                          <br />
-                          Attachments: {files.join(', ')}
-                        </>
-                      ) : (
-                        text
-                      ),
-                      tone: 'warning',
-                    }))}
+                    items={notes().map(
+                      ({ author, time, text, files }, index) => ({
+                        actor: author,
+                        time: formatTime(time),
+                        dateTime: time,
+                        text: (
+                          <Entry
+                            target={`note-${index}`}
+                            label="Note"
+                            text={props.changes?.noteEdits?.[index] ?? text}
+                            files={files}
+                          />
+                        ),
+                        tone: 'warning',
+                      }),
+                    )}
                   />
                 </Show>
               </DashboardPanel>
             </Tabs.Content>
-            <Tabs.Content value="Attachments">
+            <Tabs.Content value="Attachments" class="blocks-ticket-attachments">
+              <AttachmentList
+                label="Issue images"
+                emptyMessage="No issue images yet."
+                items={images()}
+              />
               <BlockTable
-                layout="panel"
+                layout="short"
                 table={attachmentTable}
                 title="Ticket attachments"
                 minWidth="38rem"
@@ -447,12 +667,20 @@ export function TicketSheet(props: {
             </Tabs.Content>
             <Tabs.Content value="Logs">
               <BlockTable
-                layout="panel"
+                layout="short"
                 table={logTable}
                 title="Ticket logs"
                 minWidth="34rem"
-                columnWidths={{ time: '9rem', level: '6rem', source: '8rem' }}
-                controls={{ filtering: false, search: false, sorting: false }}
+                columnWidths={{
+                  time: '9rem',
+                  level: '6rem',
+                  source: '8rem',
+                }}
+                controls={{
+                  filtering: false,
+                  search: false,
+                  sorting: false,
+                }}
                 extraFilters={
                   <SelectField
                     label="Log level"
@@ -541,7 +769,9 @@ export function TicketSheet(props: {
                   <Button
                     tone="primary"
                     type="submit"
-                    disabled={!draft().text.trim()}
+                    disabled={
+                      !draft().text.trim() || draftBlocked(replyState())
+                    }
                   >
                     {submitLabel()}
                   </Button>
@@ -571,6 +801,7 @@ export function TicketSheet(props: {
                             ? { canned: value }
                             : { canned: value, text: value },
                         )
+                        if (value !== 'none') setWriting(true)
                       }}
                     />
                   </Show>
@@ -580,14 +811,40 @@ export function TicketSheet(props: {
                     This note is visible only to support staff.
                   </InlineAlert>
                 </Show>
-                <Field required>
-                  <Label>{internal() ? 'Internal note' : 'Public reply'}</Label>
-                  <Textarea
-                    rows={3}
-                    value={draft().text}
-                    onValueChange={(text) => updateDraft({ text })}
-                  />
-                </Field>
+                <Show
+                  when={writing()}
+                  fallback={
+                    <Button type="button" onClick={() => setWriting(true)}>
+                      {internal()
+                        ? 'Write an internal note'
+                        : 'Write a comment'}
+                    </Button>
+                  }
+                >
+                  <Field required>
+                    <Label>
+                      {internal() ? 'Internal note' : 'Public reply'}
+                    </Label>
+                    <Loading fallback={<p role="status">Loading editor…</p>}>
+                      <MarkdownEditor
+                        value={draft().text}
+                        onValueChange={(text) => updateDraft({ text })}
+                        onDraftChange={setReplyState}
+                        onImageUpload={sendReplyImage}
+                        imageAccept={issueImageAccept}
+                        imageMaxFileSize={issueImageMaxFileSize}
+                        allowImage={props.images.allowImage}
+                        imageSource={props.images.imageSource}
+                        compact
+                      />
+                    </Loading>
+                  </Field>
+                </Show>
+                <SwitchField
+                  label="Fail image uploads"
+                  checked={props.uploadFails}
+                  onCheckedChange={props.onUploadFails}
+                />
                 <FileInput
                   label={internal() ? 'Note attachments' : 'Reply attachments'}
                   files={draft().files}
@@ -654,5 +911,50 @@ export function TicketSheet(props: {
         </DashboardPanel>
       </DashboardGrid>
     </Sheet.Content>
+  )
+
+  return (
+    <>
+      <Sheet
+        open={props.open}
+        onOpenChange={(open) => {
+          if (!open) closeDetail()
+        }}
+      >
+        <Sheet.Portal>
+          <Sheet.Overlay />
+          {content()}
+        </Sheet.Portal>
+      </Sheet>
+      <AlertDialog
+        open={Boolean(leaveAction())}
+        onOpenChange={(open) => {
+          if (!open) setLeaveAction(undefined)
+        }}
+      >
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay />
+          <AlertDialog.Content>
+            <AlertDialog.Title>Leave this draft?</AlertDialog.Title>
+            <AlertDialog.Description>
+              Leaving can discard draft edits. Image uploads that started stay
+              with the issue.
+            </AlertDialog.Description>
+            <FormActions>
+              <AlertDialog.Cancel>Keep editing</AlertDialog.Cancel>
+              <AlertDialog.Action
+                onClick={() => {
+                  const action = leaveAction()
+                  setLeaveAction(undefined)
+                  action?.()
+                }}
+              >
+                Leave draft
+              </AlertDialog.Action>
+            </FormActions>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog>
+    </>
   )
 }

@@ -21,7 +21,33 @@ export function createDraggable<D>(
   scope: DragDropScope<D>,
   options: DraggableOptions<D>,
 ): DraggableRegistration {
+  return createDraggableRegistration(scope, options)
+}
+
+/** Apply internal pointer and keyboard policies without exposing engine types. */
+export function createDraggableRegistration<D>(
+  scope: DragDropScope<D>,
+  options: DraggableOptions<D>,
+  sensorOptions?: {
+    allowPointer?: (event: PointerEvent) => boolean
+    spaceOnly?: boolean
+  },
+): DraggableRegistration {
   const internal = getDragDropInternal(scope)
+  const { allowPointer, spaceOnly } = sensorOptions ?? {}
+  const keyboard = spaceOnly
+    ? KeyboardSensor.configure({
+        keyboardCodes: {
+          start: ['Space'],
+          end: ['Space'],
+          cancel: ['Escape'],
+          up: ['ArrowUp'],
+          down: ['ArrowDown'],
+          left: ['ArrowLeft'],
+          right: ['ArrowRight'],
+        },
+      })
+    : KeyboardSensor
   const [element, setElement] = createSignal<HTMLElement>()
   const [handle, setHandle] = createSignal<HTMLElement>()
   let alive = true
@@ -100,9 +126,17 @@ export function createDraggable<D>(
               tolerance: next.tolerance ?? 5,
             }),
           )
-        const pointer = constraints.length
-          ? PointerSensor.configure({ activationConstraints: constraints })
-          : PointerSensor
+        const pointer =
+          constraints.length || allowPointer
+            ? PointerSensor.configure({
+                activationConstraints: constraints.length
+                  ? constraints
+                  : undefined,
+                preventActivation: allowPointer
+                  ? (event) => !allowPointer(event)
+                  : undefined,
+              })
+            : PointerSensor
         entity = new Draggable(
           {
             id: next.id,
@@ -110,7 +144,7 @@ export function createDraggable<D>(
             element: next.element,
             handle: next.handle,
             disabled: next.disabled,
-            sensors: next.keyboard ? [pointer, KeyboardSensor] : [pointer],
+            sensors: next.keyboard ? [pointer, keyboard] : [pointer],
           },
           next.manager,
         )

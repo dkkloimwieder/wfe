@@ -1,0 +1,27 @@
+{
+  "importPath": "@wfe/generator",
+  "purpose": "Build forms, tables, and layouts from typed descriptions.",
+  "members": [
+    "FormView",
+    "TableView",
+    "LayoutView",
+    "GridView",
+    "DetailView",
+    "DeleteView",
+    "generatorMessages"
+  ],
+  "example": "import { DetailView } from '@wfe/generator'\n\nexport function Example() {\n  const description = { id: 'record', title: 'Record', fields: [{ field: 'name', label: 'Name' }] } as const\n  const bindings = { record: () => ({ name: 'Ada' }) }\n  return (\n    <DetailView description={description} bindings={bindings} />\n  )\n}",
+  "exampleLink": "../examples/README.md#generator",
+  "actions": [
+    {
+      "name": "submit",
+      "argument": "void",
+      "reports": "FormBindings.onSubmit"
+    },
+    {
+      "name": "editCell",
+      "argument": "GridCellChange<D>",
+      "reports": "GridBindings.onValueChange"
+    }
+  ]
+}

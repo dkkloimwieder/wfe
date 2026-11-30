@@ -10,6 +10,7 @@ import { isServer } from '@solidjs/web'
 import { createMemo, createSignal, onSettled } from 'solid-js'
 
 import { type Direction, getReadingDirection } from './utils.ts'
+import { browserLocale } from '../../../../../internal/locale.ts'
 
 interface Locale {
   /** The [BCP47](https://www.ietf.org/rfc/bcp/bcp47.txt) language code for the locale. */
@@ -23,11 +24,7 @@ interface Locale {
  * Gets the locale setting of the browser.
  */
 export function getDefaultLocale(): Locale {
-  let locale =
-    (typeof navigator !== 'undefined' &&
-      // @ts-expect-error
-      (navigator.language || navigator.userLanguage)) ||
-    'en-US'
+  let locale = browserLocale() || 'en-US'
 
   try {
     Intl.DateTimeFormat.supportedLocalesOf([locale])

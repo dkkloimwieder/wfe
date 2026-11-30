@@ -2,9 +2,24 @@ import { createFixtureDisposal } from '../shared/fixtureDisposal'
 import { DefaultAppearance } from '../shared/appearance/DefaultAppearance'
 import type { classLifecycle } from '../shared/controls/StructuredClasses'
 import './style.css'
-import { flush } from 'solid-js'
+import { DEV, flush, OBSERVE } from 'solid-js'
+import type { DiagnosticEvent } from 'solid-js'
 import { render } from '@solidjs/web'
 import { preloadBlockView } from './gallery/BlocksPreviews'
+
+const reportSmokeDiagnostic = window.reportSmokeSolidDiagnostic
+const stressMode = new URLSearchParams(location.search).has('galleryStress')
+window.componentDiagnosticsActive = false
+if (reportSmokeDiagnostic && OBSERVE) {
+  OBSERVE.diagnostics.subscribe((event) => void reportSmokeDiagnostic(event))
+  window.componentDiagnosticsActive = true
+}
+if (stressMode) {
+  if (!DEV || !OBSERVE || !reportSmokeDiagnostic)
+    throw new Error('Gallery stress requires Solid development diagnostics')
+  const { attribution } = await import('solid-js/attribution')
+  attribution.enable({ log: false })
+}
 
 function componentPreviewDisposal(dispose: () => void) {
   document.body.setAttribute('data-component-preview', '')
@@ -342,24 +357,47 @@ if (new URLSearchParams(location.search).has('contexts')) {
 
 // The gallery is the default page. `?gallery=<id>` selects one of its pages.
 async function mountGallery() {
-  document.body.setAttribute('data-gallery-page', '')
   preloadBlockView(new URLSearchParams(location.search).get('gallery'))
   const { Gallery } = await import('./gallery/Gallery')
-  const dispose = render(() => <Gallery />, document.getElementById('root')!)
-  const cleanup = createFixtureDisposal(() => {
-    dispose()
-    document.body.removeAttribute('data-gallery-page')
-  })
-  window.galleryFixture = {
-    stop: () => {
-      cleanup()
-      flush()
-    },
+  const root = document.getElementById('root')!
+  function start() {
+    document.body.setAttribute('data-gallery-page', '')
+    const dispose = render(() => <Gallery />, root)
+    const cleanup = createFixtureDisposal(() => {
+      dispose()
+      document.body.removeAttribute('data-gallery-page')
+    })
+    window.galleryFixture = {
+      stop: () => {
+        cleanup()
+        flush()
+      },
+    }
+  }
+  start()
+  if (stressMode) {
+    const { entries } = await import('./gallery/catalog')
+    window.galleryStress = {
+      entries: entries.map(({ id }) => id),
+      flush,
+      remount: () => {
+        window.galleryFixture.stop()
+        start()
+        flush()
+      },
+    }
   }
 }
 
 declare global {
   interface Window {
+    componentDiagnosticsActive?: boolean
+    reportSmokeSolidDiagnostic?: (event: DiagnosticEvent) => Promise<void>
+    galleryStress?: {
+      entries: string[]
+      flush: typeof flush
+      remount: () => void
+    }
     contextFixture: { stop: () => void }
     galleryFixture: { stop: () => void }
     classFixture: typeof classLifecycle & { stop: () => void }

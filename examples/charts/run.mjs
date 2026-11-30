@@ -2,6 +2,8 @@ import { reviewChartDescriptions } from '../shared/charts/description-review.mjs
 import { reviewFinancial } from '../shared/charts/financial-review.mjs'
 import { reviewStatistics } from '../shared/charts/statistics-review.mjs'
 import {
+  loadPage,
+  inBrowserCase,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -100,11 +102,11 @@ await withArtifactRun(
             ),
         )
       async function run(name, fn) {
-        await fn()
+        await inBrowserCase(name, fn)
         report.cases.push(name)
         console.log('PASS', name)
       }
-      await page.goto(process.env.BENCH_URL ?? server.url + '/')
+      await loadPage(page, process.env.BENCH_URL ?? server.url + '/')
       const svg = page.locator('[aria-label="Line chart panel"] svg.ts-chart')
       await expect(svg).toHaveAttribute('aria-label', 'Requests')
       await reviewThemeHost(page)
@@ -499,7 +501,8 @@ await withArtifactRun(
       await run(
         'standalone charts retain focus and fit a narrow host without a parent scope',
         async () => {
-          await page.goto(
+          await loadPage(
+            page,
             (process.env.BENCH_URL ?? server.url + '/') + '?standalone=1',
           )
           const standalone = page.getByRole('img', {
@@ -556,7 +559,8 @@ await withArtifactRun(
       await run(
         'hidden charts recover their measured width and retain SVG nodes',
         async () => {
-          await page.goto(
+          await loadPage(
+            page,
             (process.env.BENCH_URL ?? server.url + '/') +
               '?standalone=1&hidden=1',
           )

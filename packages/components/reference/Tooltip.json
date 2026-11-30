@@ -1,0 +1,34 @@
+{
+  "importPath": "@wfe/components/tooltip",
+  "purpose": "Show a short explanation when the user focuses or points at an element.",
+  "members": ["Tooltip"],
+  "example": "import { Tooltip } from '@wfe/components/tooltip'\n\nexport function Example() {\n  return (\n    <Tooltip>\n      <Tooltip.Trigger>Info</Tooltip.Trigger>\n      <Tooltip.Portal><Tooltip.Content>More information</Tooltip.Content></Tooltip.Portal>\n    </Tooltip>\n  )\n}",
+  "gallery": "overlays",
+  "requiredParts": ["Tooltip.Trigger", "Tooltip.Content"],
+  "state": ["data-expanded", "data-closed", "data-variant", "data-tone"],
+  "slots": [
+    "tooltip-portal",
+    "tooltip-trigger",
+    "tooltip-content",
+    "tooltip-arrow"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    }
+  ],
+  "defaults": {
+    "Tooltip": {
+      "defaultOpen": false,
+      "openDelay": 700,
+      "closeDelay": 300
+    }
+  }
+}

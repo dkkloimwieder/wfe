@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import { filterContractCases } from './filter-contract-cases.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -8,7 +9,12 @@ import {
 import { reviewCssProvenance } from '../shared/controls/css-review.mjs'
 
 export async function consistencyCases({ page, url, record, settle }) {
-  const open = (query = '') => page.goto(`${url}?consistency=1${query}`)
+  const open = async (query = '') => {
+    await loadPage(page, `${url}?consistency=1${query}`, {
+      ready: () =>
+        page.waitForFunction(() => Boolean(window.consistencyFixture)),
+    })
+  }
   const button = (name) => page.getByRole('button', { name, exact: true })
   const text = (name) =>
     page.getByRole('textbox', { name: `${name} text`, exact: true })

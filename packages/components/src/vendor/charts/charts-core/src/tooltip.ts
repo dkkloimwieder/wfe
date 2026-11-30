@@ -95,6 +95,11 @@ function createTooltipExtension<
       return
     }
     const tooltipElement = ensureElement()
+    const { direction, locale } = nextContext.scene
+    if (direction === 'ltr' || direction === 'rtl') tooltipElement.dir = direction
+    else tooltipElement.removeAttribute('dir')
+    if (locale) tooltipElement.lang = locale
+    else tooltipElement.removeAttribute('lang')
     syncPortal()
     const motionSnapshot = tooltipMotion?.beforePaint(tooltipElement)
     tooltipElement.style.visibility = 'hidden'

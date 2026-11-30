@@ -10,6 +10,17 @@ This subset retains module barrels and their type dependencies. It does not clai
 
 ## Local changes
 
+Dialog and AlertDialog derive portal, overlay, and content presence from accepted open state and `forceMount`.
+Menu items keep their DOM registration when their key or disabled state changes.
+Selectable items request DOM focus only when their focus target changes.
+Combobox derives its editable text and focus reset from the accepted selection.
+It still notifies callers when the selection changes the input text.
+
+`dismissable-layer/dismissable-layer.tsx` records when a touch starts in an open child popup.
+If the tap closes the child, the parent still recognizes the tap as an inside action.
+Native handlers read the child registration as soon as it changes.
+The modal background uses a reactive copy of that registration.
+
 `core/src/primitives/index.ts` uses named re-exports so the built barrel has no runtime namespace re-export and consumers tree-shake @solid-primitives/controlled-signal.
 It re-exports only `createControllableSignal` and the type `CreateControllableSignalProps` from that package.
 
@@ -23,10 +34,23 @@ Menu focus traps preserve focus already established inside the menu before delay
 This prevents an earlier empty focusable snapshot from moving focus off the first item.
 Caller initial-focus callbacks still run before the preservation guard.
 The deferred menu-opening task also preserves focus when the intended item already has it.
+The root menu keeps focus on an open submenu trigger or inside the submenu.
+The modal focus trap also preserves focus inside a submenu.
 The provenance records the prior local hash for this repair.
 Dialog, AlertDialog, Sheet, Popover, and Menu share one close focus helper.
 It honors cancelable close callbacks and looks for a nearby control when the trigger is gone.
 It preserves focus on a newer popup and handles menu Escape after the accepted close.
+Select and Combobox use the same helper for close autofocus in both modes.
+They restore focus before the next key after an accepted close, even when the content stays mounted.
+The helper skips old close callbacks when the same trigger opens another popup instance.
+Modal Dialog, Sheet, Popover, and Menu only recover lost focus if it is still lost when the task runs.
+Combobox close recovery preserves focus set by the change callback or a newer popup.
+When focus returns to the input, recovery keeps focus mode from reopening the popup.
+Select and Combobox fire close autofocus only after the root accepts the close.
+The caller receives an uncanceled event before focus recovery checks for a newer popup.
+Focus recovery waits for updates from the close callback before it acts.
+If selection leaves the Combobox open, it can return focus to the input after the selection callback updates apply.
+A retained Menu item delays closure only for the opening in which the user selected it.
 Uncontrolled Menu radio groups retain their choices in the menu root.
 Caller IDs identify a group directly. Anonymous groups match by position, label, choices, and default.
 An anonymous group that unmounts while the menu is open loses its saved value.
@@ -34,9 +58,13 @@ Menus and Tooltips use direct presence because their transition duration is zero
 The DOM collection observes order only when it contains at least two items.
 Menu content clears its element reference only during client cleanup.
 This avoids the animation helper's forced body measurement and preserves `forceMount` for caller-owned transitions.
+An `aria-disabled` Tooltip trigger keeps its explanation when the user presses it.
+The content ignores dismissal from a pointer press on that trigger, and caller event handlers still run.
+Dropdown and submenu triggers use distinct generated ID suffixes and keep caller IDs.
 Popper keeps anchor layout observation by default and exposes `observeAnchorLayout` for fixed viewport-point anchors.
 An open popup requests closure once when its element anchor stops rendering.
 Popper keeps clipped element anchors and supplied coordinates eligible.
+Popper exposes `updatePosition` through its context so a staged picker can position its new stage before paint.
 Native polymorphic elements and dismissable layers use owned DOM listeners from `src/ownedEvents.ts`.
 Custom component rendering through `as` retains the upstream forwarding branch.
 Select and Combobox reference arrays avoid outer TypeScript assertions that the current compiler drops.
@@ -44,6 +72,7 @@ Reference casts remain inside those arrays where generic element types require t
 
 Typeahead ignores keyboard events with no key.
 Menu and Tabs skip registered entries that are hidden or inert. The selection still uses the full collection.
+Menu typeahead reads the current visible label when the user types. It skips hidden text, icons, and shortcut hints. Explicit `textValue` still takes precedence.
 The Select and Combobox listboxes keep keyboard focus when a mouse move repeats the last coordinates.
 Combobox keeps composing text separate from the committed query.
 Dismissable layers ignore Escape during text composition.
@@ -98,6 +127,10 @@ The dismissable layer sends a cancelable `ui:interact-outside` event from the la
 Background hiding waits until focus enters the mounted modal.
 The shared Core helper follows the external focus trap or caller focus callback and releases its listener on closure.
 This order prevents `aria-hidden` from hiding a focused opener before delayed initial focus runs.
+Enabled descendant layers update the modal's visible targets when they open or close.
+This releases background hiding on the portal of an open descendant layer.
+When a portal closes with focus inside it, the modal waits until focus leaves before hiding it.
+Retained Select and Combobox content participates in dismissal and background hiding only while open.
 
 The external scroll registry uses the existing owner repair through a pnpm patch.
 Solid, Solid Primitives, Floating UI, and internationalized number formatting remain external.
@@ -192,6 +225,7 @@ Native Polymorphic elements use the full owned event registry, including pointer
 Trigger and item handlers respect caller events that prevent the default action.
 Focus callbacks use untracked reads and respect caller focus restoration.
 Submenu refs retain direct callback arrays. Escape closes the current menu before its parent.
+The child handles Escape while focus remains on its expanded trigger.
 Menu item close timers and submenu grace timers cancel on disposal.
 Tooltip uses a typed plain registry and cancels its owned delay timers on disposal.
 Tooltip timer and document callbacks use untracked imperative reads.
@@ -199,6 +233,7 @@ These components contain no application commands or services.
 
 Modal focus traps still use the external focus primitive.
 Popover initial focus and menu focus strategies wait for mounted content and cancel that work on closure.
+If Escape closes a nonmodal Popover before initial focus runs, focus returns to its trigger when the previous control still holds focus.
 Selectable collections also cancel their deferred initial focus on disposal.
 The defer flag reads accessor values instead of treating the accessor function as enabled.
 Deferred focus preserves later navigation, focus changes, and replacement collection elements.
@@ -492,7 +527,7 @@ It replays all stages forward and requires final bytes to match the existing loc
 The residual patch still includes compiler, type, extraction, and behavior changes.
 Do not count its files as behavior repairs or treat successful text replay as runtime qualification.
 Owned-helper seams and external primitive patches remain required.
-Beads `wfe-0dj.3` and `wfe-0dj.5` retain the matched-evidence gates for repair retirement.
+Beads `wfe-0dj.3` retains the matched-evidence gate for popup repair retirement.
 
 ## RC18 filtered native selection
 
@@ -531,3 +566,27 @@ tracks the input ref and accepted text; it adds no event listener or queued work
 Focused tests cover controlled and uncontrolled selection, accepted input drafts,
 accepted/rejected/unchanged resets, canceled native reset, and disposal. Server
 markup continues to use the controlled value binding.
+
+## Scoped locale and direction
+
+The i18n adapter reads the shared component settings before its original defaults.
+Browser language comes from the shared reader. Tabs consult their DOM direction
+if the list does not supply a direction. Menu placement follows scope changes.
+
+## Development diagnostics
+
+Tabs derives the tab stop from the selected key and the user's focus requests.
+Trigger registration keeps the same item when its disabled state changes.
+The panel applies its measured tab stop directly to the DOM.
+
+Menus read their registered collection directly. Combobox derives its options
+from the query and keeps the last open options during a close. Select reads the
+trigger's name through its registered accessor. The selection manager tracks
+focus by item key.
+
+Checkbox, Switch, and RadioGroup keep the accepted native check state through
+form reset. The form-control description includes the registered error message
+when the control is invalid.
+
+The provenance manifest records these repairs under `wfe-w2y.60.84` and
+`wfe-w2y.60.85`. The upstream hashes and license text remain unchanged.

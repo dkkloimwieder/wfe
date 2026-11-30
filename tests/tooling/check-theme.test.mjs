@@ -1,6 +1,28 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { collectFallbacks, inspectTheme } from '../../scripts/check-theme.mjs'
+import { matchesVariantState } from '../../examples/theme-explorer/variant-state-policy.mjs'
+
+test('a paint exception applies to its named control only', () => {
+  const frame = JSON.stringify({ 'border-top-color': 'red' })
+  const inset = JSON.stringify({ 'box-shadow': 'inset 0 0 0 1px red' })
+  const paints = new Map([
+    [frame, ['input/text (ui-control-frame #1)']],
+    [inset, ['file-input/single (ui-file-input #1)']],
+  ])
+  const accepted = [
+    {
+      reason: 'The file field draws its error inside the drop zone.',
+      controls: ['file-input/single (ui-file-input #1)'],
+      properties: ['box-shadow'],
+    },
+  ]
+  assert.equal(matchesVariantState(paints), false)
+  assert.equal(matchesVariantState(paints, accepted), true)
+
+  paints.get(inset).push('input/new (ui-control-frame #1)')
+  assert.equal(matchesVariantState(paints, accepted), false)
+})
 
 test('fallback inventory groups literal fallbacks by token and skips nested references', () => {
   const fallbacks = collectFallbacks([

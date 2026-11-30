@@ -1,4 +1,4 @@
-import { createColumnPointer } from '../internal/columnPointer'
+import { createPointerGesture } from '../internal/columnPointer'
 import { resolveTableMessages, type TableMessages } from './messages'
 import { createEffect, createMemo, createUniqueId } from 'solid-js'
 import { nativeEvents } from '../utils/nativeEvents'
@@ -31,7 +31,7 @@ export function TableColumnResize(props: {
     lastX: number
     next: number
   }
-  const pointer = createColumnPointer<Drag>({
+  const pointer = createPointerGesture<Drag>({
     disabled: () => Boolean(props.disabled),
     cleanup: () => {},
     activity: (event, listeners) => props.onActivity?.(event, listeners),

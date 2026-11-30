@@ -18,6 +18,7 @@ import {
   getDefaultLocale,
 } from './create-default-locale.ts'
 import { type Direction, getReadingDirection } from './utils.ts'
+import { useLocale as useSharedLocale } from '../../../../../internal/locale.ts'
 
 interface I18nProviderProps {
   /** Contents that should have the locale applied. */
@@ -61,5 +62,10 @@ export function I18nProvider(props: I18nProviderProps) {
  * Returns an accessor for the current locale and layout direction.
  */
 export function useLocale() {
-  return useContext(I18nContext)
+  const fallback = useContext(I18nContext)
+  const shared = useSharedLocale()
+  return {
+    locale: () => shared.locale() ?? fallback.locale(),
+    direction: () => shared.dir() ?? fallback.direction(),
+  }
 }

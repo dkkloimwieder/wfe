@@ -5,6 +5,7 @@ import type { Placement } from './utils.ts'
 export interface PopperContextValue {
   currentPlacement: Accessor<Placement>
   contentRef: Accessor<HTMLElement | undefined>
+  updatePosition: () => Promise<void>
   setPositionerRef: (el: HTMLElement) => void
   setArrowRef: (el: HTMLElement) => void
 }

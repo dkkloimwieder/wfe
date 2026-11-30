@@ -433,6 +433,7 @@ export function PopperRoot(props: PopperRootProps) {
   const context: PopperContextValue = {
     currentPlacement,
     contentRef: () => mergedProps.contentRef?.(),
+    updatePosition,
     setPositionerRef,
     setArrowRef,
   }

@@ -31,6 +31,7 @@ export interface ComboboxContextValue {
   triggerMode: Accessor<ComboboxTriggerMode>
   controlRef: Accessor<HTMLElement | undefined>
   inputRef: Accessor<HTMLInputElement | undefined>
+  focusInput: () => void
   triggerRef: Accessor<HTMLElement | undefined>
   contentRef: Accessor<HTMLElement | undefined>
   listboxId: Accessor<string | undefined>

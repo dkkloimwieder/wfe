@@ -1,3 +1,8 @@
+import { useLocale } from '../internal/locale'
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import {
   createContext,
   createEffect,
@@ -45,6 +50,14 @@ export type TabsContentProps = Omit<
 const MountContext = createContext<() => TabsPanelMount>()
 
 export function TabsRoot(props: TabsRootProps) {
+  warnMixedControlProps('Tabs', props, ['value', 'defaultValue'])
+  const composition = inspectComposition('Tabs', {
+    parts: [
+      ['tabs-list', 'Tabs.List'],
+      ['tabs-trigger', 'Tabs.Trigger'],
+    ],
+  })
+  const locale = useLocale()
   const controlled = untrack(() => props.value !== undefined)
   if (!untrack(() => props.value ?? props.defaultValue))
     throw new Error('Tabs requires a nonempty value or defaultValue')
@@ -61,7 +74,10 @@ export function TabsRoot(props: TabsRootProps) {
   return (
     <MountContext value={() => props.panelMount ?? 'retain'}>
       <Root
+        data-slot="tabs-root"
         {...attributes}
+        dir={props.dir ?? locale.dir()}
+        ref={[untrack(() => props.ref), composition]}
         data-ui=""
         class={styledClasses('ui-tabs', props.class)}
         onChange={(next) => {
@@ -72,11 +88,18 @@ export function TabsRoot(props: TabsRootProps) {
   )
 }
 export function TabsList(props: TabsListProps) {
-  return <List {...props} class={styledClasses('ui-tabs-list', props.class)} />
+  return (
+    <List
+      data-slot="tabs-list"
+      {...props}
+      class={styledClasses('ui-tabs-list', props.class)}
+    />
+  )
 }
 export function TabsTrigger(props: TabsTriggerProps) {
   return (
     <Trigger
+      data-slot="tabs-trigger"
       {...props}
       class={styledClasses('ui-button ui-tabs-trigger', props.class)}
       data-variant="outline"
@@ -89,6 +112,7 @@ export function TabsContent(props: TabsContentProps) {
   if (!mount) throw new Error('Tabs.Content requires Tabs.Root')
   return (
     <Content
+      data-slot="tabs-content"
       {...omit(props, 'padding')}
       forceMount={mount() === 'retain'}
       data-padding={props.padding === 'none' ? 'none' : undefined}

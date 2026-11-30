@@ -4,6 +4,7 @@ import { combineStyle } from '@solid-primitives/props'
 import { createPreventScroll } from '@solid-primitives/scroll'
 import { Show, createSignal, omit } from 'solid-js'
 import { createModalHideOutside } from '../../../../../internal/controls/modal-hide-outside.ts'
+import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { Popper } from '../popper/index.tsx'
 import { useComboboxContext } from './combobox-context.tsx'
@@ -88,9 +89,6 @@ export function ComboboxContent<T extends ValidComponent = 'div'>(
       context.listState().selectionManager().selectedKeys(),
     )
     context.close()
-    setTimeout(() => {
-      context.close()
-    })
   }
 
   const onFocusOutside = (e: FocusOutsideEvent) => {
@@ -131,18 +129,22 @@ export function ComboboxContent<T extends ValidComponent = 'div'>(
   createFocusTrap({
     element: ref,
     enabled: () => context.isOpen() && context.isModal(),
+    restoreFocus: false,
     onInitialFocus: (e) => {
       // We prevent open autofocus because it's handled by the `Listbox`.
       e.preventDefault()
     },
-    onFinalFocus: (e) => {
-      props.onCloseAutoFocus?.(e)
+  })
 
-      if (!e.defaultPrevented) {
-        context.inputRef()?.focus({ preventScroll: true })
-        e.preventDefault()
-      }
-    },
+  createPopupFocusRecovery({
+    element: ref,
+    open: context.isOpen,
+    trigger: context.inputRef,
+    modal: context.isModal,
+    onClose: () => props.onCloseAutoFocus,
+    triggerOnly: true,
+    focusTrigger: context.focusInput,
+    choice: true,
   })
 
   return (
@@ -160,6 +162,7 @@ export function ComboboxContent<T extends ValidComponent = 'div'>(
             },
             props.ref,
           ]}
+          enabled={context.isOpen()}
           disableOutsidePointerEvents={context.isModal() && context.isOpen()}
           excludedElements={[context.controlRef]}
           style={combineStyle(

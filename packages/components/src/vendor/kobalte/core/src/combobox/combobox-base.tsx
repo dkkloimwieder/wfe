@@ -20,6 +20,7 @@ import {
   omit,
   untrack,
 } from 'solid-js'
+import { changeComboboxSelection } from '../../../../../internal/controls/popupFocusRecovery.ts'
 import {
   FORM_CONTROL_PROP_NAMES,
   FormControlContext,
@@ -31,12 +32,15 @@ import { announce } from '../live-announcer/index.ts'
 import { Polymorphic } from '../polymorphic/index.tsx'
 import { Popper } from '../popper/index.tsx'
 import {
-  createControllableSignal,
   createDisclosureState,
   createRegisterId,
   getItemCount,
 } from '../primitives/index.ts'
-import { Selection, createSelectableCollection } from '../selection/index.ts'
+import {
+  Selection,
+  createMultipleSelectionState,
+  createSelectableCollection,
+} from '../selection/index.ts'
 import { COMBOBOX_INTL_TRANSLATIONS } from './combobox.intl.ts'
 import { ComboboxContext } from './combobox-context.tsx'
 import type {
@@ -391,12 +395,6 @@ export function ComboboxBase<
 
   const [isInputFocused, setIsInputFocusedState] = createSignal(false)
 
-  const [showAllOptions, setShowAllOptions] = createSignal(false)
-
-  const [lastDisplayedOptions, setLastDisplayedOptions] = createSignal(
-    untrack(() => mergedProps.options),
-  )
-
   const disclosureState = createDisclosureState({
     open: () => mergedProps.open,
     defaultOpen: () => mergedProps.defaultOpen,
@@ -404,28 +402,33 @@ export function ComboboxBase<
       mergedProps.onOpenChange?.(isOpen, openTriggerMode),
   })
 
-  const [inputValue, setInputValue] = createControllableSignal<string>({
-    value: () => mergedProps.inputValue,
-    defaultValue: () => '',
-    onChange: (value) => {
-      mergedProps.onInputChange?.(value)
+  function inputValue(): string {
+    return mergedProps.inputValue ?? inputDraft().value
+  }
 
-      // Remove selection when input is cleared and value is uncontrolled (in single selection mode).
-      // If controlled, this is the application developer's responsibility.
-      if (
-        value === '' &&
-        mergedProps.selectionMode === 'single' &&
-        !listState.selectionManager().isEmpty() &&
-        mergedProps.value === undefined
-      ) {
-        // Bypass `disallowEmptySelection`.
-        listState.selectionManager().setSelectedKeys([])
-      }
+  function notifyInputChange(value: string) {
+    mergedProps.onInputChange?.(value)
 
-      // Clear focused key when input value changes.
+    // Clearing the input removes an uncontrolled single selection.
+    if (
+      value === '' &&
+      mergedProps.selectionMode === 'single' &&
+      mergedProps.value === undefined &&
+      !listState.selectionManager().isEmpty()
+    ) {
+      listState.selectionManager().setSelectedKeys([])
+    }
+  }
+
+  function setInputValue(value: string) {
+    untrack(() => {
+      if (value === inputValue()) return
+      if (mergedProps.inputValue === undefined)
+        setInputDraft((draft) => ({ ...draft, value }))
+      notifyInputChange(value)
       listState.selectionManager().setFocusedKey(undefined)
-    },
-  })
+    })
+  }
 
   const getOptionValue = (option: Option) => {
     const optionValue = mergedProps.optionValue
@@ -491,66 +494,18 @@ export function ComboboxBase<
     )
   })
 
-  // Filtered options with same structure as `mergedProps.options`
-  const filteredOptions = createMemo(() => {
-    // Read inputValue() directly here so the memo tracks it as a dependency.
-    // Reading it only inside a .filter() callback is unreliable in Solid 2.0.
-    const inputVal = inputValue() ?? ''
-    const defaultFilter = mergedProps.defaultFilter
-    const optionGroupChildren = mergedProps.optionGroupChildren
-
-    const filterFn = (option: Option): boolean => {
-      if (typeof defaultFilter === 'function') {
-        return defaultFilter(option as any, inputVal) ?? false
-      }
-
-      const textVal = getOptionTextValue(option)
-
-      switch (defaultFilter) {
-        case 'startsWith':
-          return filter.startsWith(textVal, inputVal)
-        case 'endsWith':
-          return filter.endsWith(textVal, inputVal)
-        case 'contains':
-          return filter.contains(textVal, inputVal)
-        default:
-          return true
-      }
-    }
-
-    // The combobox doesn't contains option groups.
-    if (optionGroupChildren == null) {
-      return (mergedProps.options as Array<Option>).filter(filterFn)
-    }
-
-    const filteredGroups: Array<OptGroup> = []
-    for (const optGroup of mergedProps.options as Array<OptGroup>) {
-      const filteredChildrenOptions = (
-        (optGroup as any)[optionGroupChildren] as Array<Option>
-      ).filter(filterFn)
-      if (filteredChildrenOptions.length === 0) continue
-
-      filteredGroups.push({
-        ...optGroup,
-        [optionGroupChildren]: filteredChildrenOptions,
-      })
-    }
-
-    return filteredGroups
-  })
-
-  const displayedOptions = createMemo(() => {
-    if (disclosureState.isOpen()) {
-      if (showAllOptions()) {
-        return mergedProps.options
-      }
-      return filteredOptions()
-    }
-    return lastDisplayedOptions()
-  })
-
   // Track what action is attempting to open the combobox.
   let openTriggerMode: ComboboxTriggerMode | undefined = 'focus'
+  let restoringInputFocus = false
+
+  const focusInput = () => {
+    restoringInputFocus = true
+    try {
+      inputRef()?.focus({ preventScroll: true })
+    } finally {
+      restoringInputFocus = false
+    }
+  }
 
   const getOptionsFromValues = (values: Set<string>): Array<Option> => {
     return [...values]
@@ -562,7 +517,7 @@ export function ComboboxBase<
       .filter((option) => option != null)
   }
 
-  const listState = createListState({
+  const selection = createMultipleSelectionState({
     selectedKeys: () => {
       if (mergedProps.value != null) {
         return mergedProps.value.map(getOptionValue)
@@ -577,40 +532,155 @@ export function ComboboxBase<
 
       return mergedProps.defaultValue
     },
-    onSelectionChange: (selectedKeys) => {
-      mergedProps.onChange?.(getOptionsFromValues(selectedKeys))
+    onSelectionChange: (selectedKeys) =>
+      changeComboboxSelection(
+        inputRef(),
+        disclosureState.isOpen,
+        () => {
+          mergedProps.onChange?.(getOptionsFromValues(selectedKeys))
 
-      if (mergedProps.closeOnSelection) {
-        // Only close if an option is selected.
-        // Prevents the combobox to close and reopen when the input is cleared.
-        if (disclosureState.isOpen() && selectedKeys.size > 0) {
-          close()
-          setTimeout(close)
-        }
-      }
+          const inputEl = inputRef()
+          if (inputEl) {
+            // Move cursor to the end of the input.
+            inputEl.setSelectionRange(
+              inputEl.value.length,
+              inputEl.value.length,
+            )
+          }
 
-      const inputEl = inputRef()
-
-      if (inputEl) {
-        // Move cursor to the end of the input.
-        inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length)
-
-        inputEl.focus({ preventScroll: true })
-      }
-    },
+          if (
+            mergedProps.closeOnSelection &&
+            disclosureState.isOpen() &&
+            selectedKeys.size > 0
+          )
+            close()
+        },
+        focusInput,
+      ),
     allowDuplicateSelectionEvents: () =>
       access(mergedProps.allowDuplicateSelectionEvents),
     disallowEmptySelection: () => mergedProps.disallowEmptySelection,
     selectionBehavior: () => access(mergedProps.selectionBehavior),
     selectionMode: () => mergedProps.selectionMode,
-    dataSource: displayedOptions,
-    getKey: () =>
-      (mergedProps.optionValue ?? ((item: any) => String(item))) as any,
-    getTextValue: () =>
-      (mergedProps.optionTextValue ?? ((item: any) => String(item))) as any,
-    getDisabled: () => mergedProps.optionDisabled as any,
-    getSectionChildren: () => mergedProps.optionGroupChildren as any,
   })
+
+  function selectionInputValue(selectedKeys: Set<string>) {
+    if (mergedProps.selectionMode !== 'single')
+      return mergedProps.noResetInputOnBlur ? undefined : ''
+
+    const selectedKey = selectedKeys.values().next().value
+    const selectedOption =
+      allOptions().find((option) => getOptionValue(option) === selectedKey) ??
+      mergedProps.value?.find(
+        (option) => getOptionValue(option) === selectedKey,
+      )
+    if (selectedOption) return getOptionLabel(selectedOption)
+    return mergedProps.noResetInputOnBlur ? undefined : ''
+  }
+
+  const [inputDraft, setInputDraft] = createSignal<{
+    value: string
+    reset?: { value: string }
+  }>((previous) => {
+    if (mergedProps.inputValue !== undefined)
+      return { value: '', reset: previous?.reset }
+    const selected = selection.selectedKeys()
+    // A changed selection resets the draft. Option updates alone leave
+    // typed text in place, as they did with the selection subscription.
+    const value = untrack(() => selectionInputValue(selected))
+    if (value === undefined || value === (previous?.value ?? ''))
+      return previous ?? { value: '' }
+    return { value, reset: { value } }
+  })
+
+  const [showAllOptions, setShowAllOptions] = createSignal(() => {
+    // A new query ends manual browsing and uses the filtered options again.
+    inputValue()
+    return false
+  })
+
+  // Filtered options with same structure as `mergedProps.options`
+  const filteredOptions = createMemo(
+    () => {
+      // Read inputValue() directly here so the memo tracks it as a dependency.
+      // Reading it only inside a .filter() callback is unreliable in Solid 2.0.
+      const inputVal = inputValue() ?? ''
+      const defaultFilter = mergedProps.defaultFilter
+      const optionGroupChildren = mergedProps.optionGroupChildren
+
+      const filterFn = (option: Option): boolean => {
+        if (typeof defaultFilter === 'function') {
+          return defaultFilter(option as any, inputVal) ?? false
+        }
+
+        const textVal = getOptionTextValue(option)
+
+        switch (defaultFilter) {
+          case 'startsWith':
+            return filter.startsWith(textVal, inputVal)
+          case 'endsWith':
+            return filter.endsWith(textVal, inputVal)
+          case 'contains':
+            return filter.contains(textVal, inputVal)
+          default:
+            return true
+        }
+      }
+
+      // The combobox doesn't contains option groups.
+      if (optionGroupChildren == null) {
+        return (mergedProps.options as Array<Option>).filter(filterFn)
+      }
+
+      const filteredGroups: Array<OptGroup> = []
+      for (const optGroup of mergedProps.options as Array<OptGroup>) {
+        const filteredChildrenOptions = (
+          (optGroup as any)[optionGroupChildren] as Array<Option>
+        ).filter(filterFn)
+        if (filteredChildrenOptions.length === 0) continue
+
+        filteredGroups.push({
+          ...optGroup,
+          [optionGroupChildren]: filteredChildrenOptions,
+        })
+      }
+
+      return filteredGroups
+    },
+    {
+      equals: (left, right) =>
+        left.length === right.length &&
+        left.every((option, index) => option === right[index]),
+    },
+  )
+
+  const display = createMemo<{
+    open: boolean
+    options: Array<Option | OptGroup>
+  }>((previous) => {
+    const open = disclosureState.isOpen()
+    const current = showAllOptions() ? mergedProps.options : filteredOptions()
+    // Keep the last options in the popover during the closing update.
+    const options = !open && previous?.open ? previous.options : current
+    return previous?.open === open && previous.options === options
+      ? previous
+      : { open, options }
+  })
+  const displayedOptions = createMemo(() => display().options)
+
+  const listState = createListState(
+    {
+      getFocusResetKey: (): object | undefined => inputDraft().reset,
+      dataSource: displayedOptions,
+      getKey: () =>
+        (mergedProps.optionValue ?? ((item: any) => String(item))) as any,
+      getTextValue: () =>
+        (mergedProps.optionTextValue ?? ((item: any) => String(item))) as any,
+      getDisabled: () => mergedProps.optionDisabled as any,
+      getSectionChildren: () => mergedProps.optionGroupChildren as any,
+    },
+    selection,
+  )
 
   const selectedOptions = createMemo(() => {
     return getOptionsFromValues(listState.selectionManager().selectedKeys())
@@ -718,7 +788,11 @@ export function ComboboxBase<
   )
 
   const setIsInputFocused = (isFocused: boolean) => {
-    if (isFocused && mergedProps.triggerMode === 'focus') {
+    if (
+      isFocused &&
+      !restoringInputFocus &&
+      mergedProps.triggerMode === 'focus'
+    ) {
       open(false, 'focus')
     }
 
@@ -741,22 +815,8 @@ export function ComboboxBase<
   const resetInputValue = (selectedKeys: Set<string>) =>
     untrack(() => {
       if (mergedProps.inputValue !== undefined) return
-      if (mergedProps.selectionMode === 'single') {
-        const selectedKey = [...selectedKeys][0]
-
-        const selectedOption =
-          allOptions().find(
-            (option) => getOptionValue(option) === selectedKey,
-          ) ??
-          mergedProps.value?.find(
-            (option) => getOptionValue(option) === selectedKey,
-          )
-        if (mergedProps.noResetInputOnBlur && !selectedOption) return
-        setInputValue(selectedOption ? getOptionLabel(selectedOption) : '')
-      } else {
-        if (mergedProps.noResetInputOnBlur) return
-        setInputValue('')
-      }
+      const value = selectionInputValue(selectedKeys)
+      if (value !== undefined) setInputValue(value)
     })
 
   const renderItem = (item: CollectionNode) => {
@@ -767,40 +827,12 @@ export function ComboboxBase<
     return mergedProps.sectionComponent?.({ section })
   }
 
-  // If combobox is going to close, freeze the displayed options
-  // Prevents the popover contents from updating as the combobox closes.
+  // Keep the public input notification for selection-driven changes.
   createEffect(
-    () => [filteredOptions(), showAllOptions()] as const,
-    (input, prevInput) => {
-      if (untrack(() => disclosureState.isOpen()) && prevInput != null) {
-        const [prevFilteredOptions, prevShowAllOptions] = prevInput
-        setLastDisplayedOptions(
-          prevShowAllOptions
-            ? untrack(() => mergedProps.options)
-            : prevFilteredOptions,
-        )
-      } else {
-        const [curFilteredOptions, curShowAllOptions] = input
-        setLastDisplayedOptions(
-          curShowAllOptions
-            ? untrack(() => mergedProps.options)
-            : curFilteredOptions,
-        )
-      }
+    () => inputDraft().reset,
+    (reset) => {
+      if (reset) untrack(() => notifyInputChange(reset.value))
     },
-  )
-
-  // Display filtered collection again when input value changes.
-  createEffect(inputValue, () => {
-    if (untrack(showAllOptions)) {
-      setShowAllOptions(false)
-    }
-  })
-
-  // Reset input value when selection change
-  createEffect(
-    () => listState.selectionManager().selectedKeys(),
-    resetInputValue,
   )
 
   // VoiceOver has issues with announcing aria-activedescendant properly on change.
@@ -923,6 +955,7 @@ export function ComboboxBase<
     activeDescendant,
     controlRef,
     inputRef,
+    focusInput,
     triggerRef,
     contentRef,
     listState: () => listState,

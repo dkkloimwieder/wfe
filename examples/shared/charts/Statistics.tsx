@@ -330,7 +330,7 @@ export function Statistics() {
         domain: ['API', 'Workers', 'Storage'],
         range: [
           'var(--ui-primary)',
-          'var(--ui-text)',
+          'var(--ui-chart-series-2, var(--ui-text))',
           'color-mix(in srgb, var(--ui-primary) 55%, var(--ui-surface))',
         ],
       },

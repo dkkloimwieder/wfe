@@ -8,6 +8,7 @@ import { renderAfterRegistration } from '../../../../../internal/fieldRendering.
  * https://github.com/adobe/react-spectrum/blob/3155e4db7eba07cf06525747ce0adb54c1e2a086/packages/@react-aria/toggle/src/useToggle.ts
  */
 
+import { syncNativeCheckedDefault } from '../../../../../internal/formReset.ts'
 import { combineStyle } from '@solid-primitives/props'
 import { merge, omit, untrack } from 'solid-js'
 import { callHandler, visuallyHiddenStyles } from '../../../utils/src/index.ts'
@@ -68,6 +69,7 @@ export function SwitchInput<T extends ValidComponent = 'input'>(
 ) {
   const formControlContext = useFormControlContext()
   const context = useSwitchContext()
+  syncNativeCheckedDefault(context.inputRef, context.checked)
 
   const mergedProps = merge(
     { id: untrack(() => context.generateId('input')) },

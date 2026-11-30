@@ -1,4 +1,4 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Show, createSignal, onCleanup } from 'solid-js'
 import {
   Button,
   Checkbox,
@@ -61,24 +61,31 @@ export function EverythingForm() {
   const [files, setFiles] = createSignal<File[]>([])
   const [saved, setSaved] = createSignal<string>()
   let form: HTMLFormElement | undefined
+  let resetTimer: ReturnType<typeof setTimeout> | undefined
+  onCleanup(() => clearTimeout(resetTimer))
+
   function reset() {
+    clearTimeout(resetTimer)
     form?.reset()
-    setErrors({})
-    setInvalid(false)
-    setSaved(undefined)
-    setStatus('draft')
-    setTeam(teams[0]!)
-    setSelectedTags([tags[0]!])
-    setStart('2026-10-19')
-    setEnd(undefined)
-    setAppointment('2026-10-20T14:30:00.000Z')
-    setQuantity(12)
-    setBudget(1250.5)
-    setDiscount(undefined)
-    setNotify(true)
-    setActive(true)
-    setDelivery('standard')
-    setFiles([])
+    // Apply the controlled values after the controls' native reset callbacks.
+    resetTimer = setTimeout(() => {
+      setErrors({})
+      setInvalid(false)
+      setSaved(undefined)
+      setStatus('draft')
+      setTeam(teams[0]!)
+      setSelectedTags([tags[0]!])
+      setStart('2026-10-19')
+      setEnd(undefined)
+      setAppointment('2026-10-20T14:30:00.000Z')
+      setQuantity(12)
+      setBudget(1250.5)
+      setDiscount(undefined)
+      setNotify(true)
+      setActive(true)
+      setDelivery('standard')
+      setFiles([])
+    }, 0)
   }
   const events = nativeEvents<HTMLFormElement>({
     submit(event) {
@@ -177,7 +184,6 @@ export function EverythingForm() {
         </Field>
         <Combobox
           options={teams}
-          defaultValue={teams[0]}
           value={team()}
           onChange={setTeam}
           optionValue="id"
@@ -209,7 +215,6 @@ export function EverythingForm() {
         <Select<Choice>
           multiple
           options={tags}
-          defaultValue={[tags[0]!]}
           value={selectedTags()}
           onChange={(next) => setSelectedTags(next)}
           optionValue="id"
@@ -303,12 +308,7 @@ export function EverythingForm() {
         </Field>
       </FieldGroup>
       <FieldGroup decoration="primary" title="Preferences">
-        <Checkbox
-          decoration="neutral"
-          checked={notify()}
-          defaultChecked
-          onChange={setNotify}
-        >
+        <Checkbox decoration="neutral" checked={notify()} onChange={setNotify}>
           <Checkbox.Input />
           <Checkbox.Control>
             <Checkbox.Indicator />
@@ -318,12 +318,7 @@ export function EverythingForm() {
             Receive an update when the record changes.
           </Checkbox.Description>
         </Checkbox>
-        <Switch
-          decoration="neutral"
-          checked={active()}
-          defaultChecked
-          onChange={setActive}
-        >
+        <Switch decoration="neutral" checked={active()} onChange={setActive}>
           <Switch.Input />
           <Switch.Control>
             <Switch.Thumb />
@@ -333,7 +328,6 @@ export function EverythingForm() {
         <RadioGroup
           decoration="neutral"
           value={delivery()}
-          defaultValue="standard"
           onChange={setDelivery}
         >
           <RadioGroup.Label>Delivery</RadioGroup.Label>

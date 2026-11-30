@@ -1,3 +1,4 @@
+import { reviewPresetIds } from '../shared/appearance/theme-preset-cases.ts'
 import assert from 'node:assert/strict'
 import { openVariants, variantPages } from './variant-browser.mjs'
 import {
@@ -114,9 +115,21 @@ function readProbe(target) {
 export async function checkVariantParity(page, url) {
   const problems = []
   let comparisons = 0
+  const context = page.context()
+  // Chromium can match :active without also hovering, focusing, or invoking
+  // the action. The pressed specimen isolates the same single pseudo-class.
+  const activeProbe =
+    context.browser()?.browserType().name() === 'chromium'
+      ? await context.newCDPSession(page)
+      : null
+  await activeProbe?.send('DOM.enable')
+  await activeProbe?.send('CSS.enable')
   await page.setViewportSize({ width: 1600, height: 1000 })
   for (const { group, mode } of variantPages()) {
     await openVariants(page, url, group, mode, { allFocus: true })
+    const nativeDocument = await activeProbe?.send('DOM.getDocument', {
+      depth: 0,
+    })
     await normalizeVariantBacking(page)
     await page.addStyleTag({
       content: `
@@ -134,6 +147,7 @@ export async function checkVariantParity(page, url) {
     })
     await page.evaluate(() => {
       const anchor = document.createElement('button')
+      anchor.id = 'variant-probe-focus-sink'
       anchor.tabIndex = -1
       anchor.style.cssText =
         'position:fixed;top:0;left:0;width:4px;height:4px;opacity:0;z-index:10000'
@@ -155,13 +169,16 @@ export async function checkVariantParity(page, url) {
       body.replaceChildren()
       return [...globalThis.variantParityRows.keys()]
     })
-    for (const preset of ['default', 'vanilla', 'laser']) {
+    for (const preset of reviewPresetIds) {
       const previousProblemCount = problems.length
       for (const row of rows) {
         await page.evaluate((name) => {
           document
             .querySelector('.variants-grid > tbody')
             .replaceChildren(globalThis.variantParityRows.get(name))
+          // Reattaching a specimen can restore its last focused control.
+          // Hover and active probes start without that retained focus.
+          document.activeElement?.blur?.()
         }, row)
         const sample = (state) =>
           page.locator(
@@ -200,9 +217,29 @@ export async function checkVariantParity(page, url) {
         } of rowTargets) {
           const target = rest.locator(targets).nth(index)
           const compare = async (state) => {
-            const actual = await target.evaluate(readProbe)
+            const actual = await target.evaluate((node, probeState) => {
+              if (probeState !== 'focus' && node.matches(':focus-visible')) {
+                // Mount callbacks can restore focus after the row was attached.
+                // Move it outside the specimen before isolating another state.
+                document
+                  .getElementById('variant-probe-focus-sink')
+                  .focus({ preventScroll: true })
+              }
+              return globalThis.readVariantProbe(node)
+            }, state)
             const forced = forcedStates[state][index]
             const difference = paintDelta(actual, forced)
+            if (
+              state === 'focus' &&
+              actual['control outline-style'] === 'auto' &&
+              forced['control outline-style'] === 'none'
+            ) {
+              // The browser can supply its own focus outline. The specimen
+              // mirrors author rules, which do not set an outline here.
+              delete difference['control outline-color']
+              delete difference['control outline-style']
+              delete difference['control outline-width']
+            }
             comparisons++
             if (Object.keys(difference).length > 0) {
               const native = await target.evaluate((node) => ({
@@ -223,7 +260,34 @@ export async function checkVariantParity(page, url) {
               })
             }
           }
-          if (forcedStates.pressed) await compare('pressed')
+          if (forcedStates.pressed && nativeDocument) {
+            const attribute = 'data-variant-native-active'
+            await target.evaluate(
+              (node, name) => node.setAttribute(name, ''),
+              attribute,
+            )
+            const { nodeId } = await activeProbe.send('DOM.querySelector', {
+              nodeId: nativeDocument.root.nodeId,
+              selector: `[${attribute}]`,
+            })
+            await target.evaluate(
+              (node, name) => node.removeAttribute(name),
+              attribute,
+            )
+            assert.ok(nodeId, 'Expected a node for the native :active probe')
+            await activeProbe.send('CSS.forcePseudoState', {
+              nodeId,
+              forcedPseudoClasses: ['active'],
+            })
+            try {
+              await compare('pressed')
+            } finally {
+              await activeProbe.send('CSS.forcePseudoState', {
+                nodeId,
+                forcedPseudoClasses: [],
+              })
+            }
+          }
           if (pointer) {
             // A pointer move can give a menu option focus. Start in pointer
             // modality so an earlier keyboard probe cannot add a focus ring.
@@ -273,5 +337,6 @@ export async function checkVariantParity(page, url) {
         )
     }
   }
+  await activeProbe?.detach()
   return { comparisons, problems }
 }

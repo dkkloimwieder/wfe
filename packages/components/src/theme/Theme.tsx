@@ -184,7 +184,12 @@ export function resolveThemeTokens(
 /** Theme and portal owner. The application owns mode and palette state. */
 export function Theme(props: ThemeProps) {
   const [element, setElement] = createSignal<HTMLDivElement>()
-  const choices = createMemo(() => themeChoices(props))
+  const choices = createMemo(() => themeChoices(props), {
+    equals: (left, right) =>
+      (Object.keys(tokenAttributes) as Array<keyof TokenChoices>).every(
+        (key) => left[key] === right[key],
+      ),
+  })
   let controller: ReturnType<typeof decorateActions> | undefined
   let owner: HTMLDivElement | undefined
   createEffect(

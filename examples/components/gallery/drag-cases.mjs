@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 
 export async function galleryDragCases({ page, url, record }) {
@@ -5,7 +6,7 @@ export async function galleryDragCases({ page, url, record }) {
     'gallery: board lanes scroll inside a bounded preview and keep actions reachable',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=kanban`)
+      await loadPage(page, `${url}?gallery=kanban`)
       const host = page.locator('.gallery-example-host')
       const stage = page.getByRole('region', {
         name: 'Preview viewport',
@@ -58,7 +59,7 @@ export async function galleryDragCases({ page, url, record }) {
   await record(
     'gallery: generic drag menu requests preserve application rejection',
     async () => {
-      await page.goto(`${url}?gallery=drag-and-drop`)
+      await loadPage(page, `${url}?gallery=drag-and-drop`)
       const host = page.locator('.gallery-example-host')
       const location = host.locator('[data-document-location]')
       await host.getByRole('button', { name: 'Assign to', exact: true }).click()
@@ -87,7 +88,7 @@ export async function galleryDragCases({ page, url, record }) {
   await record(
     'gallery: generic keyboard targets and sortable menu share controlled requests',
     async () => {
-      await page.goto(`${url}?gallery=drag-and-drop`)
+      await loadPage(page, `${url}?gallery=drag-and-drop`)
       const host = page.locator('.gallery-example-host')
       const handle = host.getByRole('button', {
         name: 'Move draft document',

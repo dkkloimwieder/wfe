@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/components/chart",
+  "purpose": "Define and display a chart with a legend.",
+  "members": ["Chart", "ChartLegend", "defineChart"],
+  "example": "import { Chart, defineChart, lineY, scaleLinear } from '@wfe/components/chart'\n\nconst rows = [{x: 1, y: 2}, {x: 2, y: 5}]\nexport function Example() {\n  const definition = defineChart({ marks: [lineY(rows, { id: \"requests\", x: (row) => row.x, y: (row) => row.y })], scales: { x: { scale: scaleLinear }, y: { scale: scaleLinear } } })\n  return <Chart definition={definition} ariaLabel=\"Requests\" />\n}",
+  "gallery": "chart-data"
+}

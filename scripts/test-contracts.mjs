@@ -7,9 +7,15 @@ import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { generateReference } from './generate-components-reference.mjs'
+import { generateAgentSkill } from './generate-agent-skill.mjs'
+import { checkScreenSchema } from './generate-screen-schema.mjs'
 import { runTsc } from './lib/tsc.mjs'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+await generateReference({ check: true })
+await checkScreenSchema()
+await generateAgentSkill({ check: true })
 const files = new Map()
 for (const document of documents.filter(({ status }) => status === 'covered')) {
   const fences = typeScriptFences(
@@ -58,7 +64,7 @@ try {
     process.exitCode = 1
   } else {
     console.log(
-      `Typechecked ${files.size} UI contract examples and generator contracts`,
+      `Typechecked ${files.size} UI contract examples and source contracts`,
     )
   }
 } finally {

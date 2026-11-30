@@ -1,4 +1,5 @@
 import {
+  loadPage,
   attachDiagnostics,
   captureDiagnostic,
   errorDetails,
@@ -105,7 +106,7 @@ await withArtifactRun(
       const base = process.env.BENCH_URL ?? server.url + '/'
       const cell = (name) => page.getByRole('checkbox', { name, exact: true })
       const first = cell('Record 01 Write')
-      await page.goto(base + '?qualification=1')
+      await loadPage(page, base + '?qualification=1')
       await expect(
         page.getByRole('table', { name: 'Record capabilities' }),
       ).toBeVisible()

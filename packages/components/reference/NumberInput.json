@@ -1,0 +1,28 @@
+{
+  "importPath": "@wfe/components/number-input",
+  "purpose": "Enter and adjust a number.",
+  "members": ["NumberInput"],
+  "example": "import { createSignal } from 'solid-js'\nimport { NumberInput } from '@wfe/components/number-input'\n\nexport function Example() {\n  const [value, setValue] = createSignal<number>()\n  return <NumberInput aria-label=\"Quantity\" value={value()} onValueChange={setValue} />\n}",
+  "gallery": "numbers",
+  "state": ["data-ui-invalid-input"],
+  "slots": [
+    "number-input-root",
+    "number-input-frame",
+    "number-input-error",
+    "number-input-step",
+    "number-input-hidden-input"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "number | undefined",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "NumberInput": {
+      "inputmode": "decimal",
+      "allowEmpty": true
+    }
+  }
+}

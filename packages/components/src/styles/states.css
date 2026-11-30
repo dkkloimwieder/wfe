@@ -11,13 +11,17 @@
     .ui-command-list,
     .ui-calendar,
     .ui-tabs-content,
-    .table-scroll
+    .table-scroll,
+    .ui-log-viewport,
+    .ui-image-crop-area
   ):focus-visible,
 :where([data-ui]).table-workspace:focus-visible,
 :where([data-ui]).ui-resize-handle:focus-visible,
 :where([data-ui]).ui-context-trigger:focus-visible,
 :where([data-ui]) .ui-slider-thumb:focus-visible,
 :where([data-ui]) .ui-breadcrumbs-link:focus-visible,
+:where([data-ui]).ui-hover-card-link:focus-visible,
+:where([data-ui]) .ui-code-cell-face:is([data-active], [data-selected]),
 :where([data-ui])
   .ui-toggle:has(.ui-toggle-input:focus-visible)
   .ui-check-control,
@@ -29,6 +33,10 @@
   .ui-radio-control {
   outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
   outline-offset: var(--ui-focus-offset, 0px);
+}
+:where([data-ui]) .ui-code-cell-face[data-selected] {
+  background-color: var(--ui-selection);
+  color: var(--ui-on-selection);
 }
 :where([data-ui]) input[aria-invalid='true'],
 :where([data-ui]) textarea[aria-invalid='true'],
@@ -89,11 +97,13 @@
     :not(.ui-button, .choice-toggle, .popup-trigger, [data-ui-action])
   ),
 :where([data-ui]) input:disabled,
+:where([data-ui]) .ui-code:has(input:disabled) .ui-code-cell-face,
 :where([data-ui]) textarea:disabled,
 :where([data-ui]) select:disabled,
 :where([data-ui]) .ui-toggle[data-disabled],
 :where([data-ui]) .ui-radio-item[data-disabled],
 :where([data-ui]) .ui-menu-item[data-disabled],
+:where([data-ui]) .ui-time-clock-face[aria-disabled='true'],
 :where([data-ui]) .ui-tree-item[aria-disabled='true'] {
   --ui-text: var(--ui-disabled-text, #919191);
   --ui-muted-text: var(--ui-disabled-text, #919191);
@@ -107,6 +117,9 @@
 
 :where([data-ui]) .ui-field-value,
 :where([data-ui]) input:is([readonly], :disabled),
+:where([data-ui])
+  .ui-code:has(input:is([readonly], :disabled))
+  .ui-code-cell-face:where(:not([data-selected])),
 :where([data-ui]) textarea:is([readonly], :disabled),
 :where([data-ui]) select:disabled,
 :where([data-ui]) .popup-trigger:is([data-readonly], [data-disabled]) {

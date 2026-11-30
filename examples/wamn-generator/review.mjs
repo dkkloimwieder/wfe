@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import { reviewInline } from './inline-review.mjs'
 import { reviewAppearance } from './appearance-review.mjs'
 import assert from 'node:assert/strict'
@@ -96,7 +97,7 @@ export async function review({ page, record }) {
             'record',
             screen === 'invalid' ? 'missing' : target,
           )
-          await linked.goto(url.href)
+          await loadPage(linked, url.href)
           const visible = screen === 'invalid' ? 'records' : screen
           await expect(
             linked.locator(`[data-wamn-screen=${visible}]`),
@@ -114,7 +115,7 @@ export async function review({ page, record }) {
             const depth = await linked.evaluate(
               () => history.state.wamnNavigation.position,
             )
-            await linked.reload()
+            await loadPage(linked)
             await expect(
               linked.locator('[data-wamn-screen=editor]'),
             ).toBeVisible()

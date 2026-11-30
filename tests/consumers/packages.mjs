@@ -9,6 +9,7 @@ export const packages = [
   'generator',
   'shell',
   'sync',
+  'agent',
 ].map((name) => {
   const directory = resolve(root, 'packages', name)
   const manifest = JSON.parse(

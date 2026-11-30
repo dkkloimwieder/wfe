@@ -6,8 +6,6 @@
  * https://github.com/radix-ui/primitives/blob/81b25f4b40c54f72aeb106ca0e64e1e09655153e/packages/react/dialog/src/Dialog.tsx
  */
 
-import { createFocusTrap } from '@solid-primitives/focus'
-
 import { createPreventScroll } from '@solid-primitives/scroll'
 import {
   Show,
@@ -18,6 +16,7 @@ import {
   untrack,
 } from 'solid-js'
 import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
+import { createPopupFocusTrap } from '../../../../../internal/controls/popupFocusTrap.ts'
 import { createModalHideOutside } from '../../../../../internal/controls/modal-hide-outside.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { useDialogContext } from './dialog-context.tsx'
@@ -193,15 +192,10 @@ export function DialogContent<T extends ValidComponent = 'div'>(
     },
   })
 
-  createFocusTrap({
+  createPopupFocusTrap({
     element: ref,
     enabled: () => context.isOpen() && context.modal(),
-    restoreFocus: false,
-    onInitialFocus: (event) =>
-      untrack(() => {
-        if (!context.isOpen()) event.preventDefault()
-        else mergedProps.onOpenAutoFocus?.(event)
-      }),
+    onInitialFocus: (event) => mergedProps.onOpenAutoFocus?.(event),
   })
 
   createEffect(

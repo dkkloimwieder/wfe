@@ -52,6 +52,7 @@ export function createContainerLayout(
   const measure = () => {
     if (!alive || !node.isConnected) return
     const width = containerObservation ? observedWidth : 0
+    if (width > 0 && !initialFont) readInitialFont()
     const state: Partial<Record<LayoutRegion, boolean>> = {}
     let different = false
     for (const [region, query] of queries) {
@@ -74,10 +75,9 @@ export function createContainerLayout(
   }
   const resize = (event: Event) => {
     if (!alive) return
-    readInitialFont(event)
+    if (containerObservation && observedWidth > 0) readInitialFont(event)
     measure()
   }
-  readInitialFont()
   for (const [, query] of queries) query.addEventListener('change', measure)
   win.addEventListener('resize', resize)
   return {

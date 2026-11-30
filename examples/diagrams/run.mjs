@@ -5,6 +5,7 @@ import { chromium, expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 import { buildHydrationPair } from '../shared/browser/hydration-build.mjs'
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -62,7 +63,7 @@ await withArtifactRun(
             ? 'reject'
             : 'observe',
       })
-      await page.goto(server.url)
+      await loadPage(page, server.url)
       await expect(page.locator('[data-diagram-node]')).toHaveCount(9)
       if (hydration) {
         expect(

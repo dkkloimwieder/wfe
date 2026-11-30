@@ -1,0 +1,31 @@
+{
+  "importPath": "@wfe/components/layout",
+  "purpose": "Arrange dashboard panels, header actions, and activity.",
+  "members": [
+    "DashboardShell",
+    "DashboardHeaderActions",
+    "DashboardGrid",
+    "DashboardPanel",
+    "ActivityList"
+  ],
+  "example": "import { DashboardShell, DashboardGrid, DashboardPanel } from '@wfe/components/layout'\n\nexport function Example() {\n  return (\n    <DashboardShell title=\"Workspace\">\n      <DashboardGrid><DashboardPanel title=\"Records\">Latest records</DashboardPanel></DashboardGrid>\n    </DashboardShell>\n  )\n}",
+  "gallery": "dashboard-layout",
+  "defaults": {
+    "DashboardShell": {
+      "scroll": "main",
+      "titleAs": "h1",
+      "mainAs": "main"
+    },
+    "DashboardPanel": {
+      "titleAs": "h2"
+    }
+  },
+  "state": ["data-scroll"],
+  "actions": [
+    {
+      "name": "toggleNavigation",
+      "argument": "void",
+      "reports": "DashboardShell.onNavigationCollapsedChange"
+    }
+  ]
+}

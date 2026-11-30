@@ -200,6 +200,22 @@ export function qualificationStages(output, { wamn = false } = {}) {
   }
   stages.push(
     stage(
+      'components-popup-disposal-heap',
+      ['exec', 'node', 'examples/components/run.mjs'],
+      {
+        NODE_ENV: 'development',
+        BENCH_DEVELOPMENT: '1',
+        BENCH_CASE_PATTERN:
+          '^popup disposal removes open portals and aborts pending row saves$',
+        BENCH_WORKLOAD: '1',
+        BENCH_TIMEOUT: '15000',
+        BENCH_HEAPS: resolve(output, 'components-popup-disposal-heaps'),
+        BENCH_OUTPUT: resolve(output, 'components-popup-disposal-heap.json'),
+      },
+    ),
+  )
+  stages.push(
+    stage(
       'components-live-browser',
       ['exec', 'node', 'examples/components/run-live.mjs'],
       {

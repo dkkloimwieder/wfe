@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { loadavg } from 'node:os'
 import { chromium, expect } from '@playwright/test'
+import { loadPage } from '../examples/shared/browser/runner.mjs'
 
 const mode = process.env.NATIVE_TAB_MODE ?? 'fetch'
 if (!['loopback', 'fetch', 'fulfill'].includes(mode))
@@ -95,7 +96,10 @@ try {
         context.on(name, (event) =>
           entry.lifecycle.push({ at: Date.now(), name, url: event.url() }),
         )
-      await page.goto(base)
+      await loadPage(page, base, {
+        report,
+        caseName: `Native tab ${mode} observation ${attempt}`,
+      })
       const link = page.locator('#link')
       await link.focus()
       await link.press('Enter')

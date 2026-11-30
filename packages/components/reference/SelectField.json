@@ -1,0 +1,38 @@
+{
+  "importPath": "@wfe/components/select",
+  "purpose": "Add a select control to a labeled form field.",
+  "members": ["SelectField"],
+  "example": "import { createSignal } from 'solid-js'\nimport { SelectField } from '@wfe/components/select'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return <SelectField label=\"Status\" choices={[{ value: 'open', label: 'Open' }]} value={value()} onValueChange={setValue} />\n}",
+  "gallery": "choices",
+  "slots": [
+    "select-root",
+    "select-trigger",
+    "select-value",
+    "select-icon",
+    "select-content",
+    "select-listbox",
+    "select-item",
+    "select-item-label",
+    "select-item-indicator",
+    "select-hidden-select"
+  ],
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-disabled",
+    "data-readonly",
+    "data-invalid",
+    "data-selected",
+    "data-highlighted",
+    "data-value",
+    "data-choice-value",
+    "data-placeholder-shown"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string",
+      "reports": "onValueChange"
+    }
+  ]
+}

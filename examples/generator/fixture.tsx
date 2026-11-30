@@ -2,7 +2,7 @@ import { createFixtureDisposal } from '../shared/fixtureDisposal'
 import { OBSERVE, flush } from 'solid-js'
 import { hydrate, render } from '@solidjs/web'
 import { applications } from './applications'
-import { ExampleAppearance } from './ExampleAppearance'
+import { agentPreset, ExampleAppearance } from './ExampleAppearance'
 import { recordRoute } from './record-route'
 import type { Application, ApplicationName } from './applications'
 import type {
@@ -54,7 +54,7 @@ export function createFixture(
       begin()
       release = render(
         () => (
-          <ExampleAppearance>
+          <ExampleAppearance preset={agentPreset(name, initialUrl)}>
             <App
               reviewCells={reviewCells}
               initialRoute={recordRoute(initialUrl)}
@@ -73,7 +73,7 @@ export function createFixture(
       begin()
       release = hydrate(
         () => (
-          <ExampleAppearance>
+          <ExampleAppearance preset={agentPreset(name, initialUrl)}>
             <App
               reviewCells={reviewCells}
               initialRoute={recordRoute(initialUrl)}

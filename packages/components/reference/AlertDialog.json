@@ -1,0 +1,48 @@
+{
+  "importPath": "@wfe/components/alert-dialog",
+  "purpose": "Ask the user to confirm an important action.",
+  "members": ["AlertDialog"],
+  "example": "import { AlertDialog } from '@wfe/components/alert-dialog'\n\nexport function Example() {\n  return (\n    <AlertDialog>\n      <AlertDialog.Trigger>Confirm change</AlertDialog.Trigger>\n      <AlertDialog.Portal>\n        <AlertDialog.Overlay />\n        <AlertDialog.Content>\n          <AlertDialog.Title>Save changes?</AlertDialog.Title>\n          <AlertDialog.Description>Your changes will take effect now.</AlertDialog.Description>\n          <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>\n          <AlertDialog.Action>Save</AlertDialog.Action>\n        </AlertDialog.Content>\n      </AlertDialog.Portal>\n    </AlertDialog>\n  )\n}",
+  "gallery": "dialogs",
+  "requiredParts": [
+    "AlertDialog.Content",
+    "AlertDialog.Title",
+    "AlertDialog.Description",
+    "AlertDialog.Cancel"
+  ],
+  "state": ["data-expanded", "data-closed", "data-variant", "data-tone"],
+  "slots": [
+    "alert-dialog-portal",
+    "alert-dialog-trigger",
+    "alert-dialog-overlay",
+    "alert-dialog-content",
+    "alert-dialog-title",
+    "alert-dialog-description",
+    "alert-dialog-close-button",
+    "alert-dialog-cancel",
+    "alert-dialog-action"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "cancel",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "confirm",
+      "argument": "void",
+      "reports": "AlertDialog.Action.onClick"
+    }
+  ],
+  "notes": "Give Content a Title or an explicit ARIA name. Add a Description and a Cancel or CloseButton for the confirmation flow.",
+  "defaults": {
+    "AlertDialog": {
+      "defaultOpen": false
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "importPath": "@wfe/components/fields",
+  "purpose": "Choose an option with the browser select control.",
+  "members": ["NativeSelect"],
+  "example": "import { NativeSelect } from '@wfe/components/fields'\n\nexport function Example() {\n  return (\n    <NativeSelect aria-label=\"Status\">\n      <option value=\"open\">Open</option>\n    </NativeSelect>\n  )\n}",
+  "gallery": "fields",
+  "state": ["data-readonly", "data-invalid", "data-disabled", "data-ui-text"],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string",
+      "reports": "onValueChange"
+    }
+  ]
+}

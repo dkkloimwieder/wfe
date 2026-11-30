@@ -1,0 +1,39 @@
+{
+  "importPath": "@wfe/components/command",
+  "purpose": "Search and run commands in a list or palette.",
+  "members": ["Command", "CommandPalette"],
+  "example": "import { Command } from '@wfe/components/command'\n\nexport function Example() {\n  return (\n    <Command label=\"Commands\" items={[{ id: \"records\", label: \"Records\" }]} onSelect={() => {}} />\n  )\n}",
+  "gallery": "commands",
+  "actions": [
+    {
+      "name": "search",
+      "argument": "string",
+      "reports": "onQueryChange"
+    },
+    {
+      "name": "select",
+      "argument": "string",
+      "reports": "onSelect"
+    },
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "CommandPalette.onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "CommandPalette.onOpenChange"
+    }
+  ],
+  "defaults": {
+    "Command": {
+      "clearLabel": "Clear search"
+    },
+    "CommandPalette": {
+      "defaultOpen": false,
+      "clearLabel": "Clear search",
+      "closeLabel": "Close command palette"
+    }
+  }
+}

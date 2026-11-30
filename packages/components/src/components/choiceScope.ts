@@ -1,3 +1,4 @@
+import { createAnchorLocale } from '../internal/locale'
 import { portalMount } from '../internal/portalMount'
 import {
   createContext,
@@ -11,11 +12,14 @@ import { getFocusableTreeWalker } from '@solid-primitives/focus'
 import type { ComboboxTriggerMode } from '../internal/controls/combobox'
 
 export function createChoiceScope(props: {
+  locale?: string
+  dir?: 'ltr' | 'rtl' | 'auto' | false | null
   open?: boolean
   defaultOpen?: boolean
   disabled?: boolean
   onOpenChange?: (open: boolean, mode?: ComboboxTriggerMode) => void
 }) {
+  const reading = createAnchorLocale(props)
   const [localOpen, setLocalOpen] = createSignal(
     untrack(() => props.defaultOpen ?? false),
   )
@@ -23,17 +27,11 @@ export function createChoiceScope(props: {
   let content: HTMLElement | undefined
   let disposed = false
   let restoreFocus = true
-  let cancelRestore: (() => void) | undefined
   const open = () => !props.disabled && (props.open ?? localOpen())
   onCleanup(() => {
     disposed = true
-    cancelRestore?.()
   })
   function changeOpen(value: boolean, mode?: ComboboxTriggerMode) {
-    if (value) {
-      restoreFocus = true
-      cancelRestore?.()
-    }
     setLocalOpen(value)
     untrack(() => props.onOpenChange?.(value, mode))
   }
@@ -45,13 +43,15 @@ export function createChoiceScope(props: {
     },
   )
   createEffect(open, (opened) => {
-    if (opened) cancelRestore?.()
+    if (opened) restoreFocus = true
   })
   return {
+    reading,
     open,
     changeOpen,
     setControl: (node: HTMLElement) => {
       control = node
+      reading.setAnchor(node)
     },
     setContent: (node: HTMLElement) => {
       content = node
@@ -111,39 +111,13 @@ export function createChoiceScope(props: {
         })
       } else control.focus({ preventScroll: true })
     },
-    closeAutoFocus: (event: Event) => {
-      if (event.defaultPrevented) return
-      event.preventDefault()
-      cancelRestore?.()
-      const view = control?.ownerDocument.defaultView
-      if (disposed || !restoreFocus || !view) return
-      let frame = view.requestAnimationFrame(() => {
-        // Let the closing update render before focusing the trigger.
-        frame = view.requestAnimationFrame(restore)
-      })
-      cancelRestore = () => {
-        view.cancelAnimationFrame(frame)
-        cancelRestore = undefined
+    closeAutoFocus: (event: Event, handler?: (event: Event) => void) => {
+      if (disposed) {
+        event.preventDefault()
+        return
       }
-      function restore() {
-        cancelRestore = undefined
-        if (
-          disposed ||
-          props.disabled ||
-          open() ||
-          !restoreFocus ||
-          !control?.isConnected ||
-          control.hasAttribute('disabled') ||
-          control.getAttribute('aria-disabled') === 'true'
-        )
-          return
-        const doc = control.ownerDocument
-        if (
-          doc.activeElement === doc.body ||
-          (doc.activeElement && content?.contains(doc.activeElement))
-        )
-          control.focus({ preventScroll: true })
-      }
+      handler?.(event)
+      if (props.disabled || !restoreFocus) event.preventDefault()
     },
   }
 }

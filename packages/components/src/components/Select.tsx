@@ -1,3 +1,9 @@
+import { LocaleContext } from '../internal/locale'
+import { withSlot } from '../internal/withSlot'
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import { choiceContentHandlers, choiceContentSlots } from './choiceContent'
 import { renderCompoundFieldRoot } from '../internal/fieldRendering'
 import { HiddenChoiceSelect } from '../internal/HiddenChoiceSelect'
@@ -29,14 +35,35 @@ export type SelectRootProps<
   OptGroup = never,
   T extends ValidComponent | HTMLElement = HTMLElement,
 > = WithValueChange<Core.SelectRootProps<Option, OptGroup, T>> &
-  CompoundFieldProps & { class?: ClassValue }
+  CompoundFieldProps & { class?: ClassValue; locale?: string }
 export function SelectRoot<
   Option,
   OptGroup = never,
   T extends ValidComponent = 'div',
 >(props: PolymorphicProps<T, SelectRootProps<Option, OptGroup, T>>) {
+  warnMixedControlProps(
+    'Select',
+    props,
+    ['value', 'defaultValue'],
+    ['open', 'defaultOpen'],
+  )
+  const composition = inspectComposition('Select', {
+    parts: [['select-trigger', 'Select.Trigger']],
+    name: {
+      slot: 'select-trigger',
+      label: 'Select.Label',
+      part: 'Select.Trigger',
+      ignoreLabelSlot: 'select-value',
+    },
+  })
   const state = createCompoundField(props)
   const scope = createChoiceScope({
+    get locale() {
+      return props.locale
+    },
+    get dir() {
+      return props.dir
+    },
     get open() {
       return props.open
     },
@@ -50,31 +77,37 @@ export function SelectRoot<
   })
   return renderCompoundFieldRoot(() => (
     <ChoiceScope value={scope}>
-      <Core.Root<Option, OptGroup, T>
-        {...(omit(
-          props,
-          'readonly',
-          'invalid',
-          'onValueChange',
-        ) as typeof props)}
-        disabled={state.disabled()}
-        required={state.required()}
-        optionDisabled={state.readonly() ? () => true : props.optionDisabled}
-        disallowTypeAhead={state.readonly() || props.disallowTypeAhead}
-        readOnly={state.readonly()}
-        validationState={state.validationState()}
-        onChange={(value: Option | Option[] | null) => {
-          if (state.disabled() || state.readonly()) return
-          const change = props.onValueChange ?? props.onChange
-          ;(
-            change as ((value: Option | Option[] | null) => void) | undefined
-          )?.(value)
-        }}
-        data-ui=""
-        class={styledClasses('ui-field', props.class)}
-        open={scope.open()}
-        onOpenChange={scope.changeOpen}
-      />
+      <LocaleContext value={scope.reading}>
+        <Core.Root<Option, OptGroup, T>
+          data-slot="select-root"
+          {...(omit(
+            props,
+            'locale',
+            'readonly',
+            'invalid',
+            'onValueChange',
+          ) as typeof props)}
+          disabled={state.disabled()}
+          required={state.required()}
+          optionDisabled={state.readonly() ? () => true : props.optionDisabled}
+          disallowTypeAhead={state.readonly() || props.disallowTypeAhead}
+          readOnly={state.readonly()}
+          validationState={state.validationState()}
+          onChange={(value: Option | Option[] | null) => {
+            if (state.disabled() || state.readonly()) return
+            const change = props.onValueChange ?? props.onChange
+            ;(
+              change as ((value: Option | Option[] | null) => void) | undefined
+            )?.(value)
+          }}
+          data-ui=""
+          dir={scope.reading.preferredDir()}
+          class={styledClasses('ui-field', props.class)}
+          ref={[untrack(() => props.ref), composition]}
+          open={scope.open()}
+          onOpenChange={scope.changeOpen}
+        />
+      </LocaleContext>
     </ChoiceScope>
   ))
 }
@@ -92,6 +125,7 @@ export function SelectTrigger<T extends ValidComponent = 'button'>(
   const scope = useChoiceScope()
   return (
     <Primitive
+      data-slot="select-trigger"
       {...(omit(props, 'decoration') as typeof props)}
       {...target}
       data-ui-control-surface=""
@@ -121,15 +155,21 @@ export function SelectContent<T extends ValidComponent = 'div'>(
   const scope = useChoiceScope()
   const rest = omit(props, 'footer', 'status') as typeof props
   const handlers = choiceContentHandlers<ElementOf<T>>(props, scope)
+  const composition = inspectComposition('Select.Content', {
+    parts: [['select-listbox', 'Select.Listbox']],
+  })
   return (
     <Primitive
+      data-slot="select-content"
       {...rest}
+      dir={props.dir ?? scope.reading.dir()}
+      lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('popup-content', props.class)}
-      ref={[scope.setContent, untrack(() => props.ref)]}
+      ref={[scope.setContent, untrack(() => props.ref), composition]}
       {...handlers}
     >
       {props.children}
-      {choiceContentSlots(props)}
+      {choiceContentSlots(props, 'select')}
     </Primitive>
   )
 }
@@ -142,6 +182,7 @@ export function SelectItem<T extends ValidComponent = 'li'>(
   const Primitive = Core.Item as Component<typeof props>
   return (
     <Primitive
+      data-slot="select-item"
       {...props}
       data-ui-section-decoration="primary"
       class={styledClasses('popup-option', props.class)}
@@ -161,6 +202,7 @@ export function SelectItemIndicator<T extends ValidComponent = 'div'>(
   const Primitive = Core.ItemIndicator as Component<typeof props>
   return (
     <Primitive
+      data-slot="select-item-indicator"
       {...props}
       class={styledClasses('popup-item-indicator', props.class)}
     >
@@ -187,9 +229,19 @@ export function SelectListbox<
 >(props: PolymorphicProps<T, SelectListboxProps<Option, OptGroup, T>>) {
   const Primitive = Core.Listbox as Component<typeof props>
   return (
-    <Primitive {...props} class={styledClasses('popup-listbox', props.class)} />
+    <Primitive
+      data-slot="select-listbox"
+      {...props}
+      class={styledClasses('popup-listbox', props.class)}
+    />
   )
 }
+
+const SelectValue = /* @__PURE__ */ withSlot(Core.Value, 'select-value')
+const SelectItemLabel = /* @__PURE__ */ withSlot(
+  Core.ItemLabel,
+  'select-item-label',
+)
 
 export type SelectChoice = { value: string; label: string; disabled?: boolean }
 export type SelectFieldProps = Omit<
@@ -200,6 +252,7 @@ export type SelectFieldProps = Omit<
     class?: ClassValue
     'data-ui-text'?: 'system' | 'value' | 'prose'
     name?: string
+    locale?: string
     contentProps?: { [key: `data-${string}`]: string | undefined }
     disabled?: boolean
     readonly?: boolean
@@ -230,12 +283,15 @@ export function SelectField(props: SelectFieldProps) {
     'disabled',
     'name',
     'contentProps',
+    'locale',
     'readonly',
     'required',
   )
   return (
     <SelectRoot<SelectChoice>
       class="ui-select-field"
+      locale={props.locale}
+      dir={props.dir}
       name={props.name}
       options={[...props.choices]}
       optionValue="value"
@@ -261,7 +317,7 @@ export function SelectField(props: SelectFieldProps) {
           item={item.item}
           data-choice-value={item.item.rawValue.value}
         >
-          <Core.ItemLabel>{item.item.rawValue.label}</Core.ItemLabel>
+          <SelectItemLabel>{item.item.rawValue.label}</SelectItemLabel>
           <SelectItemIndicator />
         </SelectItem>
       )}
@@ -278,9 +334,9 @@ export function SelectField(props: SelectFieldProps) {
         aria-label={props.label}
         data-value={props.value ?? ''}
       >
-        <Core.Value<SelectChoice>>
+        <SelectValue<SelectChoice>>
           {(state) => state.selectedOption()?.label}
-        </Core.Value>
+        </SelectValue>
       </SelectTrigger>
       <Show when={props.name}>
         <SelectHiddenSelect />
@@ -305,7 +361,11 @@ export function SelectIcon<T extends ValidComponent = 'span'>(
 ) {
   const Primitive = Core.Icon as Component<typeof props>
   return (
-    <Primitive {...props} class={styledClasses('ui-choice-icon', props.class)}>
+    <Primitive
+      data-slot="select-icon"
+      {...props}
+      class={styledClasses('ui-choice-icon', props.class)}
+    >
       {props.children ?? <DisclosureIndicator />}
     </Primitive>
   )
@@ -318,7 +378,13 @@ export function SelectLabel<T extends ValidComponent = 'span'>(
   props: PolymorphicProps<T, SelectLabelProps<T>>,
 ) {
   const Primitive = Core.Label as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-label', props.class)} />
+  return (
+    <Primitive
+      data-slot="select-label"
+      {...props}
+      class={styledClasses('ui-label', props.class)}
+    />
+  )
 }
 
 export type SelectDescriptionProps = Core.SelectDescriptionProps & {
@@ -328,7 +394,13 @@ export function SelectDescription<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SelectDescriptionProps>,
 ) {
   const Primitive = Core.Description as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-help', props.class)} />
+  return (
+    <Primitive
+      data-slot="select-description"
+      {...props}
+      class={styledClasses('ui-help', props.class)}
+    />
+  )
 }
 
 export type SelectErrorMessageProps<
@@ -340,6 +412,7 @@ export function SelectErrorMessage<T extends ValidComponent = 'div'>(
   const Primitive = Core.ErrorMessage as Component<typeof props>
   return (
     <Primitive
+      data-slot="select-error-message"
       {...props}
       class={styledClasses('ui-field-error', props.class)}
     />
@@ -351,6 +424,7 @@ export function SelectHiddenSelect(props: SelectHiddenSelectProps) {
   return (
     <HiddenChoiceSelect
       nativeProps={props}
+      slot="select-hidden-select"
       collection={context.listState().collection()}
       selectionManager={context.listState().selectionManager()}
       isOpen={context.isOpen()}
@@ -363,17 +437,20 @@ export function SelectHiddenSelect(props: SelectHiddenSelectProps) {
 
 export const Select = /* @__PURE__ */ Object.assign(SelectRoot, {
   // Refresh proxies hide function keys. Copy named parts without enumerating them.
-  Arrow: Core.Arrow,
+  Arrow: /* @__PURE__ */ withSlot(Core.Arrow, 'select-arrow'),
   Description: SelectDescription,
   ErrorMessage: SelectErrorMessage,
   HiddenSelect: SelectHiddenSelect,
   Icon: SelectIcon,
-  ItemDescription: Core.ItemDescription,
+  ItemDescription: /* @__PURE__ */ withSlot(
+    Core.ItemDescription,
+    'select-item-description',
+  ),
   ItemIndicator: SelectItemIndicator,
-  ItemLabel: Core.ItemLabel,
+  ItemLabel: SelectItemLabel,
   Label: SelectLabel,
-  Section: Core.Section,
-  Value: Core.Value,
+  Section: /* @__PURE__ */ withSlot(Core.Section, 'select-section'),
+  Value: SelectValue,
   Root: SelectRoot,
   Trigger: SelectTrigger,
   Content: SelectContent,

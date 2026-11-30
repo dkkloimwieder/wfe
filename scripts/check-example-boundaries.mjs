@@ -1,3 +1,4 @@
+import { packages } from '../tests/consumers/packages.mjs'
 import { readdir, readFile } from 'node:fs/promises'
 import { dirname, resolve, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -99,8 +100,15 @@ const exceptions = new Map(
   ]),
 )
 
+const publicImports = new Set(
+  packages.flatMap(({ manifest }) =>
+    Object.keys(manifest.exports).map((key) => manifest.name + key.slice(1)),
+  ),
+)
+
 export function isPrivateUIImport(specifier) {
-  return /(?:@wfe\/(?:components|form|generator|shell)\/(?:src|dist|internal|vendor)(?:\/|$)|packages\/(?:components|form|generator|shell)\/(?:src|dist)(?:\/|$)|@kobalte\/)/.test(
+  if (publicImports.has(specifier)) return false
+  return /(?:@wfe\/(?:agent|components|form|generator|shell|sync)\/(?:src|dist|internal|vendor)(?:\/|$)|packages\/(?:agent|components|form|generator|shell|sync)\/(?:src|dist)(?:\/|$)|@kobalte\/)/.test(
     specifier,
   )
 }

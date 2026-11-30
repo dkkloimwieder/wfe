@@ -314,6 +314,13 @@ export function ChartView<
     const formatY = format(d.y)
     const layers =
       d.kind === 'layers' ? d.layers : [{ id: d.id, kind: d.kind, y: d.y }]
+    const theme = props.bindings.theme?.()
+    // Multiple shapes for one field share a series color. A caller's palette
+    // keeps the original assignment.
+    const seriesFields =
+      d.kind === 'layers' && !theme?.palette
+        ? [...new Set(layers.map((layer) => layer.y.field))]
+        : []
     const marks = layers.map((layer) => {
       // Resolve every declared formatter before rendering, even with no rows.
       format(layer.y)
@@ -322,6 +329,7 @@ export function ChartView<
         key: d.key ? (row: Row) => row[d.key!] as string | number : undefined,
         x: (row: Row) => row[d.x.field] as ChartValue | null | undefined,
         y: (row: Row) => row[layer.y.field] as number | null | undefined,
+        color: seriesFields.length > 1 ? () => layer.y.field : undefined,
       }
       return layer.kind === 'line'
         ? lineY(rows, channels)
@@ -341,6 +349,7 @@ export function ChartView<
             : scaleLinear
     return defineChart({
       marks,
+      color: seriesFields.length > 1 ? { domain: seriesFields } : undefined,
       scales: {
         x: {
           scale: xScale,
@@ -351,7 +360,7 @@ export function ChartView<
           axis: { label: d.y.label, ticks: { format: formatY } },
         },
       },
-      theme: props.bindings.theme?.(),
+      theme,
       tooltip:
         d.tooltip === false
           ? undefined

@@ -372,9 +372,21 @@ export function Table(props: {
         const id = activeId
         if (!id || !belongsToRow(id, event.target)) return
         if (event.relatedTarget) collapseOutside(event.relatedTarget)
-        else
+        else {
+          const popup =
+            event.target instanceof Element
+              ? event.target.closest('[data-table-editor-owner]')
+              : null
           queueMicrotask(() => {
-            if (restoringColumnFocus === event.target) return
+            const active = document.activeElement
+            // A closing editor popup can leave focus on body until its trigger recovers.
+            if (
+              restoringColumnFocus === event.target ||
+              (active === document.body &&
+                popup &&
+                (!popup.isConnected || popup.hasAttribute('data-closed')))
+            )
+              return
             // Disabling a focused Save button can blur it without user navigation.
             if (
               !disposed &&
@@ -383,8 +395,9 @@ export function Table(props: {
               editing.drafts[id]?.expanded &&
               editing.drafts[id].status !== 'pending'
             )
-              collapseOutside(document.activeElement)
+              collapseOutside(active)
           })
+        }
       }
       document.addEventListener('pointerdown', startPointer, true)
       document.addEventListener('pointerup', endPointer, true)

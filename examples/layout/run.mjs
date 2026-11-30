@@ -1,5 +1,6 @@
 import { reviewThemeHost } from '../shared/appearance/host-review.mjs'
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -55,7 +56,7 @@ await withArtifactRun(
         viewport: { width: 1280, height: 900 },
       })
       detachDiagnostics = attachDiagnostics(page, report)
-      await page.goto(server.url + '/')
+      await loadPage(page, server.url + '/')
       await page.waitForFunction(() => Boolean(window.layoutFixture))
       await reviewThemeHost(page)
       const test = async (name, run) => {

@@ -81,7 +81,12 @@ export function ChoiceControls(
       data-ui-portal-root=""
     >
       <h1>Generic choices</h1>
-      <form class="example-stack">
+      <form
+        class="example-stack"
+        onSubmit={(event) => {
+          if (props.embedded) event.preventDefault()
+        }}
+      >
         <Select
           options={options()}
           value={value()}

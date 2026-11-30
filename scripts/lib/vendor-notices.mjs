@@ -18,6 +18,7 @@ export const vendorNotices = {
   ],
   icons: ['vendor/icons/LICENSE'],
   dnd: ['vendor/dnd-kit/LICENSE'],
+  markdown: ['vendor/markdown/LICENSE'],
 }
 export const vendorNoticePaths = Object.values(vendorNotices).flat()
 // Compiled and preserved JSX modules share the flat directory.

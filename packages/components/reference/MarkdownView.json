@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components/markdown",
+  "purpose": "Display CommonMark and GFM and request changes to task markers.",
+  "members": ["MarkdownView", "finishMarkdownImageUpload"],
+  "example": "import { MarkdownView } from '@wfe/components/markdown'\n\nexport function ReleaseNotes() {\n  return <MarkdownView value=\"- [x] Confirm the release notes\" />\n}\n",
+  "gallery": "markdown",
+  "slots": ["markdown-view"]
+}

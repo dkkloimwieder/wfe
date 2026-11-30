@@ -10,21 +10,12 @@
   overflow: auto;
 }
 
-.blocks-workspace-panel {
-  padding: 0;
-  --ui-table-frame-width: 0px;
-}
-.blocks-workspace-panel > .ui-dashboard-panel-heading {
-  padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
-  padding-block-end: 0;
-}
-
-.blocks-workspace-panel > .blocks-table-short {
+.blocks-table.blocks-table-short {
   block-size: 12rem;
   flex: none;
 }
 
-.blocks-workspace-panel[data-block-pagination] > .blocks-table-short {
+.blocks-table-short.blocks-table-short-paged {
   block-size: 20rem;
 }
 
@@ -43,6 +34,11 @@
 .blocks-ticket-detail {
   align-items: start;
   gap: var(--ui-region-gap, var(--ui-gap, 8px));
+}
+
+.blocks-ticket-attachments:not([hidden]) {
+  display: grid;
+  gap: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
 }
 
 .blocks-ticket-detail .ui-activity-list {

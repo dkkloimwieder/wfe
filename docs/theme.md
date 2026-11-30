@@ -34,7 +34,8 @@ export function App() {
 
 ### Behavior and options
 
-Use `preset="default"` for Sketchy, `preset="vanilla"` for plain styling, or `preset="laser"` for square controls and glow. Omission selects Sketchy. Laser starts in dark mode. The other presets start in light mode.
+The presets are Sketchy (`default`), Vanilla (`vanilla`), Laser (`laser`), and Clean (`clean`).
+Omit the preset to select Sketchy. Laser starts in dark mode. The other presets start in light mode.
 
 #### Application configuration
 
@@ -194,15 +195,23 @@ All presets support the four color roles and surface layers.
 Vanilla defaults to Surface 2 for the canvas and Surface 1 for panes and content.
 All presets accept divider levels and decoration choices.
 Use semantic CSS variables to customize vanilla borders and shadows.
-All presets capitalize system labels while preserving record values and prose.
+All presets capitalize system labels.
 Vanilla navigation uses flat groups, indented child links, and a neutral selected-row fill.
 Opening a group does not paint the whole group as selected. Keyboard focus keeps a separate visible outline.
 Presets own these presentation choices. Shared palette and surface controls do not require identical navigation borders or group backgrounds.
-All presets use 12px body text, 14px headings, and 32px controls by default.
+Vanilla, Sketchy, and Laser use 12px body text, 14px headings, and 32px controls by default.
 Vanilla uses a 6px control gap and a 12px layout inset. The main field gap uses that inset.
 Attached input buttons share one outer shape, with square internal corners.
 Explicit density profiles still use shared geometry records.
 Caller-supplied virtual row heights remain authoritative.
+
+#### Clean preset
+
+Clean uses flat neutral surfaces, thin borders, and square corners. Open popups have a soft shadow.
+The default density uses 14px system sans-serif text and 34px controls.
+Clean starts in light mode with dark ink as its primary color. Dark mode uses near-white ink.
+Set `mode` or `primary` to choose another scheme or color.
+Clean leaves decoration and glow off by default.
 
 #### Custom appearance
 
@@ -265,6 +274,8 @@ Warning uses `--ui-warning-surface`, `--ui-warning-text`, and `--ui-warning-bord
 Success uses `--ui-success`. Error uses `--ui-error`. Modal backdrops use `--ui-overlay`.
 Gantt dependencies and baselines use `--ui-muted-text`.
 Charts use the same popup surface, border, text, radius, and shadow roles as other popups.
+Chart tick labels use `--ui-chart-muted-text` when set. The default uses `--ui-muted-text`.
+With its default primary, Clean supplies five distinct chart series colors in light and dark modes.
 
 Selection and default button colors follow `--ui-primary` on the theme owner.
 When you supply a custom primary color, also supply a suitable `--ui-on-primary` foreground.
@@ -272,9 +283,10 @@ Use a nested `Theme` for a complete local theme. A local accent alone does not r
 Laser computes its default control, text, and icon glows at the consumer, so they follow a local primary color.
 
 `--ui-divider-1` through `--ui-divider-4` define the selectable divider scale.
-Sketchy retains its separate divider palette. Vanilla and Laser link the scale to their surface palettes.
+Sketchy retains its separate divider palette. Vanilla, Laser, and Clean link the scale to their surface palettes.
 The `dividers` prop selects a level for rows and columns in every preset.
 Without that prop, Vanilla and Laser use their shared border color.
+Clean uses a thin rule between rows. Set a column divider level to show vertical rules.
 Disabled controls keep opaque surfaces. Shared disabled tokens dim the text, accent, and border toward the surface.
 
 Shared headings use `--ui-heading-font-size` and `--ui-heading-weight`.
@@ -284,9 +296,9 @@ Status tiles expose `--ui-status-tile-label-weight`, `--ui-status-tile-value-fon
 
 `--ui-sidebar-control-height` changes sidebar row geometry without changing form controls.
 `--ui-sidebar-heading-weight`, `--ui-sidebar-group-padding-y`, `--ui-sidebar-content-margin-y`, and `--ui-navigation-gap` control sidebar presentation.
-Vanilla and Laser retain weight 500 for sidebar and Kanban headings through their dedicated roles.
+Vanilla, Laser, and Clean set sidebar and Kanban headings to weight 500.
 `--ui-subtable-toggle-size` and `--ui-subtable-heading-font-size` distinguish compact child tables.
-`--ui-checkbox-radius` controls checkbox corners. Laser uses the square base radius.
+`--ui-checkbox-radius` controls checkbox corners. Checkboxes have square corners in Laser and Clean.
 `--ui-menu-padding`, `--ui-menu-separator-margin-y`, and `--ui-badge-padding-x` expose compact component spacing.
 
 Laser exposes glow geometry through `--ui-laser-glow-width` and `--ui-laser-glow-blur`.
@@ -301,7 +313,7 @@ These inputs feed both resting shadows and the broad layer behind glow.
 Set the shadow color to `transparent` to remove that layer from both effects.
 
 Custom Tree, Select, and Combobox choices share `--ui-choice-selection-surface` and `--ui-choice-selection-text`.
-These roles override selected and highlighted paint in every preset. Their defaults remain decorated Sketchy, neutral Vanilla, and translucent primary Laser.
+These roles override selected and highlighted paint in every preset. Sketchy uses decoration, Vanilla uses a neutral fill, and Laser and Clean tint the fill with the primary color.
 Sketchy also accepts `--ui-choice-decoration-color`, `--ui-choice-decoration-opacity`, and `--ui-choice-decoration-surface` for the dotted backing and its inner mask.
 The compatibility native picker uses `--ui-primary` and `--ui-on-primary`. Use the choice roles to override custom choice paint.
 Preset choice defaults resolve at each choice, so a local primary color colors Laser glow and translucent selection without replacing the owning Theme.
@@ -347,7 +359,7 @@ Disabled controls retain opaque surfaces and use shared disabled colors. Keyboar
 
 #### Decoration lifecycle
 
-Sketchy enables decoration by default. Vanilla and Laser leave it off by default. An explicit `decoration` choice controls it in every preset. Decorated themes share one resize observer per document and release their own listeners and observations on disposal.
+Sketchy enables decoration by default. Vanilla, Laser, and Clean leave it off by default. An explicit `decoration` choice controls it in every preset. Decorated themes share one resize observer per document and release their own listeners and observations on disposal.
 
 The Sketchy action ring draws over the button face and below its content. Controls at a clipping edge draw the ring inside their frame or available padding. The decoration takes no pointer input.
 

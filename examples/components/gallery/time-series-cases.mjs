@@ -1,7 +1,9 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 import { reviewTimeSeries } from '../../shared/charts/time-series-review.mjs'
 export async function timeSeriesCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2]) {
       await record(`gallery: time-series ${preset} scheme ${scheme}`, () =>
         reviewPage(async (page) => {
@@ -9,7 +11,8 @@ export async function timeSeriesCases({ url, record, reviewPage }) {
             width: scheme === 2 ? 390 : 1280,
             height: 1000,
           })
-          await page.goto(
+          await loadPage(
+            page,
             `${url}?gallery=chart-time-series&preset=${preset}&scheme=${scheme}`,
           )
           await reviewTimeSeries(page)
@@ -20,7 +23,7 @@ export async function timeSeriesCases({ url, record, reviewPage }) {
     'gallery: time-series disposal closes pinned details and callbacks',
     () =>
       reviewPage(async (page) => {
-        await page.goto(`${url}?gallery=chart-time-series`)
+        await loadPage(page, `${url}?gallery=chart-time-series`)
         const svg = page.getByRole('img', {
           name: 'Operational time series',
           exact: true,

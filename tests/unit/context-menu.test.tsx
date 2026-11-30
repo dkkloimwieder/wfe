@@ -1,13 +1,48 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library'
-import { createSignal, flush } from 'solid-js'
+import { createEffect, createSignal, flush } from 'solid-js'
 import { ContextMenu } from '@wfe/components/context-menu'
 import { DropdownMenu } from '@wfe/components'
+import { useMenuContext } from '../../packages/components/src/vendor/kobalte/core/src/menu/menu-context'
 
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.restoreAllMocks()
+})
+
+test('menu metadata follows the disabled prop in the same reactive pass', () => {
+  const [disabled, setDisabled] = createSignal(false)
+  const frames: Array<readonly [boolean, boolean | undefined]> = []
+  function ObserveItem() {
+    const { listState } = useMenuContext()
+    createEffect(
+      () =>
+        [
+          disabled(),
+          listState().collection().getItem('inspect')?.disabled,
+        ] as const,
+      (frame) => {
+        frames.push(frame)
+      },
+    )
+    return null
+  }
+  render(() => (
+    <DropdownMenu defaultOpen modal={false}>
+      <DropdownMenu.Content>
+        <DropdownMenu.Item id="inspect" disabled={disabled()}>
+          Inspect
+        </DropdownMenu.Item>
+        <ObserveItem />
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  ))
+  flush()
+  frames.length = 0
+  setDisabled(true)
+  flush()
+  expect(frames).toEqual([[true, true]])
 })
 
 test('deferred opening leaves focus on the dropdown item that already received it', () => {
@@ -298,4 +333,57 @@ test('unmount and reactive disabling cancel holds and release retained trigger h
   fireEvent.contextMenu(region)
   expect(change).not.toHaveBeenCalled()
   expect(caller).not.toHaveBeenCalled()
+})
+
+test('Menu triggers have distinct generated IDs and keep caller IDs', () => {
+  const h = render(() => (
+    <>
+      <DropdownMenu id="actions" defaultOpen modal={false}>
+        <DropdownMenu.Trigger data-testid="dropdown-first">
+          Actions
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Trigger data-testid="dropdown-second">
+          More actions
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Trigger id="custom-dropdown" />
+        <DropdownMenu.Content>
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger data-testid="submenu-first">
+              Move
+            </DropdownMenu.SubTrigger>
+          </DropdownMenu.Sub>
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger data-testid="submenu-second">
+              Share
+            </DropdownMenu.SubTrigger>
+          </DropdownMenu.Sub>
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger id="custom-submenu">
+              Copy
+            </DropdownMenu.SubTrigger>
+          </DropdownMenu.Sub>
+        </DropdownMenu.Content>
+      </DropdownMenu>
+      <ContextMenu id="actions" modal={false}>
+        <ContextMenu.Trigger data-testid="context">Record</ContextMenu.Trigger>
+        <ContextMenu.Trigger id="custom-context">
+          Other record
+        </ContextMenu.Trigger>
+      </ContextMenu>
+    </>
+  ))
+  const dropdowns = ['dropdown-first', 'dropdown-second'].map(
+    (name) => h.getByTestId(name).id,
+  )
+  const submenus = ['submenu-first', 'submenu-second'].map(
+    (name) => h.getByTestId(name).id,
+  )
+  const context = h.getByTestId('context').id
+  expect(new Set([...dropdowns, ...submenus, context]).size).toBe(5)
+  for (const id of dropdowns) expect(id).toMatch(/-dropdown-trigger$/)
+  for (const id of submenus) expect(id).toMatch(/-sub-trigger$/)
+  expect(context).toMatch(/-context-trigger$/)
+  for (const id of ['custom-dropdown', 'custom-submenu', 'custom-context']) {
+    expect(document.getElementById(id)).toBeTruthy()
+  }
 })

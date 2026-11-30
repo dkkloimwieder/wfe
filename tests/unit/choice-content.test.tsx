@@ -1,9 +1,19 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library'
-import { createSignal, flush, onCleanup } from 'solid-js'
-import { Combobox, Select, type SelectContentProps } from '@wfe/components'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@solidjs/testing-library'
+import { createSignal, flush, onCleanup, Show } from 'solid-js'
+import {
+  Combobox,
+  Dialog,
+  Select,
+  type SelectContentProps,
+} from '@wfe/components'
 import { choiceContentHandlers } from '../../packages/components/src/components/choiceContent'
-import { createChoiceScope } from '../../packages/components/src/components/choiceScope'
 import { Popper } from '../../packages/components/src/vendor/kobalte/core/src/popper'
 import type { JSX } from '@solidjs/web'
 
@@ -68,55 +78,15 @@ test('popup positions on open and applies observer updates once on the next fram
   }
 })
 
-test('choice autofocus waits for a rendered frame and cancels on controlled reopen', () => {
-  vi.useFakeTimers()
-  try {
-    const [open, setOpen] = createSignal(false)
-    let scope!: ReturnType<typeof createChoiceScope>
-    const h = render(() => {
-      scope = createChoiceScope({
-        get open() {
-          return open()
-        },
-      })
-      return <button ref={scope.setControl}>Choose</button>
-    })
-    flush()
-    const trigger = h.getByRole('button', { name: 'Choose' })
-    const close = () => {
-      const event = new Event('close', { cancelable: true })
-      scope.closeAutoFocus(event)
-      expect(event.defaultPrevented).toBe(true)
-    }
-
-    close()
-    expect(document.activeElement).toBe(document.body)
-    vi.advanceTimersToNextFrame()
-    expect(document.activeElement).toBe(document.body)
-    vi.advanceTimersToNextFrame()
-    expect(document.activeElement).toBe(trigger)
-
-    trigger.blur()
-    close()
-    vi.advanceTimersToNextFrame()
-    setOpen(true)
-    flush()
-    setOpen(false)
-    flush()
-    vi.advanceTimersToNextFrame()
-    expect(document.activeElement).toBe(document.body)
-  } finally {
-    vi.useRealTimers()
-  }
-})
-
 test('choice content preserves caller-first cancellation and reads replacement callbacks', () => {
   const order: string[] = []
   const scope = {
     outside: () => order.push('outside'),
     tab: (event: KeyboardEvent) => order.push(`tab:${event.defaultPrevented}`),
-    closeAutoFocus: (event: Event) =>
-      order.push(`close:${event.defaultPrevented}`),
+    closeAutoFocus: (event: Event, handler?: (event: Event) => void) => {
+      handler?.(event)
+      order.push(`close:${event.defaultPrevented}`)
+    },
   }
   const props = {
     onPointerDownOutside: (event: PointerDownOutsideEvent) => {
@@ -162,6 +132,347 @@ test('choice content preserves caller-first cancellation and reads replacement c
 })
 
 for (const family of ['select', 'combobox'] as const) {
+  const Choice = family === 'select' ? Select : Combobox
+  function Fixture(props: {
+    modal?: boolean
+    forceMount?: boolean
+    open?: boolean
+    showContent?: boolean
+    onValueChange?: (value: string | null) => void
+    onKeyDown?: (event: KeyboardEvent) => void
+    onCloseAutoFocus?: (event: Event) => void
+  }) {
+    return (
+      <Choice<string>
+        open={props.open}
+        options={['Alpha', 'Beta']}
+        modal={props.modal}
+        forceMount={props.forceMount}
+        onValueChange={props.onValueChange}
+        itemComponent={(item) => (
+          <Choice.Item item={item.item}>{item.item.rawValue}</Choice.Item>
+        )}
+      >
+        {family === 'select' ? (
+          <Select.Trigger aria-label="Choose" onKeyDown={props.onKeyDown} />
+        ) : (
+          <Combobox.Control>
+            <Combobox.Input aria-label="Choose" onKeyDown={props.onKeyDown} />
+          </Combobox.Control>
+        )}
+        <Choice.Portal>
+          <Show when={props.showContent !== false}>
+            <Choice.Content
+              onCloseAutoFocus={props.onCloseAutoFocus}
+              footer={<button type="button">Choice action</button>}
+            >
+              <Choice.Listbox />
+            </Choice.Content>
+          </Show>
+        </Choice.Portal>
+      </Choice>
+    )
+  }
+
+  function openChoice(trigger: HTMLElement) {
+    trigger.focus()
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+    fireEvent.keyUp(trigger, { key: 'ArrowDown' })
+    flush()
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  }
+
+  if (family === 'combobox') {
+    test.each([false, true])(
+      'Combobox returns focus after selecting a focused option only without a newer Dialog (Dialog=%s)',
+      async (openDialog) => {
+        const [dialog, setDialog] = createSignal(false)
+        const changed = vi.fn(() => setDialog(openDialog))
+        const requested = vi.fn<(open: boolean) => void>()
+        const regained = vi.fn()
+        const h = render(() => (
+          <>
+            <Combobox<string>
+              open
+              closeOnSelection={!openDialog}
+              options={['Alpha', 'Beta']}
+              onOpenChange={requested}
+              onValueChange={changed}
+              itemComponent={(item) => (
+                <Combobox.Item item={item.item} tabindex={-1}>
+                  {item.item.rawValue}
+                </Combobox.Item>
+              )}
+            >
+              <Combobox.Control>
+                <Combobox.Input aria-label="Choose" />
+              </Combobox.Control>
+              <Combobox.Portal>
+                <Combobox.Content
+                  onFocusOutside={(event) => event.preventDefault()}
+                >
+                  <Combobox.Listbox />
+                </Combobox.Content>
+              </Combobox.Portal>
+            </Combobox>
+            <Dialog open={dialog()}>
+              <Dialog.Portal>
+                <Dialog.Content>
+                  <Dialog.Title>Confirm choice</Dialog.Title>
+                  <button type="button">Confirm</button>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog>
+          </>
+        ))
+        const input = h.getByLabelText('Choose')
+        const option = h.getByRole('option', { name: 'Beta' })
+        option.focus()
+        flush()
+        expect(document.activeElement).toBe(option)
+        input.addEventListener('focus', regained)
+        fireEvent.pointerUp(option, { pointerType: 'mouse', button: 0 })
+        flush()
+        await Promise.resolve()
+        expect(changed).toHaveBeenCalledExactlyOnceWith('Beta')
+        expect(input.getAttribute('aria-expanded')).toBe('true')
+        if (openDialog) {
+          expect(requested).not.toHaveBeenCalled()
+          await waitFor(() => {
+            expect(document.activeElement).toBe(
+              screen.getByRole('button', { name: 'Confirm' }),
+            )
+          })
+          expect(regained).not.toHaveBeenCalled()
+        } else {
+          expect(requested.mock.calls.map(([open]) => open)).toEqual([false])
+          expect(document.activeElement).toBe(input)
+        }
+      },
+    )
+  }
+
+  test(`${family} does not return focus when only its open content is removed`, async () => {
+    const [show, setShow] = createSignal(true)
+    const closed = vi.fn()
+    const regained = vi.fn()
+    const h = render(() => (
+      <Fixture open showContent={show()} onCloseAutoFocus={closed} />
+    ))
+    const trigger = h.getByLabelText('Choose')
+    const footer = h.getByRole('button', { name: 'Choice action' })
+    footer.focus()
+    expect(document.activeElement).toBe(footer)
+    trigger.addEventListener('focus', regained)
+    setShow(false)
+    flush()
+    await Promise.resolve()
+    expect(footer.isConnected).toBe(false)
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(closed).not.toHaveBeenCalled()
+    expect(regained).not.toHaveBeenCalled()
+  })
+
+  if (family === 'select') {
+    test.each(['Select', 'Dialog'])(
+      'Select skips focus return when its close callback opens %s',
+      async (popup) => {
+        const [open, setOpen] = createSignal(true)
+        const [dialog, setDialog] = createSignal(false)
+        const regained = vi.fn()
+        const closed = vi.fn(() => {
+          if (popup === 'Dialog') setDialog(true)
+          else setOpen(true)
+        })
+        const h = render(() => (
+          <>
+            <Fixture open={open()} onCloseAutoFocus={closed} />
+            <Dialog open={dialog()}>
+              <Dialog.Portal>
+                <Dialog.Content>
+                  <Dialog.Title>Confirm close</Dialog.Title>
+                  <button type="button">Confirm</button>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog>
+          </>
+        ))
+        const trigger = h.getByLabelText('Choose')
+        const footer = h.getByRole('button', { name: 'Choice action' })
+        footer.focus()
+        expect(document.activeElement).toBe(footer)
+        trigger.addEventListener('focus', regained)
+        setOpen(false)
+        flush()
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(closed).toHaveBeenCalledTimes(1)
+        if (popup === 'Dialog') {
+          await waitFor(() => {
+            expect(document.activeElement).toBe(
+              screen.getByRole('button', { name: 'Confirm' }),
+            )
+          })
+        } else {
+          expect(trigger.getAttribute('aria-expanded')).toBe('true')
+        }
+        expect(regained).not.toHaveBeenCalled()
+      },
+    )
+
+    test('nonmodal Select dispatches an uncanceled close event when a newer Dialog is open', async () => {
+      const [open, setOpen] = createSignal(true)
+      const [dialog, setDialog] = createSignal(false)
+      const regained = vi.fn()
+      const eventState = vi.fn()
+      const closed = (event: Event) => {
+        eventState(event.cancelable, event.defaultPrevented)
+        event.preventDefault()
+      }
+      const h = render(() => (
+        <>
+          <Fixture open={open()} onCloseAutoFocus={closed} />
+          <Dialog modal={false} open={dialog()}>
+            <Dialog.Portal>
+              <Dialog.Content>
+                <Dialog.Title>Newer popup</Dialog.Title>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog>
+        </>
+      ))
+      const trigger = h.getByLabelText('Choose')
+      trigger.addEventListener('focus', regained)
+      setDialog(true)
+      flush()
+      expect(screen.getByRole('dialog', { name: 'Newer popup' })).toBeDefined()
+      setOpen(false)
+      flush()
+      await Promise.resolve()
+      expect(eventState).toHaveBeenCalledExactlyOnceWith(true, false)
+      expect(regained).not.toHaveBeenCalled()
+    })
+  }
+
+  for (const { modal, forceMount } of [
+    { modal: false, forceMount: false },
+    { modal: false, forceMount: true },
+    { modal: true, forceMount: false },
+    { modal: true, forceMount: true },
+  ]) {
+    test(`${family} returns the next key after Escape (modal=${modal}, retained=${forceMount})`, async () => {
+      const keys = vi.fn<(event: KeyboardEvent) => void>()
+      const h = render(() => (
+        <Fixture modal={modal} forceMount={forceMount} onKeyDown={keys} />
+      ))
+      const trigger = h.getByLabelText('Choose')
+      openChoice(trigger)
+      const footer = h.getByRole('button', { name: 'Choice action' })
+      footer.focus()
+      expect(document.activeElement).toBe(footer)
+      fireEvent.keyDown(footer, { key: 'Escape', code: 'Escape' })
+      fireEvent.keyUp(footer, { key: 'Escape', code: 'Escape' })
+      flush()
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      await Promise.resolve()
+      expect(document.activeElement).toBe(trigger)
+      fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+      expect(keys.mock.calls.map(([event]) => event.key)).toEqual([
+        'ArrowDown',
+        'Tab',
+      ])
+      if (forceMount) expect(footer.isConnected).toBe(true)
+    })
+  }
+
+  test(`${family} leaves focus on the field selected by the change callback`, async () => {
+    const h = render(() => (
+      <>
+        <Fixture onValueChange={() => h.getByLabelText('Next field').focus()} />
+        <input aria-label="Next field" />
+      </>
+    ))
+    const trigger = h.getByLabelText('Choose')
+    openChoice(trigger)
+    const option = h.getByRole('option', { name: 'Beta' })
+    fireEvent.pointerUp(option, { pointerType: 'mouse', button: 0 })
+    flush()
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    await Promise.resolve()
+    expect(document.activeElement).toBe(h.getByLabelText('Next field'))
+  })
+
+  test(`${family} leaves initial focus to the Dialog opened by the change callback`, async () => {
+    vi.useFakeTimers()
+    try {
+      const [dialog, setDialog] = createSignal(false)
+      const regained = vi.fn()
+      const h = render(() => (
+        <>
+          <Fixture
+            onValueChange={() => {
+              if (document.activeElement instanceof HTMLElement)
+                document.activeElement.blur()
+              setDialog(true)
+            }}
+          />
+          <Dialog open={dialog()}>
+            <Dialog.Portal>
+              <Dialog.Content>
+                <Dialog.Title>Confirm change</Dialog.Title>
+                <button type="button">Confirm</button>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog>
+        </>
+      ))
+      const trigger = h.getByLabelText('Choose')
+      openChoice(trigger)
+      trigger.addEventListener('focus', regained)
+      const option = h.getByRole('option', { name: 'Beta' })
+      fireEvent.pointerUp(option, { pointerType: 'mouse', button: 0 })
+      flush()
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+      vi.advanceTimersByTime(0)
+      flush()
+      await Promise.resolve()
+      expect(regained).not.toHaveBeenCalled()
+      vi.advanceTimersToNextFrame()
+      vi.advanceTimersToNextFrame()
+      flush()
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Confirm' }),
+      )
+    } finally {
+      cleanup()
+      vi.useRealTimers()
+    }
+  })
+
+  test(`${family} cancels a queued focus return on reopen or disposal`, async () => {
+    const [open, setOpen] = createSignal(true)
+    const closed = vi.fn()
+    const h = render(() => (
+      <Fixture forceMount open={open()} onCloseAutoFocus={closed} />
+    ))
+    const footer = h.getByRole('button', { name: 'Choice action' })
+    footer.focus()
+    setOpen(false)
+    flush()
+    setOpen(true)
+    flush()
+    await Promise.resolve()
+    expect(closed).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(footer)
+
+    setOpen(false)
+    flush()
+    h.unmount()
+    await Promise.resolve()
+    expect(closed).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(document.body)
+  })
+
   test(`${family} content retains polymorphic refs, live slots and latest native key callbacks`, () => {
     const [status, setStatus] = createSignal('Loading options')
     const [footer, setFooter] = createSignal(true)

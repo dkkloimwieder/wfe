@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { reviewAccordion } from '../shared/controls/accordion-review.mjs'
 import { reviewDefaultAppearance } from '../shared/appearance/default-review.mjs'
@@ -5,8 +6,10 @@ export async function accordionCases({ page, url, record, settle }) {
   await record(
     'accordion: grouped forms, native keyboard, retained drafts and cleanup',
     async () => {
-      await page.goto(`${url}?accordion=1`)
-      await page.waitForFunction(() => Boolean(window.accordionFixture))
+      await loadPage(page, `${url}?accordion=1`, {
+        ready: () =>
+          page.waitForFunction(() => Boolean(window.accordionFixture)),
+      })
       await reviewDefaultAppearance(page)
       await reviewAccordion(page, 'client')
       const cleanup = await page.evaluate(async () => {

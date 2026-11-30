@@ -189,7 +189,7 @@ export function createSelectableItem<T extends HTMLElement>(
       return undefined
     }
 
-    return key() === manager().focusedKey() ? 0 : -1
+    return manager().isFocusedKey(key()) ? 0 : -1
   })
 
   // data-attribute used in selection manager and keyboard delegate
@@ -199,22 +199,18 @@ export function createSelectableItem<T extends HTMLElement>(
 
   // Focus the associated DOM node when this item becomes the focusedKey.
   createEffect(
-    () =>
-      [
-        ref(),
-        key(),
-        shouldUseVirtualFocus(),
-        manager().focusedKey(),
-        manager().isFocused(),
-      ] as const,
-    ([refEl, itemKey, virtualFocus, focusedKey, isFocused]) => {
+    () => {
+      const selection = manager()
       if (
-        refEl &&
-        itemKey === focusedKey &&
-        isFocused &&
-        !virtualFocus &&
-        document.activeElement !== refEl
-      ) {
+        selection.isFocusedKey(key()) &&
+        !shouldUseVirtualFocus() &&
+        selection.isFocused()
+      )
+        return ref()
+      return undefined
+    },
+    (refEl) => {
+      if (refEl && refEl.ownerDocument.activeElement !== refEl) {
         // Focusing dispatches focus events synchronously; their handlers read
         // selection state in this (already untracked) effect callback. Run the
         // focus action untracked so those one-shot handler reads don't warn

@@ -1,0 +1,78 @@
+{
+  "importPath": "@wfe/components/context-menu",
+  "purpose": "Show actions for an item when the user opens its context menu.",
+  "members": ["ContextMenu"],
+  "example": "import { ContextMenu } from '@wfe/components/context-menu'\n\nexport function Example() {\n  return (\n    <ContextMenu>\n      <ContextMenu.Trigger>Actions</ContextMenu.Trigger>\n      <ContextMenu.Portal>\n        <ContextMenu.Content><ContextMenu.Item onSelect={() => {}}>Inspect</ContextMenu.Item></ContextMenu.Content>\n      </ContextMenu.Portal>\n    </ContextMenu>\n  )\n}",
+  "gallery": "context-menu",
+  "requiredParts": [
+    "ContextMenu.Trigger",
+    "ContextMenu.Content",
+    "ContextMenu.Item"
+  ],
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-disabled",
+    "data-highlighted",
+    "data-checked",
+    "data-unchecked",
+    "data-key"
+  ],
+  "slots": [
+    "context-menu-portal",
+    "context-menu-trigger",
+    "context-menu-content",
+    "context-menu-item",
+    "context-menu-item-label",
+    "context-menu-item-description",
+    "context-menu-item-indicator",
+    "context-menu-checkbox-item",
+    "context-menu-radio-group",
+    "context-menu-radio-item",
+    "context-menu-group",
+    "context-menu-group-label",
+    "context-menu-separator",
+    "context-menu-sub-trigger",
+    "context-menu-sub-content",
+    "context-menu-arrow",
+    "context-menu-icon"
+  ],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "select",
+      "argument": "void",
+      "reports": "ContextMenu.Item.onSelect"
+    },
+    {
+      "name": "toggle",
+      "argument": "void",
+      "reports": "ContextMenu.CheckboxItem.onChange"
+    },
+    {
+      "name": "selectRadio",
+      "argument": "TValue",
+      "reports": "ContextMenu.RadioGroup.onChange"
+    }
+  ],
+  "defaults": {
+    "ContextMenu": {
+      "defaultOpen": false,
+      "modal": true
+    },
+    "ContextMenu.Trigger": {
+      "longPressDelay": 600,
+      "role": "group",
+      "tabindex": 0
+    }
+  }
+}

@@ -1,8 +1,11 @@
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 import {
+  loadPage,
   startStaticServer,
   launchBrowser,
   attachDiagnostics,
+  attachStrictDiagnostics,
+  strictDiagnosticPolicy,
   readReactiveDiagnostics,
   createRecorder,
   selectGroups,
@@ -32,7 +35,44 @@ import { reviewRecords } from './review-records.mjs'
 import { reviewDispatch } from './review-dispatch.mjs'
 import { reviewRecordsWorkflow } from './review-records-workflow.mjs'
 
+import { reviewAgent, reviewAgentInitial } from './review-agent.mjs'
+
+async function initialScreen(page) {
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue(
+    'From the catalog',
+  )
+  await expect(page.getByRole('button', { name: 'Save project' })).toBeVisible()
+}
+
 const defaultApplications = {
+  screen: {
+    initial: initialScreen,
+    server: initialScreen,
+    sizing: false,
+    attachDiagnostics: attachStrictDiagnostics,
+    diagnosticPolicy: strictDiagnosticPolicy,
+    async review({ page, record }) {
+      await record(
+        'the JSON form submits through the named action',
+        async () => {
+          const input = page.getByRole('textbox', { name: 'Name' })
+          await input.fill('New project')
+          await page.getByRole('button', { name: 'Save project' }).click()
+          await expect(page.getByLabel('Saved project')).toHaveText(
+            'New project',
+          )
+        },
+      )
+    },
+  },
+  agent: {
+    initial: reviewAgentInitial,
+    server: reviewAgentInitial,
+    review: reviewAgent,
+    sizing: false,
+    attachDiagnostics: attachStrictDiagnostics,
+    diagnosticPolicy: strictDiagnosticPolicy,
+  },
   'column-controls': columnControlChecks,
   subtables: subtableChecks,
   details: {
@@ -194,7 +234,8 @@ export async function run({
               requestUrl.searchParams.get('reviewCells') === '1'
             if (
               renderRoute &&
-              (requestUrl.searchParams.has('screen') ||
+              ((name === 'agent' && requestUrl.searchParams.has('preset')) ||
+                requestUrl.searchParams.has('screen') ||
                 requestUrl.searchParams.has('record'))
             )
               return renderRoute(name, reviewCells, requestUrl.href)
@@ -206,7 +247,12 @@ export async function run({
         for (const [name, checks] of Object.entries(selectedApplications)) {
           report.application = name
           const firstCase = report.cases.length
-          const applicationUrl = `${url}/?app=${name}&reviewCells=1`
+          const applicationUrl = new URL(`/?app=${name}&reviewCells=1`, url)
+          if (name === 'agent' && process.env.BENCH_AGENT_PRESET)
+            applicationUrl.searchParams.set(
+              'preset',
+              process.env.BENCH_AGENT_PRESET,
+            )
           if (name === 'records')
             await reviewRecordsWorkflow({
               browser,
@@ -221,7 +267,7 @@ export async function run({
             })
             await withCleanup(async () => {
               const initial = await context.newPage()
-              await initial.goto(applicationUrl)
+              await loadPage(initial, applicationUrl.href)
               await checks.server(initial)
               report.cases.push(
                 'server labels and boolean descriptions before JavaScript',
@@ -236,8 +282,10 @@ export async function run({
           page = await browser.newPage({
             viewport: { width: 1280, height: 900 },
           })
-          detachPage = attachDiagnostics(page, report)
-          await page.goto(applicationUrl)
+          detachPage = checks.attachDiagnostics
+            ? await checks.attachDiagnostics(page, report)
+            : attachDiagnostics(page, report)
+          await loadPage(page, applicationUrl.href)
           if (checks.initial) await checks.initial(page)
           else
             await expect(
@@ -274,6 +322,7 @@ export async function run({
           await checks.review({ page, report, record })
           report.diagnostics = await readReactiveDiagnostics(page, report, {
             scope: name,
+            policy: checks.diagnosticPolicy,
             read: () => window.generatorFixture.diagnostics(),
           })
           assert.deepEqual(report.diagnostics, [])

@@ -1,8 +1,6 @@
 import { isFormColumnCount, isFormSpan } from './guards'
-import type { GeneratorControlMessageProps } from './controlMessages'
 import { RepeatedField, validateRepeatedDescription } from './repeatedField'
 import { resolveGeneratorMessages } from './messages'
-import type { GeneratorMessageProps } from './messages'
 import type {
   RuntimeRow,
   RuntimeRepeatedField,
@@ -26,7 +24,7 @@ import type {
   FormChoice,
   FormDescription,
   FormFieldDescription,
-  FormViewBindings,
+  FormViewProps,
   ViewStatus,
 } from './types'
 import {
@@ -38,12 +36,15 @@ import {
   validateActions,
   keyPart,
   ownProperty,
+  descriptionLabel,
 } from './shared'
 import type { Actions } from './shared'
+import type { AgentFormBinding, ObserveValue } from './agent/binding'
 
 type RuntimeBindings<T extends object & FormShape<T>> = {
   form: FormContract<T>
   submitDisabled?: Accessor<boolean>
+  submitHidden?: Accessor<boolean>
   submitIcon?: Component
   choices?: Partial<
     Record<keyof T, Accessor<readonly FormChoice<FormScalar>[]>>
@@ -56,21 +57,30 @@ type RuntimeBindings<T extends object & FormShape<T>> = {
   status?: Accessor<ViewStatus>
 }
 
-export function FormView<
+function invalidInput(element: HTMLFormElement | undefined) {
+  return Array.from(
+    element?.querySelectorAll<HTMLInputElement>(
+      'input[data-ui-invalid-input]',
+    ) ?? [],
+  ).find(
+    (input) =>
+      input.isConnected &&
+      !input.matches(':disabled') &&
+      !input.readOnly &&
+      input.form === element,
+  )
+}
+
+export function GeneratedFormView<
   T extends object & FormShape<T>,
   D extends FormDescription<T>,
->(
-  props: GeneratorMessageProps &
-    GeneratorControlMessageProps & {
-      description: D
-      bindings: FormViewBindings<T, D>
-    },
-) {
+>(props: FormViewProps<T, D>, agent?: AgentFormBinding) {
   // Runtime dispatch erases each field's value type. Descriptions and guards select its control.
   const messages = resolveGeneratorMessages(() => props.messages)
   const bindings = () => props.bindings as unknown as RuntimeBindings<T>
   const form = untrack(() => bindings().form)
   const submitDisabled = () => form.pending || !!bindings().submitDisabled?.()
+  const submitHidden = () => !!bindings().submitHidden?.()
   const identity = untrack(() => props.description.id)
   const domId = `generated-form-${createUniqueId()}`
   let regions = new Map<string, string | undefined>()
@@ -148,6 +158,38 @@ export function FormView<
     form.errors.fields && Object.hasOwn(form.errors.fields, key)
       ? form.errors.fields[key]
       : undefined
+  agent?.form(() => ({
+    name: description().title ?? identity,
+    error: form.errors.form,
+    phase: form.phase,
+    pending: form.pending || !!bindings().status?.().loading,
+    hasSecrets: description().fields.some((description) => {
+      const field = description as unknown as
+        RuntimeScalarField | RuntimeRepeatedField
+      return (
+        field.secret ||
+        field.control === 'password' ||
+        (field.control === 'repeat' &&
+          field.fields.some(
+            (child) => child.secret || child.control === 'password',
+          ))
+      )
+    }),
+  }))
+  let element: HTMLFormElement | undefined
+  const submit = () => form.submit()
+  const formEvents = nativeEvents<HTMLFormElement>({
+    submit: (event) => {
+      event.preventDefault()
+      if (!description().submit || submitDisabled() || submitHidden()) return
+      const invalid = invalidInput(event.currentTarget)
+      if (invalid) {
+        invalid.focus()
+        return
+      }
+      void submit()
+    },
+  })
   function FieldView(fieldProps: { field: FormFieldDescription<T> }) {
     const field = () =>
       fieldProps.field as unknown as RuntimeScalarField | RuntimeRepeatedField
@@ -163,12 +205,34 @@ export function FormView<
     const id = `${domId}-field-${keyPart(key)}`
     const disabled = () => Boolean(bindings().disabled?.(key))
     const readOnly = () => Boolean(bindings().readOnly?.(key))
+    function request<Value extends FormScalar | readonly RuntimeRow[]>(
+      value: Value,
+      observe?: ObserveValue<Value>,
+    ) {
+      const typed = value as unknown as T[typeof key]
+      if (!observe || !form.setValueObserved) {
+        form.setValue(key, typed)
+        return
+      }
+      const read = (accepted: Readonly<T>) => accepted[key] as unknown as Value
+      const { before, update, complete } = observe
+      form.setValueObserved(key, typed, {
+        before: before && ((accepted) => before(read(accepted))),
+        update:
+          update &&
+          ((accepted) => update(read(accepted)) as unknown as T[typeof key]),
+        complete: (values) =>
+          complete(values && [read(values[0]), read(values[1])]),
+      })
+    }
+    const fieldAgent = agent?.field(key)
     return control === 'repeat' ? (
       <RepeatedField
         controlMessages={props.controlMessages}
         messages={props.messages}
         field={checked() as RuntimeRepeatedField}
         id={id}
+        agent={fieldAgent}
         adapter={{
           rows: () => form.values[key] as readonly RuntimeRow[],
           error: () => fieldError(key),
@@ -184,7 +248,7 @@ export function FormView<
             return rows && Object.hasOwn(rows, key) ? rows[key] : undefined
           },
           binding: () => ownProperty(bindings().repeated, key),
-          request: (rows) => form.setValue(key, rows as T[typeof key]),
+          request,
           disabled,
           readOnly,
         }}
@@ -194,10 +258,11 @@ export function FormView<
         controlMessages={props.controlMessages}
         field={checked() as RuntimeScalarField}
         id={id}
+        agent={fieldAgent}
         adapter={{
           value: () => form.values[key] as FormScalar,
           error: () => fieldError(key),
-          setValue: (value) => form.setValue(key, value as T[typeof key]),
+          setValue: request,
           custom: () =>
             ownProperty(bindings().fields, key) as
               RuntimeCustomField | undefined,
@@ -243,6 +308,33 @@ export function FormView<
       ]
     })
   })
+  function SubmitButton(buttonProps: {
+    description: NonNullable<D['submit']>
+  }) {
+    agent?.action({
+      id: untrack(() => buttonProps.description.id),
+      name: () =>
+        descriptionLabel(
+          buttonProps.description.label,
+          buttonProps.description.id,
+        ),
+      disabled: submitDisabled,
+      hidden: submitHidden,
+      submit: true,
+      invalidInput: () => !!invalidInput(element),
+      run: submit,
+    })
+    return (
+      <Show when={!submitHidden()}>
+        <ActionButton
+          description={buttonProps.description}
+          icon={bindings().submitIcon}
+          disabled={submitDisabled()}
+          type="submit"
+        />
+      </Show>
+    )
+  }
   return (
     <form
       data-ui=""
@@ -254,28 +346,14 @@ export function FormView<
         form.pending || bindings().status?.().loading ? 'true' : 'false'
       }
       novalidate
-      ref={nativeEvents<HTMLFormElement>({
-        submit: (event) => {
-          event.preventDefault()
-          if (!description().submit || submitDisabled()) return
-          const invalid = [
-            ...event.currentTarget.querySelectorAll<HTMLInputElement>(
-              'input[data-ui-invalid-input]',
-            ),
-          ].find(
-            (input) =>
-              input.isConnected &&
-              !input.matches(':disabled') &&
-              !input.readOnly &&
-              input.form === event.currentTarget,
-          )
-          if (invalid) {
-            invalid.focus()
-            return
-          }
-          void form.submit()
-        },
-      })}
+      ref={
+        agent
+          ? (node) => {
+              element = node
+              formEvents(node)
+            }
+          : formEvents
+      }
     >
       <Show when={description().title}>
         <h2 data-ui-text="system">{description().title}</h2>
@@ -320,19 +398,18 @@ export function FormView<
       <StatusView messages={props.messages} status={bindings().status} />
       <Show when={description().submit || description().actions?.length}>
         <FormActions>
-          <Show when={description().submit}>
-            {(submit) => (
-              <ActionButton
-                description={submit()}
-                icon={bindings().submitIcon}
-                disabled={submitDisabled()}
-                type="submit"
-              />
-            )}
+          <Show
+            when={
+              description().submit && (agent ? description().submit!.id : true)
+            }
+            keyed
+          >
+            {(_id) => <SubmitButton description={description().submit!} />}
           </Show>
           <ActionsView
             descriptions={description().actions ?? []}
             bindings={bindings().actions}
+            register={agent?.action}
           />
         </FormActions>
       </Show>

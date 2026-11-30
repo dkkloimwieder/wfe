@@ -68,5 +68,12 @@ async function checkPackage(name) {
   await visit(root)
   console.log(`Checked import ownership for ${count} ${name} source files`)
 }
-for (const name of ['components', 'form', 'generator', 'shell', 'sync'])
+for (const name of [
+  'components',
+  'form',
+  'generator',
+  'shell',
+  'sync',
+  'agent',
+])
   await checkPackage(name)

@@ -6,6 +6,7 @@ import { Combobox, DropdownMenu, Tabs } from '@wfe/components'
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 function layout() {
@@ -144,4 +145,102 @@ test('virtual Combobox can reach an option that the renderer has not mounted yet
     const last = h.getByRole('option', { name: 'Last' })
     expect(last.hasAttribute('data-highlighted')).toBe(true)
   })
+})
+
+test.each([
+  ['hidden', () => <span hidden>Ignored</span>],
+  ['aria-hidden', () => <span aria-hidden="true">Ignored</span>],
+  ['screen reader helper', () => <span class="sr-only">Ignored</span>],
+  [
+    'clipped helper',
+    () => <span style={{ 'clip-path': 'inset(50%)' }}>Ignored</span>,
+  ],
+  ['CSS hidden', () => <span style={{ display: 'none' }}>Ignored</span>],
+  ['shortcut', () => <kbd>Ignored</kbd>],
+  [
+    'icon',
+    () => (
+      <svg>
+        <title>Ignored</title>
+      </svg>
+    ),
+  ],
+] as const)(
+  'Menu typeahead skips %s text in items and submenu triggers',
+  async (_, Extra) => {
+    const h = render(() => (
+      <DropdownMenu modal={false}>
+        <DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+        <DropdownMenu.Content>
+          <DropdownMenu.Item>Start</DropdownMenu.Item>
+          <DropdownMenu.Item data-testid="export">
+            <DropdownMenu.ItemLabel>
+              <Extra /> Export
+            </DropdownMenu.ItemLabel>
+          </DropdownMenu.Item>
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger data-testid="move">
+              <Extra /> Move
+            </DropdownMenu.SubTrigger>
+          </DropdownMenu.Sub>
+        </DropdownMenu.Content>
+      </DropdownMenu>
+    ))
+    const trigger = h.getByRole('button')
+    trigger.scrollIntoView = vi.fn()
+    trigger.focus()
+    key(trigger, 'ArrowDown')
+    const start = h.getByRole('menuitem', { name: 'Start' })
+    await waitFor(() => expect(document.activeElement).toBe(start))
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    key(start, 'm')
+    const moved = document.activeElement
+    vi.advanceTimersByTime(500)
+    flush()
+    key(start, 'Home')
+    key(start, 'e')
+
+    expect(moved).toBe(h.getByTestId('move'))
+    expect(document.activeElement).toBe(h.getByTestId('export'))
+    vi.advanceTimersByTime(500)
+    flush()
+    key(start, 'Home')
+    key(start, 'i')
+    expect(document.activeElement).toBe(start)
+  },
+)
+
+test('Menu typeahead reads the current visible label and preserves textValue overrides', async () => {
+  const [label, setLabel] = createSignal('Move')
+  const h = render(() => (
+    <DropdownMenu modal={false}>
+      <DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+      <DropdownMenu.Content>
+        <DropdownMenu.Item>Start</DropdownMenu.Item>
+        <DropdownMenu.Item textValue="Archive">Store</DropdownMenu.Item>
+        <DropdownMenu.Item>{label()}</DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  ))
+  const trigger = h.getByRole('button')
+  trigger.scrollIntoView = vi.fn()
+  trigger.focus()
+  key(trigger, 'ArrowDown')
+  const start = h.getByRole('menuitem', { name: 'Start' })
+  await waitFor(() => expect(document.activeElement).toBe(start))
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  key(start, 'a')
+  expect(document.activeElement).toBe(
+    h.getByRole('menuitem', { name: 'Store' }),
+  )
+  vi.advanceTimersByTime(500)
+  flush()
+  key(start, 'Home')
+  setLabel('Print')
+  flush()
+  key(start, 'p')
+  expect(document.activeElement).toBe(
+    h.getByRole('menuitem', { name: 'Print' }),
+  )
 })

@@ -1,0 +1,14 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Add labeled checkbox and switch fields to a form.",
+  "members": ["CheckboxField", "SwitchField"],
+  "example": "import { CheckboxField, SwitchField } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <>\n      <CheckboxField label=\"Subscribe\" />\n      <SwitchField label=\"Notify me\" />\n    </>\n  )\n}",
+  "gallery": "booleans",
+  "actions": [
+    {
+      "name": "toggle",
+      "argument": "void",
+      "reports": "onCheckedChange"
+    }
+  ]
+}

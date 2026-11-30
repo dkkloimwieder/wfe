@@ -1,0 +1,31 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Group detail under a heading that opens and closes.",
+  "members": ["CollapsibleSection"],
+  "example": "import { CollapsibleSection } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <CollapsibleSection title=\"Details\">More information</CollapsibleSection>\n  )\n}",
+  "gallery": "collapsible",
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    }
+  ],
+  "defaults": {
+    "CollapsibleSection": {
+      "defaultOpen": false
+    }
+  },
+  "state": [
+    "data-ui-active",
+    "data-text-only",
+    "data-variant",
+    "data-tone",
+    "data-indicator-placement"
+  ]
+}

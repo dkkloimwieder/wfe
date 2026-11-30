@@ -23,6 +23,70 @@ const shapes = new Map()
 const categories = new Map()
 const backing = new Uint8Array(count)
 const allocationTemplates = new Uint8Array(count)
+
+// Match property edges from the Solid 2.0.4 Signals node constructors. The
+// development build keeps the source names and the production build mangles
+// them. Check slots and computations before plain signals because they share
+// signal fields. Keep the older shapes for archived reproduction snapshots.
+const solidShapes = [
+  [
+    'Solid store property signals',
+    [
+      ['_host', '_key', 'acc', 'pxv'],
+      ['O', 'Xe', 'acc', 'pxv'],
+      ['acc', 'pxv', 'Bn'],
+      ['acc', 'pxv', 'ot', 'rt'],
+    ],
+  ],
+  [
+    'Solid owner scopes',
+    [
+      ['_root', 'dispose', '_parent'],
+      ['Qe', 'dispose', '_parent'],
+      ['Wn', 'dispose', '_parent'],
+      ['Et', 'dispose', '_parent'],
+    ],
+  ],
+  [
+    'Solid computations and effects',
+    [
+      ['_fn', '_deps', '_parent'],
+      ['X', 'C', '_parent'],
+      ['he', 'Ie', '_parent'],
+      ['re', 'We', '_parent'],
+    ],
+  ],
+  [
+    'Solid dependency links',
+    [
+      ['_dep', '_sub', '_nextDep', '_nextSub', '_prevSub'],
+      ['S', 'u', 'G', 'en', 't'],
+      ['Oe', 'ge', 'Ne', 'Ae'],
+      ['I', 'o', 'en', 'Ue'],
+    ],
+  ],
+  [
+    'Solid plain signals',
+    [
+      ['_equals', '_value', '_subs', '_subsTail', '_pendingValue', '_x'],
+      ['ye', 'le', 'o', 'Ze', 'ue', 'T'],
+      ['De', 'Ue', 'Yn'],
+      ['We', 'qe', 'ze', 'Ae'],
+    ],
+  ],
+  // Vite can rename TargetShape. Its store proxy back-references and draft
+  // fields survive minification in both builds.
+  ['Solid store targets', [['ch', 'pb', 'dk', 'px', 'ovl', 'del', 'wk']]],
+]
+
+function solidCategory(properties, name) {
+  for (const [category, shapes] of solidShapes) {
+    if (shapes.some((keys) => keys.every((key) => properties.has(key))))
+      return category
+  }
+  if (name === 'TargetShape') return 'Solid store targets'
+}
+
 let templateEdge = 0
 for (let i = 0; i < count; i++) {
   const base = i * nf
@@ -94,6 +158,7 @@ for (let i = 0; i < count; i++) {
     if (kind === 'context')
       contexts.add(strings[edges[edge + ei.name_or_index]])
   }
+  const solid = type === 'object' && solidCategory(properties, name)
   let category
   if (allocationTemplates[i]) category = 'V8 allocation templates'
   else if (properties.has('_valuesCache') && properties.has('original'))
@@ -156,45 +221,7 @@ for (let i = 0; i < count; i++) {
     properties.has('id')
   )
     category = 'Table cells'
-  else if (
-    properties.has('acc') &&
-    properties.has('pxv') &&
-    (properties.has('Bn') || (properties.has('ot') && properties.has('rt')))
-  )
-    category = 'Solid store property signals'
-  else if (
-    (properties.has('Wn') || properties.has('Et')) &&
-    properties.has('dispose') &&
-    properties.has('_parent')
-  )
-    category = 'Solid owner scopes'
-  else if (
-    ((properties.has('he') && properties.has('Ie')) ||
-      (properties.has('re') && properties.has('We'))) &&
-    properties.has('_parent')
-  )
-    category = 'Solid computations and effects'
-  else if (
-    (properties.has('Oe') &&
-      properties.has('ge') &&
-      properties.has('Ne') &&
-      properties.has('Ae')) ||
-    (properties.has('I') &&
-      properties.has('o') &&
-      properties.has('en') &&
-      properties.has('Ue'))
-  )
-    category = 'Solid dependency links'
-  else if (
-    (properties.has('De') && properties.has('Ue') && properties.has('Yn')) ||
-    (properties.has('We') &&
-      properties.has('qe') &&
-      properties.has('ze') &&
-      properties.has('Ae'))
-  )
-    category = 'Solid plain signals'
-  else if (type === 'object' && name === 'TargetShape')
-    category = 'Solid store targets'
+  else if (solid) category = solid
   else if (type === 'object' && name === 'Map') category = 'JavaScript Maps'
   else if (contexts.has('values') && contexts.has('uniqueValues'))
     category = 'Prototype row closure contexts'
@@ -316,7 +343,7 @@ const result = {
   shapes: summarize(shapes),
   categories: summarize(categories),
   categoryNote:
-    'Self sizes plus directly owned property/element/Map tables, counted once. No transitive retained-size claim. Runtime shapes match Solid rc.13 and rc.14. V8 allocation-site templates have a separate category, not live instance counts.',
+    'Self sizes plus directly owned property/element/Map tables, counted once. No transitive retained-size claim. Runtime shapes cover Solid 2.0.4 and older reproduction snapshots. V8 allocation-site templates have a separate category, not live instance counts.',
 }
 await writeFile(file + '.summary.json', JSON.stringify(result, null, 2) + '\n')
 console.log(

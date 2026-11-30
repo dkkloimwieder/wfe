@@ -1,9 +1,11 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 
 export async function overlayCases({ page, url, record, press, settle }) {
-  const open = () => page.goto(`${url}?overlays=1`)
+  const open = () => loadPage(page, `${url}?overlays=1`)
   const read = () => page.evaluate(() => window.overlayFixture.read())
   const configure = async (value) => {
+    await page.waitForFunction(() => window.overlayFixture !== undefined)
     await page.evaluate(
       (value) => window.overlayFixture.configure(value),
       value,
@@ -42,7 +44,7 @@ export async function overlayCases({ page, url, record, press, settle }) {
   await record(
     'overlays: Popover custom parts, names, theme and Escape return focus',
     async () => {
-      await page.goto(`${url}?overlays=1&dark=1`)
+      await loadPage(page, `${url}?overlays=1&dark=1`)
       await button('Open popover').click()
       await popover().waitFor()
       await settle()

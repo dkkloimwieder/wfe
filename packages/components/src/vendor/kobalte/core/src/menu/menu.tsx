@@ -105,22 +105,19 @@ export function Menu(props: MenuProps) {
     FocusStrategy | boolean
   >(true)
   const [currentPlacement, setCurrentPlacement] = createSignal<Placement>(
-    others.placement,
+    () => others.placement,
   )
   const [nestedMenus, setNestedMenus] = createSignal<Array<HTMLElement>>([])
 
-  const [items, setItems] = createSignal<Array<CollectionItemWithRef>>([])
-
-  const { DomCollectionProvider } = createDomCollection({
-    items,
-    onItemsChange: setItems,
-  })
+  const { DomCollectionProvider, items } =
+    createDomCollection<CollectionItemWithRef>()
 
   const disclosureState = createDisclosureState({
     open: () => mergedProps.open,
     defaultOpen: () => mergedProps.defaultOpen,
     onOpenChange: (isOpen) => mergedProps.onOpenChange?.(isOpen),
   })
+  const opening = createMemo(() => (disclosureState.isOpen() ? {} : undefined))
 
   // Menus have no presence transition. Avoid the animation helper's body-size
   // read and extra mount/unmount tasks; forceMount retains caller-owned exits.
@@ -182,11 +179,11 @@ export function Menu(props: MenuProps) {
   createEffect(
     () => ({
       node: contentRef(),
-      open: disclosureState.isOpen(),
+      session: opening(),
       strategy: focusStrategy(),
     }),
-    ({ node, open, strategy }) => {
-      if (!node || !open || !strategy) return
+    ({ node, session, strategy }) => {
+      if (!node || !session || !strategy) return
       const timer = setTimeout(
         () =>
           untrack(() => {
@@ -195,11 +192,15 @@ export function Menu(props: MenuProps) {
                 ? keyboardDelegate.getLastKey()
                 : keyboardDelegate.getFirstKey()
             const active = node.ownerDocument.activeElement
-            // The focus trap can reach the intended item before this timer.
-            // Refocusing the menu would leave that same key highlighted.
+            // Focus can reach the intended item or enter a submenu before
+            // this task. In either case, leave the current focus in place.
             if (
-              node.contains(active) &&
-              active?.getAttribute('data-key') === key
+              (node.contains(active) &&
+                (active?.getAttribute('data-key') === key ||
+                  active?.matches(
+                    '[role="menuitem"][aria-haspopup="true"][aria-expanded="true"]',
+                  ))) ||
+              nestedMenus().some((menu) => menu.contains(active))
             )
               return
             _focusContent()
@@ -331,6 +332,7 @@ export function Menu(props: MenuProps) {
   const context: MenuContextValue = {
     dataset,
     isOpen: disclosureState.isOpen,
+    opening,
     contentPresent,
     nestedMenus,
     currentPlacement,

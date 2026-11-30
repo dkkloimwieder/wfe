@@ -18,7 +18,8 @@ import { packages, root } from './packages.mjs'
 const write = process.argv.includes('--write')
 const entries = packages.flatMap(({ name, directory, manifest }) =>
   Object.entries(manifest.exports)
-    .filter(([subpath]) => !subpath.endsWith('.css'))
+    // Assets have their own consumer tests and do not emit declarations.
+    .filter(([subpath]) => !/\.(css|json)$/.test(subpath))
     .map(([subpath, target]) => {
       assert.ok(
         target.types?.startsWith('./dist/'),

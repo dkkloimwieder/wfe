@@ -1,3 +1,4 @@
+import { themePresets } from '../../packages/components/src/theme/tokens'
 import { expect, test } from 'vitest'
 import {
   defaults,
@@ -153,7 +154,7 @@ test('omitted gallery surface defaults decode to the same choices', () => {
 })
 
 test('a linked theme preset and mode override the stored appearance', () => {
-  for (const preset of ['default', 'vanilla', 'laser'] as const) {
+  for (const preset of themePresets) {
     for (const scheme of [0, 1, 2]) {
       const route = {
         ...defaults,

@@ -23,6 +23,8 @@
     "allowImportingTsExtensions": true
   },
   "include": [
+    "bench/agent/*.tsx",
+    "bench/agent/reference/*.tsx",
     "packages/**/*.ts",
     "packages/**/*.tsx",
     "examples/vite-config.ts",
@@ -30,6 +32,7 @@
     "examples/shared/**/*.tsx",
     "tests/contracts/**/*.ts",
     "tests/contracts/**/*.tsx",
+    "tests/consumers/packed-components/*.tsx",
     "tests/consumers/vite-solid/*.ts",
     "tests/consumers/vite-solid/*.tsx"
   ]

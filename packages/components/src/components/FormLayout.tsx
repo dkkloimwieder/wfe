@@ -36,7 +36,9 @@ export function FormGrid(props: FormGridProps) {
         {props.children}
       </div>
       <Show when={props.footer}>
-        <FormActions class="ui-form-grid-footer">{props.footer}</FormActions>
+        {(footer) => (
+          <FormActions class="ui-form-grid-footer">{footer()}</FormActions>
+        )}
       </Show>
     </>
   )

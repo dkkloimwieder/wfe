@@ -1,9 +1,48 @@
 import { expect, test, vi } from 'vitest'
-import { OBSERVE, createRoot, createSignal, flush } from 'solid-js'
+import {
+  OBSERVE,
+  createEffect,
+  createRoot,
+  createSignal,
+  flush,
+} from 'solid-js'
 import { Virtualizer } from '../../packages/components/src/vendor/virtual-core/index'
 import { createTableVirtualizer } from '@wfe/components/virtual'
 
-test('keyed geometry follows same-count reorder and preserves measured sizes by logical key', () => {
+test('row keys and their virtual geometry update in the same pass', () => {
+  const frames: Array<readonly [readonly string[], readonly string[], number]> =
+    []
+  const h = createRoot((dispose) => {
+    const [keys, setKeys] = createSignal(['a', 'b'])
+    const virtual = createTableVirtualizer({
+      mode: 'measured',
+      get keys() {
+        return keys()
+      },
+      getScrollElement: () => null,
+      estimateSize: () => 30,
+      initialRect: { width: 200, height: 100 },
+    })
+    createEffect(
+      () => [keys(), virtual.getKeys(), virtual.getTotalSize()] as const,
+      (frame) => {
+        frames.push(frame)
+      },
+    )
+    return { setKeys, dispose }
+  })
+  try {
+    flush()
+    frames.length = 0
+    h.setKeys(['before', 'a', 'b'])
+    flush()
+    expect(frames).toEqual([[['before', 'a', 'b'], ['before', 'a', 'b'], 90]])
+  } finally {
+    h.dispose()
+  }
+})
+
+test('keyed geometry preserves measured sizes through reorder and append', () => {
   const capture = OBSERVE!.diagnostics.capture()
   const h = createRoot((dispose) => {
     const [keys, setKeys] = createSignal(['a', 'b', 'c'])
@@ -26,6 +65,10 @@ test('keyed geometry follows same-count reorder and preserves measured sizes by 
   expect(h.virtualizer.instance.options.getItemKey(0)).toBe('c')
   expect(h.virtualizer.instance.itemSizeCache.get('a')).toBe(60)
   expect(h.virtualizer.getTotalSize()).toBe(120)
+  h.setKeys(['c', 'b', 'a', 'd'])
+  flush()
+  expect(h.virtualizer.instance.itemSizeCache.get('a')).toBe(60)
+  expect(h.virtualizer.getTotalSize()).toBe(150)
   h.setKeys(['c', 'b'])
   flush()
   expect(h.virtualizer.instance.itemSizeCache.has('a')).toBe(false)

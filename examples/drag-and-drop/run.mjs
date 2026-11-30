@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -28,7 +29,7 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
       viewport: { width: 1280, height: 900 },
     })
     detach = attachDiagnostics(page, report)
-    await page.goto(server.url)
+    await loadPage(page, server.url)
     const test = async (name, run) => {
       await run()
       report.cases.push(name)

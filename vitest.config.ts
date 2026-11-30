@@ -15,6 +15,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Keep ProseMirror's class identities shared between the model and plug-ins.
+    server: { deps: { inline: [/prosemirror-/] } },
+    setupFiles: ['tests/unit/setup.ts'],
     include: ['tests/unit/**/*.test.{ts,tsx}'],
     maxWorkers: 1,
     fileParallelism: false,

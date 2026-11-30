@@ -58,7 +58,7 @@ export function FormControlErrorMessage<T extends ValidComponent = 'div'>(
     if (id) context.registerErrorMessage(id)
   }
   createEffect(
-    () => (isInvalid() ? others.id! : undefined),
+    () => others.id,
     (id) => {
       if (!id) return
       return context.registerErrorMessage(id)

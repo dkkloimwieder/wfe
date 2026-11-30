@@ -1,3 +1,6 @@
+import * as Core from '../internal/controls/dropdown-menu'
+import { warnMixedControlProps } from '../internal/controlDiagnostics'
+import { popupRoot } from './popupPresentation'
 import {
   createContext,
   createEffect,
@@ -35,18 +38,27 @@ export type ContextMenuRootProps = Omit<
 >
 
 export function ContextMenuRoot(props: ContextMenuRootProps) {
+  warnMixedControlProps('ContextMenu', props, ['open', 'defaultOpen'])
   const [point, setPoint] = createSignal<Point>()
   const anchorRect = createMemo(() => {
     const current = point()
     return () => current
   })
+  const attributes = omit(props, 'dir', 'locale')
   return (
     <ContextScope value={{ position: setPoint }}>
-      <DropdownMenu.Root
-        {...props}
-        getAnchorRect={anchorRect()}
-        observeAnchorLayout={false}
-      />
+      {popupRoot(
+        () => (
+          <Core.Root
+            {...attributes}
+            getAnchorRect={anchorRect()}
+            observeAnchorLayout={false}
+          />
+        ),
+        'context-menu',
+        undefined,
+        props,
+      )}
     </ContextScope>
   )
 }
@@ -63,8 +75,11 @@ export function ContextMenuTrigger(props: ContextMenuTriggerProps) {
   if (!context) throw new Error('Use ContextMenu.Trigger inside ContextMenu')
   const menu = useMenuContext()
   const popup = usePopupScope()
-  const generated = `context-trigger-${createUniqueId()}`
-  const id = () => props.id || generated
+  const generated = `${createUniqueId()}-context-trigger`
+  const id = () => {
+    const explicit = props.id
+    return typeof explicit === 'string' ? explicit : generated
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   let touch: { id: number; x: number; y: number } | undefined
   let suppressContext = false
@@ -194,6 +209,7 @@ export function ContextMenuTrigger(props: ContextMenuTriggerProps) {
   )
   return (
     <div
+      data-slot="context-menu-trigger"
       {...attributes}
       id={id()}
       role={props.role ?? 'group'}
@@ -204,6 +220,7 @@ export function ContextMenuTrigger(props: ContextMenuTriggerProps) {
       aria-disabled={props.disabled ? 'true' : undefined}
       data-ui=""
       class={styledClasses('ui-context-trigger', props.class)}
+      dir={props.dir ?? popup.reading.preferredDir()}
       ref={[
         untrack(() => props.ref),
         (node) => {

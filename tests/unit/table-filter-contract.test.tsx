@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@solidjs/testing-library'
-import { createSignal, flush, untrack } from 'solid-js'
+import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library'
+import { createSignal, flush, getOwner, untrack } from 'solid-js'
 import {
   TableColumnFilter,
   TableHeaderFilter,
@@ -229,6 +229,106 @@ for (const placement of ['header', 'panel'] as const) {
   })
 }
 
+test('the controlled choice filter reuses the owner of its value read', () => {
+  const owners = new Set<ReturnType<typeof getOwner>>()
+  const h = render(() => {
+    const [value, setValue] = createSignal<TableColumnFilterValue>({
+      operator: 'in',
+      values: ['open'],
+    })
+    return (
+      <TableColumnFilter
+        label="Status"
+        config={{
+          kind: 'multi-select',
+          choices: [
+            { value: 'open', label: 'Open' },
+            { value: 'closed', label: 'Closed' },
+          ],
+        }}
+        value={readValue()}
+        onValueChange={(next) => {
+          if (next) setValue(next)
+        }}
+      />
+    )
+
+    function readValue() {
+      owners.add(getOwner())
+      return value()
+    }
+  })
+  flush()
+  const trigger = h.getByRole('button', { name: /^Status Open$/ })
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+  flush()
+  fireEvent.click(h.getByRole('option', { name: 'Closed' }))
+  flush()
+  expect(trigger.textContent).toContain('Open, Closed')
+  // The date-range and operator memos own the reads. Select's client-only
+  // diagnostic must not allocate another owner when it reads the value.
+  expect(owners.size).toBe(2)
+})
+
+test('the controlled boolean filter reuses the owners of its value read', () => {
+  const owners = new Set<ReturnType<typeof getOwner>>()
+  const h = render(() => {
+    const [value, setValue] = createSignal<boolean | undefined>(false)
+    const read = () => {
+      owners.add(getOwner())
+      return value()
+    }
+    return (
+      <TableColumnFilter
+        config={{ kind: 'boolean' }}
+        label="Active"
+        value={read()}
+        onValueChange={setValue}
+      />
+    )
+  })
+  const input = h.getByRole<HTMLInputElement>('checkbox', { name: 'Active' })
+  fireEvent.click(input)
+  flush()
+  expect(input.indeterminate).toBe(true)
+  fireEvent.click(input)
+  flush()
+  expect(input.checked).toBe(true)
+  expect(owners.size).toBe(3)
+})
+
+test('the keyed choice filter keeps its configuration reads in existing owners', () => {
+  const owners = new Set<ReturnType<typeof getOwner>>()
+  const values = [{ value: 'open', label: 'Open' }]
+  const configuration = (kind: 'select' | 'multi-select') =>
+    new Proxy(
+      { kind, choices: values },
+      {
+        has(target, key) {
+          if (key === 'choices') owners.add(getOwner())
+          return Reflect.has(target, key)
+        },
+      },
+    )
+  const [config, setConfig] = createSignal(configuration('multi-select'))
+  const h = render(() => (
+    <TableColumnFilter
+      label="Status"
+      config={config()}
+      value={{ operator: 'in', values: ['open'] }}
+      onValueChange={() => {}}
+    />
+  ))
+  const trigger = h.getByRole('button', { name: 'Status Open' })
+  const initialOwners = new Set(owners)
+  setConfig(configuration('multi-select'))
+  flush()
+  expect(h.getByRole('button', { name: 'Status Open' })).toBe(trigger)
+  expect([...owners].filter((owner) => !initialOwners.has(owner))).toHaveLength(
+    0,
+  )
+})
+
 test('legacy simple controls retain string callbacks in both placements', () => {
   for (const header of [false, true]) {
     const changes: string[] = []
@@ -260,6 +360,59 @@ test('legacy simple controls retain string callbacks in both placements', () => 
     expect(changes).toEqual(['0', ''])
     h.unmount()
   }
+})
+
+test('header filter stays open during nested choice focus recovery', async () => {
+  const h = mount('header', {
+    kind: 'select',
+    choices: [{ value: 'a', label: 'Alpha' }],
+  })
+  const trigger = h.getByRole('button', { name: /^Filter Value$/ })
+  const popup = h.container.querySelector<HTMLElement>(
+    '[data-header-filter-popup]',
+  )!
+  const matches = popup.matches.bind(popup)
+  let open = false
+  function toggle(state: boolean) {
+    popup.dispatchEvent(
+      Object.assign(new Event('beforetoggle'), {
+        newState: state ? 'open' : 'closed',
+      }),
+    )
+    open = state
+    popup.style.display = state ? 'block' : 'none'
+  }
+  Object.defineProperties(popup, {
+    matches: {
+      value: (selector: string) =>
+        selector === ':popover-open' ? open : matches(selector),
+    },
+    showPopover: { value: () => toggle(true) },
+    hidePopover: { value: () => toggle(false) },
+  })
+  trigger.focus()
+  fireEvent.click(trigger)
+  flush()
+  expect(open).toBe(true)
+
+  const choice = h.getByRole('button', { name: /^Value Any$/ })
+  fireEvent.pointerDown(choice, { pointerType: 'mouse', button: 0 })
+  const option = await h.findByRole('option', { name: 'Alpha' })
+  option.focus()
+  fireEvent.pointerUp(option, { pointerType: 'mouse', button: 0 })
+  // Chromium sends a focusout with no destination when the listbox unmounts.
+  option.blur()
+  flush()
+  await Promise.resolve()
+  expect(open).toBe(true)
+  expect(h.changes).toEqual([{ operator: 'in', values: ['a'] }])
+  await waitFor(() => expect(document.activeElement).toBe(choice))
+
+  const outside = document.createElement('button')
+  h.container.append(outside)
+  outside.focus()
+  await Promise.resolve()
+  expect(open).toBe(false)
 })
 
 test('explicit legacy adapters preserve false and zero text and reject lossy conversions', () => {

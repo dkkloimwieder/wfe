@@ -13,6 +13,7 @@
  */
 
 import { isCompositionKey } from '../../../../../internal/textComposition.ts'
+import { nestedDismissableLayers } from '../../../../../internal/controls/modal-hide-outside.ts'
 import { interactOutside } from '@solid-primitives/interaction'
 import { createShortcut } from '@solid-primitives/keyboard'
 import { createEffect, createMemo, createSignal, omit, untrack } from 'solid-js'
@@ -114,15 +115,34 @@ export function DismissableLayer<T extends ValidComponent = 'div'>(
   const isPointerBlocking = createMemo(
     () => props.enabled !== false && props.disableOutsidePointerEvents,
   )
-  const nestedLayers = new Set<Element>([])
+  let nestedLayers: readonly Element[] = []
+  const [observedNestedLayers, setObservedNestedLayers] = createSignal(
+    nestedLayers,
+    { ownedWrite: true },
+  )
+  const nestedTouches = new WeakSet<PointerEvent>()
+
+  const rememberNestedTouch = (event: PointerEvent) => {
+    if (event.pointerType !== 'touch') return
+    if (!nestedLayers.length) return
+    const path = event.composedPath()
+    if (nestedLayers.some((layer) => path.includes(layer)))
+      nestedTouches.add(event)
+  }
+
+  // Native focus can enter a child before Solid publishes the signal update.
+  const updateNestedLayers = (layers: readonly Element[]) => {
+    nestedLayers = layers
+    setObservedNestedLayers(layers)
+  }
 
   const registerNestedLayer = (element: Element) => {
-    nestedLayers.add(element)
+    updateNestedLayers([...nestedLayers, element])
 
     const parentUnregister = parentContext?.registerNestedLayer(element)
 
     return () => {
-      nestedLayers.delete(element)
+      updateNestedLayers(nestedLayers.filter((layer) => layer !== element))
       parentUnregister?.()
     }
   }
@@ -135,7 +155,7 @@ export function DismissableLayer<T extends ValidComponent = 'div'>(
 
       return (
         props.excludedElements?.some((node) => node()?.contains(element)) ||
-        [...nestedLayers].some((layer) => layer.contains(element))
+        nestedLayers.some((layer) => layer.contains(element))
       )
     })
 
@@ -153,6 +173,9 @@ export function DismissableLayer<T extends ValidComponent = 'div'>(
   const onPointerDownOutside = (e: PointerDownOutsideEvent) =>
     untrack(() => {
       if (untrack(() => props.enabled === false)) return
+      // Touch outside detection runs on click. A nested popup can close
+      // during that click, before the ancestor receives the outside event.
+      if (nestedTouches.has(e.detail.originalEvent)) return
       if (!ref() || layerStack.isBelowPointerBlockingLayer(ref()!)) {
         return
       }
@@ -225,9 +248,12 @@ export function DismissableLayer<T extends ValidComponent = 'div'>(
         })
         const unregisterFromParentLayer =
           parentContext?.registerNestedLayer(node)
+        const document = node.ownerDocument
+        document.addEventListener('pointerdown', rememberNestedTouch, true)
         layerStack.assignPointerEventToLayers()
         layerStack.disableBodyPointerEvents(node)
         return () => {
+          document.removeEventListener('pointerdown', rememberNestedTouch, true)
           layerStack.removeLayer(node)
           unregisterFromParentLayer?.()
           layerStack.assignPointerEventToLayers()
@@ -276,7 +302,10 @@ export function DismissableLayer<T extends ValidComponent = 'div'>(
         data-kb-top-layer={props.enabled === false ? undefined : ''}
         as={props.as ?? 'div'}
         ref={[
-          setRef,
+          (element) => {
+            nestedDismissableLayers.set(element, observedNestedLayers)
+            setRef(element)
+          },
           interactOutsideRef,
           forwardedRef as (element: HTMLElement) => void,
         ]}

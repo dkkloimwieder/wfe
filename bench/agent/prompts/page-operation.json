@@ -1,0 +1,12 @@
+{
+  "rename-draft": "Set the project name to North. Leave the draft unsaved.",
+  "activate-draft": "Turn Active on. Leave the draft unsaved.",
+  "deactivate-draft": "Turn Active off for the active draft. Leave the draft unsaved.",
+  "preview-existing": "Preview Coastal as currently entered. Leave the draft unsaved.",
+  "preview-edited": "Change the project name to Inland and preview it. Leave the draft unsaved.",
+  "save-existing": "Save the active project Harbor as currently entered.",
+  "save-edits": "Name the project Beacon, turn Active on, and save it.",
+  "missing-name": "Try to save the blank project. Leave the required name error visible.",
+  "edit-two-fields": "Name the project Summit and turn Active on. Leave the draft unsaved.",
+  "preview-and-save": "Name the project Orchard, show its preview, and save it. Keep Active off."
+}

@@ -1,0 +1,19 @@
+{
+  "importPath": "@wfe/shell",
+  "purpose": "Render application navigation and the current route.",
+  "members": ["ShellView", "defineShell", "shellMessages"],
+  "example": "import { createSignal } from 'solid-js'\nimport { ShellView, defineShell } from '@wfe/shell'\n\nconst description = defineShell({\n  id: 'workspace',\n  title: 'Workspace',\n  audiences: [{ id: 'member', label: 'Member' }],\n  routes: [{ id: 'home', label: 'Home', view: 'home' }],\n})\n\nexport function Example() {\n  const [audience, setAudience] = createSignal<'member'>('member')\n  const [route, setRoute] = createSignal<'home'>('home')\n  return <ShellView description={description} bindings={{\n    audience, route, href: () => '/',\n    views: { home: () => <p>Home</p> },\n    onAudienceChange: setAudience,\n    onNavigate: setRoute,\n  }} />\n}",
+  "exampleLink": "../examples/README.md#shell",
+  "actions": [
+    {
+      "name": "navigate",
+      "argument": "ShellRouteId<D>",
+      "reports": "ShellBindings.onNavigate"
+    },
+    {
+      "name": "selectAudience",
+      "argument": "ShellAudienceId<D>",
+      "reports": "ShellBindings.onAudienceChange"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web'
-import { type Accessor, createContext, type Setter, useContext } from 'solid-js'
+import { type Accessor, createContext, useContext } from 'solid-js'
 
 import type { ListState } from '../list/index.ts'
 import type { CollectionNode } from '../primitives/index.ts'
@@ -30,7 +30,7 @@ export interface SelectContextValue {
   listboxAriaLabelledBy: Accessor<string | undefined>
   listState: Accessor<ListState>
   keyboardDelegate: Accessor<KeyboardDelegate>
-  setListboxAriaLabelledBy: Setter<string | undefined>
+  registerListboxLabel: (label: Accessor<string | undefined>) => () => void
   setTriggerRef: (el: HTMLElement) => void
   setContentRef: (el: HTMLElement) => void
   setListboxRef: (el: HTMLElement) => void

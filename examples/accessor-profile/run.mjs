@@ -1,4 +1,5 @@
 import {
+  loadPage,
   errorDetails,
   errorText,
   finalizeReport,
@@ -81,7 +82,7 @@ await withArtifactRun(
                 if (['warning', 'error'].includes(message.type()))
                   errors.push(message.text())
               })
-              await page.goto(server.url + '/')
+              await loadPage(page, server.url + '/')
               await (
                 await page.waitForFunction(() => window.accessorProfile)
               ).dispose()

@@ -1,3 +1,8 @@
+import { GeneratedFormView } from './FormView'
+import type { FormDescription, FormViewProps } from './types'
+import type { FormShape } from '@wfe/form'
+import type { JSX } from '@solidjs/web'
+
 export type {
   ActionDescription,
   ActionBinding,
@@ -23,7 +28,13 @@ export type {
   LayoutViewBindings,
 } from './types'
 
-export { FormView } from './FormView'
+export function FormView<
+  T extends object & FormShape<T>,
+  D extends FormDescription<T>,
+>(props: FormViewProps<T, D>): JSX.Element {
+  return GeneratedFormView(props)
+}
+
 export { TableView } from './TableView'
 export { LayoutView } from './LayoutView'
 

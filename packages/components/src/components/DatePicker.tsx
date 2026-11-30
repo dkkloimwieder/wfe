@@ -1,3 +1,5 @@
+import { useLocaleScope } from '../internal/locale'
+import { warnMixedControlProps } from '../internal/controlDiagnostics'
 import {
   createEditableDraft,
   createDraftValidity,
@@ -11,7 +13,6 @@ import type { ControlDecorationProps } from '../internal/controlDecoration'
 import { ControlSurface } from '../internal/controlDecoration'
 import { Icon } from './Icon'
 import {
-  createEffect,
   createSignal,
   createMemo,
   onCleanup,
@@ -24,6 +25,7 @@ import { Calendar } from './Calendar'
 import { Popover } from './Popover'
 import { Button, Input } from './NativeFields'
 import { FieldContext } from '../internal/fieldContext'
+import { createPickerFormEvents } from '../internal/pickerFormEvents'
 import {
   dateInputPattern,
   formatDateInput,
@@ -40,6 +42,7 @@ export type DatePickerProps = Pick<
   | 'max'
   | 'isDateDisabled'
   | 'locale'
+  | 'direction'
   | 'startOfWeek'
   | 'initialMonth'
 > &
@@ -60,31 +63,44 @@ export type DatePickerProps = Pick<
   }
 
 export function DatePicker(props: DatePickerProps) {
+  const scope = useLocaleScope()
+  const locale = () => props.locale ?? scope.locale()
+  const dir = () => props.direction ?? scope.dir()
+  const dateFormat = () =>
+    props.dateFormat ?? (scope.localizedDefaults() ? 'locale' : undefined)
+  warnMixedControlProps('DatePicker', props, ['value', 'defaultValue'])
   const messages = resolveDatePickerMessages(() => props.messages)
   const field = useContext(FieldContext)
   const generated = createUniqueId()
   const id = () => props.id ?? field?.baseControlId() ?? generated
   const disabled = () => props.disabled ?? field?.disabled()
   const readonly = () => props.readonly ?? field?.readonly()
-  const display = () =>
-    formatDateInput(props.value, props.dateFormat, props.locale)
-  const pattern = () => dateInputPattern(props.dateFormat, props.locale)
+  const display = () => formatDateInput(props.value, dateFormat(), locale())
+  const pattern = () => dateInputPattern(dateFormat(), locale())
   const errorId = createUniqueId()
   const [draft, setDraft] = createEditableDraft(() => [
     display(),
-    props.dateFormat,
-    props.locale,
+    dateFormat(),
+    locale(),
   ])
   const invalid = createMemo(() => {
     if (!draft().trim()) return false
-    const parsed = parseDateInput(draft(), props.dateFormat, props.locale)
+    const parsed = parseDateInput(draft(), dateFormat(), locale())
     return !parsed || !accepted(parsed)
   })
-  const [open, setOpen] = createSignal(false)
+  const locked = () => Boolean(disabled() || readonly())
+  const [open, setOpen] = createSignal<boolean>((previous) =>
+    locked() ? false : (previous ?? false),
+  )
   const [initialMonth, setInitialMonth] = createSignal(
     untrack(() => props.value ?? props.initialMonth ?? '1970-01-01'),
   )
   let input: HTMLInputElement | undefined
+  let valueInput: HTMLInputElement | undefined
+  const formEvents = createPickerFormEvents(
+    () => input,
+    () => valueInput,
+  )
   let trigger: HTMLButtonElement | undefined
   let alive = true
   onCleanup(() => {
@@ -103,12 +119,6 @@ export function DatePicker(props: DatePickerProps) {
     nativeWhenLocked: 'preserve',
     onValidityChange: (valid) => props.onValidityChange?.(valid),
   })
-  createEffect(
-    () => Boolean(disabled() || readonly()),
-    (locked) => {
-      if (locked) setOpen(false)
-    },
-  )
   function accepted(value: string) {
     return Boolean(
       parseDate(value) &&
@@ -119,19 +129,26 @@ export function DatePicker(props: DatePickerProps) {
   function change(value: string) {
     if (disabled() || readonly()) return
     setDraft(value)
-    const parsed = parseDateInput(value, props.dateFormat, props.locale)
+    const parsed = parseDateInput(value, dateFormat(), locale())
     const empty = !value.trim()
     const valid = empty || Boolean(parsed && accepted(parsed))
     if (valid) props.onValueChange(empty ? undefined : parsed)
   }
   return (
-    <div class="ui-date-picker" data-ui="">
+    <div
+      dir={dir()}
+      data-slot="date-picker-root"
+      class="ui-date-picker"
+      data-ui=""
+    >
       <Show when={!field}>
-        <label for={id()} class="ui-label">
+        <label data-slot="date-picker-label" for={id()} class="ui-label">
           {props.label}
         </label>
       </Show>
       <Popover
+        locale={locale()}
+        dir={dir()}
         open={open()}
         onOpenChange={(value) => {
           if (disabled() || readonly()) return
@@ -146,8 +163,13 @@ export function DatePicker(props: DatePickerProps) {
           setOpen(value)
         }}
       >
-        <ControlSurface class="ui-input-affix" decoration={props.decoration}>
+        <ControlSurface
+          data-slot="date-picker-surface"
+          class="ui-input-affix"
+          decoration={props.decoration}
+        >
           <Input
+            data-slot="date-picker-input"
             id={id()}
             type="text"
             data-date-invalid={invalid() ? '' : undefined}
@@ -168,7 +190,9 @@ export function DatePicker(props: DatePickerProps) {
             ref={(node) => {
               input = node
             }}
-            onValueChange={change}
+            onValueChange={(value, event) => {
+              if (!formEvents.isNotification(event)) change(value)
+            }}
             onBlur={() => {
               if (!invalid()) setDraft(display())
             }}
@@ -182,6 +206,7 @@ export function DatePicker(props: DatePickerProps) {
             }}
           />
           <Popover.Trigger
+            data-slot="date-picker-trigger"
             ref={(node) => {
               trigger = node
             }}
@@ -194,6 +219,7 @@ export function DatePicker(props: DatePickerProps) {
             <Icon name="calendar" />
           </Popover.Trigger>
           <Button
+            data-slot="date-picker-clear-button"
             type="button"
             class="ui-input-clear"
             data-ui-action="adornment"
@@ -202,7 +228,7 @@ export function DatePicker(props: DatePickerProps) {
             onClick={() => {
               if (disabled() || readonly()) return
               input?.focus({ preventScroll: true })
-              change('')
+              formEvents.commit(() => change(''))
             }}
           >
             <Icon name="cross" />
@@ -210,6 +236,7 @@ export function DatePicker(props: DatePickerProps) {
         </ControlSurface>
         <Popover.Portal>
           <Popover.Content
+            data-slot="date-picker-content"
             class="ui-date-popup"
             onOpenAutoFocus={(event) => {
               event.preventDefault()
@@ -223,7 +250,7 @@ export function DatePicker(props: DatePickerProps) {
               })
             }}
           >
-            <Popover.Title class="sr-only">
+            <Popover.Title data-slot="date-picker-title" class="sr-only">
               {messages.calendarTitle(props.label)}
             </Popover.Title>
             <Calendar
@@ -234,7 +261,8 @@ export function DatePicker(props: DatePickerProps) {
               max={props.max}
               disabled={disabled()}
               isDateDisabled={props.isDateDisabled}
-              locale={props.locale}
+              locale={locale()}
+              direction={dir()}
               startOfWeek={props.startOfWeek}
               ref={(node) => {
                 calendar = node
@@ -246,22 +274,24 @@ export function DatePicker(props: DatePickerProps) {
                 const ownedFocus = Boolean(
                   previousFocus && calendar?.contains(previousFocus),
                 )
-                props.onValueChange(value)
-                // Keep owned focus inside the parent before the selected day disappears.
-                // A caller that focuses another control keeps that explicit choice.
-                const active = trigger?.ownerDocument.activeElement
-                if (
-                  alive &&
-                  trigger?.isConnected &&
-                  !trigger.disabled &&
-                  ownedFocus &&
-                  (calendar?.contains(active ?? null) ||
-                    (active === trigger.ownerDocument.body &&
-                      !previousFocus?.isConnected))
-                )
-                  trigger.focus({ preventScroll: true })
-                setDraft(display())
-                setOpen(false)
+                formEvents.commit(() => {
+                  props.onValueChange(value)
+                  // Keep owned focus inside the parent before the selected day disappears.
+                  // A caller that focuses another control keeps that explicit choice.
+                  const active = trigger?.ownerDocument.activeElement
+                  if (
+                    alive &&
+                    trigger?.isConnected &&
+                    !trigger.disabled &&
+                    ownedFocus &&
+                    (calendar?.contains(active ?? null) ||
+                      (active === trigger.ownerDocument.body &&
+                        !previousFocus?.isConnected))
+                  )
+                    trigger.focus({ preventScroll: true })
+                  setDraft(display())
+                  setOpen(false)
+                })
               }}
             />
           </Popover.Content>
@@ -269,13 +299,22 @@ export function DatePicker(props: DatePickerProps) {
       </Popover>
       <Show when={props.name}>
         <input
+          data-slot="date-picker-hidden-input"
           type="hidden"
           name={props.name}
           value={props.value ?? ''}
           disabled={disabled()}
+          ref={(node) => {
+            valueInput = node
+          }}
         />
       </Show>
-      <span id={errorId} class="ui-field-error" hidden={!invalid()}>
+      <span
+        data-slot="date-picker-error"
+        id={errorId}
+        class="ui-field-error"
+        hidden={!invalid()}
+      >
         {errorMessage()}
       </span>
     </div>

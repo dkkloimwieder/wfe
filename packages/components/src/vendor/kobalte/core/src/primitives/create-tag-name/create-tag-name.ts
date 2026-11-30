@@ -6,13 +6,7 @@
  * https://github.com/ariakit/ariakit/blob/8a13899ff807bbf39f3d89d2d5964042ba4d5287/packages/ariakit-react-utils/src/hooks.ts
  */
 
-import {
-  type Accessor,
-  type Component,
-  createEffect,
-  createSignal,
-  untrack,
-} from 'solid-js'
+import { createMemo, type Accessor, type Component } from 'solid-js'
 
 /**
  * Returns the tag name by parsing an element ref.
@@ -27,21 +21,9 @@ export function createTagName(
   ref: Accessor<HTMLElement | undefined>,
   fallback?: Accessor<string | Component | undefined>,
 ) {
-  const [tagName, setTagName] = createSignal(
-    untrack(() => stringOrUndefined(fallback?.())),
-    {
-      ownedWrite: true,
-    },
-  )
-
-  createEffect(
+  return createMemo(
     () => ref()?.tagName.toLowerCase() || stringOrUndefined(fallback?.()),
-    (value) => {
-      setTagName(value)
-    },
   )
-
-  return tagName
 }
 
 function stringOrUndefined(value: any) {

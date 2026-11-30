@@ -1,0 +1,149 @@
+/* Keep the viewer and editor prose in the same stylesheet. */
+:where([data-ui]).ui-markdown-view {
+  display: grid;
+  gap: var(--ui-gap, 8px);
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich)
+  :is(p, h1, h2, h3, h4, h5, h6, pre, blockquote, ul, ol) {
+  margin: 0;
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) a[href],
+:where([data-ui]) .md-rich [data-slot='markdown-image-anchor'] {
+  text-decoration: underline;
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich)
+  a[href]:focus-visible {
+  outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
+  outline-offset: var(--ui-focus-offset, 0px);
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) blockquote {
+  padding-inline-start: var(--ui-gap, 8px);
+  border-inline-start: var(--ui-border-width, 1px) solid
+    var(--ui-border, #e5e5e5);
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) :is(ol, ul) {
+  padding-inline-start: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) ol {
+  list-style-position: inside;
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich)
+  ol
+  > li
+  > p:first-child {
+  display: inline;
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) li[data-task] {
+  list-style: none;
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) .ui-markdown-task {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-end: var(--ui-gap, 8px);
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) pre {
+  min-inline-size: 0;
+  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  background-color: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) img {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+/* Shared command width, scroll field, and focus rules. */
+:where([data-ui]).ui-markdown-editor {
+  --ui-field-max-width: 100%;
+  padding: var(--ui-gap, 8px);
+}
+
+:where([data-ui]) .md-editor-frame[data-scroll-field] {
+  --_ui-scroll-field-radius: var(
+    --ui-textarea-radius,
+    var(--ui-control-radius, var(--ui-radius, 0px))
+  );
+  border-radius: var(--ui-textarea-radius, var(--ui-control-radius));
+}
+
+:where([data-ui]) .md-editor-frame:has([aria-invalid='true']) {
+  border-color: var(--ui-error, #9d251e);
+}
+
+:where([data-ui]) .md-editor-frame:has([aria-disabled='true']) {
+  --ui-control-border: var(--ui-disabled-border, #f0f0f0);
+  color: var(--ui-disabled-text, #919191);
+}
+
+:where([data-ui]) .md-editor-frame:has([aria-readonly='true']) {
+  background-color: var(--ui-muted-surface, #fcfcfd);
+}
+
+:where([data-ui]) .md-rich {
+  display: block;
+  margin: 0;
+  min-block-size: 13lh;
+  white-space: pre-wrap;
+  outline: none;
+}
+
+:where([data-ui]) .md-rich[data-compact] {
+  min-block-size: 4lh;
+}
+
+:where([data-ui]) .md-rich.ui-markdown-rich > * + *,
+:where([data-ui]) .md-rich.ui-markdown-rich blockquote > * + * {
+  margin-block-start: var(--ui-gap, 8px);
+}
+
+:where([data-ui]) .md-rich ul {
+  list-style-position: inside;
+}
+
+:where([data-ui]) .md-rich li > p:first-of-type {
+  display: inline;
+}
+
+:where([data-ui]) .md-rich .md-table-scroll {
+  overflow: auto;
+  max-inline-size: 100%;
+}
+
+:where([data-ui]) .md-rich .md-caret-gap {
+  display: block;
+  min-block-size: var(--ui-gap, 8px);
+  cursor: text;
+}
+
+:where([data-ui]) .md-rich [data-caret-placeholder] {
+  display: none;
+}
+
+:where([data-ui]) .md-rich [data-markdown-unsaved] {
+  outline: var(--ui-border-width, 1px) solid var(--ui-warning-border, #a78d4d);
+}
+
+:where([data-ui]) .md-editor-frame:has(.md-rich:focus-visible),
+:where([data-ui]) .md-rich .ProseMirror-selectednode {
+  outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
+  outline-offset: var(--ui-focus-offset, 0px);
+}

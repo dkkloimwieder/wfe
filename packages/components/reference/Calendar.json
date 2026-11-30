@@ -1,0 +1,35 @@
+{
+  "importPath": "@wfe/components/calendar",
+  "purpose": "Show a calendar for choosing dates or a date range.",
+  "members": ["Calendar", "RangeCalendar"],
+  "example": "import { Calendar, RangeCalendar } from '@wfe/components/calendar'\n\nexport function Example() {\n  return (\n    <>\n      <Calendar label=\"Start date\" onValueChange={() => {}} />\n      <RangeCalendar label=\"Date range\" onValueChange={() => {}} />\n    </>\n  )\n}",
+  "gallery": "calendar-ranges",
+  "state": [
+    "data-date",
+    "data-selected",
+    "data-outside",
+    "data-range",
+    "data-range-start",
+    "data-range-end",
+    "data-multiple-months",
+    "data-readonly"
+  ],
+  "actions": [
+    {
+      "name": "select",
+      "argument": "string | CalendarRange",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "Calendar": {
+      "startOfWeek": 1,
+      "locale": "en-US"
+    },
+    "RangeCalendar": {
+      "startOfWeek": 1,
+      "locale": "en-US",
+      "numberOfMonths": 2
+    }
+  }
+}

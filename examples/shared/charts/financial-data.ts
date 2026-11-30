@@ -342,6 +342,7 @@ export function financialDefinition(
     })
   return defineChart({
     ...common,
+    color: { domain: filtered.map(({ id }) => id) },
     marks: [
       ...filtered.map((row, index) =>
         decorative(
@@ -351,6 +352,7 @@ export function financialDefinition(
               .sort((a, b) => a.x - b.x),
             {
               id: `slope-${row.id}`,
+              color: 'group',
               x: 'x',
               y: 'y',
               strokeDasharray: [undefined, '6 3', '2 3', '8 3 2 3'][index],
@@ -358,7 +360,14 @@ export function financialDefinition(
           ),
         ),
       ),
-      dot(points, { id: 'monthly-endpoints', key: 'id', x: 'x', y: 'y', r: 5 }),
+      dot(points, {
+        id: 'monthly-endpoints',
+        key: 'id',
+        x: 'x',
+        y: 'y',
+        color: 'group',
+        r: 5,
+      }),
     ],
     scales: {
       x: {

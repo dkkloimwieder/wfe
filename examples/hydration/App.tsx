@@ -1,3 +1,11 @@
+import { EventCalendar } from '@wfe/components/event-calendar'
+import { MarkdownView } from '@wfe/components/markdown'
+import { MarkdownEditor } from '@wfe/components/markdown-editor'
+import type {
+  EventCalendarEvent,
+  EventCalendarView,
+} from '@wfe/components/event-calendar'
+import hydrationCatDrawing from '../shared/appearance/cat-drawing.svg'
 import { scalarText } from '../shared/scalarText'
 import { GanttControls } from '../shared/controls/GanttControls'
 import { DragBoardControls } from '../shared/controls/DragBoardControls'
@@ -38,7 +46,7 @@ import {
 } from '../shared/controls/CollapsibleControls'
 import { StructuredClasses } from '../shared/controls/StructuredClasses'
 import '@wfe/components/styles.css'
-import { createSignal, onCleanup } from 'solid-js'
+import { createSignal, For, onCleanup } from 'solid-js'
 import {
   Button,
   Command,
@@ -54,11 +62,15 @@ import {
   StatusTile,
   Checkbox,
   Dialog,
+  Sheet,
   Field,
   HelpText,
   Icon,
   Input,
   Label,
+  LogViewport,
+  AttachmentList,
+  ImageCrop,
   ValueDisplay,
 } from '@wfe/components'
 import type { ValueFormat, CalendarRange } from '@wfe/components'
@@ -105,6 +117,160 @@ export const lifecycle = {
     checked?: boolean
     open?: boolean
   }) => {},
+}
+
+const calendarHydrationEvents: readonly EventCalendarEvent[] = [
+  {
+    id: 'rollout',
+    label: 'Pilot rollout',
+    allDay: true,
+    start: '2026-11-09',
+    end: '2026-11-17',
+  },
+  {
+    id: 'training',
+    label: 'Staff training',
+    allDay: true,
+    start: '2026-11-12',
+    end: '2026-11-13',
+  },
+  {
+    id: 'review',
+    label: 'Release review',
+    allDay: false,
+    start: new Date('2026-11-12T16:00Z'),
+    end: new Date('2026-11-12T17:00Z'),
+  },
+]
+const calendarHydrationNow = new Date('2026-11-12T01:00Z')
+
+function EventCalendarHydration() {
+  const [count, setCount] = createSignal(0)
+  return (
+    <>
+      <output id="event-calendar-range-count">{count()}</output>
+      <div id="event-calendar-hydration" style={{ height: '400px' }}>
+        <EventCalendar
+          label="Hydrated schedule"
+          defaultDate="2026-11-12"
+          now={calendarHydrationNow}
+          timeZone="America/New_York"
+          locale="en-US"
+          events={calendarHydrationEvents}
+          onRangeChange={() => setCount((value) => value + 1)}
+        />
+      </div>
+    </>
+  )
+}
+
+function CalendarEditHydration() {
+  const [requests, setRequests] = createSignal(0)
+  const event: EventCalendarEvent = {
+    id: 'server-edit',
+    label: 'Server edit',
+    allDay: true,
+    start: '2026-11-12',
+    end: '2026-11-14',
+  }
+  return (
+    <div id="calendar-edit-hydration" style={{ height: '400px' }}>
+      <output>{requests()}</output>
+      <EventCalendar
+        label="Hydrated scheduling"
+        defaultDate="2026-11-12"
+        now={calendarHydrationNow}
+        locale="en-US"
+        events={[event]}
+        onChange={() => setRequests((count) => count + 1)}
+      />
+    </div>
+  )
+}
+
+const calendarHydrationViews: readonly EventCalendarView[] = [
+  'month',
+  'week',
+  'day',
+  'agenda',
+]
+const calendarHydrationZones = [
+  { zone: 'UTC', date: '2026-11-12', instant: '2026-11-12T09:30Z' },
+  {
+    zone: 'America/New_York',
+    date: '2026-11-01',
+    instant: '2026-11-01T06:30Z',
+  },
+  {
+    zone: 'Australia/Lord_Howe',
+    date: '2026-10-04',
+    instant: '2026-10-03T15:45Z',
+  },
+]
+
+function EventCalendarHydrationMatrix() {
+  return (
+    <div data-calendar-matrix="">
+      <For each={calendarHydrationZones}>
+        {({ zone, date, instant }) => {
+          const start = new Date(instant)
+          const records: EventCalendarEvent[] = [
+            {
+              id: 'matrix',
+              label: 'Server booking',
+              allDay: false,
+              start,
+              end: new Date(+start + 30 * 60_000),
+            },
+          ]
+          return (
+            <For each={calendarHydrationViews}>
+              {(view) => (
+                <div style={{ height: '240px', width: 'min(100%, 800px)' }}>
+                  <EventCalendar
+                    label={`${zone} ${view}`}
+                    defaultDate={date}
+                    defaultView={view}
+                    now={start}
+                    timeZone={zone}
+                    locale="en-US"
+                    events={records}
+                  />
+                </div>
+              )}
+            </For>
+          )
+        }}
+      </For>
+    </div>
+  )
+}
+
+function MarkdownHydration() {
+  const [value, setValue] = createSignal(
+    '# Agenda\n\n[Jump](#agenda)\n\n- [ ] Read the agenda\n\n| A | B |\n| - | - |\n| 1 | 2 |',
+  )
+  return (
+    <>
+      <section id="adopt-markdown" aria-label="Hydrated agenda">
+        <MarkdownView
+          value={value()}
+          anchors
+          onValueChange={(next) => {
+            setValue(next)
+          }}
+        />
+      </section>
+      <form id="adopt-markdown-editor" aria-label="Hydrated editor form">
+        <MarkdownEditor
+          label="Review notes"
+          name="notes"
+          defaultValue="Draft"
+          compact
+        />
+      </form>
+    </>
+  )
 }
 
 export default function App() {
@@ -311,6 +477,25 @@ export default function App() {
       </section>
       <DragBoardControls />
       <GanttControls />
+      <EventCalendarHydration />
+      <CalendarEditHydration />
+      <MarkdownHydration />
+      <LogViewport
+        label="Hydrated message history"
+        entries={['First message', 'Second message']}
+        getKey={(entry) => entry}
+        estimateSize={24}
+        announce
+      >
+        {(entry) => entry}
+      </LogViewport>
+      <AttachmentList label="Hydrated attachments" items={[]} />
+      <ImageCrop
+        src={hydrationCatDrawing}
+        alt="A drawing of a cat"
+        defaultValue={{ x: 20, y: 20, width: 90, height: 90 }}
+      />
+      <EventCalendarHydrationMatrix />
       <CompoundFieldControls />
       <ButtonLinkControls />
       <FileControls />
@@ -500,6 +685,18 @@ export default function App() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog>
+      <Sheet forceMount>
+        <Sheet.Trigger>Open sheet to resize</Sheet.Trigger>
+        <Sheet.Content
+          id="adopt-sheet-content"
+          side="bottom"
+          snapPoints={[0.4, 1]}
+          swipeToDismiss
+        >
+          <Sheet.Title>Hydrated record sheet</Sheet.Title>
+          <Sheet.CloseButton>Close record sheet</Sheet.CloseButton>
+        </Sheet.Content>
+      </Sheet>
     </DashboardShell>
   )
 }

@@ -99,7 +99,7 @@ export function TabsTrigger<T extends ValidComponent = 'button'>(
     mergedProps.id ?? context.generateTriggerId(mergedProps.value)
 
   const isHighlighted = () =>
-    context.listState().selectionManager().focusedKey() === mergedProps.value
+    context.listState().selectionManager().isFocusedKey(mergedProps.value)
 
   const isDisabled = () => mergedProps.disabled || context.isDisabled()
 
@@ -109,9 +109,13 @@ export function TabsTrigger<T extends ValidComponent = 'button'>(
     getItem: () => ({
       ref,
       type: 'item',
-      key: mergedProps.value,
+      get key() {
+        return mergedProps.value
+      },
       textValue: '', // not applicable here
-      disabled: isDisabled(),
+      get disabled() {
+        return isDisabled()
+      },
     }),
   })
 

@@ -1,12 +1,6 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  For,
-  Show,
-  untrack,
-} from 'solid-js'
+import { useLocaleScope } from '../internal/locale'
+import { localeTimeFormat } from '../internal/dateLocale'
+import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js'
 import {
   formatTimeInput,
   timeInputPattern,
@@ -36,10 +30,15 @@ const pad = (value: number) => String(value).padStart(2, '0')
 
 /** Shared wall-clock selection. The owner validates bounds and commits its value. */
 export function TimeClock(props: TimeClockProps) {
+  const scope = useLocaleScope()
+  const locale = () => props.locale ?? scope.locale()
+  const timeFormat = () =>
+    props.timeFormat ??
+    (scope.localizedDefaults() ? localeTimeFormat(locale()!) : undefined)
   const messages = resolveTimeClockMessages(() => props.messages)
   const helpId = createUniqueId()
   const [requestedUnit, setUnit] = createSignal<ClockUnit>('hour')
-  const pattern = () => timeInputPattern(props.timeFormat)
+  const pattern = () => timeInputPattern(timeFormat())
   const twelve = () => pattern().startsWith('hh')
   const unit = () =>
     requestedUnit() === 'second' && !pattern().includes(':ss')
@@ -63,7 +62,7 @@ export function TimeClock(props: TimeClockProps) {
       formatTimeInput(
         { date: '1970-01-01', hour, minute: 0, second: 0, millisecond: 0 },
         'hh:mm a',
-        props.locale,
+        locale(),
       ).slice(6),
     )
   const currentText = () =>
@@ -302,12 +301,14 @@ function ClockUnitInput(props: {
   onValueChange: (value: number) => void
 }) {
   const id = createUniqueId()
-  const [draft, setDraft] = createSignal(untrack(() => pad(props.value)))
   const value = createMemo(() => props.value)
   let editing = false
   let requested: number | undefined
-  createEffect(value, (next) => {
-    if (!editing || next !== requested) setDraft(pad(next))
+  const [draft, setDraft] = createSignal<string>((previous) => {
+    const next = value()
+    return editing && next === requested && previous !== undefined
+      ? previous
+      : pad(next)
   })
   function restore() {
     requested = undefined

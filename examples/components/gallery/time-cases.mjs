@@ -1,12 +1,14 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
-export async function galleryTimeCases({ page, url, record }) {
+export async function galleryTimeCases({ page, url, record, reviewPage }) {
   await record(
     'gallery: standalone TimeClock responds to input and respects state',
     async () => {
       await page.setViewportSize({ width: 390, height: 820 })
-      await page.goto(`${url}?gallery=dates&viewport=phone`)
+      await loadPage(page, `${url}?gallery=dates&viewport=phone`)
       const clock = page.getByRole('group', { name: 'Time clock', exact: true })
       const dial = clock.getByRole('slider')
       const hour = clock.getByRole('textbox', { name: 'Hour', exact: true })
@@ -63,119 +65,359 @@ export async function galleryTimeCases({ page, url, record }) {
       assert.equal(await containsFocus(), false)
     },
   )
-  for (const preset of ['sketchy', 'vanilla', 'laser']) {
-    await record(
-      `gallery: ${preset} integrated datetime columns and clock`,
-      async () => {
-        await page.setViewportSize({ width: 1280, height: 900 })
-        await page.goto(`${url}?gallery=dates&preset=${preset}`)
-        const time = page.getByRole('textbox', {
-          name: 'Time (24-hour)',
-          exact: true,
-        })
-        await expect(time).toHaveValue('14:30')
-        await page
-          .getByRole('button', {
-            name: 'Open Time (24-hour) time picker',
-            exact: true,
+  await record(
+    'gallery: picker popups inherit the nearest direction',
+    async () => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await loadPage(page, `${url}?gallery=dates`)
+      const openDateTime = page.getByRole('button', {
+        name: 'Open Datetime (clock) date and time picker',
+      })
+      await openDateTime.evaluate((node) => {
+        node.closest('.ui-datetime-picker').dir = 'rtl'
+      })
+      await openDateTime.press('Enter')
+      const dateTime = page.getByRole('dialog', { name: 'Datetime (clock)' })
+      await expect(dateTime).toHaveAttribute('dir', 'rtl')
+      const selected = dateTime.locator('[data-date="2026-10-18"]')
+      await expect(selected).toBeFocused()
+      await selected.press('ArrowLeft')
+      const next = dateTime.locator('[data-date="2026-10-19"]')
+      await expect(next).toBeFocused()
+      await next.press('Enter')
+      await expect(dateTime.getByRole('slider')).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(dateTime).toBeHidden()
+
+      const openTime = page.getByRole('button', {
+        name: 'Open Time (24-hour) time picker',
+      })
+      await openTime.evaluate((node) => {
+        node.closest('.ui-time-picker').dir = 'rtl'
+      })
+      await openTime.press('Enter')
+      const time = page.getByRole('dialog', { name: 'Time (24-hour)' })
+      await expect(time).toHaveAttribute('dir', 'rtl')
+      await expect(time.getByRole('slider')).toBeFocused()
+    },
+  )
+  for (const preset of reviewPresetIds) {
+    await record(`gallery: ${preset} time picker near the window edge`, () =>
+      reviewPage(
+        async (page) => {
+          await page.setViewportSize({ width: 390, height: 820 })
+          await loadPage(
+            page,
+            `${url}?gallery=dates&preset=${preset}&viewport=phone`,
+          )
+          const name = 'Time (12-hour with seconds)'
+          const trigger = page.getByRole('button', {
+            name: `Open ${name} time picker`,
           })
-          .click()
-        const popup = page.getByRole('dialog', {
-          name: 'Time (24-hour)',
-          exact: true,
-        })
-        await popup
-          .getByRole('listbox', { name: 'Minute', exact: true })
-          .getByRole('option', { name: '07', exact: true })
-          .press('Enter')
-        await expect(time).toHaveValue('14:30')
-        await popup
-          .getByRole('button', { name: 'Apply time', exact: true })
-          .click()
-        await expect(time).toHaveValue('14:07')
-        const columns = page.getByRole('textbox', {
-          name: 'Datetime (time columns)',
-          exact: true,
-        })
-        const clock = page.getByRole('textbox', {
-          name: 'Datetime (clock)',
-          exact: true,
-        })
-        await page
-          .getByRole('button', {
-            name: 'Open Datetime (time columns) date and time picker',
-            exact: true,
-          })
-          .click()
-        const combinedPopup = page.getByRole('dialog', {
-          name: 'Datetime (time columns)',
-          exact: true,
-        })
-        await combinedPopup.locator('[data-date="2026-10-19"]').click()
-        await combinedPopup
-          .getByRole('listbox', { name: 'Hour', exact: true })
-          .getByRole('option', { name: '16', exact: true })
-          .press('Enter')
-        await expect(columns).toHaveValue('2026-10-18 14:30')
-        await combinedPopup
-          .getByRole('button', { name: 'Apply date and time', exact: true })
-          .click()
-        await expect(columns).toHaveValue('2026-10-19 16:30')
-        await expect(clock).toHaveValue('2026-10-19 16:30')
-        await page
-          .getByRole('button', {
-            name: 'Open Datetime (clock) date and time picker',
-            exact: true,
-          })
-          .click()
-        const clockPopup = page.getByRole('dialog', {
-          name: 'Datetime (clock)',
-          exact: true,
-        })
-        await clockPopup.locator('[data-date="2026-10-20"]').click()
-        const dial = clockPopup.getByRole('slider')
-        await expect(dial).toBeFocused()
-        await dial.press('ArrowUp')
-        await dial.press('Enter')
-        await dial.press('End')
-        await expect(clock).toHaveValue('2026-10-19 16:30')
-        await clockPopup
-          .getByRole('button', { name: 'Apply date and time', exact: true })
-          .click()
-        await expect(clock).toHaveValue('2026-10-20 17:59')
-        await expect(columns).toHaveValue('2026-10-20 17:59')
-        await clock.fill('2026-10-20 25:00')
-        assert.equal(
-          await clock.evaluate((node) => node.validity.customError),
-          true,
-        )
-        await clock.press('Escape')
-        await expect(clock).toHaveValue('2026-10-20 17:59')
-        await page.setViewportSize({ width: 390, height: 844 })
-        for (const name of ['Datetime (time columns)', 'Datetime (clock)']) {
-          await page
-            .getByRole('button', {
-              name: `Open ${name} date and time picker`,
-              exact: true,
+          await trigger.evaluate((node) => {
+            // Put the trigger at the lower window edge in a narrow field.
+            Object.assign(node.closest('.ui-time-picker').style, {
+              position: 'fixed',
+              inset: 'auto 0 0 auto',
+              width: '110px',
             })
+          })
+          await trigger.tap()
+          const popup = page.getByRole('dialog', { name, exact: true })
+          const dial = popup.getByRole('slider')
+          await expect(dial).toBeFocused()
+          await expect
+            .poll(() =>
+              dial.evaluate((node) => {
+                const face = node.getBoundingClientRect()
+                const surface = node
+                  .closest('[role="dialog"]')
+                  .getBoundingClientRect()
+                return (
+                  face.left >= Math.max(0, surface.left) &&
+                  face.right <= Math.min(innerWidth, surface.right) &&
+                  face.top >= Math.max(0, surface.top) &&
+                  face.bottom <= Math.min(innerHeight, surface.bottom)
+                )
+              }),
+            )
+            .toBe(true)
+          const input = page.getByRole('textbox', { name, exact: true })
+          const original = await input.inputValue()
+          await popup.getByRole('button', { name: 'AM', exact: true }).tap()
+          await dial.press('Enter')
+          await expect(dial).toHaveAccessibleName('Minute')
+          const face = await dial.boundingBox()
+          const tick = await dial.getByText('25', { exact: true }).boundingBox()
+          assert.ok(face && tick)
+          await dial.tap({
+            position: {
+              x: tick.x + tick.width / 2 - face.x,
+              y: tick.y + tick.height / 2 - face.y,
+            },
+          })
+          await expect(dial).toHaveAccessibleName('Second')
+          await dial.press('End')
+          await expect(input).toHaveValue(original)
+          await popup.getByRole('button', { name: 'Apply time' }).tap()
+          await expect(input).toHaveValue(/^\d{2}:25:59 AM$/)
+        },
+        { hasTouch: true },
+      ),
+    )
+
+    for (const phone of [false, true]) {
+      await record(
+        `gallery: ${preset} datetime stages stay in place on ${phone ? 'phone' : 'desktop'}`,
+        async () => {
+          await page.setViewportSize(
+            phone ? { width: 390, height: 820 } : { width: 1280, height: 900 },
+          )
+          await loadPage(
+            page,
+            `${url}?gallery=dates&preset=${preset}${phone ? '&viewport=phone' : ''}`,
+          )
+          const input = page.getByRole('textbox', {
+            name: 'Datetime (clock)',
+            exact: true,
+          })
+          const trigger = page.getByRole('button', {
+            name: 'Open Datetime (clock) date and time picker',
+          })
+          const popup = page.getByRole('dialog', { name: 'Datetime (clock)' })
+          const dial = popup.getByRole('slider')
+          const selected = popup.locator('[data-date="2026-10-18"]')
+          await expect(input).toHaveValue('2026-10-18 14:30')
+          await trigger.click()
+          await expect(selected).toBeFocused()
+          await expect(dial).toHaveCount(0)
+          const before = await pickerBounds(popup)
+          const firstClock = await firstPickerStageFrame(
+            selected,
+            phone ? 'click' : 'keydown',
+            () => (phone ? selected.click() : selected.press('Enter')),
+          )
+          assert.equal(firstClock.time, true)
+          expectSamePickerAnchor(
+            before,
+            firstClock.bounds,
+            await trigger.boundingBox(),
+          )
+          await expect(dial).toBeFocused()
+          await dial.press('ArrowUp')
+          await dial.press('Enter')
+          await dial.press('End')
+          const back = popup.getByRole('button', { name: 'Back to date' })
+          const firstCalendar = await firstPickerStageFrame(back, 'click', () =>
+            back.click(),
+          )
+          assert.equal(firstCalendar.time, false)
+          assert.deepEqual(firstCalendar.bounds, before)
+          await expect(selected).toBeFocused()
+          await expect(dial).toHaveCount(0)
+          const nextClock = await firstPickerStageFrame(
+            selected,
+            'keydown',
+            () => selected.press('Enter'),
+          )
+          assert.equal(nextClock.time, true)
+          expectSamePickerAnchor(
+            before,
+            nextClock.bounds,
+            await trigger.boundingBox(),
+          )
+          await expect(dial).toBeFocused()
+          await expect(dial).toHaveAccessibleName('Hour')
+          await expect(input).toHaveValue('2026-10-18 14:30')
+          await popup
+            .getByRole('button', { name: 'Apply date and time' })
             .click()
-          const dialog = page.getByRole('dialog', { name, exact: true })
-          if (name === 'Datetime (clock)')
-            await dialog.locator('[data-date="2026-10-21"]').click()
+          await expect(input).toHaveValue('2026-10-18 15:59')
+          await expect(trigger).toBeFocused()
+          await trigger.click()
+          await popup.locator('[data-date="2026-10-20"]').click()
+          await popup
+            .getByRole('button', { name: 'Apply date and time' })
+            .click()
+          await expect(input).toHaveValue('2026-10-20 15:59')
+          await input.fill('2026-10-20 25:00')
           assert.equal(
-            await dialog.evaluate((node) => {
-              const rect = node.getBoundingClientRect()
-              return rect.left >= 0 && rect.right <= innerWidth
-            }),
+            await input.evaluate((node) => node.validity.customError),
             true,
           )
-          await dialog
-            .getByRole('button', { name: 'Cancel', exact: true })
-            .click()
-          await expect(dialog).toBeHidden()
-          await expect(clock).toHaveValue('2026-10-20 17:59')
-        }
-      },
-    )
+          await input.press('Escape')
+          await expect(input).toHaveValue('2026-10-20 15:59')
+        },
+      )
+      for (const upward of [false, true]) {
+        await record(
+          `gallery: ${preset} datetime compact stages open ${upward ? 'up' : 'down'} on ${phone ? 'phone' : 'desktop'}`,
+          async () => {
+            await page.setViewportSize({
+              width: phone ? 390 : 1280,
+              height: phone ? 820 : 900,
+            })
+            await loadPage(page, `${url}?gallery=dates&preset=${preset}`)
+            const trigger = page.getByRole('button', {
+              name: 'Open Datetime (clock) date and time picker',
+            })
+            await trigger.evaluate((node, upward) => {
+              const picker = node.closest('.ui-datetime-picker')
+              Object.assign(picker.style, {
+                position: 'fixed',
+                insetInlineStart: '24px',
+                [upward ? 'bottom' : 'top']: '24px',
+                zIndex: '50',
+              })
+            }, upward)
+            const popup = page.getByRole('dialog', { name: 'Datetime (clock)' })
+            await trigger.click()
+            const day = popup.locator('[data-date="2026-10-31"]')
+            const before = await pickerBounds(popup)
+            const anchor = await trigger.boundingBox()
+            assert.ok(anchor)
+            assert.equal(before.y < anchor.y, upward)
+            await expectCompactPicker(popup)
+            const cell = await day.boundingBox()
+            assert.ok(cell)
+            const firstClock = await firstPickerStageFrame(day, 'click', () =>
+              page.mouse.dblclick(
+                cell.x + cell.width / 2,
+                cell.y + cell.height / 2,
+              ),
+            )
+            assert.equal(firstClock.time, true)
+            expectSamePickerAnchor(before, firstClock.bounds, anchor)
+            await expect(popup.getByRole('slider')).toBeFocused()
+            await expect(popup.getByRole('slider')).toHaveAttribute(
+              'aria-valuenow',
+              '14',
+            )
+            await expect(
+              popup.getByRole('button', { name: 'Apply date and time' }),
+            ).toBeEnabled()
+            const after = await pickerBounds(popup)
+            expectSamePickerAnchor(before, after, anchor)
+            assert.notEqual(before.height, after.height)
+            await expectCompactPicker(popup)
+            const nextAction = await page.evaluate(
+              ({ x, y, width, height }) =>
+                document
+                  .elementFromPoint(x + width / 2, y + height / 2)
+                  ?.closest('button')
+                  ?.textContent?.trim(),
+              cell,
+            )
+            assert.ok(!['Apply date and time', 'Cancel'].includes(nextAction))
+            await expect(
+              page.getByRole('textbox', {
+                name: 'Datetime (clock)',
+                exact: true,
+              }),
+            ).toHaveValue('2026-10-18 14:30')
+          },
+        )
+      }
+    }
   }
+}
+
+async function firstPickerStageFrame(control, event, changeStage) {
+  const capture = await control.evaluateHandle((node, event) => {
+    const popup = node.closest('[role="dialog"]')
+    const time = popup.querySelector('.ui-datetime-time-stage')
+    const sample = { frame: undefined }
+    node.addEventListener(
+      event,
+      () => {
+        // Capture the first frame after input, before Playwright can poll.
+        sample.frame = new Promise((resolve) => {
+          requestAnimationFrame(() => {
+            const { x, y, width, height } = popup.getBoundingClientRect()
+            resolve({
+              time: !time.hidden,
+              bounds: {
+                x: Math.round(x),
+                y: Math.round(y),
+                width: Math.round(width),
+                height: Math.round(height),
+              },
+            })
+          })
+        })
+      },
+      { capture: true, once: true },
+    )
+    return sample
+  }, event)
+  try {
+    await changeStage()
+    const frame = await capture.evaluate(({ frame }) => frame)
+    assert.ok(frame, `Expected a ${event} event on the stage control`)
+    return frame
+  } finally {
+    await capture.dispose()
+  }
+}
+
+async function expectCompactPicker(popup) {
+  const { gap, spaces, hiddenError } = await popup.evaluate((node) => {
+    const style = getComputedStyle(node)
+    const box = node.getBoundingClientRect()
+    const content = [...node.children].filter(
+      (child) =>
+        child.matches(
+          '.ui-datetime-stages, .ui-datetime-zone, .ui-field-error, .ui-form-actions',
+        ) && child.getClientRects().length > 0,
+    )
+    const rectangles = content.map((child) => child.getBoundingClientRect())
+    return {
+      gap: parseFloat(style.rowGap),
+      spaces: [
+        rectangles[0].top - box.top - parseFloat(style.borderTopWidth),
+        ...rectangles
+          .slice(1)
+          .map((rect, index) => rect.top - rectangles[index].bottom),
+        box.bottom -
+          rectangles.at(-1).bottom -
+          parseFloat(style.borderBottomWidth),
+      ],
+      hiddenError:
+        node.querySelector('.ui-field-error').getClientRects().length === 0,
+    }
+  })
+  assert.equal(hiddenError, true)
+  for (const space of spaces)
+    assert.ok(
+      Math.abs(space - gap) <= 1,
+      `Expected ${gap}px gap, got ${space}px`,
+    )
+}
+
+export function expectSamePickerAnchor(before, after, trigger) {
+  assert.ok(trigger)
+  assert.equal(after.x, before.x)
+  assert.equal(after.width, before.width)
+  const upward = before.y < trigger.y
+  const edge = ({ y, height }) => y + (upward ? height : 0)
+  assert.ok(
+    Math.abs(edge(before) - edge(after)) <= 1,
+    `The anchored edge moved from ${edge(before)} to ${edge(after)}. ${JSON.stringify({ before, after, trigger })}`,
+  )
+}
+
+export async function pickerBounds(popup) {
+  // Let the shared positioner finish its layout update.
+  return popup.evaluate(async (node) => {
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    )
+    const { x, y, width, height } = node.getBoundingClientRect()
+    return {
+      x: Math.round(x),
+      y: Math.round(y),
+      width: Math.round(width),
+      height: Math.round(height),
+    }
+  })
 }

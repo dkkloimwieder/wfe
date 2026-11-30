@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components/theme",
+  "purpose": "Apply a theme to a page or a section.",
+  "members": ["Theme"],
+  "example": "import { Theme } from '@wfe/components/theme'\n\nexport function Example() {\n  return (\n    <Theme mode=\"light\"><p>Workspace</p></Theme>\n  )\n}",
+  "gallery": "themes",
+  "state": ["data-ui", "data-ui-mode", "data-ui-density", "data-ui-preset"]
+}

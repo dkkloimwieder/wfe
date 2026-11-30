@@ -21,6 +21,7 @@ export type CollapsibleSectionProps = Omit<
 /** Titled disclosure section for forms, filters and navigation groups. */
 export function CollapsibleSection(props: CollapsibleSectionProps) {
   const icon = createMemo(() => props.icon)
+  const count = createMemo(() => props.count)
   const attributes = omit(
     props,
     'title',
@@ -55,9 +56,9 @@ export function CollapsibleSection(props: CollapsibleSectionProps) {
           <span class="ui-section-label">
             {/* A count keeps the title in its own element, so the title
                 stays findable by its exact text. */}
-            <Show when={props.count !== undefined} fallback={props.title}>
+            <Show when={count() !== undefined} fallback={props.title}>
               <span>{props.title}</span>
-              <span class="ui-section-count">{props.count}</span>
+              <span class="ui-section-count">{count()}</span>
             </Show>
           </span>
         </span>

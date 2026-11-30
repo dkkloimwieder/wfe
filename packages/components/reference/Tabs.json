@@ -1,0 +1,37 @@
+{
+  "importPath": "@wfe/components/tabs",
+  "purpose": "Switch between related panels.",
+  "members": ["Tabs"],
+  "example": "import { Tabs } from '@wfe/components/tabs'\n\nexport function Example() {\n  return (\n    <Tabs defaultValue=\"one\">\n      <Tabs.List aria-label=\"Record views\"><Tabs.Trigger value=\"one\">Overview</Tabs.Trigger></Tabs.List>\n      <Tabs.Content value=\"one\">Record overview</Tabs.Content>\n    </Tabs>\n  )\n}",
+  "gallery": "tabs",
+  "requiredParts": ["Tabs.List", "Tabs.Trigger", "Tabs.Content"],
+  "state": [
+    "data-orientation",
+    "data-selected",
+    "data-disabled",
+    "data-highlighted",
+    "data-padding",
+    "data-key",
+    "data-variant",
+    "data-tone"
+  ],
+  "slots": ["tabs-root", "tabs-list", "tabs-trigger", "tabs-content"],
+  "actions": [
+    {
+      "name": "select",
+      "argument": "string",
+      "reports": "onValueChange"
+    }
+  ],
+  "notes": "Supply a nonempty value or defaultValue. Use the same value for a trigger and its panel.",
+  "defaults": {
+    "Tabs": {
+      "panelMount": "retain",
+      "orientation": "horizontal",
+      "activationMode": "automatic"
+    },
+    "Tabs.Content": {
+      "padding": "default"
+    }
+  }
+}

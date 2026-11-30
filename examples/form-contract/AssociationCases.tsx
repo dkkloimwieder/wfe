@@ -1,27 +1,104 @@
 import { Show, createSignal } from 'solid-js'
 import {
+  Avatar,
   Button,
   Checkbox,
   Combobox,
   Field,
   FieldError,
+  FormGrid,
   HelpText,
+  HoverCard,
   Input,
   Label,
   NativeSelect,
+  OneTimeCodeInput,
   Select,
   SelectField,
   Switch,
   Textarea,
 } from '@wfe/components'
 import { App } from './App'
+import catDrawing from '../shared/appearance/cat-drawing.svg'
 
 /** Additional public API cases used only by the hydration entry. */
 export function HydrationApp(props: Parameters<typeof App>[0]) {
   return (
     <App {...props}>
       <AssociationCases />
+      <FooterCases />
+      <OneTimeCodeCase />
+      <ProfileCase />
     </App>
+  )
+}
+
+function ProfileCase() {
+  return (
+    <section data-ui="" aria-label="Profile hydration case">
+      <Avatar src={catDrawing} name="Nadia Chen" alt="A drawing of a cat" />
+      <HoverCard
+        href="#profile-destination"
+        label="Hydrated profile preview"
+        content={<Button>Contact person</Button>}
+      >
+        Profile link
+      </HoverCard>
+      <p id="profile-destination">Profile destination</p>
+    </section>
+  )
+}
+
+function OneTimeCodeCase() {
+  const [complete, setComplete] = createSignal('')
+  return (
+    <section aria-label="One-time-code case">
+      <OneTimeCodeInput
+        label="Hydrated code"
+        description={<span>Enter the message code.</span>}
+        length={4}
+        defaultValue="147"
+        groups={[2, 2]}
+        onComplete={setComplete}
+      />
+      <output aria-label="Completed code">{complete()}</output>
+    </section>
+  )
+}
+
+function FooterCases() {
+  const [submits, setSubmits] = createSignal(0)
+  const [clicks, setClicks] = createSignal(0)
+  return (
+    <section aria-label="Form footer cases">
+      <FormGrid
+        as="form"
+        novalidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          setSubmits((count) => count + 1)
+        }}
+        footer={<Button type="submit">Submit footer form</Button>}
+      >
+        <Field required>
+          <Label>Footer form field</Label>
+          <Input />
+          <Show when={submits() === 0}>
+            <HelpText>Enter a name.</HelpText>
+          </Show>
+        </Field>
+      </FormGrid>
+      <FormGrid
+        footer={
+          <Button onClick={() => setClicks((count) => count + 1)}>
+            Run layout action
+          </Button>
+        }
+      >
+        <p>Layout fields</p>
+      </FormGrid>
+      <output aria-label="Footer actions">{submits() + clicks()}</output>
+    </section>
   )
 }
 function AssociationCases() {

@@ -21,6 +21,7 @@ export class ListKeyboardDelegate implements KeyboardDelegate {
     ref?: Accessor<HTMLElement | undefined>,
     collator?: Accessor<Intl.Collator | undefined>,
     private isItemReachable?: (item: CollectionNode) => boolean,
+    private getSearchText?: (item: CollectionNode) => string,
   ) {
     this.collection = collection
     this.ref = ref
@@ -177,9 +178,10 @@ export class ListKeyboardDelegate implements KeyboardDelegate {
       const item = this.collection().getItem(key)
 
       if (item) {
-        const substring = item.textValue.slice(0, search.length)
+        const text = this.getSearchText?.(item) ?? item.textValue
+        const substring = text.slice(0, search.length)
 
-        if (item.textValue && collator.compare(substring, search) === 0) {
+        if (text && collator.compare(substring, search) === 0) {
           return key
         }
       }

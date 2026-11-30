@@ -1,7 +1,9 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 import { reviewFinancial } from '../../shared/charts/financial-review.mjs'
 export async function financialCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2])
       await record(`gallery: financial ${preset} scheme ${scheme}`, () =>
         reviewPage(async (page) => {
@@ -9,7 +11,8 @@ export async function financialCases({ url, record, reviewPage }) {
             width: scheme === 2 ? 390 : 1280,
             height: 1000,
           })
-          await page.goto(
+          await loadPage(
+            page,
             `${url}?gallery=chart-financial&preset=${preset}&scheme=${scheme}`,
           )
           await reviewFinancial(page)
@@ -17,7 +20,7 @@ export async function financialCases({ url, record, reviewPage }) {
       )
   await record('gallery: financial disposal closes details and callbacks', () =>
     reviewPage(async (page) => {
-      await page.goto(`${url}?gallery=chart-financial`)
+      await loadPage(page, `${url}?gallery=chart-financial`)
       const svg = page.getByRole('img', { name: 'Candlestick', exact: true })
       await svg.focus()
       await svg.press('ArrowRight')

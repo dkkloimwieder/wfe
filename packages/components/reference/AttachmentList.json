@@ -1,0 +1,13 @@
+{
+  "importPath": "@wfe/components/attachment-list",
+  "purpose": "Show file previews, upload progress, and file actions from application records.",
+  "members": ["AttachmentList"],
+  "example": "import { AttachmentList, type Attachment } from '@wfe/components/attachment-list'\n\nexport function RecordFiles(props: { items: readonly Attachment[] }) {\n  return <AttachmentList label=\"Record attachments\" items={props.items} />\n}\n",
+  "gallery": "attachments",
+  "slots": [
+    "attachment-list",
+    "attachment-list-item",
+    "attachment-list-name",
+    "attachment-list-status"
+  ]
+}

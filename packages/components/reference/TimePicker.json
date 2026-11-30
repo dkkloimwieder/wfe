@@ -1,0 +1,41 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Enter or choose a time.",
+  "members": ["TimePicker"],
+  "example": "import { createSignal } from 'solid-js'\nimport { TimePicker } from '@wfe/components'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return <TimePicker label=\"Start time\" value={value()} onValueChange={setValue} />\n}",
+  "gallery": "dates",
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-time-view",
+    "data-ui-action",
+    "data-unit",
+    "data-inner",
+    "data-active"
+  ],
+  "slots": [
+    "time-picker-root",
+    "time-picker-label",
+    "time-picker-surface",
+    "time-picker-input",
+    "time-picker-trigger",
+    "time-picker-clear-button",
+    "time-picker-content",
+    "time-picker-title",
+    "time-picker-apply-button",
+    "time-picker-hidden-input",
+    "time-picker-error"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string | undefined",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "TimePicker": {
+      "timeView": "clock"
+    }
+  }
+}

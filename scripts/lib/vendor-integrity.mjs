@@ -29,6 +29,7 @@ export async function checkVendorIntegrity(root) {
     'charts',
     'icons',
     'dnd-kit',
+    'markdown',
   ])
     expected.push(`${directory}/provenance.json`, `${directory}/README.md`)
   expected.push(
@@ -131,7 +132,9 @@ export async function checkVendorIntegrity(root) {
               ? new Set(['d3-array', 'd3-scale', 'd3-shape'])
               : item.family === 'dnd'
                 ? new Set(['@preact/signals-core'])
-                : new Set()
+                : item.family === 'markdown'
+                  ? new Set(['mdast-util-from-markdown'])
+                  : new Set()
         assert.ok(
           allowed.has(imported) && !imported.startsWith('@kobalte/'),
           `Unexpected external vendor import: ${item.path}: ${imported}`,

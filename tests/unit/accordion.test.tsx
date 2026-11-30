@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, render } from '@solidjs/testing-library'
 import { createSignal, Errored, flush, onCleanup } from 'solid-js'
 import { Accordion } from '@wfe/components/accordion'
+import { expectUnitErrors } from './diagnostics'
 afterEach(cleanup)
 
 test('single-open requests accept or reject without prop echoes and preserve drafts', () => {
@@ -264,4 +265,5 @@ test('reactive empty item values report an error through the owner', () => {
   setValue('')
   flush()
   expect(h.getByRole('alert').textContent).toContain('nonempty string value')
+  expectUnitErrors('Error: Accordion.Item requires a nonempty string value')
 })

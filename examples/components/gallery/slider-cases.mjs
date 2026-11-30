@@ -1,7 +1,9 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 
 export async function sliderCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2]) {
       await record(
         `gallery: sliders ${preset} scheme ${scheme} preserve accepted values and focus`,
@@ -12,7 +14,7 @@ export async function sliderCases({ url, record, reviewPage }) {
               height: 900,
             })
             const route = `${url}?gallery=sliders&preset=${preset}&scheme=${scheme}`
-            await page.goto(route)
+            await loadPage(page, route)
             const volume = page.getByRole('slider', {
               name: 'Volume',
               exact: true,
@@ -58,7 +60,7 @@ export async function sliderCases({ url, record, reviewPage }) {
             await expect(page.locator('[data-slider-commit]')).toHaveText(
               committed,
             )
-            await page.goto(route + '&state=readonly')
+            await loadPage(page, route + '&state=readonly')
             const readonly = page.getByRole('slider', {
               name: 'Volume',
               exact: true,
@@ -66,7 +68,7 @@ export async function sliderCases({ url, record, reviewPage }) {
             await readonly.press('End')
             await expect(readonly).toHaveAttribute('aria-readonly', 'true')
             await expect(readonly).toHaveAttribute('aria-valuenow', '30')
-            await page.goto(route + '&state=disabled')
+            await loadPage(page, route + '&state=disabled')
             await expect(
               page.getByRole('slider', { name: 'Volume', exact: true }),
             ).toHaveAttribute('aria-disabled', 'true')
@@ -84,7 +86,7 @@ export async function sliderCases({ url, record, reviewPage }) {
     () =>
       reviewPage(async (page) => {
         await page.setViewportSize({ width: 390, height: 844 })
-        await page.goto(`${url}?gallery=sliders`)
+        await loadPage(page, `${url}?gallery=sliders`)
         const volume = page.getByRole('slider', { name: 'Volume', exact: true })
         await volume.scrollIntoViewIfNeeded()
         const box = await page

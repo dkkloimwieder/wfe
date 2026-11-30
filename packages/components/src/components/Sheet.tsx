@@ -1,5 +1,15 @@
+import { renderDialogRoot } from './dialogRoot'
 import { styledClasses } from '../internal/classes'
-import { omit } from 'solid-js'
+import { createMemo, omit, Show } from 'solid-js'
+import { createControllableSignal } from '@solid-primitives/controlled-signal'
+import { useDialogContext } from '../internal/controls/dialog'
+import {
+  createSheetGesture,
+  resolveSheetSnapPoints,
+  sheetSnapHeight,
+  sheetSnapPoints,
+} from '../internal/sheetGesture'
+import { DragHandleButton } from '../internal/DragHandleButton'
 import { Dialog, DialogContent } from './Dialog'
 import type { DialogContentProps, DialogRootProps } from './Dialog'
 import type { Component } from 'solid-js'
@@ -14,23 +24,123 @@ export type SheetContentProps<
   side?: SheetSide
   /** Give a left or right sheet more room, up to the viewport width. */
   size?: 'default' | 'wide'
+  /** Allow a drag toward the edge to request dismissal. */
+  swipeToDismiss?: boolean
+  /** Bottom sheet heights. Values up to 1 are viewport fractions. Larger values are pixels. */
+  snapPoints?: readonly number[]
+  /** The accepted point from snapPoints. */
+  snap?: number
+  /** The initial point in uncontrolled mode. The first point is the fallback. */
+  defaultSnap?: number
+  /** Request a point from snapPoints. Keep snap unchanged to reject the request. */
+  onSnapChange?: (snap: number) => void
+  /** Accessible name for the gesture button. */
+  dragHandleLabel?: string
 }
 export function SheetContent<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SheetContentProps<T>>,
 ) {
-  const rest = omit(props, 'side', 'size') as typeof props
+  const rest = omit(
+    props,
+    'side',
+    'size',
+    'swipeToDismiss',
+    'snapPoints',
+    'snap',
+    'defaultSnap',
+    'onSnapChange',
+    'dragHandleLabel',
+  ) as typeof props
+  const dialog = useDialogContext()
+  const side = () => props.side ?? 'right'
+  const points = createMemo(() =>
+    sheetSnapPoints(side() === 'bottom' ? props.snapPoints : undefined),
+  )
+  const [requestedSnap, setSnap] = createControllableSignal<number>({
+    value: () => props.snap,
+    defaultValue: () => props.defaultSnap,
+    onChange: (value) => props.onSnapChange?.(value),
+  })
+  const snap = () => {
+    const value = requestedSnap()
+    return value !== undefined && points().includes(value) ? value : points()[0]
+  }
+  const changeSnap = (value: number) => {
+    if (value !== snap()) setSnap(value)
+  }
+  const swipe = () => props.swipeToDismiss === true
+  const enabled = () => swipe() || points().length > 1
+
+  function moveSnap(button: HTMLElement, step: number, cycle = false) {
+    const sizes = resolveSheetSnapPoints(points(), button)
+    if (sizes.length < 2) {
+      if (cycle && swipe()) dialog.close()
+      return
+    }
+    const index = sizes.findIndex((point) => point.value === snap())
+    const next = sizes[cycle ? (index + step) % sizes.length : index + step]
+    if (next) changeSnap(next.value)
+  }
+
+  const dragging = createSheetGesture({
+    node: () =>
+      enabled() && dialog.isOpen() ? dialog.contentRef() : undefined,
+    side,
+    swipe,
+    points,
+    snap,
+    changeSnap,
+    close: dialog.close,
+  })
+  const style = () => {
+    const value = snap()
+    if (value === undefined) return props.style
+    const height = sheetSnapHeight(value)
+    return typeof props.style === 'string'
+      ? `${props.style};--_ui-sheet-snap-size:${height}`
+      : { ...props.style, '--_ui-sheet-snap-size': height }
+  }
   const Primitive = DialogContent as Component<typeof props>
   return (
     <Primitive
       {...rest}
       class={styledClasses('ui-sheet', props.class)}
-      data-side={props.side ?? 'right'}
+      data-side={side()}
       data-size={props.size === 'wide' ? 'wide' : undefined}
-    />
+      data-sheet-gesture={enabled() ? '' : undefined}
+      data-sheet-snap={snap()}
+      style={style()}
+    >
+      <Show when={enabled()}>
+        <div class="ui-sheet-handle">
+          <DragHandleButton
+            data-slot="sheet-handle"
+            label={
+              props.dragHandleLabel ??
+              (points().length > 1 ? 'Resize sheet' : 'Dismiss sheet')
+            }
+            orientation={
+              side() === 'top' || side() === 'bottom'
+                ? 'horizontal'
+                : 'vertical'
+            }
+            dragging={dragging()}
+            onClick={(event) => moveSnap(event.currentTarget, 1, true)}
+            onKeyDown={(event) => {
+              if (points().length < 2) return
+              if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+              event.preventDefault()
+              moveSnap(event.currentTarget, event.key === 'ArrowUp' ? 1 : -1)
+            }}
+          />
+        </div>
+      </Show>
+      {props.children}
+    </Primitive>
   )
 }
 export function SheetRoot(props: SheetRootProps) {
-  return <Dialog.Root {...props} />
+  return renderDialogRoot(props, 'sheet')
 }
 
 export const Sheet = /* @__PURE__ */ Object.assign(SheetRoot, {

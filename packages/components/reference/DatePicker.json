@@ -1,0 +1,36 @@
+{
+  "importPath": "@wfe/components/calendar",
+  "purpose": "Enter or choose a date.",
+  "members": ["DatePicker"],
+  "example": "import { createSignal } from 'solid-js'\nimport { DatePicker } from '@wfe/components/calendar'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return <DatePicker label=\"Start date\" value={value()} onValueChange={setValue} />\n}",
+  "gallery": "dates",
+  "state": [
+    "data-expanded",
+    "data-closed",
+    "data-ui-action",
+    "data-date",
+    "data-selected",
+    "data-outside",
+    "data-range-start",
+    "data-range-end"
+  ],
+  "slots": [
+    "date-picker-root",
+    "date-picker-label",
+    "date-picker-surface",
+    "date-picker-input",
+    "date-picker-trigger",
+    "date-picker-clear-button",
+    "date-picker-content",
+    "date-picker-title",
+    "date-picker-hidden-input",
+    "date-picker-error"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string | undefined",
+      "reports": "onValueChange"
+    }
+  ]
+}

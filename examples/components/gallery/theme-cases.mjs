@@ -1,8 +1,131 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { choiceControl } from '../../shared/controls/select-review.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
-export async function galleryThemeCases({ page, url, record }) {
+export async function measureCleanContrast(page) {
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click()
+  const palette = async (label) => {
+    const swatches = page
+      .getByRole('group', { name: `${label} colors`, exact: true })
+      .getByRole('button')
+    await swatches.first().waitFor()
+    return swatches.evaluateAll((buttons) =>
+      buttons.map((button) => button.title.toLowerCase().replaceAll(' ', '-')),
+    )
+  }
+  const choices = {
+    primary: [null, ...(await palette('Primary'))],
+    secondary: await palette('Secondary'),
+    accent: await palette('Accent'),
+  }
+  return page.locator('.gallery-shell').evaluate((root, choices) => {
+    const scope = document.createElement('div')
+    scope.dataset.uiTokens = ''
+    scope.dataset.uiPreset = 'clean'
+    root.append(scope)
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const pixel = canvas.getContext('2d', { willReadFrequently: true })
+    const color = (token) => `var(--ui-${token})`
+    const luminance = (paint) => {
+      pixel.clearRect(0, 0, 1, 1)
+      scope.style.color = paint
+      pixel.fillStyle = getComputedStyle(scope).color
+      pixel.fillRect(0, 0, 1, 1)
+      const [red, green, blue] = [...pixel.getImageData(0, 0, 1, 1).data].map(
+        (byte) => {
+          const channel = byte / 255
+          return channel <= 0.04045
+            ? channel / 12.92
+            : ((channel + 0.055) / 1.055) ** 2.4
+        },
+      )
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+    const contrast = (foreground, background, opacity = 100) => {
+      const back = color(background)
+      const front = `color-mix(in srgb, ${color(foreground)} ${opacity}%, ${back})`
+      const values = [luminance(front), luminance(back)]
+      return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05)
+    }
+    const againstSurfaces = (foreground, opacity) =>
+      Math.min(
+        ...['surface-1', 'surface-2', 'surface-3', 'highlight'].map((surface) =>
+          contrast(foreground, surface, opacity),
+        ),
+      )
+    try {
+      return ['light', 'dark', 'monochrome'].map((mode) => {
+        scope.dataset.uiMode = mode
+        const roles = Object.entries(choices).flatMap(([role, names]) =>
+          names.map((name) => {
+            if (name) scope.setAttribute(`data-ui-${role}`, name)
+            else scope.removeAttribute(`data-ui-${role}`)
+            return {
+              role,
+              name: name ?? 'default',
+              onSurface: againstSurfaces(role),
+              onFill: contrast(`on-${role}`, role),
+            }
+          }),
+        )
+        return {
+          mode,
+          roles,
+          text: againstSurfaces('text'),
+          muted: againstSurfaces('muted-text'),
+          // The shared chart renderer draws its default tick labels at 68%.
+          chartTick: againstSurfaces('chart-muted-text', 68),
+          control: againstSurfaces('control-border'),
+          focus: againstSurfaces('focus-ring'),
+          success: againstSurfaces('success'),
+          warning: contrast('warning-text', 'warning-surface'),
+          warningBorder: contrast('warning-border', 'warning-surface'),
+          danger: againstSurfaces('error'),
+        }
+      })
+    } finally {
+      scope.remove()
+    }
+  }, choices)
+}
+
+export async function galleryThemeCases({ page, url, record, reviewPage }) {
+  await record(
+    'gallery: theme Clean meets contrast across all schemes and colors',
+    async () => {
+      await loadPage(page, `${url}?gallery=fields&preset=clean`)
+      for (const {
+        mode,
+        roles,
+        focus,
+        control,
+        warningBorder,
+        ...text
+      } of await measureCleanContrast(page)) {
+        for (const [name, ratio] of Object.entries(text))
+          assert.ok(ratio >= 4.5, `${mode} ${name}: ${ratio.toFixed(2)}:1`)
+        for (const [name, ratio] of Object.entries({
+          focus,
+          control,
+          warningBorder,
+        }))
+          assert.ok(ratio >= 3, `${mode} ${name}: ${ratio.toFixed(2)}:1`)
+        for (const { role, name, onSurface, onFill } of roles) {
+          assert.ok(
+            onSurface >= 4.5,
+            `${mode} ${role} ${name} on surface: ${onSurface.toFixed(2)}:1`,
+          )
+          assert.ok(
+            onFill >= 4.5,
+            `${mode} ${role} ${name} on fill: ${onFill.toFixed(2)}:1`,
+          )
+        }
+      }
+    },
+  )
   await record(
     'gallery: Sketchy sidebar cards stay within their scroll gutter',
     async () => {
@@ -13,7 +136,7 @@ export async function galleryThemeCases({ page, url, record }) {
         ]) {
           const detail = `${scheme === 1 ? 'light' : 'dark'} ${width}×${height}`
           await page.setViewportSize({ width, height })
-          await page.goto(`${url}?gallery&preset=default&scheme=${scheme}`)
+          await loadPage(page, `${url}?gallery&preset=default&scheme=${scheme}`)
           const nav = page.getByRole('navigation', {
             name: 'Component catalog',
           })
@@ -150,7 +273,7 @@ export async function galleryThemeCases({ page, url, record }) {
   await record(
     'gallery: theme audit nested owners isolate optional overrides and retain popup state',
     async () => {
-      await page.goto(`${url}?gallery=themes&preset=vanilla`)
+      await loadPage(page, `${url}?gallery=themes&preset=vanilla`)
       const outer = page.locator('#theme-review-laser')
       const inner = page.locator('#theme-review-laser-vanilla')
       const draft = page.getByRole('textbox', {
@@ -239,11 +362,11 @@ export async function galleryThemeCases({ page, url, record }) {
     },
   )
 
-  for (const preset of ['default', 'vanilla', 'laser']) {
+  for (const preset of reviewPresetIds) {
     await record(
       `gallery: theme audit ${preset} choice roles retain selection and geometry`,
       async () => {
-        await page.goto(`${url}?gallery=tree&preset=${preset}`)
+        await loadPage(page, `${url}?gallery=tree&preset=${preset}`)
         const tree = page.getByRole('tree', { name: 'Files', exact: true })
         const selected = tree.getByRole('treeitem', {
           name: 'Beta',
@@ -298,7 +421,7 @@ export async function galleryThemeCases({ page, url, record }) {
           ),
         )
         // The same role crosses the owning automatic portal without replacing accepted values.
-        await page.goto(`${url}?gallery=choices&preset=${preset}`)
+        await loadPage(page, `${url}?gallery=choices&preset=${preset}`)
         await page.locator('.gallery-shell').evaluate((node) => {
           node.style.setProperty(
             '--ui-choice-selection-surface',
@@ -370,7 +493,7 @@ export async function galleryThemeCases({ page, url, record }) {
   await record(
     'gallery: theme audit Laser retains independent keyboard focus without glow',
     async () => {
-      await page.goto(`${url}?gallery=tree&preset=laser&scheme=0`)
+      await loadPage(page, `${url}?gallery=tree&preset=laser&scheme=0`)
       const tree = page.getByRole('tree', { name: 'Files', exact: true })
       await page.getByText('Multiple selection', { exact: true }).click()
       const alpha = tree.getByRole('treeitem', { name: 'Alpha', exact: true })
@@ -398,7 +521,7 @@ export async function galleryThemeCases({ page, url, record }) {
         }),
         true,
       )
-      await page.goto(`${url}?gallery=buttons&preset=laser&scheme=0`)
+      await loadPage(page, `${url}?gallery=buttons&preset=laser&scheme=0`)
       const icon = page.getByRole('button', {
         name: 'neutral refresh',
         exact: true,
@@ -439,81 +562,97 @@ export async function galleryThemeCases({ page, url, record }) {
   )
 
   await record(
-    'gallery: theme changes retain the mounted draft and navigation preset',
-    async () => {
-      await page.setViewportSize({ width: 1280, height: 900 })
-      await page.goto(`${url}?gallery=fields`)
-      const draft = page
-        .locator('.gallery-preview')
-        .getByRole('textbox', { name: 'Name', exact: true })
-      await draft.fill('Retained through theme changes')
-      await draft.evaluate((node) => {
-        node.dataset.themeRetained = 'yes'
-      })
-      await page
-        .getByRole('button', { name: 'Appearance', exact: true })
-        .click()
-      await choiceControl(page, { name: 'Theme', exact: true }).click()
-      await page.getByRole('option', { name: 'Vanilla', exact: true }).click()
-      await expect(draft).toHaveValue('Retained through theme changes')
-      await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
-      await expect(page.locator('.gallery-shell')).toHaveAttribute(
-        'data-ui-preset',
-        'vanilla',
-      )
-      assert.equal(new URL(page.url()).searchParams.get('preset'), 'vanilla')
-      await expect(
-        page.getByRole('group', {
-          name: 'Secondary colors',
-          exact: true,
-        }),
-      ).toHaveCount(1)
-      for (const [name, key, value] of [
-        ['Orange primary', 'primary', '6'],
-        ['Teal secondary', 'secondary', '2'],
-        ['Pink accent', 'accent', '5'],
-        ['Base Surface 3', 'canvas', '2'],
-        ['Content Surface 2', 'content', '1'],
-      ]) {
-        const control = page.getByRole('button', { name, exact: true })
-        await control.click()
-        await expect(control).toHaveAttribute('aria-pressed', 'true')
-        assert.equal(new URL(page.url()).searchParams.get(key), value)
+    'gallery: theme changes retain the draft and save the preset across navigation',
+    () =>
+      reviewPage(async (page) => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        await loadPage(page, `${url}?gallery=fields&preset=default`)
+        const shell = page.locator('.gallery-shell')
+        const direct = page.getByRole('link', { name: 'Direct link' })
+        const draft = page
+          .locator('.gallery-preview')
+          .getByRole('textbox', { name: 'Name', exact: true })
+        await draft.fill('Retained through theme changes')
+        await draft.evaluate((node) => {
+          node.dataset.themeRetained = 'yes'
+        })
+        await page
+          .getByRole('button', { name: 'Appearance', exact: true })
+          .click()
+        await choiceControl(page, { name: 'Theme', exact: true }).click()
+        await page.getByRole('option', { name: 'Vanilla', exact: true }).click()
         await expect(draft).toHaveValue('Retained through theme changes')
         await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
-      }
-      await expect(page.getByRole('slider')).toHaveCount(0)
-      await choiceControl(page, { name: 'Theme', exact: true }).click()
-      await page.getByRole('option', { name: 'Laser', exact: true }).click()
-      await expect(draft).toHaveValue('Retained through theme changes')
-      await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
-      await expect(page.locator('.gallery-shell')).toHaveAttribute(
-        'data-ui-preset',
-        'laser',
-      )
-      assert.equal(new URL(page.url()).searchParams.get('preset'), 'laser')
-      await expect(page.locator('.ui-disclosure-decoration')).toHaveCount(0)
-      await choiceControl(page, { name: 'Theme', exact: true }).click()
-      await page.getByRole('option', { name: 'Sketchy', exact: true }).click()
-      await expect(draft).toHaveValue('Retained through theme changes')
-      await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
-      await page.goBack()
-      await page.goBack()
-      await expect(page.locator('.gallery-shell')).toHaveAttribute(
-        'data-ui-preset',
-        'vanilla',
-      )
-      await expect(draft).toHaveValue('Retained through theme changes')
-    },
+        await expect(shell).toHaveAttribute('data-ui-preset', 'vanilla')
+        await expect(page).toHaveURL((url) => !url.searchParams.has('preset'))
+        await expect(direct).toHaveAttribute(
+          'href',
+          /[?&]preset=vanilla(?:&|$)/,
+        )
+        await expect(
+          page.getByRole('group', {
+            name: 'Secondary colors',
+            exact: true,
+          }),
+        ).toHaveCount(1)
+        for (const [name, key, value] of [
+          ['Orange primary', 'primary', '6'],
+          ['Teal secondary', 'secondary', '2'],
+          ['Pink accent', 'accent', '5'],
+          ['Base Surface 3', 'canvas', '2'],
+          ['Content Surface 2', 'content', '1'],
+        ]) {
+          const control = page.getByRole('button', { name, exact: true })
+          await control.click()
+          await expect(control).toHaveAttribute('aria-pressed', 'true')
+          assert.equal(new URL(page.url()).searchParams.get(key), value)
+          await expect(draft).toHaveValue('Retained through theme changes')
+          await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
+        }
+        await expect(page.getByRole('slider')).toHaveCount(0)
+        await choiceControl(page, { name: 'Theme', exact: true }).click()
+        await page.getByRole('option', { name: 'Laser', exact: true }).click()
+        await expect(draft).toHaveValue('Retained through theme changes')
+        await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
+        await expect(shell).toHaveAttribute('data-ui-preset', 'laser')
+        await expect(direct).toHaveAttribute('href', /[?&]preset=laser(?:&|$)/)
+        await expect(page.locator('.ui-disclosure-decoration')).toHaveCount(0)
+        await choiceControl(page, { name: 'Theme', exact: true }).click()
+        await page.getByRole('option', { name: 'Clean', exact: true }).click()
+        await expect(shell).toHaveAttribute('data-ui-preset', 'clean')
+        await expect(shell).toHaveAttribute('data-ui-primary', 'orange')
+        await expect(draft).toHaveValue('Retained through theme changes')
+        await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
+        await expect(direct).toHaveAttribute('href', /[?&]preset=clean(?:&|$)/)
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () =>
+                JSON.parse(
+                  localStorage.getItem('wfe.settings.demo.anonymous.theme'),
+                )?.value,
+            ),
+          )
+          .toBe('clean')
+        await choiceControl(page, { name: 'Theme', exact: true }).click()
+        await page.getByRole('option', { name: 'Laser', exact: true }).click()
+        await expect(shell).toHaveAttribute('data-ui-preset', 'laser')
+        await page.goBack()
+        await page.goBack()
+        await expect(shell).toHaveAttribute('data-ui-preset', 'laser')
+        await expect(draft).toHaveValue('Retained through theme changes')
+        await expect(draft).toHaveAttribute('data-theme-retained', 'yes')
+
+        await loadPage(page, `${url}?gallery=fields&preset=vanilla`)
+        await expect(shell).toHaveAttribute('data-ui-preset', 'vanilla')
+        await loadPage(page, `${url}?gallery=fields`)
+        await expect(shell).toHaveAttribute('data-ui-preset', 'laser')
+      }),
   )
   await record(
     'gallery: nested themes keep popups in their owning boundary and share application state',
     async () => {
-      await page.goto(`${url}?gallery=themes&preset=vanilla`)
-      await page
-        .getByRole('textbox', { name: 'Vanilla inner draft', exact: true })
-        .fill('One application draft')
-      for (const [name, id] of [
+      const examples = [
         ['Sketchy outer', 'theme-review-default'],
         ['Vanilla inner', 'theme-review-vanilla-inner'],
         ['Vanilla outer', 'theme-review-vanilla'],
@@ -521,29 +660,47 @@ export async function galleryThemeCases({ page, url, record }) {
         ['Custom vanilla', 'theme-review-custom'],
         ['Laser outer', 'theme-review-laser'],
         ['Vanilla within Laser', 'theme-review-laser-vanilla'],
+      ]
+      for (const [preset, firstDraft, specimens] of [
+        ['vanilla', 'Vanilla inner draft', examples],
+        [
+          'clean',
+          'Clean outer draft',
+          [
+            ['Clean outer', 'theme-review-clean'],
+            ['Sketchy within Clean', 'theme-review-clean-inner'],
+            examples[0],
+          ],
+        ],
       ]) {
-        await expect(
-          page.getByRole('textbox', { name: `${name} draft`, exact: true }),
-        ).toHaveValue('One application draft')
-        const trigger = page.getByRole('button', {
-          name: `${name} details`,
-          exact: true,
-        })
-        await trigger.click()
-        const popup = page.locator(`[data-theme-review-popup="${name}"]`)
-        await expect(popup).toBeVisible()
-        assert.equal(
-          await popup.evaluate(
-            (node) => node.closest('[data-ui-theme-owner]')?.id,
-          ),
-          id,
-        )
-        await expect(popup.getByRole('textbox')).toHaveValue(
-          'One application draft',
-        )
-        await page.keyboard.press('Escape')
-        await expect(popup).toHaveCount(0)
-        await expect(trigger).toBeFocused()
+        await loadPage(page, `${url}?gallery=themes&preset=${preset}`)
+        await page
+          .getByRole('textbox', { name: firstDraft, exact: true })
+          .fill('One application draft')
+        for (const [name, id] of specimens) {
+          await expect(
+            page.getByRole('textbox', { name: `${name} draft`, exact: true }),
+          ).toHaveValue('One application draft')
+          const trigger = page.getByRole('button', {
+            name: `${name} details`,
+            exact: true,
+          })
+          await trigger.press('Enter')
+          const popup = page.locator(`[data-theme-review-popup="${name}"]`)
+          await expect(popup).toBeVisible()
+          assert.equal(
+            await popup.evaluate(
+              (node) => node.closest('[data-ui-theme-owner]')?.id,
+            ),
+            id,
+          )
+          await expect(popup.getByRole('textbox')).toHaveValue(
+            'One application draft',
+          )
+          await page.keyboard.press('Escape')
+          await expect(popup).toHaveCount(0)
+          await expect(trigger).toBeFocused()
+        }
       }
     },
   )

@@ -17,6 +17,7 @@ for (const family of [
   'charts',
   'icons',
   'dnd',
+  'markdown',
 ]) {
   test(`${family}: source and distributed artifacts retain identical provenance`, () => {
     const artifact = inventory.artifacts.find(
@@ -57,6 +58,7 @@ test('all captured raw manifests remain intact, including their repair and licen
     charts: 'charts',
     icons: 'icons',
     dnd: 'dnd-kit',
+    markdown: 'markdown',
   }
   for (const [family, directory] of Object.entries(directories)) {
     const raw = JSON.parse(
@@ -89,6 +91,19 @@ test('generated icon definitions reference all original SVGs and the exact gener
     inventory.origins.icons.icons,
   )
   assert.ok(artifact.originals.every((entry) => entry.path === undefined))
+  const controls = inventory.classify(`${source}icons/controls.ts`).artifact
+  assert.equal(controls.kind, 'generated')
+  assert.equal(
+    controls.localSha256,
+    inventory.origins.icons.generatedControlsSha256,
+  )
+  assert.deepEqual(
+    controls.originals.map(({ key, sha256 }) => [key, sha256]),
+    inventory.origins.icons.controlIcons.map((key) => [
+      key,
+      inventory.origins.icons.icons[key],
+    ]),
+  )
   assert.equal(
     inventory.classify(`${source}components/Icon.tsx`).origin,
     'components',

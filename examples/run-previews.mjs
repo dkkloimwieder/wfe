@@ -1,4 +1,5 @@
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -31,6 +32,7 @@ await withArtifactRun(
         ['analytics', 'analyticsFixture', ''],
         ['table-read-only', 'readOnlyFixture', ''],
         ['table-editing', 'editingFixture', ''],
+        ['starter', null, '?screen=project&bindings=project'],
       ]) {
         const server = await createServer({
           configFile: fileURLToPath(
@@ -60,11 +62,19 @@ await withArtifactRun(
         preview.page.on('response', preview.onResponse)
         // Warm each example serially, then reload all earlier examples.
         for (const active of previews) {
-          await active.page.goto(active.url)
-          await active.page.waitForFunction(
-            (ready) => Boolean(window[ready]),
-            active.ready,
-          )
+          const name = `${active.fixture} works with ${previews.length} active previews`
+          await loadPage(active.page, active.url, {
+            caseName: name,
+            ready: () =>
+              active.ready === null
+                ? active.page
+                    .getByRole('heading', { name: 'Project profile' })
+                    .waitFor()
+                : active.page.waitForFunction(
+                    (ready) => Boolean(window[ready]),
+                    active.ready,
+                  ),
+          })
           if (active.fixture === 'components') {
             await active.page
               .getByRole('textbox', { name: 'Display name', exact: true })
@@ -86,6 +96,10 @@ await withArtifactRun(
                 .evaluateAll((rows) => rows.map((row) => row.dataset.row)),
               ['b', 'c', 'a'],
             )
+          } else if (active.fixture === 'starter') {
+            await active.page
+              .getByRole('textbox', { name: 'Project name' })
+              .waitFor()
           } else {
             assert.ok(
               (await active.page
@@ -93,9 +107,7 @@ await withArtifactRun(
                 .count()) > 0,
             )
           }
-          report.cases.push(
-            `${active.fixture} works with ${previews.length} active previews`,
-          )
+          report.cases.push(name)
         }
       }
       assert.deepEqual(report.errors, [])

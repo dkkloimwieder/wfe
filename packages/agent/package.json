@@ -1,0 +1,37 @@
+{
+  "name": "@wfe/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "wfe-source": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "prepare": "node ../../scripts/prepare-package.mjs",
+    "types": "tsc --project tsconfig.json"
+  },
+  "peerDependencies": {
+    "solid-js": ">=2.0.0-rc.21 <3.0.0",
+    "@solidjs/web": ">=2.0.0-rc.21 <3.0.0"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "@solidjs/web": "2.0.4",
+    "solid-js": "2.0.4",
+    "tsdown": "0.23.5",
+    "typescript": "7.0.2"
+  }
+}

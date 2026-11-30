@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import { reviewButtonLinks } from '../shared/controls/button-link-review.mjs'
 import {
   choiceControl,
@@ -9,7 +10,12 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
 export async function nativeFieldCases({ page, url, record, press, settle }) {
-  const open = () => page.goto(`${url}?fields=1`)
+  const open = async () => {
+    await loadPage(page, `${url}?fields=1`, {
+      ready: () =>
+        page.waitForFunction(() => Boolean(window.nativeFieldFixture)),
+    })
+  }
   const input = () =>
     page.getByRole('textbox', { name: 'Account name', exact: true })
   const read = () => page.evaluate(() => window.nativeFieldFixture.read())

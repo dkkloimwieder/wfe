@@ -8,6 +8,7 @@ import {
 import {
   DragDropManager,
   AutoScroller,
+  Scroller,
   Cursor,
   PreventSelection,
   PointerSensor,
@@ -30,6 +31,14 @@ import type {
 
 export function createDragDrop<D = unknown>(
   options: DragDropOptions<D> = {},
+): DragDropScope<D> {
+  return createScopedDragDrop(options)
+}
+
+/** Limit edge scrolling to a caller's viewport when one is supplied. */
+export function createScopedDragDrop<D>(
+  options: DragDropOptions<D>,
+  scrollElement?: () => HTMLElement | undefined,
 ): DragDropScope<D> {
   const [manager, setManager] = createSignal<DragDropManager>()
   const [operation, setOperation] = createSignal<DragOperation<D> | null>(
@@ -55,7 +64,8 @@ export function createDragDrop<D = unknown>(
       .map((listener) => () => listener(event))
       .concat(callback)) {
       try {
-        run()
+        // A drag notification reads the current interaction and runs once.
+        untrack(run)
       } catch (error) {
         if (!failed) {
           failed = true
@@ -252,6 +262,18 @@ export function createDragDrop<D = unknown>(
     const engine = new DragDropManager({
       plugins: [AutoScroller, Cursor, PreventSelection],
     })
+    const scroller = engine.registry.plugins.get(Scroller)
+    if (scroller && scrollElement) {
+      scroller.getScrollableElements = () => {
+        const element = scrollElement()
+        if (!element || input !== 'pointer') return null
+        const { x, y } = engine.dragOperation.position.current
+        const { left, right, top, bottom } = element.getBoundingClientRect()
+        return x >= left && x < right && y >= top && y < bottom
+          ? new Set([element])
+          : null
+      }
+    }
     const stopGeometry = observeDragGeometry(engine)
     function snapshot(): DragOperation<D> | null {
       const state = engine.dragOperation

@@ -30,3 +30,39 @@ export function isRenderedElement(element: Element) {
 export function isKeyboardReachable(element: Element | undefined) {
   return !!element && !element.closest('[inert]') && isRenderedElement(element)
 }
+
+export { getElementDirection } from './locale'
+
+export function getRenderedText(
+  element: Element | undefined,
+  skip: (element: Element) => boolean,
+) {
+  function read(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
+    if (node.nodeType !== Node.ELEMENT_NODE) return ''
+    const part = node as Element
+    if (
+      skip(part) ||
+      part.matches('[hidden], [aria-hidden="true"], .sr-only, .visually-hidden')
+    )
+      return ''
+
+    const style = part.ownerDocument.defaultView?.getComputedStyle(part)
+    if (
+      !isRenderedElement(part) &&
+      !(style?.display === 'contents' && style.visibility === 'visible')
+    )
+      return ''
+    if (
+      style &&
+      (style.opacity === '0' ||
+        style.clipPath === 'inset(50%)' ||
+        style.clipPath === 'inset(100%)' ||
+        /^rect\(0px, 0px, 0px, 0px\)$/.test(style.clip))
+    )
+      return ''
+
+    return Array.from(part.childNodes, read).join('')
+  }
+  return element ? read(element).replace(/\s+/g, ' ').trim() : ''
+}

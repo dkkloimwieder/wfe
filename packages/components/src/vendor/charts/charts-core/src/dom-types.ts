@@ -378,6 +378,8 @@ export interface ChartRendererHostCommonOptions<
   TYValue extends ChartValue = ChartValue,
 > extends RenderChartOptions {
   renderer: ChartRenderer<NoInfer<TDatum>, NoInfer<TXValue>, NoInfer<TYValue>>
+  locale?: string
+  dir?: 'ltr' | 'rtl'
   height?: number
   aspectRatio?: number
   width?: number

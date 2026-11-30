@@ -1,0 +1,14 @@
+{
+  "importPath": "@wfe/form",
+  "purpose": "Manage form values, validation, and submission.",
+  "members": ["createForm"],
+  "example": "import { createSignal } from 'solid-js'\nimport { createForm } from '@wfe/form'\n\nexport function createNameForm() {\n  const initial = { name: '' }\n  const [values, setValues] = createSignal<Readonly<typeof initial>>(initial)\n  return createForm({\n    values,\n    defaults: () => initial,\n    onValuesChange: (next) => setValues(next),\n    validate: () => ({}),\n    onSubmit: () => ({ ok: true }),\n  })\n}",
+  "exampleLink": "../examples/README.md#form-contract",
+  "actions": [
+    {
+      "name": "submit",
+      "argument": "void",
+      "reports": "FormBindings.onSubmit"
+    }
+  ]
+}

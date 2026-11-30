@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import {
   Button,
   Field,
@@ -52,7 +52,7 @@ function ThemeControls(props: {
 }
 
 /** The same application state and controls under independent theme owners. */
-export function ThemeReview() {
+export function ThemeReview(props: { showClean: boolean }) {
   const [mode, setMode] = createSignal<ThemeMode>('light')
   const [draft, setDraft] = createSignal('Shared draft')
   const [count, setCount] = createSignal(0)
@@ -156,6 +156,23 @@ export function ThemeReview() {
         </p>
         <ThemeControls name="Custom vanilla" {...controls} />
       </Theme>
+      <Show when={props.showClean}>
+        <Theme
+          id="theme-review-clean"
+          preset="clean"
+          mode={mode()}
+          class="theme-review-boundary"
+        >
+          <ThemeControls name="Clean outer" {...controls} />
+          <Theme
+            id="theme-review-clean-inner"
+            mode={mode()}
+            class="theme-review-boundary"
+          >
+            <ThemeControls name="Sketchy within Clean" {...controls} />
+          </Theme>
+        </Theme>
+      </Show>
     </section>
   )
 }

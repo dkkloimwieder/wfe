@@ -9,6 +9,7 @@ import type { FormScalar, FormRowErrors } from '@wfe/form'
 import type { FormChoice, RepeatedFieldDescription } from './types'
 import { ScalarField, validateScalarDescription } from './scalarField'
 import type { RuntimeScalarField, RuntimeCustomField } from './scalarField'
+import type { AgentFieldBinding, ObserveValue } from './agent/binding'
 import {
   descriptionLabel,
   keyPart,
@@ -37,7 +38,10 @@ export type RepeatedFieldAdapter = {
   >
   error: Accessor<string | undefined>
   binding: Accessor<RuntimeRepeatedBinding | undefined>
-  request: (rows: readonly RuntimeRow[]) => void
+  request: (
+    rows: readonly RuntimeRow[],
+    observe?: ObserveValue<readonly RuntimeRow[]>,
+  ) => void
   disabled: Accessor<boolean>
   readOnly: Accessor<boolean>
 }
@@ -66,6 +70,7 @@ export function RepeatedField(
       field: RuntimeRepeatedField
       id: string
       adapter: RepeatedFieldAdapter
+      agent?: AgentFieldBinding
     },
 ) {
   const messages = resolveGeneratorMessages(() => props.messages)
@@ -134,15 +139,59 @@ export function RepeatedField(
   const model = createMemo(() => items(props.adapter.rows()))
   const label = () => descriptionLabel(description().label, identity)
   const locked = () => props.adapter.disabled() || props.adapter.readOnly()
-  const rowId = (key: string) => `${props.id}-row-${keyPart(key)}`
-  function replaceRow(key: string, field: string, value: FormScalar) {
-    if (!alive || locked()) return
-    const current = untrack(model)
-    if (!current.some((item) => item.key === key)) return
+  const agent = untrack(() => props.agent)
+  const recordCount = agent?.repeated(description, {
+    count: () => props.adapter.rows().length,
+    error: () => props.adapter.error(),
+    disabled: () => props.adapter.disabled(),
+    readOnly: () => props.adapter.readOnly(),
+  })
+  function requestRows(rows: readonly RuntimeRow[]) {
     props.adapter.request(
-      current.map((item) =>
+      rows,
+      recordCount && {
+        complete: (values) => {
+          if (values) recordCount(values[0].length, values[1].length)
+        },
+      },
+    )
+  }
+  const rowId = (key: string) => `${props.id}-row-${keyPart(key)}`
+  function replaceRow(
+    key: string,
+    field: string,
+    value: FormScalar,
+    observe?: ObserveValue<FormScalar>,
+  ) {
+    if (!alive || locked()) {
+      observe?.complete()
+      return
+    }
+    const current = untrack(model)
+    if (!current.some((item) => item.key === key)) {
+      observe?.complete()
+      return
+    }
+    const replace = (rows: typeof current) =>
+      rows.map((item) =>
         item.key === key ? { ...item.row, [field]: value } : item.row,
-      ),
+      )
+    const rowValue = (rows: readonly RuntimeRow[]) =>
+      items(rows).find((item) => item.key === key)?.row[field]
+    props.adapter.request(
+      replace(current),
+      observe && {
+        before: (accepted) =>
+          alive &&
+          !locked() &&
+          items(accepted).some((item) => item.key === key) &&
+          (observe.before?.(rowValue(accepted)) ?? true),
+        update: (accepted) => replace(items(accepted)),
+        complete: (values) =>
+          observe.complete(
+            values && [rowValue(values[0]), rowValue(values[1])],
+          ),
+      },
     )
   }
   function eligible(
@@ -178,7 +227,7 @@ export function RepeatedField(
     const next = items([...current.map((item) => item.row), row])
     const key = next.at(-1)!.key
     const request = ++focusRequest
-    props.adapter.request(next.map((item) => item.row))
+    requestRows(next.map((item) => item.row))
     if (typeof document === 'undefined') return
     queueMicrotask(() =>
       untrack(() => {
@@ -205,7 +254,7 @@ export function RepeatedField(
     const request = ++focusRequest
     const focused =
       typeof document !== 'undefined' && document.activeElement === button
-    props.adapter.request(
+    requestRows(
       current.filter((item) => item.key !== key).map((item) => item.row),
     )
     if (typeof document === 'undefined') return
@@ -267,6 +316,7 @@ export function RepeatedField(
                     controlMessages={props.controlMessages}
                     field={field()}
                     id={`${rowId(key)}-field-${keyPart(field().field)}`}
+                    agent={agent?.rowField(key, field().field)}
                     adapter={{
                       value: () => item().row[field().field],
                       error: () => {
@@ -275,8 +325,8 @@ export function RepeatedField(
                           ? fields[field().field]
                           : undefined
                       },
-                      setValue: (value) =>
-                        replaceRow(key, field().field, value),
+                      setValue: (value, observe) =>
+                        replaceRow(key, field().field, value, observe),
                       choices: () =>
                         ownProperty(binding().choices, field().field)?.(),
                       custom: () =>

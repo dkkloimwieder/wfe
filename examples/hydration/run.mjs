@@ -6,6 +6,7 @@ import {
   errorText,
   finalizeReport,
   launchBrowser,
+  loadPage,
   selectGroups,
   startStaticServer,
   withCleanup,
@@ -39,6 +40,210 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
+
+const calendarSelector =
+  '#event-calendar-hydration :is([id], [data-date], [data-event-id], [data-slot="event-calendar-more-trigger"])'
+const calendarMatrixSelector =
+  '[data-calendar-matrix] :is([data-slot="event-calendar-root"], [data-slot="event-calendar-date-header"], [data-slot="event-calendar-time-slot"], [data-slot="event-calendar-now-indicator"], [data-event-id], [id])'
+const calendarSnapshot = `<script>
+  window.serverCalendarMatrix = [...document.querySelectorAll('${calendarMatrixSelector}')].map(node => [
+    node, node.id, node.getAttribute('aria-label'), node.getAttribute('data-slot-instant')
+  ]);
+  window.serverCalendarNodes = [...document.querySelectorAll('${calendarSelector}')];
+  window.serverCalendarValues = window.serverCalendarNodes.map(node => [
+    node.id, node.getAttribute('data-date'), node.getAttribute('data-event-id'), node.getAttribute('aria-label')
+  ]);
+  window.serverSheetHandle = document.querySelector('#adopt-sheet-content [data-slot="sheet-handle"]');
+  window.serverAttachmentList = document.querySelector('[data-slot="attachment-list"]');
+  window.serverCropImage = document.querySelector('[data-slot="image-crop"] img');
+  window.serverLog = document.querySelector('[data-slot="log-viewport"]');
+  window.serverLogFirstRow = window.serverLog.querySelector('[data-slot="log-viewport-row"]');
+  window.serverMarkdownEditor = document.querySelector('#adopt-markdown-editor pre');
+  window.serverMarkdownEditorValue = document.querySelector('#adopt-markdown-editor input[name="notes"]');
+  window.serverMarkdownEditorHadRich = Boolean(document.querySelector('#adopt-markdown-editor [contenteditable]'));
+  window.serverMarkdown = [...document.querySelectorAll('#adopt-markdown :is(h1, a, input, table)')];
+  const edit = document.querySelector('#calendar-edit-hydration [data-event-id="server-edit"][tabindex="0"]');
+  window.serverCalendarEditFace = edit;
+  for (const code of ['Space', 'ArrowRight', 'Space'])
+    edit.dispatchEvent(new KeyboardEvent('keydown', {
+      bubbles: true, cancelable: true, code, key: code === 'Space' ? ' ' : code,
+    }));
+  window.serverCalendarEditInert =
+    document.querySelector('#calendar-edit-hydration output').textContent === '0' &&
+    !document.querySelector('#calendar-edit-hydration [data-calendar-preview]');
+</script>`
+
+async function reviewMarkdownEditorHydration(page) {
+  const form = page.getByRole('form', { name: 'Hydrated editor form' })
+  const rich = form.getByRole('textbox', { name: 'Review notes' })
+  await expect(rich).toHaveAttribute('contenteditable', 'true')
+  assert.deepEqual(
+    await form.evaluate((node) => ({
+      text: window.serverMarkdownEditor?.textContent,
+      mountedOnServer: window.serverMarkdownEditorHadRich,
+      keptFormValue:
+        node.querySelector('input[name="notes"]') ===
+        window.serverMarkdownEditorValue,
+    })),
+    { text: 'Draft', mountedOnServer: false, keptFormValue: true },
+  )
+  await rich.press('End')
+  await page.keyboard.type(' note')
+  await expect(form.locator('input[name="notes"]')).toHaveValue('Draft note')
+  await form.evaluate((node) => node.reset())
+  await expect(rich).toHaveText('Draft')
+}
+
+async function reviewMarkdownHydration(page) {
+  const view = page.getByRole('region', { name: 'Hydrated agenda' })
+  const sameNodes = () =>
+    view.evaluate((node) => {
+      const nodes = [...node.querySelectorAll('h1, a, input, table')]
+      return (
+        nodes.length === 4 &&
+        nodes.every((child, index) => child === window.serverMarkdown[index])
+      )
+    })
+  assert.equal(await sameNodes(), true)
+  const checkbox = view.getByRole('checkbox', { name: 'Read the agenda' })
+  await expect(checkbox).not.toBeChecked()
+  await checkbox.press('Space')
+  await expect(checkbox).toBeChecked()
+  assert.equal(await sameNodes(), true)
+  await expect(view.getByRole('link', { name: 'Jump' })).toHaveAttribute(
+    'href',
+    '#' +
+      (await view.getByRole('heading', { name: 'Agenda' }).getAttribute('id')),
+  )
+}
+
+async function reviewEventCalendar(page) {
+  const same = await page.evaluate((selector) => {
+    const current = [...document.querySelectorAll(selector)]
+    return (
+      current.length === window.serverCalendarNodes.length &&
+      current.every(
+        (node, index) =>
+          window.serverCalendarNodes[index] === node &&
+          JSON.stringify([
+            node.id,
+            node.getAttribute('data-date'),
+            node.getAttribute('data-event-id'),
+            node.getAttribute('aria-label'),
+          ]) === JSON.stringify(window.serverCalendarValues[index]),
+      )
+    )
+  }, calendarSelector)
+  assert.ok(
+    same,
+    'EventCalendar adopts its dates, events, overflow counts and IDs',
+  )
+  assert.ok(
+    await page.evaluate((selector) => {
+      const current = [...document.querySelectorAll(selector)]
+      return (
+        current.length === window.serverCalendarMatrix.length &&
+        window.serverCalendarMatrix.every(
+          ([node, id, label, instant], index) =>
+            current[index] === node &&
+            node.id === id &&
+            node.getAttribute('aria-label') === label &&
+            node.getAttribute('data-slot-instant') === instant,
+        )
+      )
+    }, calendarMatrixSelector),
+    'All four views in UTC, New York and Lord Howe adopt the server nodes',
+  )
+  for (const [zone, daySlots, weekSlots] of [
+    ['UTC', 48, 336],
+    ['America/New_York', 50, 338],
+    ['Australia/Lord_Howe', 47, 335],
+  ]) {
+    for (const view of ['month', 'week', 'day', 'agenda']) {
+      const calendar = page.getByRole('region', {
+        name: `${zone} ${view}`,
+        exact: true,
+      })
+      await expect(calendar).toHaveAttribute('data-view', view)
+      await expect(
+        calendar.locator('[data-event-id="matrix"]:visible'),
+      ).toHaveCount(1)
+      if (view === 'week' || view === 'day') {
+        await expect(
+          calendar.locator('[data-slot="event-calendar-time-slot"]'),
+        ).toHaveCount(view === 'week' ? weekSlots : daySlots)
+        await expect(
+          calendar.locator('[data-slot="event-calendar-now-indicator"]'),
+        ).toHaveCount(1)
+      }
+      if (view === 'agenda')
+        await expect(calendar.getByRole('listitem')).toHaveCount(1)
+    }
+  }
+  const calendar = page.getByRole('region', { name: 'Hydrated schedule' })
+  await expect(calendar.getByRole('grid')).toHaveAccessibleName('November 2026')
+  await expect(calendar.locator('[aria-current="date"]')).toHaveAttribute(
+    'data-date',
+    '2026-11-11',
+  )
+  const count = page.locator('#event-calendar-range-count')
+  await expect(count).toHaveText('1')
+  const more = calendar.getByRole('button', {
+    name: /2 more events on Thursday, November 12/,
+  })
+  await more.click()
+  const dialog = page.getByRole('dialog', {
+    name: 'Thursday, November 12, 2026',
+  })
+  await expect(dialog.getByRole('listitem')).toHaveCount(3)
+  await page.keyboard.press('Escape')
+  await expect(more).toBeFocused()
+  await calendar.getByRole('button', { name: 'Next month' }).click()
+  await expect(calendar.getByRole('grid')).toHaveAccessibleName('December 2026')
+  await expect(count).toHaveText('2')
+  assert.ok(
+    await page.evaluate(
+      () =>
+        window.serverCalendarEditInert &&
+        window.serverCalendarEditFace ===
+          document.querySelector(
+            '#calendar-edit-hydration [data-event-id="server-edit"][tabindex="0"]',
+          ),
+    ),
+  )
+  const edit = page.getByRole('region', { name: 'Hydrated scheduling' })
+  const requests = page.locator('#calendar-edit-hydration output')
+  await expect(requests).toHaveText('0')
+  const move = edit.locator('[data-event-id="server-edit"][tabindex="0"]')
+  await expect(
+    edit.getByRole('button', { name: 'Resize start Server edit' }),
+  ).toBeEnabled()
+  await move.press('Space')
+  await page.keyboard.press('ArrowRight')
+  await expect(edit.locator('[data-calendar-preview]')).toHaveCount(2)
+  await page.keyboard.press('Space')
+  await expect(requests).toHaveText('1')
+  await expect(edit.locator('[data-calendar-preview]')).toHaveCount(0)
+}
+
+async function reviewSheet(page, report) {
+  const trigger = page.getByRole('button', { name: 'Open sheet to resize' })
+  await trigger.press('Enter')
+  const sheet = page.getByRole('dialog', { name: 'Hydrated record sheet' })
+  const handle = sheet.getByRole('button', { name: 'Resize sheet' })
+  await expect(sheet).toHaveAttribute('data-sheet-snap', '0.4')
+  assert.ok(await handle.evaluate((node) => node === window.serverSheetHandle))
+  await handle.press('ArrowUp')
+  await expect(sheet).toHaveAttribute('data-sheet-snap', '1')
+  await handle.press('Space')
+  await expect(sheet).toHaveAttribute('data-sheet-snap', '0.4')
+  await handle.press('Escape')
+  await expect(sheet).toBeHidden()
+  await expect(trigger).toBeFocused()
+  report.assertions.push(
+    'Hydrated Sheet adopts its server handle, changes snap and returns focus',
+  )
+}
 
 await withArtifactRun(
   { suite: 'hydration', hydration: true },
@@ -104,7 +309,7 @@ await withArtifactRun(
         classMarkup,
         /\[object Object\]|undefined|true|false|caller-off/,
       )
-      const html = template.replace('<!--ssr-->', markup)
+      const html = template.replace('<!--ssr-->', markup + calendarSnapshot)
       // Capture the original nodes before the deferred module attaches the client.
       await writeFile(
         assets + 'index.html',
@@ -123,8 +328,25 @@ await withArtifactRun(
         })
       browser = await launchBrowser({ chromium })
       report.browser = browser.version()
-      const page = await browser.newPage()
+      const calendarOnly = process.env.BENCH_CASE_PATTERN === 'event-calendar'
+      const markdownOnly = process.env.BENCH_CASE_PATTERN === 'markdown'
+      const page = await browser.newPage(
+        calendarOnly ? { timezoneId: 'Asia/Tokyo' } : undefined,
+      )
       detachDiagnostics = attachDiagnostics(page, report)
+      if (markdownOnly) {
+        await page.addInitScript(() => {
+          window.markdownWindowErrors = []
+          window.addEventListener(
+            'error',
+            (event) => {
+              if (event instanceof ErrorEvent)
+                window.markdownWindowErrors.push(event.message)
+            },
+            true,
+          )
+        })
+      }
       let onAttachError
       await withCleanup(async () => {
         const failed = new Promise((_, reject) => {
@@ -132,9 +354,9 @@ await withArtifactRun(
           page.once('pageerror', onAttachError)
         })
         await Promise.race([
-          page
-            .goto(process.env.BENCH_URL ?? server.url)
-            .then(() => page.waitForSelector('html[data-hydrated="true"]')),
+          loadPage(page, process.env.BENCH_URL ?? server.url, {
+            ready: () => page.waitForSelector('html[data-hydrated="true"]'),
+          }),
           failed,
         ])
       }, [
@@ -145,6 +367,69 @@ await withArtifactRun(
           },
         },
       ])
+      if (markdownOnly) {
+        await reviewMarkdownHydration(page)
+        await reviewMarkdownEditorHydration(page)
+        report.diagnostics = await page.evaluate(() => {
+          window.hydrationFixture.dispose()
+          return window.hydrationFixture.diagnostics()
+        })
+        await expect(page.locator('#app')).toBeEmpty()
+        assert.deepEqual(
+          await page.evaluate(() => window.markdownWindowErrors),
+          [],
+        )
+        assert.deepEqual(report.diagnostics, [])
+        assert.deepEqual(report.errors, [])
+        assert.deepEqual(report.warnings, [])
+        report.assertions.push(
+          'Markdown adopts the viewer and mounts the editor after hydration',
+        )
+        return
+      }
+      await reviewSheet(page, report)
+      if (process.env.BENCH_CASE_PATTERN === 'sheet') {
+        assert.deepEqual(report.errors, [])
+        assert.deepEqual(report.warnings, [])
+        return
+      }
+      await reviewEventCalendar(page)
+      if (!calendarOnly) await reviewMarkdownHydration(page)
+      const log = page.getByRole('log', { name: 'Hydrated message history' })
+      await expect(log).toHaveText('First messageSecond message')
+      assert.ok(
+        await log.evaluate(
+          (node) =>
+            node === window.serverLog &&
+            node.querySelector('[data-slot="log-viewport-row"]') ===
+              window.serverLogFirstRow,
+        ),
+      )
+      const attachments = page.getByRole('group', {
+        name: 'Hydrated attachments',
+      })
+      const crop = page.getByRole('img', { name: 'A drawing of a cat' })
+      assert.ok(
+        await attachments.evaluate(
+          (node) => node === window.serverAttachmentList,
+        ),
+      )
+      assert.ok(await crop.evaluate((node) => node === window.serverCropImage))
+      await page.getByRole('group', { name: 'Crop area' }).press('ArrowRight')
+      await expect(
+        page.locator('[data-slot="image-crop-dimensions"]'),
+      ).toHaveText('90 × 90 pixels at 21, 20')
+      report.assertions.push(
+        'EventCalendar adopts its server nodes and keeps range and overflow focus behavior',
+        'The calendar event stays inert before hydration and requests edits after attachment',
+        'LogViewport adopts its scroll container and rendered rows',
+        'AttachmentList and ImageCrop adopt their server elements and restore crop interaction',
+      )
+      if (calendarOnly) {
+        assert.deepEqual(report.errors, [])
+        assert.deepEqual(report.warnings, [])
+        return
+      }
       assert.equal(
         await page.evaluate(
           () =>

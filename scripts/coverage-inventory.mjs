@@ -33,6 +33,7 @@ export const examples = [
   required('date-picker'),
   required('form-contract'),
   required('generator'),
+  required('starter'),
   required('platform'),
   required('sync'),
   required('virtualization', ['source', 'distribution']),
@@ -155,11 +156,14 @@ export const documents = [
   ...[
     ['docs/adoption.md', 3],
     ['docs/charts.md', 2],
+    ['docs/components.md', 79],
+    ['packages/components/skills/wfe/references/intents.md', 17],
+    ['packages/components/skills/wfe/references/recipes.md', 2],
     ['docs/contracts.md', 3],
     ['docs/buttons.md', 1],
-    ['docs/display.md', 1],
+    ['docs/display.md', 4],
     ['docs/forms.md', 7],
-    ['docs/gantt.md', 1],
+    ['docs/gantt.md', 2],
     ['docs/layout.md', 5],
     ['docs/theme.md', 1],
     ['packages/components/src/styles/README.md', 1],
@@ -171,7 +175,7 @@ export const documents = [
   })),
   {
     path: 'docs/inputs.md',
-    fences: 5,
+    fences: 7,
     status: 'covered',
     excludedFences: [4],
     reason:
@@ -210,6 +214,7 @@ export const documents = [
 ]
 
 export const contracts = [
+  'event-calendar',
   'generator',
   'chart',
   'shell',
@@ -219,10 +224,19 @@ export const contracts = [
   path: `tests/contracts/${name}-contract.ts`,
   gate: 'contracts',
 }))
-contracts.push({
-  path: 'tests/contracts/platform-metadata-contract.ts',
-  gate: 'examples/platform/tsconfig.json',
-})
+contracts.push(
+  ...['form', 'table-detail'].map((recipe) => ({
+    path: `packages/components/skills/wfe/recipes/${recipe}.tsx`,
+    gate: 'contracts',
+  })),
+)
+contracts.push(
+  { path: 'bench/agent/page-fixture.tsx', gate: 'contracts' },
+  {
+    path: 'tests/contracts/platform-metadata-contract.ts',
+    gate: 'examples/platform/tsconfig.json',
+  },
+)
 
 export function typeScriptFences(text) {
   return [
@@ -248,9 +262,13 @@ function walk(root, directory) {
 }
 
 export function assertCoverageInventory(root, stages, optionalStages) {
-  const files = ['docs', 'packages', 'examples', 'tests/contracts'].flatMap(
-    (dir) => walk(root, dir),
-  )
+  const files = [
+    'docs',
+    'packages',
+    'examples',
+    'tests/contracts',
+    'bench/agent',
+  ].flatMap((dir) => walk(root, dir))
   const exact = (actual, entries, label) => {
     const expected = entries.map(({ path }) => path)
     if (new Set(expected).size !== expected.length)
@@ -284,7 +302,11 @@ export function assertCoverageInventory(root, stages, optionalStages) {
     'example types',
   )
   exact(
-    files.filter((path) => /^tests\/contracts\/.*\.ts$/.test(path)),
+    files.filter((path) =>
+      /^(?:tests\/contracts\/.*\.ts|packages\/components\/skills\/wfe\/recipes\/[^/]+\.tsx|bench\/agent\/page-fixture\.tsx)$/.test(
+        path,
+      ),
+    ),
     contracts,
     'type contract',
   )

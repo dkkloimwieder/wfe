@@ -1,4 +1,5 @@
 import {
+  loadPage,
   errorDetails,
   errorText,
   finalizeReport,
@@ -133,7 +134,7 @@ await withArtifactRun(
       })
       const client = await page.context().newCDPSession(page)
       await client.send('Performance.enable')
-      await page.goto(server.url)
+      await loadPage(page, server.url)
       const settle = () =>
         page.evaluate(
           () =>
@@ -199,7 +200,9 @@ await withArtifactRun(
           path + '.summary.json',
         )
         await promisify(execFile)(process.execPath, [
-          fileURLToPath(new URL('../inspect-heap.mjs', import.meta.url)),
+          fileURLToPath(
+            new URL('../../bench/inspect-heap.mjs', import.meta.url),
+          ),
           path,
         ])
         const summary = JSON.parse(

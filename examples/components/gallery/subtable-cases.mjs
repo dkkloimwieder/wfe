@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -5,7 +6,7 @@ export async function subtableCases({ page, url, record }) {
   await record(
     'subtables: controlled details, nested copy, sorting and empty records',
     async () => {
-      await page.goto(`${url}?galleryPreview=subtables`)
+      await loadPage(page, `${url}?galleryPreview=subtables`)
       const parent = page
         .locator(
           '[data-generator-view="collections"] > .table-workspace > .table-workspace-results table',

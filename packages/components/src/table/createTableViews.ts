@@ -16,12 +16,22 @@ export function createTableViews(options: {
   normalize: (state: TableViewState, initial: TableViewState) => TableViewState
   restore: (state: TableViewState) => void
 }) {
-  const [initial, setInitial] = createSignal<TableViewState>()
-  const [users, setUsers] = createSignal<readonly TableView[]>([])
-  const [selectedId, setSelectedId] = createSignal('')
-  const [defaultId, setDefaultId] = createSignal<string>()
-  const [busy, setBusy] = createSignal(false)
-  const [ready, setReady] = createSignal(false)
+  const storage = createMemo(() => options.configuration()?.storage)
+  const emptyViews: readonly TableView[] = []
+  function forStorage<T>(initial: T) {
+    return createSignal(() => {
+      storage()
+      return initial
+    })
+  }
+  const [users, setUsers] = forStorage(emptyViews)
+  const [selectedId, setSelectedId] = forStorage('')
+  const [defaultId, setDefaultId] = forStorage<string | undefined>(undefined)
+  const [busyRequest, setBusy] = forStorage(false)
+  const [initialLoadComplete, setInitialLoadComplete] = forStorage(false)
+  const [ready, setReady] = forStorage(false)
+  const busy = () =>
+    Boolean(storage()) && (!initialLoadComplete() || busyRequest())
   const [error, setError] = createSignal<'list' | 'write' | 'state' | 'name'>()
   let pending: AbortController | undefined
   let queuedList: TableViewList | undefined
@@ -43,6 +53,10 @@ export function createTableViews(options: {
   const locked = () => Boolean(selected() && system().has(selectedId()))
   const capture = createMemo(() =>
     options.configuration() ? options.capture() : undefined,
+  )
+  const initial = createMemo<TableViewState | undefined>(
+    (baseline) =>
+      baseline ?? (storage() ? (capture() ?? { version: 1 }) : undefined),
   )
   function normalize(state: TableViewState, baseline: TableViewState) {
     return options.normalize(mergeTableViewState(baseline, state), baseline)
@@ -84,6 +98,7 @@ export function createTableViews(options: {
   async function request(
     kind: 'list' | 'write',
     work: (signal: AbortSignal) => Promise<() => void>,
+    initialLoad = false,
   ) {
     if (pending) return false
     const controller = new AbortController()
@@ -102,33 +117,36 @@ export function createTableViews(options: {
       if (pending === controller) {
         pending = undefined
         setBusy(false)
+        if (initialLoad) setInitialLoadComplete(true)
         syncList()
       }
     }
   }
 
-  function load() {
+  function load(initialLoad = false) {
     // Snapshot the adapter and current controls for this load request.
-    const { configuration, baseline, before } = untrack(() => ({
+    const { configuration, before } = untrack(() => ({
       configuration: options.configuration(),
-      baseline: initial() ?? capture() ?? { version: 1 as const },
       before: fingerprint(capture()),
     }))
     if (!configuration) return Promise.resolve(false)
-    setInitial(baseline)
-    return request('list', async (signal) => {
-      const entries = parseList(await configuration.storage.list(signal))
-      return () => {
-        const { resolve, preferred } = publishList(entries)
-        const view = preferred ?? resolve(configuration.initialViewId)
-        if (view) {
-          // A slow list request must not overwrite controls changed during loading.
-          if (fingerprint(capture()) === before) apply(view)
-          else setSelectedId(view.id)
+    return request(
+      'list',
+      async (signal) => {
+        const entries = parseList(await configuration.storage.list(signal))
+        return () => {
+          const { resolve, preferred } = publishList(entries)
+          const view = preferred ?? resolve(configuration.initialViewId)
+          if (view) {
+            // A slow list request must not overwrite controls changed during loading.
+            if (fingerprint(capture()) === before) apply(view)
+            else setSelectedId(view.id)
+          }
+          setReady(true)
         }
-        setReady(true)
-      }
-    })
+      },
+      initialLoad,
+    )
   }
 
   function parseList(input: TableViewList) {
@@ -172,28 +190,20 @@ export function createTableViews(options: {
     if (selectedId() && !resolve(selectedId())) setSelectedId('')
   }
 
-  createEffect(
-    () => options.configuration()?.storage,
-    (storage) => {
-      setUsers([])
-      setSelectedId('')
-      setDefaultId()
-      setReady(false)
-      if (!storage) return
-      void load()
-      const unsubscribe = storage.subscribe?.((list) => {
-        queuedList = list
-        syncList()
-      })
-      return () => {
-        unsubscribe?.()
-        pending?.abort()
-        pending = undefined
-        queuedList = undefined
-        setBusy(false)
-      }
-    },
-  )
+  createEffect(storage, (adapter) => {
+    if (!adapter) return
+    void load(true)
+    const unsubscribe = adapter.subscribe?.((list) => {
+      queuedList = list
+      syncList()
+    })
+    return () => {
+      unsubscribe?.()
+      pending?.abort()
+      pending = undefined
+      queuedList = undefined
+    }
+  })
 
   function save(name: string, mode: 'copy' | 'save' | 'rename') {
     const configuration = options.configuration()
@@ -248,7 +258,7 @@ export function createTableViews(options: {
       await configuration.storage.remove(view.id, signal)
       return () => {
         setUsers((previous) => previous.filter((item) => item.id !== view.id))
-        if (defaultId() === view.id) setDefaultId()
+        if (defaultId() === view.id) setDefaultId(undefined)
         setSelectedId('')
       }
     })
@@ -278,7 +288,7 @@ export function createTableViews(options: {
     save,
     remove,
     changeDefault,
-    reload: load,
+    reload: () => load(),
     clearError: () => setError(),
   }
 }

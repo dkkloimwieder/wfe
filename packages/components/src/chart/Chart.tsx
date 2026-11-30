@@ -9,6 +9,7 @@ import {
 } from 'solid-js'
 import { For, Portal, Show, type JSX } from '@solidjs/web'
 import { chartTheme } from './theme'
+import { useLocale } from '../internal/locale'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { createChartRendererAdapter } from '../vendor/charts/charts-core/src/adapter-renderer'
 import { createSvgChartRenderer } from '../vendor/charts/charts-core/src/svg-surface'
@@ -55,6 +56,8 @@ export function Chart<
   TX extends ChartValue = ChartValue,
   TY extends ChartValue = ChartValue,
 >(props: ChartProps<TDatum, TX, TY>) {
+  const scope = useLocale()
+  const dir = () => props.dir ?? scope.dir()
   const generatedId = createUniqueId()
   const prefix = `ui-chart-${generatedId.replaceAll(/[^a-zA-Z0-9_-]/g, '')}`
   const renderer = createSvgChartRenderer<TDatum, TX, TY>()
@@ -83,6 +86,8 @@ export function Chart<
     return {
       ...host,
       idPrefix: host.idPrefix ?? prefix,
+      locale: host.locale ?? scope.locale(),
+      dir: dir(),
       renderer,
       onTooltipBodyChange: props.renderTooltipBody ? notifyTooltip : undefined,
     }
@@ -95,11 +100,14 @@ export function Chart<
     () => ({ container: container(), options: options() }),
     (next) => {
       if (!alive) return
-      adapter.update(next.options)
-      if (next.container && !mounted) {
-        mounted = true
-        adapter.mount(next.container)
-      }
+      // The renderer can send a focus notification while it updates the scene.
+      untrack(() => {
+        adapter.update(next.options)
+        if (next.container && !mounted) {
+          mounted = true
+          adapter.mount(next.container)
+        }
+      })
     },
   )
   onCleanup(() => {
@@ -111,6 +119,7 @@ export function Chart<
     <>
       <div
         data-ui=""
+        dir={dir()}
         class={styledClasses('ui-chart', props.class)}
         style={{
           position: 'relative',

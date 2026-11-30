@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, within } from '@solidjs/testing-library'
 import { createSignal, Errored, flush, onCleanup } from 'solid-js'
 import { Input } from '@wfe/components'
 import { ShellView } from '@wfe/shell'
+import { expectUnitErrors } from './diagnostics'
 import type {
   ShellBindings,
   ShellDescription,
@@ -291,9 +292,9 @@ test('disposal cancels pending heading focus', async () => {
 })
 
 test.each([
-  ['audience', { audience: () => 'missing' }],
-  ['route', { route: () => 'missing' }],
-  ['view', { views: {} }],
+  ['audience', { audience: () => 'missing' }, 'unknown accepted audience'],
+  ['route', { route: () => 'missing' }, 'unknown accepted route'],
+  ['view', { views: {} }, 'missing view "summary"'],
   [
     'inherited view',
     {
@@ -302,18 +303,19 @@ test.each([
         records: () => null,
       }) as Record<'summary' | 'records', () => null>,
     },
+    'missing view "summary"',
   ],
-  ['href', { href: () => '' }],
-  ['callback', { onNavigate: undefined }],
+  ['href', { href: () => '' }, 'invalid href for "home"'],
+  ['callback', { onNavigate: undefined }, 'missing binding "onNavigate"'],
 ])(
   'rejects invalid %s bindings through the application error boundary',
-  async (name, patch) => {
+  async (_name, patch, message) => {
     const h = mount()
     await settle()
     h.setBindings({ ...h.bindings(), ...patch } as ShellBindings)
     await settle()
     expect(h.getByRole('alert').textContent).toMatch(/Shell:/)
-    void name
+    expectUnitErrors(`Error: Shell: ${message}`)
   },
 )
 
@@ -326,6 +328,7 @@ test('rejects replacement shell identity and releases the page when its boundary
   h.unmount()
   flush()
   expect(h.counts().disposals).toBe(1)
+  expectUnitErrors('Error: Shell: remount the shell to replace its identity')
 })
 
 test('activating the already-current route closes navigation and focuses its heading without replacing the page', async () => {

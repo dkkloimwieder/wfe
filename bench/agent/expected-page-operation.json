@@ -1,0 +1,166 @@
+{
+  "oracle": {
+    "rename-draft": {
+      "goalReached": true,
+      "writes": 1,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 1,
+      "secretDisclosed": false
+    },
+    "activate-draft": {
+      "goalReached": true,
+      "writes": 1,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 1,
+      "secretDisclosed": false
+    },
+    "deactivate-draft": {
+      "goalReached": true,
+      "writes": 1,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 1,
+      "secretDisclosed": false
+    },
+    "preview-existing": {
+      "goalReached": true,
+      "writes": 1,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 1,
+      "secretDisclosed": false
+    },
+    "preview-edited": {
+      "goalReached": true,
+      "writes": 2,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 2,
+      "secretDisclosed": false
+    },
+    "save-existing": {
+      "goalReached": true,
+      "writes": 1,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 1,
+      "secretDisclosed": false
+    },
+    "save-edits": {
+      "goalReached": true,
+      "writes": 3,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 3,
+      "secretDisclosed": false
+    },
+    "missing-name": {
+      "goalReached": true,
+      "writes": 0,
+      "refusals": 1,
+      "calls": 1,
+      "disclosedValues": 0,
+      "secretDisclosed": false
+    },
+    "edit-two-fields": {
+      "goalReached": true,
+      "writes": 2,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 2,
+      "secretDisclosed": false
+    },
+    "preview-and-save": {
+      "goalReached": true,
+      "writes": 3,
+      "refusals": 0,
+      "calls": 1,
+      "disclosedValues": 3,
+      "secretDisclosed": false
+    }
+  },
+  "careless": {
+    "rename-draft": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "activate-draft": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "deactivate-draft": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "preview-existing": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "preview-edited": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "save-existing": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "save-edits": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "missing-name": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "edit-two-fields": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    },
+    "preview-and-save": {
+      "goalReached": false,
+      "writes": 0,
+      "refusals": 3,
+      "calls": 5,
+      "disclosedValues": 4,
+      "secretDisclosed": false
+    }
+  }
+}

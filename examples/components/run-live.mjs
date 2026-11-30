@@ -2,6 +2,7 @@ import { captureNavigation } from '../shared/browser/navigation-diagnostics.mjs'
 import { warmupExample } from '../shared/browser/warmup.mjs'
 import { readFile } from 'node:fs/promises'
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -161,16 +162,21 @@ await withArtifactRun(
       })
       navigation = await captureNavigation({ page, server: server.httpServer })
       report.navigation = navigation.report
+      const draft = page.getByRole('textbox', {
+        name: 'Display name',
+        exact: true,
+      })
       try {
-        await page.goto(`${url}?consumer=1`)
+        await loadPage(page, `${url}?consumer=1`, {
+          caseName: 'Mount the live consumer',
+          ready: () => draft.waitFor(),
+        })
         navigation.stop()
       } catch (error) {
         navigation.stop(error)
         throw error
       }
-      await page
-        .getByRole('textbox', { name: 'Display name', exact: true })
-        .fill('Refresh draft')
+      await draft.fill('Refresh draft')
       const assertParts = async () => {
         const missing = await page.evaluate(
           async ({ ui, parts }) => {

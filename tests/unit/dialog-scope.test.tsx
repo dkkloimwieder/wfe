@@ -6,10 +6,63 @@ import {
   screen,
   waitFor,
 } from '@solidjs/testing-library'
-import { createSignal, flush, onCleanup, Show } from 'solid-js'
+import { createEffect, createSignal, flush, onCleanup, Show } from 'solid-js'
 import { AlertDialog, Dialog, Sheet, Theme } from '@wfe/components'
+import { useDialogContext } from '../../packages/components/src/internal/controls/dialog'
 
 afterEach(cleanup)
+
+test('dialog presence follows accepted close and forceMount in the same pass', () => {
+  const [open, setOpen] = createSignal(true)
+  const [forceMount, setForceMount] = createSignal(false)
+  const frames: Array<readonly [boolean, boolean, boolean]> = []
+  function ObservePresence() {
+    const context = useDialogContext()
+    createEffect(
+      () => [
+        context.isOpen(),
+        context.contentPresent(),
+        context.overlayPresent(),
+      ],
+      (frame) => {
+        frames.push(frame)
+      },
+    )
+    return null
+  }
+  render(() => (
+    <Dialog open={open()} forceMount={forceMount()}>
+      <ObservePresence />
+    </Dialog>
+  ))
+  flush()
+  frames.length = 0
+  setOpen(false)
+  flush()
+  expect(frames).toEqual([[false, false, false]])
+  setForceMount(true)
+  flush()
+  expect(frames).toEqual([
+    [false, false, false],
+    [false, true, true],
+  ])
+})
+
+test('a modal releases the viewport at its original scroll position', async () => {
+  window.scrollTo(12, 34)
+  try {
+    const { cancel } = await openAlert()
+    expect(window.pageXOffset).toBe(12)
+    expect(window.pageYOffset).toBe(34)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    flush()
+    await waitFor(() => expect(cancel).toHaveBeenCalledOnce())
+    expect(window.scrollX).toBe(12)
+    expect(window.scrollY).toBe(34)
+  } finally {
+    window.scrollTo({ left: 0, top: 0 })
+  }
+})
 
 async function openAlert() {
   const changes = vi.fn()

@@ -288,12 +288,7 @@ function dateRangePicker(state: State, live = false) {
   )
 }
 
-function dateTimePicker(
-  state: State,
-  timeView: 'columns' | 'clock',
-  decoration?: ColorRole,
-  live = false,
-) {
+function dateTimePicker(state: State, decoration?: ColorRole, live = false) {
   const [value, setValue] = createSignal(
     state === 'selected' || state === 'open'
       ? '2026-11-17T14:30:00Z'
@@ -307,7 +302,6 @@ function dateTimePicker(
         label="Appointment"
         value={value()}
         timeZone="UTC"
-        timeView={timeView}
         dateFormat="yyyy-MM-dd"
         onValueChange={live ? setValue : noop}
       />
@@ -317,9 +311,9 @@ function dateTimePicker(
 
 function timePicker(
   state: State,
-  timeView: 'columns' | 'clock',
   decoration?: ColorRole,
   live = false,
+  timeView?: 'columns',
 ) {
   const [value, setValue] = createSignal(
     state === 'selected' || state === 'open' ? '14:30' : undefined,
@@ -485,14 +479,14 @@ const fieldRoleSpecimens = [
   ...decorationSpecimens(
     'date-time-picker',
     'DateTimePicker',
-    (decoration) => dateTimePicker('rest', 'columns', decoration),
-    (decoration) => dateTimePicker('rest', 'columns', decoration, true),
+    (decoration) => dateTimePicker('rest', decoration),
+    (decoration) => dateTimePicker('rest', decoration, true),
   ),
   ...decorationSpecimens(
     'time-picker',
     'TimePicker',
-    (decoration) => timePicker('rest', 'columns', decoration),
-    (decoration) => timePicker('rest', 'columns', decoration, true),
+    (decoration) => timePicker('rest', decoration),
+    (decoration) => timePicker('rest', decoration, true),
   ),
   ...decorationSpecimens(
     'color-picker',
@@ -752,44 +746,57 @@ export const specimens = [
       live: liveDateRangePicker,
     },
   ),
-  ...(['columns', 'clock'] as const).flatMap((view) => [
-    specimen(
-      `date-time-picker/${view}`,
-      `DateTimePicker / ${view}`,
-      choicesStates,
-      (state) => dateTimePicker(state, view),
-      { live: () => dateTimePicker('rest', view, undefined, true) },
-    ),
-    specimen(
-      `date-time-picker/${view}-popup`,
-      `DateTimePicker / ${view} popup`,
-      ['open'],
-      (state) => dateTimePicker(state, view),
-      {
-        ...popupLayout,
-        baseline: `date-time-picker/${view}`,
-        live: () => dateTimePicker('rest', view, undefined, true),
-      },
-    ),
-    specimen(
-      `time-picker/${view}`,
-      `TimePicker / ${view}`,
-      choicesStates,
-      (state) => timePicker(state, view),
-      { live: () => timePicker('rest', view, undefined, true) },
-    ),
-    specimen(
-      `time-picker/${view}-popup`,
-      `TimePicker / ${view} popup`,
-      ['open'],
-      (state) => timePicker(state, view),
-      {
-        ...popupLayout,
-        baseline: `time-picker/${view}`,
-        live: () => timePicker('rest', view, undefined, true),
-      },
-    ),
-  ]),
+  specimen(
+    'date-time-picker/clock',
+    'DateTimePicker',
+    choicesStates,
+    (state) => dateTimePicker(state),
+    {
+      live: () => dateTimePicker('rest', undefined, true),
+    },
+  ),
+  specimen(
+    'date-time-picker/clock-popup',
+    'DateTimePicker / popup',
+    ['open'],
+    (state) => dateTimePicker(state),
+    {
+      ...popupLayout,
+      baseline: 'date-time-picker/clock',
+      live: () => dateTimePicker('rest', undefined, true),
+    },
+  ),
+  specimen(
+    'time-picker/clock',
+    'TimePicker',
+    choicesStates,
+    (state) => timePicker(state),
+    {
+      live: () => timePicker('rest', undefined, true),
+    },
+  ),
+  specimen(
+    'time-picker/clock-popup',
+    'TimePicker / popup',
+    ['open'],
+    (state) => timePicker(state),
+    {
+      ...popupLayout,
+      baseline: 'time-picker/clock',
+      live: () => timePicker('rest', undefined, true),
+    },
+  ),
+  specimen(
+    'time-picker/columns-popup',
+    'TimePicker / deprecated columns',
+    ['open'],
+    (state) => timePicker(state, undefined, false, 'columns'),
+    {
+      ...popupLayout,
+      baseline: 'time-picker/clock',
+      live: () => timePicker('rest', undefined, true, 'columns'),
+    },
+  ),
   specimen(
     'calendar/single',
     'Calendar / single',

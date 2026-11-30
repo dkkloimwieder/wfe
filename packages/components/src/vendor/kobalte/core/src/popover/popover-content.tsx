@@ -1,7 +1,4 @@
-import {
-  createFocusTrap,
-  getFocusableTreeWalker,
-} from '@solid-primitives/focus'
+import { getFocusableTreeWalker } from '@solid-primitives/focus'
 
 import { combineStyle } from '@solid-primitives/props'
 import { createPreventScroll } from '@solid-primitives/scroll'
@@ -14,6 +11,7 @@ import {
   untrack,
 } from 'solid-js'
 import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
+import { createPopupFocusTrap } from '../../../../../internal/controls/popupFocusTrap.ts'
 import { createModalHideOutside } from '../../../../../internal/controls/modal-hide-outside.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { Popper } from '../popper/index.tsx'
@@ -115,11 +113,14 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
     'style',
     'onOpenAutoFocus',
     'onCloseAutoFocus',
+    'onEscapeKeyDown',
     'onFocusOutside',
     'onInteractOutside',
   )
 
   let hasPointerDownOutside = false
+  let openingFocusPending = false
+  let escapeFocus: Element | null | undefined
 
   const onFocusOutside = (e: FocusOutsideEvent) => {
     mergedProps.onFocusOutside?.(e)
@@ -179,30 +180,31 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
     open: context.isOpen,
     trigger: context.triggerRef,
     modal: context.isModal,
+    restoreFrom: () => escapeFocus,
     onClose: () => (event) => {
       hasPointerDownOutside = false
       mergedProps.onCloseAutoFocus?.(event)
     },
   })
 
-  createFocusTrap({
+  createPopupFocusTrap({
     element: ref,
     enabled: () => context.isOpen() && context.isModal(),
-    restoreFocus: false,
-    onInitialFocus: (event) =>
-      untrack(() => {
-        if (!context.isOpen()) event.preventDefault()
-        else mergedProps.onOpenAutoFocus?.(event)
-      }),
+    onInitialFocus: (event) => mergedProps.onOpenAutoFocus?.(event),
   })
 
   createEffect(
     () => ({ node: ref(), open: context.isOpen(), modal: context.isModal() }),
     ({ node, open, modal }) => {
       if (!node || !open || modal) return
+      openingFocusPending = true
+      escapeFocus = undefined
       const timer = setTimeout(
         () =>
           untrack(() => {
+            openingFocusPending = false
+            if (!context.isOpen()) return
+            escapeFocus = undefined
             const event = new Event('popover.initialFocus', {
               cancelable: true,
             })
@@ -216,7 +218,10 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
           }),
         0,
       )
-      return () => clearTimeout(timer)
+      return () => {
+        openingFocusPending = false
+        clearTimeout(timer)
+      }
     },
   )
 
@@ -258,6 +263,14 @@ export function PopoverContent<T extends ValidComponent = 'div'>(
           aria-describedby={context.descriptionId()}
           onFocusOutside={onFocusOutside}
           onInteractOutside={onInteractOutside}
+          onEscapeKeyDown={(event) => {
+            const focused = ref()?.ownerDocument.activeElement
+            mergedProps.onEscapeKeyDown?.(event)
+            // A pointer-opened trigger can leave focus on the previous control
+            // until the deferred opening focus runs.
+            if (!event.defaultPrevented && openingFocusPending)
+              escapeFocus = focused
+          }}
           onDismiss={context.close}
           {...context.dataset()}
           {...others}

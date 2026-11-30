@@ -1,0 +1,14 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Show a measurement within a known range.",
+  "members": ["Meter"],
+  "example": "import { Meter } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <Meter value={60} max={100} label=\"Capacity\" />\n  )\n}",
+  "gallery": "meter",
+  "defaults": {
+    "Meter": {
+      "thresholds": [],
+      "locale": "en-US"
+    }
+  },
+  "state": ["data-tone", "data-ui-text"]
+}

@@ -1,7 +1,9 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 import { reviewStatistics } from '../../shared/charts/statistics-review.mjs'
 export async function statisticsCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser'])
+  for (const preset of reviewPresetIds)
     for (const scheme of [1, 2])
       await record(`gallery: statistics ${preset} scheme ${scheme}`, () =>
         reviewPage(async (page) => {
@@ -9,7 +11,8 @@ export async function statisticsCases({ url, record, reviewPage }) {
             width: scheme === 2 ? 390 : 1280,
             height: 1000,
           })
-          await page.goto(
+          await loadPage(
+            page,
             `${url}?gallery=chart-statistics&preset=${preset}&scheme=${scheme}`,
           )
           await reviewStatistics(page)
@@ -19,7 +22,7 @@ export async function statisticsCases({ url, record, reviewPage }) {
     'gallery: statistics disposal removes tooltip and callbacks',
     () =>
       reviewPage(async (page) => {
-        await page.goto(`${url}?gallery=chart-statistics`)
+        await loadPage(page, `${url}?gallery=chart-statistics`)
         const chart = page.getByRole('img', {
           name: 'Statistical distributions',
           exact: true,

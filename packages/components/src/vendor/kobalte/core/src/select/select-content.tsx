@@ -2,8 +2,9 @@ import { createFocusTrap } from '@solid-primitives/focus'
 
 import { combineStyle } from '@solid-primitives/props'
 import { createPreventScroll } from '@solid-primitives/scroll'
-import { Show, createEffect, createSignal, omit, untrack } from 'solid-js'
+import { Show, createSignal, omit } from 'solid-js'
 import { createModalHideOutside } from '../../../../../internal/controls/modal-hide-outside.ts'
+import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { Popper } from '../popper/index.tsx'
 import { useSelectContext } from './select-context.tsx'
@@ -115,47 +116,26 @@ export function SelectContent<T extends ValidComponent = 'div'>(
     enabled: () => context.contentPresent() && context.preventScroll(),
   })
 
-  const onFinalFocus = (e: Event) => {
-    props.onCloseAutoFocus?.(e)
-
-    if (!e.defaultPrevented) {
-      // Cleanup restores focus to the trigger mounted when the popup closes.
-      untrack(context.triggerRef)?.focus({ preventScroll: true })
-      e.preventDefault()
-    }
-  }
-
   createFocusTrap({
     element: ref,
     enabled: () => context.isOpen() && context.isModal(),
+    restoreFocus: false,
     onInitialFocus: (e) => {
       // We prevent open autofocus because it's handled by the `Listbox`.
       e.preventDefault()
     },
-    onFinalFocus,
   })
 
-  // `createFocusTrap`'s `enabled` flag gates both Tab-trapping AND focus
-  // restoration behind modal mode, so a non-modal select (Select's default)
-  // never gets `onFinalFocus`. Restore focus to the trigger ourselves when
-  // content closes while non-modal.
-  createEffect(
-    () => context.contentPresent() && !context.isModal(),
-    (isNonModalAndPresent) => {
-      if (!isNonModalAndPresent) {
-        return
-      }
-
-      return () => {
-        onFinalFocus(
-          new CustomEvent('selectCloseAutoFocus', {
-            bubbles: false,
-            cancelable: true,
-          }),
-        )
-      }
-    },
-  )
+  createPopupFocusRecovery({
+    element: ref,
+    open: context.isOpen,
+    trigger: context.triggerRef,
+    modal: context.isModal,
+    onClose: () => props.onCloseAutoFocus,
+    triggerOnly: true,
+    nonModalEventName: 'selectCloseAutoFocus',
+    choice: true,
+  })
 
   return (
     <Show when={context.contentPresent()}>
@@ -172,6 +152,7 @@ export function SelectContent<T extends ValidComponent = 'div'>(
             },
             props.ref,
           ]}
+          enabled={context.isOpen()}
           disableOutsidePointerEvents={context.isModal() && context.isOpen()}
           excludedElements={[context.triggerRef]}
           style={combineStyle(

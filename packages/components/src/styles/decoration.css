@@ -512,7 +512,7 @@
   :scope :has(> :is([data-ui-control-surface], [data-ui-section-decoration])) {
     isolation: isolate;
   }
-  :scope [data-ui-control-surface],
+  :scope [data-ui-control-surface]:not(:where(.ui-code-editor)),
   :scope [data-ui-section-decoration] {
     position: relative;
   }
@@ -583,8 +583,12 @@
     )::before,
   :scope
     [data-ui-control-surface]:has(
-      :is(input, textarea, select):is(:disabled, [readonly])
-    )::before {
+      :is(input:not([type='hidden']), textarea, select):is(
+        :disabled,
+        [readonly]
+      )
+    )::before,
+  :scope .ui-code:has(input:is(:disabled, [readonly])) .ui-code-cell::before {
     display: none;
   }
   @media (forced-colors: none) {
@@ -592,6 +596,7 @@
       :is([data-ui-control-surface], .ui-slider-thumb):is(
         [aria-invalid='true'],
         [data-invalid],
+        :has(.ui-code-cell-face[data-invalid]),
         :has(:is(input, select, textarea)[aria-invalid='true'])
       )::before {
       --_ui-field-decoration-error: var(--ui-invalid-decoration-color);

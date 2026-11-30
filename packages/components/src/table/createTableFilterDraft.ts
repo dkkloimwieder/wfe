@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
+import { createMemo, createSignal, untrack } from 'solid-js'
 import type { NativeTable, NativeTableState } from './engine'
 
 export type TableFilterCriteria = Pick<
@@ -67,14 +67,7 @@ export function createTableFilterDraft<T, M>(
     })),
     globalFilter: table.state.globalFilter,
   })
-  const [draft, setDraft] = createSignal<TableFilterCriteria>(untrack(snapshot))
-  createEffect(
-    snapshot,
-    (value) => {
-      setDraft(value)
-    },
-    { defer: true },
-  )
+  const [draft, setDraft] = createSignal(snapshot)
   const changed = createMemo(() => {
     const value = draft()
     return (

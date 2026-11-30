@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "project",
+  "form": {
+    "title": "Project profile",
+    "source": "projectDraft",
+    "fields": [
+      {
+        "name": "name",
+        "label": "Project name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "seats",
+        "label": "Seats",
+        "type": "number",
+        "min": 1,
+        "max": 20
+      },
+      {
+        "name": "plan",
+        "label": "Plan",
+        "type": "select",
+        "choices": [
+          { "value": "team", "label": "Team" },
+          { "value": "individual", "label": "Individual" }
+        ]
+      },
+      { "name": "active", "label": "Active", "type": "switch" }
+    ],
+    "actions": [
+      { "name": "save", "label": "Save project", "binding": "saveProject" },
+      { "name": "cancel", "label": "Cancel", "binding": "resetProject" }
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 
 export async function filterContractCases({ page, url, record }) {
@@ -9,7 +10,7 @@ export async function filterContractCases({ page, url, record }) {
   const criterionChoice = (root) =>
     root.getByRole('button', { name: /^Criterion (Any|Alpha|Beta)$/ })
   const open = async () => {
-    await page.goto(`${url}?consistency=1&filter-contract=1`)
+    await loadPage(page, `${url}?consistency=1&filter-contract=1`)
     await header()
       .getByRole('button', { name: 'Filter Criterion', exact: true })
       .click()
@@ -51,7 +52,7 @@ export async function filterContractCases({ page, url, record }) {
   await record(
     'consistency: canonical header calendar retains parent popup and releases nested content on removal',
     async () => {
-      await page.goto(`${url}?consistency=1&filter-contract=1`)
+      await loadPage(page, `${url}?consistency=1&filter-contract=1`)
       await fixture().getByRole('button', { name: 'Use date filter' }).click()
       await header()
         .getByRole('button', { name: 'Filter Criterion', exact: true })

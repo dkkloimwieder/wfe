@@ -110,4 +110,5 @@ body[data-variants-page-layout] {
   gap: var(--ui-gap);
   padding: var(--ui-gap);
   border-block-end: 1px dashed var(--ui-border);
+  overflow-x: auto;
 }

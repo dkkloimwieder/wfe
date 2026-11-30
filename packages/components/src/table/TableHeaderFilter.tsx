@@ -112,12 +112,26 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
     },
   )
   createEffect(open, (opened) => {
-    if (!opened) return
+    if (!opened || !popup) return
+    const node = popup
+    const document = node.ownerDocument
+    const onFocusIn = (event: FocusEvent) => {
+      // Removing a focused child popup can leave focus on body until that
+      // popup restores its trigger. Close once focus lands outside.
+      if (
+        event.target instanceof Node &&
+        event.target !== trigger &&
+        !ownsFocus(node, event.target)
+      )
+        close()
+    }
     window.addEventListener('resize', position)
     document.addEventListener('scroll', position, true)
+    document.addEventListener('focusin', onFocusIn)
     return () => {
       window.removeEventListener('resize', position)
       document.removeEventListener('scroll', position, true)
+      document.removeEventListener('focusin', onFocusIn)
     }
   })
   onCleanup(() => {
@@ -179,18 +193,6 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
                 event.stopPropagation()
                 close(true)
               }
-            },
-            focusout: (event) => {
-              const node = event.currentTarget
-              if (
-                event.relatedTarget instanceof Node &&
-                ownsFocus(node, event.relatedTarget)
-              )
-                return
-              queueMicrotask(() => {
-                if (!ownsFocus(node) && document.activeElement !== trigger)
-                  close()
-              })
             },
           }),
         ]}

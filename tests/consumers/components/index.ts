@@ -21,6 +21,12 @@ import type {
   AlertDialogRootProps,
   AlertDialogTitleProps,
   AlertDialogTriggerProps,
+  Attachment,
+  AttachmentAction,
+  AttachmentList,
+  AttachmentListProps,
+  Avatar,
+  AvatarProps,
   Badge,
   BadgeProps,
   Breadcrumbs,
@@ -113,6 +119,9 @@ import type {
   createTable,
   createTableFilterDraft,
   createTableSelection,
+  cropImage,
+  CropImageOptions,
+  CropRectangle,
   DashboardGrid,
   DashboardGridProps,
   DashboardHeaderActions,
@@ -224,12 +233,16 @@ import type {
   GanttRow,
   HelpText,
   HelpTextProps,
+  HoverCard,
+  HoverCardProps,
   Icon,
   IconButton,
   IconButtonProps,
   IconDefinition,
   IconName,
   IconProps,
+  ImageCrop,
+  ImageCropProps,
   InlineAlert,
   InlineAlertProps,
   Input,
@@ -248,6 +261,12 @@ import type {
   Label,
   LabelProps,
   LegacyTableFilterKind,
+  LocalePreferences,
+  LocaleProvider,
+  LocaleProviderProps,
+  LocaleSettings,
+  LogViewport,
+  LogViewportProps,
   Meter,
   meterMessages,
   MeterMessages,
@@ -279,9 +298,12 @@ import type {
   NativeTableOptions,
   NativeTableState,
   NumberInput,
+  NumberInputFormat,
   numberInputMessages,
   NumberInputMessages,
   NumberInputProps,
+  OneTimeCodeInput,
+  OneTimeCodeInputProps,
   Popover,
   PopoverCloseButtonProps,
   PopoverContentProps,
@@ -460,6 +482,7 @@ import type {
   TabsTriggerProps,
   Textarea,
   TextareaProps,
+  TextDirection,
   Theme,
   ThemeAccent,
   themeAttributes,
@@ -508,6 +531,7 @@ import type {
   UIDensity,
   uiScope,
   Updater,
+  useLocale,
   VALUE_FORMATS,
   ValueDisplay,
   valueDisplayMessages,
@@ -540,6 +564,12 @@ export type ExportedTypes = Assert<
     AlertDialogRootProps: AlertDialogRootProps
     AlertDialogTitleProps: AlertDialogTitleProps
     AlertDialogTriggerProps: AlertDialogTriggerProps
+    Attachment: Attachment
+    AttachmentAction: AttachmentAction
+    AttachmentList: typeof AttachmentList
+    AttachmentListProps: AttachmentListProps
+    Avatar: typeof Avatar
+    AvatarProps: AvatarProps
     Badge: typeof Badge
     BadgeProps: BadgeProps
     Breadcrumbs: typeof Breadcrumbs
@@ -634,6 +664,9 @@ export type ExportedTypes = Assert<
     createTable: typeof createTable
     createTableFilterDraft: typeof createTableFilterDraft
     createTableSelection: typeof createTableSelection
+    cropImage: typeof cropImage
+    CropImageOptions: CropImageOptions
+    CropRectangle: CropRectangle
     DashboardGrid: typeof DashboardGrid
     DashboardGridProps: DashboardGridProps
     DashboardHeaderActions: typeof DashboardHeaderActions
@@ -745,12 +778,16 @@ export type ExportedTypes = Assert<
     GanttRow: GanttRow
     HelpText: typeof HelpText
     HelpTextProps: HelpTextProps
+    HoverCard: typeof HoverCard
+    HoverCardProps: HoverCardProps
     Icon: typeof Icon
     IconButton: typeof IconButton
     IconButtonProps: IconButtonProps
     IconDefinition: IconDefinition
     IconName: IconName
     IconProps: IconProps
+    ImageCrop: typeof ImageCrop
+    ImageCropProps: ImageCropProps
     InlineAlert: typeof InlineAlert
     InlineAlertProps: InlineAlertProps
     Input: typeof Input
@@ -769,6 +806,12 @@ export type ExportedTypes = Assert<
     Label: typeof Label
     LabelProps: LabelProps
     LegacyTableFilterKind: LegacyTableFilterKind
+    LocalePreferences: LocalePreferences
+    LocaleProvider: typeof LocaleProvider
+    LocaleProviderProps: LocaleProviderProps
+    LocaleSettings: LocaleSettings
+    LogViewport: typeof LogViewport
+    LogViewportProps: LogViewportProps<unknown>
     Meter: typeof Meter
     meterMessages: typeof meterMessages
     MeterMessages: MeterMessages
@@ -800,9 +843,12 @@ export type ExportedTypes = Assert<
     NativeTableOptions: NativeTableOptions<unknown>
     NativeTableState: NativeTableState
     NumberInput: typeof NumberInput
+    NumberInputFormat: NumberInputFormat
     numberInputMessages: typeof numberInputMessages
     NumberInputMessages: NumberInputMessages
     NumberInputProps: NumberInputProps
+    OneTimeCodeInput: typeof OneTimeCodeInput
+    OneTimeCodeInputProps: OneTimeCodeInputProps
     Popover: typeof Popover
     PopoverCloseButtonProps: PopoverCloseButtonProps
     PopoverContentProps: PopoverContentProps
@@ -981,6 +1027,7 @@ export type ExportedTypes = Assert<
     TabsTriggerProps: TabsTriggerProps
     Textarea: typeof Textarea
     TextareaProps: TextareaProps
+    TextDirection: TextDirection
     Theme: typeof Theme
     ThemeAccent: ThemeAccent
     themeAttributes: typeof themeAttributes
@@ -1029,6 +1076,7 @@ export type ExportedTypes = Assert<
     UIDensity: UIDensity
     uiScope: typeof uiScope
     Updater: Updater<unknown>
+    useLocale: typeof useLocale
     VALUE_FORMATS: typeof VALUE_FORMATS
     ValueDisplay: typeof ValueDisplay
     valueDisplayMessages: typeof valueDisplayMessages

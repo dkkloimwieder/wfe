@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
-import { Button, EmptyState, Meter, SelectField, Sheet } from '@wfe/components'
+import { Button, EmptyState, Meter, SelectField } from '@wfe/components'
 import type { CalendarRange } from '@wfe/components'
 import { DashboardGrid, DashboardPanel } from '@wfe/components/layout'
 import type { NativeColumnDef, TableViewValue } from '@wfe/components/table'
@@ -32,13 +32,20 @@ import {
   ticketStatuses,
 } from './blocksData'
 import type { Ticket } from './blocksData'
+import { createIssueImageUploads } from './issueImageUploads'
 import { TicketActions, TicketSheet } from './BlocksIssueTrackerDetail'
 import type {
   TicketActivityChange,
   TicketPatch,
 } from './BlocksIssueTrackerDetail'
 
-export const supportSections = ['Tickets', 'Feedback'] as const
+export const supportTableSections = ['Tickets', 'Feedback'] as const
+const [ticketsSection, feedbackSection] = supportTableSections
+const satisfactionSection = 'Customer satisfaction'
+export const supportSections = [
+  ...supportTableSections,
+  satisfactionSection,
+] as const
 const queueViews = localTableViews('ticket-queue', {
   initialViewId: 'queue-all',
   systemViews: [
@@ -158,9 +165,8 @@ export function BlocksIssueTracker(props: {
   visible?: boolean
   section?: string
 }) {
-  const [section, setSection] = createSignal<string>(supportSections[0])
+  const [section, setSection] = createSignal<string>(ticketsSection)
   const activeSection = () => props.section ?? section()
-  const feedback = () => activeSection() === 'Feedback'
   const [data, setData] = createSignal({
     tickets: initialTickets,
     activity: new Map<string, TicketActivityChange>(),
@@ -173,6 +179,8 @@ export function BlocksIssueTracker(props: {
   const [range, setRange] = createSignal<CalendarRange>()
   const [openId, setOpenId] = createSignal<string>()
   const [detailOpen, setDetailOpen] = createSignal(false)
+  const [uploadFails, setUploadFails] = createSignal(false)
+  const images = createIssueImageUploads(uploadFails)
   const started = Date.now()
   const sampleTime = Date.parse(ticketSnapshot)
   let ticketTrigger: HTMLButtonElement | undefined
@@ -238,6 +246,12 @@ export function BlocksIssueTracker(props: {
         if (!history.length && !addition) return ticket
         const previous = activity.get(ticket.id)
         activity.set(ticket.id, {
+          description: addition?.description ?? previous?.description,
+          messageEdits: {
+            ...previous?.messageEdits,
+            ...addition?.messageEdits,
+          },
+          noteEdits: { ...previous?.noteEdits, ...addition?.noteEdits },
           messages: [
             ...(previous?.messages ?? []),
             ...(addition?.messages ?? []),
@@ -317,7 +331,7 @@ export function BlocksIssueTracker(props: {
   return (
     <BlockShell
       title={activeSection()}
-      fillTable={!feedback()}
+      fillTable={activeSection() !== satisfactionSection}
       contentOnly={props.contentOnly}
       visible={props.visible}
       navigationLabel="Support navigation"
@@ -332,7 +346,7 @@ export function BlocksIssueTracker(props: {
         />
       )}
     >
-      <Show when={!feedback()}>
+      <Show when={activeSection() === ticketsSection}>
         <BlockTable
           table={table}
           title="Ticket queue"
@@ -472,8 +486,8 @@ export function BlocksIssueTracker(props: {
           }}
         />
       </Show>
-      <Show when={feedback()}>
-        <DashboardPanel title="Customer satisfaction" titleAs="h3">
+      <Show when={activeSection() === satisfactionSection}>
+        <DashboardPanel title={satisfactionSection} titleAs="h3">
           <DashboardGrid minPanelWidth="11rem">
             <Meter
               label="Average rating"
@@ -505,10 +519,11 @@ export function BlocksIssueTracker(props: {
             />
           </DashboardGrid>
         </DashboardPanel>
+      </Show>
+      <Show when={activeSection() === feedbackSection}>
         <BlockTable
           table={feedbackTable}
           title="Ticket feedback"
-          layout="panel"
           minWidth="40rem"
           columnWidths={{
             id: '6rem',
@@ -525,29 +540,27 @@ export function BlocksIssueTracker(props: {
           }}
         />
       </Show>
-      <Sheet open={detailOpen()} onOpenChange={setDetailOpen}>
-        <Sheet.Portal>
-          <Sheet.Overlay />
-          <Show when={openId()} keyed>
-            {(id) => (
-              <TicketSheet
-                original={initialTickets.find((ticket) => ticket.id === id)!}
-                ticket={data().tickets.find((ticket) => ticket.id === id)!}
-                changes={data().activity.get(id)}
-                now={data().now}
-                onChange={(patch, activity) =>
-                  updateTickets([id], patch, activity)
-                }
-                restoreFocus={() =>
-                  ticketTrigger?.isConnected
-                    ? ticketTrigger
-                    : (ticketTable ?? undefined)
-                }
-              />
-            )}
-          </Show>
-        </Sheet.Portal>
-      </Sheet>
+      <Show when={openId()} keyed>
+        {(id) => (
+          <TicketSheet
+            original={initialTickets.find((ticket) => ticket.id === id)!}
+            ticket={data().tickets.find((ticket) => ticket.id === id)!}
+            changes={data().activity.get(id)}
+            now={data().now}
+            open={detailOpen()}
+            onClose={() => setDetailOpen(false)}
+            images={images}
+            uploadFails={uploadFails()}
+            onUploadFails={setUploadFails}
+            onChange={(patch, activity) => updateTickets([id], patch, activity)}
+            restoreFocus={() =>
+              ticketTrigger?.isConnected
+                ? ticketTrigger
+                : (ticketTable ?? undefined)
+            }
+          />
+        )}
+      </Show>
     </BlockShell>
   )
 }

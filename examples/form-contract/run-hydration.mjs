@@ -1,4 +1,5 @@
 import {
+  loadPage,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -109,7 +110,7 @@ await withArtifactRun(
         .replace('<!--ssr-->', rendered.html)
         .replace(
           '</body>',
-          '<script>window.serverNodes = [...document.querySelectorAll("#root main :is(form, input, select, button, label)")];</script></body>',
+          '<script>window.serverNodes = [...document.querySelectorAll("#root main :is(form, input, select, button, label)")]; window.serverFooters = [...document.querySelectorAll(".ui-form-grid-footer, .ui-form-grid-footer button")]; window.serverCode = [...document.querySelectorAll(".ui-code input, .ui-code-cell-face")]; window.serverProfile = [...document.querySelectorAll(".ui-avatar img, [data-slot=hover-card-trigger]")];</script></body>',
         )
       if (!process.env.BENCH_URL)
         server = await startStaticServer({
@@ -134,7 +135,7 @@ await withArtifactRun(
         await scripts
         await route.continue()
       })
-      await page.goto(process.env.BENCH_URL ?? server.url + '/', {
+      await loadPage(page, process.env.BENCH_URL ?? server.url + '/', {
         waitUntil: 'commit',
       })
       await page.waitForFunction(() => window.serverNodes?.length > 0)
@@ -145,7 +146,7 @@ await withArtifactRun(
         exact: true,
       })
       const save = page.getByRole('button', { name: 'Save', exact: true })
-      const status = page.getByRole('status')
+      const status = page.getByRole('status', { name: '', exact: true })
       const phase = (value) => expect(status).toContainText(value)
       const snapshot = () =>
         page.evaluate(() => window.formContractFixture.snapshot())
@@ -254,6 +255,9 @@ await withArtifactRun(
         await expectValue(name, 'Draft record')
         await expectValue(category, 'General')
         await expect(enabled).not.toBeChecked()
+        await expect(
+          page.getByRole('textbox', { name: 'Hydrated code' }),
+        ).toHaveAccessibleDescription('Enter the message code.')
         assert.equal(
           await page.evaluate(() => Boolean(window.formContractFixture)),
           false,
@@ -281,6 +285,87 @@ await withArtifactRun(
         )
         await phase('idle')
         await associations()
+      })
+      await test('Both FormGrid elements keep their server footer nodes and activate their buttons', async () => {
+        assert.ok(
+          await page.evaluate(() => {
+            const footers = [
+              ...document.querySelectorAll(
+                '.ui-form-grid-footer, .ui-form-grid-footer button',
+              ),
+            ]
+            return (
+              window.serverFooters.length === 4 &&
+              footers.length === 4 &&
+              footers.every(
+                (node, index) => node === window.serverFooters[index],
+              )
+            )
+          }),
+        )
+        const area = page.getByRole('region', { name: 'Form footer cases' })
+        await area.getByRole('button', { name: 'Submit footer form' }).click()
+        await area.getByRole('button', { name: 'Run layout action' }).click()
+        await expect(area.getByLabel('Footer actions')).toHaveText('2')
+      })
+      await test('The code field keeps its server input and cells and accepts edits', async () => {
+        assert.ok(
+          await page.evaluate(() => {
+            const code = [
+              ...document.querySelectorAll(
+                '.ui-code input, .ui-code-cell-face',
+              ),
+            ]
+            return (
+              window.serverCode.length === 5 &&
+              code.length === 5 &&
+              code.every((node, index) => node === window.serverCode[index])
+            )
+          }),
+        )
+        const input = page.getByRole('textbox', { name: 'Hydrated code' })
+        await expect(input).toHaveValue('147')
+        await expect(input).toHaveAccessibleDescription(
+          'Enter the message code.',
+        )
+        await input.press('End')
+        await input.press('8')
+        await expect(page.getByLabel('Completed code')).toHaveText('1478')
+      })
+      await test('The avatar attaches to the server image and the preview keeps its server link', async () => {
+        assert.ok(
+          await page.evaluate(() => {
+            const nodes = [
+              ...document.querySelectorAll(
+                '.ui-avatar img, [data-slot=hover-card-trigger]',
+              ),
+            ]
+            return (
+              window.serverProfile.length === 2 &&
+              nodes.length === 2 &&
+              nodes.every((node, index) => node === window.serverProfile[index])
+            )
+          }),
+        )
+        await expect(page.locator('.ui-avatar img')).toHaveAttribute(
+          'data-loaded',
+          '',
+        )
+        const trigger = page.getByRole('link', { name: 'Profile link' })
+        await trigger.focus()
+        await expect(
+          page.getByRole('dialog', { name: 'Hydrated profile preview' }),
+        ).toBeVisible()
+        await expect(trigger).toBeFocused()
+        await trigger.press('Tab')
+        await expect(
+          page.getByRole('button', { name: 'Contact person' }),
+        ).toBeFocused()
+        await page.keyboard.press('Escape')
+        await expect(
+          page.getByRole('dialog', { name: 'Hydrated profile preview' }),
+        ).toHaveCount(0)
+        await expect(trigger).toBeFocused()
       })
       await test('Hydrated controls request each edit once and only explicit Save validates or submits', async () => {
         await name.fill('Hydrated record')
@@ -481,9 +566,9 @@ await withArtifactRun(
             const old = fixture.capture()
             const pending = old.form.submit()
             const nodes = [
-              ...document.querySelectorAll(
-                'form input, form select, form button',
-              ),
+              ...document
+                .querySelector('form[aria-label="Record form"]')
+                .querySelectorAll('input, select, button'),
             ]
             fixture.stop()
             const reads = old.lifecycle.reads

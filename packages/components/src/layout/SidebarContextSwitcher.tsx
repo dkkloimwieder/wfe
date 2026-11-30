@@ -12,6 +12,7 @@ import { Button, Input } from '../components/NativeFields'
 import { Popover } from '../components/Popover'
 import { Icon } from '../components/Icon'
 import { matchSorter } from '../search'
+import { useLocale } from '../internal/locale'
 
 export type SidebarContext = {
   /** Unique opaque key supplied by the application. */
@@ -32,14 +33,22 @@ export type SidebarContextSwitcherProps = {
   disabled?: boolean
   label?: string
   searchLabel?: string
+  locale?: string
   emptyLabel?: string
   parentLabel?: string
 }
 
 /** Presentation only. The application owns context availability and navigation. */
 export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
-  const [open, setOpen] = createSignal(false)
-  const [query, setQuery] = createSignal('')
+  const scope = useLocale()
+  const locale = () => props.locale ?? scope.locale()
+  const locked = () => Boolean(props.disabled)
+  const [open, setOpen] = createSignal<boolean>((previous) =>
+    locked() ? false : (previous ?? false),
+  )
+  const [query, setQuery] = createSignal<string>((previous) =>
+    locked() ? '' : (previous ?? ''),
+  )
   const [trigger, setTrigger] = createSignal<HTMLButtonElement>()
   const [input, setInput] = createSignal<HTMLInputElement>()
   const [content, setContent] = createSignal<HTMLDivElement>()
@@ -50,13 +59,22 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
       throw new Error('SidebarContextSwitcher options require unique IDs.')
     return values
   })
-  const matches = createMemo(() =>
-    matchSorter([...options().values()], query(), {
+  const matches = createMemo(() => {
+    const language = locale()
+    return matchSorter([...options().values()], query(), {
       keys: ['kind', 'name'],
-    }).map((item) => item.id),
-  )
+      baseSort: language
+        ? (left, right) =>
+            left.rankedValue.localeCompare(right.rankedValue, language)
+        : undefined,
+    }).map((item) => item.id)
+  })
   const text = (item: SidebarContext) => `${item.kind} ${item.name}`
   const label = () => props.label ?? 'Change context'
+  const parentKey = createMemo(() => {
+    const parent = props.parent
+    return parent ? ':' + parent.id : undefined
+  })
   let alive = true
   let focused: HTMLButtonElement | undefined
   onCleanup(() => {
@@ -72,7 +90,17 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
   function request(item: SidebarContext | undefined) {
     if (!alive || props.disabled || !item || item.disabled) return
     props.onValueChange(item)
-    if (alive) changeOpen(false)
+    if (!alive) return
+    const opener = trigger()
+    changeOpen(false)
+    // Return focus before the closing portal releases it. The rail can then
+    // handle Escape even if the popover still has a rendered exit.
+    if (
+      opener?.isConnected &&
+      !opener.disabled &&
+      content()?.contains(opener.ownerDocument.activeElement)
+    )
+      opener.focus({ preventScroll: true })
   }
   const buttons = () => [
     ...(untrack(content)?.querySelectorAll<HTMLButtonElement>(
@@ -105,9 +133,8 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
     items[index]?.focus()
   }
   createEffect(
-    () => ({ disabled: props.disabled, ids: matches(), parent: props.parent }),
-    ({ disabled }) => {
-      if (disabled) changeOpen(false)
+    () => [props.disabled, matches(), props.parent] as const,
+    () => {
       const previous = focused
       const field = untrack(input)
       queueMicrotask(() => {
@@ -135,6 +162,7 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
       data-compact={props.compact ? '' : undefined}
     >
       <Popover
+        locale={locale()}
         open={open()}
         onOpenChange={changeOpen}
         placement={props.compact ? 'right-start' : 'bottom-start'}
@@ -196,7 +224,7 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
             }}
           >
             <Popover.Title>{label()}</Popover.Title>
-            <Show when={props.parent ? ':' + props.parent.id : undefined} keyed>
+            <Show when={parentKey()} keyed>
               {(key) => (
                 <Button
                   class="ui-sidebar-context-parent"

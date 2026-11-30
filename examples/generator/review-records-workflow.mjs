@@ -1,4 +1,5 @@
 import {
+  loadPage,
   attachDiagnostics,
   readReactiveDiagnostics,
   withCleanup,
@@ -59,7 +60,7 @@ export async function reviewRecordsWorkflow({
       )
     }
     try {
-      await page.goto(`${url}/?app=records`)
+      await loadPage(page, `${url}/?app=records`)
       await attached()
       await record(
         'ordinary records uses a full-width table and application row actions',
@@ -239,7 +240,7 @@ export async function reviewRecordsWorkflow({
       await record(
         'breadcrumb links preserve URL context, native activation, history and retained table state',
         async () => {
-          await page.goto(`${url}/?app=records&context=kept#review`)
+          await loadPage(page, `${url}/?app=records&context=kept#review`)
           await attached()
           await page
             .getByRole('button', { name: 'Sort by Name', exact: true })
@@ -319,7 +320,7 @@ export async function reviewRecordsWorkflow({
           const destination = await browser.newPage()
           const detachDestination = attachDiagnostics(destination, report)
           await withCleanup(async () => {
-            await destination.goto(native.href)
+            await loadPage(destination, native.href)
             await expect(destination).toHaveURL(expected.href)
             if (hydration)
               await expect(destination.locator('html')).toHaveAttribute(
@@ -389,7 +390,7 @@ export async function reviewRecordsWorkflow({
               })
               await withCleanup(async () => {
                 const server = await context.newPage()
-                await server.goto(target)
+                await loadPage(server, target)
                 await expect(
                   server.getByRole('heading', {
                     name: 'Second record',
@@ -411,7 +412,7 @@ export async function reviewRecordsWorkflow({
                 },
               ])
             }
-            await page.goto(target)
+            await loadPage(page, target)
             await attached()
             await expect(
               page.getByRole('heading', { name: 'Second record', exact: true }),
@@ -427,7 +428,7 @@ export async function reviewRecordsWorkflow({
       await record(
         'missing record URLs recover without replace navigation',
         async () => {
-          await page.goto(`${url}/?app=records&screen=view&record=missing`)
+          await loadPage(page, `${url}/?app=records&screen=view&record=missing`)
           await attached()
           await expect(page.getByRole('alert')).toHaveText('Record not found')
           await expect(page.locator('form')).toHaveCount(0)
@@ -446,7 +447,7 @@ export async function reviewRecordsWorkflow({
         'ordinary records and editor fit small screens and release navigation listeners',
         async () => {
           // Restore natural column widths with a fresh application for the narrow review.
-          await page.goto(`${url}/?app=records`)
+          await loadPage(page, `${url}/?app=records`)
           await attached()
           await page.setViewportSize({ width: 320, height: 844 })
           assert.equal(

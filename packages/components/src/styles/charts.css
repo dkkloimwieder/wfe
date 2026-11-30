@@ -57,6 +57,7 @@
   :where([data-ui])[data-ui-chart-tooltip] {
     --ui-text: CanvasText;
     --ui-muted-text: CanvasText;
+    --ui-chart-muted-text: CanvasText;
     --ui-surface: Canvas;
     --ui-primary: Highlight;
     --ui-focus-ring: Highlight;

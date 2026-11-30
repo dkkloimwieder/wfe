@@ -1,17 +1,27 @@
+import { omit, untrack } from 'solid-js'
+import type { LocalePreferences } from '../internal/locale'
+import { withSlot } from '../internal/withSlot'
+import { warnMixedControlProps } from '../internal/controlDiagnostics'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { buttonAttributes } from '../internal/buttonPresentation'
 import type { ButtonAppearanceProps } from '../internal/buttonPresentation'
 import * as Core from '../internal/controls/tooltip'
-import { untrack } from 'solid-js'
 import { usePopupScope } from './popupScope'
 import { popupPortalFrame, popupRoot } from './popupPresentation'
 import type { Component } from 'solid-js'
 import type { ValidComponent } from '@solidjs/web'
 import type { PolymorphicProps } from '../vendor/kobalte/core/src/polymorphic'
 
-export type TooltipRootProps = Core.TooltipRootProps
+export type TooltipRootProps = Core.TooltipRootProps & LocalePreferences
 export function TooltipRoot(props: TooltipRootProps) {
-  return popupRoot(() => <Core.Root {...props} />)
+  warnMixedControlProps('Tooltip', props, ['open', 'defaultOpen'])
+  const attributes = omit(props, 'dir', 'locale')
+  return popupRoot(
+    () => <Core.Root {...attributes} />,
+    'tooltip',
+    undefined,
+    props,
+  )
 }
 export type TooltipTriggerProps<
   T extends ValidComponent | HTMLElement = HTMLElement,
@@ -24,12 +34,14 @@ export function TooltipTrigger<T extends ValidComponent = 'button'>(
   const scope = usePopupScope()
   return (
     <Primitive
+      data-slot="tooltip-trigger"
       {...attributes}
       type={
         props.type ??
         (props.as == null || props.as === 'button' ? 'button' : undefined)
       }
       data-ui=""
+      dir={props.dir ?? scope.reading.preferredDir()}
       ref={[scope.setTrigger, untrack(() => props.ref)]}
     />
   )
@@ -40,11 +52,15 @@ export type TooltipContentProps<
 export function TooltipContent<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, TooltipContentProps<T>>,
 ) {
+  const scope = usePopupScope()
   const Primitive = Core.Content as Component<typeof props>
   return (
     <Primitive
+      data-slot="tooltip-content"
       {...props}
       data-ui=""
+      dir={props.dir ?? scope.reading.dir()}
+      lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('ui-tooltip', props.class)}
     />
   )
@@ -54,13 +70,13 @@ export function TooltipPortal(props: TooltipPortalProps) {
   const scope = usePopupScope()
   return (
     <Core.Portal {...props} mount={props.mount ?? scope.mount()}>
-      {popupPortalFrame(props)}
+      {popupPortalFrame(props, scope.family)}
     </Core.Portal>
   )
 }
 export const Tooltip = /* @__PURE__ */ Object.assign(TooltipRoot, {
   // Refresh proxies hide function keys. Copy named parts without enumerating them.
-  Arrow: Core.Arrow,
+  Arrow: /* @__PURE__ */ withSlot(Core.Arrow, 'tooltip-arrow'),
   Root: TooltipRoot,
   Portal: TooltipPortal,
   Trigger: TooltipTrigger,

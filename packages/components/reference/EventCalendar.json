@@ -1,0 +1,114 @@
+{
+  "importPath": "@wfe/components/event-calendar",
+  "purpose": "Display a schedule, select dates and times, and request event changes.",
+  "members": ["EventCalendar", "useEventCalendar"],
+  "example": "import { EventCalendar } from '@wfe/components/event-calendar'\n\nexport function Schedule() {\n  return (\n    <EventCalendar.Root\n      label=\"Release schedule\"\n      defaultDate=\"2026-11-12\"\n      now={new Date('2026-11-12T16:00:00Z')}\n      events={[\n        {\n          id: 'pilot',\n          label: 'Pilot rollout',\n          allDay: true,\n          start: '2026-11-09',\n          end: '2026-11-17',\n          tone: 'success',\n        },\n      ]}\n    >\n      <EventCalendar.Toolbar />\n      <EventCalendar.Content />\n    </EventCalendar.Root>\n  )\n}\n",
+  "gallery": "event-calendar",
+  "requiredParts": ["EventCalendar.Root", "EventCalendar.Content"],
+  "defaults": {
+    "EventCalendar": {
+      "timeZone": "UTC",
+      "firstDayOfWeek": 1,
+      "defaultView": "month",
+      "enabledViews": ["month", "week", "day", "agenda"]
+    }
+  },
+  "slots": [
+    "event-calendar-root",
+    "event-calendar-toolbar",
+    "event-calendar-title",
+    "event-calendar-prev",
+    "event-calendar-next",
+    "event-calendar-today",
+    "event-calendar-go-to-date",
+    "event-calendar-view-switcher",
+    "event-calendar-content",
+    "event-calendar-viewport",
+    "event-calendar-month",
+    "event-calendar-time-grid",
+    "event-calendar-time-slot",
+    "event-calendar-all-day",
+    "event-calendar-agenda",
+    "event-calendar-now-indicator",
+    "event-calendar-date-header",
+    "event-calendar-day",
+    "event-calendar-event",
+    "event-calendar-day-list",
+    "event-calendar-more-trigger",
+    "event-calendar-more-content",
+    "event-calendar-announcer",
+    "event-calendar-edit-handle",
+    "event-calendar-selection-tools"
+  ],
+  "state": [
+    "data-view",
+    "aria-busy",
+    "data-outside",
+    "data-selected",
+    "aria-current",
+    "aria-selected",
+    "aria-expanded",
+    "data-tone",
+    "data-all-day",
+    "data-continues-before",
+    "data-continues-after",
+    "data-divergent",
+    "aria-pressed",
+    "aria-multiselectable",
+    "data-calendar-selected",
+    "data-calendar-preview"
+  ],
+  "actions": [
+    {
+      "name": "previous",
+      "argument": "None",
+      "reports": "onDateChange, then onRangeChange for new coverage"
+    },
+    {
+      "name": "next",
+      "argument": "None",
+      "reports": "onDateChange, then onRangeChange for new coverage"
+    },
+    {
+      "name": "today",
+      "argument": "None",
+      "reports": "onDateChange, then onRangeChange for new coverage"
+    },
+    {
+      "name": "goToDate",
+      "argument": "EventCalendarDate",
+      "reports": "onDateChange"
+    },
+    {
+      "name": "changeView",
+      "argument": "EventCalendarView",
+      "reports": "onViewChange for enabled views"
+    },
+    {
+      "name": "activateEvent",
+      "argument": "Event ID",
+      "reports": "onActivate"
+    },
+    {
+      "name": "openOverflow",
+      "argument": "Day or time band",
+      "reports": "aria-expanded on the trigger"
+    },
+    {
+      "name": "selectRange",
+      "argument": "EventCalendarSpan or null",
+      "reports": "onSelectionChange"
+    },
+    {
+      "name": "createEvent",
+      "argument": "EventCalendarCreate",
+      "reports": "onCreate"
+    },
+    {
+      "name": "editEvent",
+      "argument": "EventCalendarEdit",
+      "reports": "canEdit for each candidate, then onChange on commit"
+    }
+  ],
+  "notes": "Toolbar is optional. The default composition supplies a Toolbar and Content when children are absent. Development warnings identify mixed controlled pairs, a missing name, and missing or duplicate Content. Development warnings identify unavailable views, invalid dates or zones, duplicate IDs, and invalid or mixed endpoints. The agenda covers the named month. A week shows one day below 600 px. Timed events of at least 24 elapsed hours appear in the all-day strip. Space starts and commits a move on the focused event. Tab reaches the resize handles when present. With onCreate, releasing a drag over empty time or pressing Enter on a keyboard selection requests creation. The calendar calls onSelectionChange first if supplied. The application must accept a controlled span before creation. A single tap or click opens the selection bar."
+}

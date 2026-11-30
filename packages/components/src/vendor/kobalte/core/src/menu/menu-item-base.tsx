@@ -24,20 +24,19 @@ import { createSelectableItem } from '../selection/index.ts'
 import { useMenuContext } from './menu-context.tsx'
 import { MenuItemContext } from './menu-item.context.tsx'
 import { useMenuRootContext } from './menu-root-context.tsx'
+import { readMenuLabel, type MenuCollectionItem } from './utils.ts'
 import type {
   MenuItemContextValue,
   MenuItemDataSet,
 } from './menu-item.context.tsx'
 import type { Accessor, Ref } from 'solid-js'
-import type { CollectionItemWithRef } from '../primitives/index.ts'
 import type { ElementOf, PolymorphicProps } from '../polymorphic/index.tsx'
 import type { JSX, ValidComponent } from '@solidjs/web'
 
 export interface MenuItemBaseOptions {
   /**
    * Optional text used for typeahead purposes.
-   * By default, the typeahead behavior will use the .textContent of the Menu.ItemLabel part
-   * if provided, or fallback to the .textContent of the Menu.Item.
+   * Defaults to the visible text of Menu.ItemLabel or Menu.Item.
    * Use this when the content is complex, or you have non-textual content inside.
    */
   textValue?: string
@@ -144,18 +143,21 @@ export function MenuItemBase<T extends ValidComponent = 'div'>(
 
   const key = () => others.id
 
-  const isHighlighted = () => selectionManager().focusedKey() === key()
+  const isHighlighted = () => selectionManager().isFocusedKey(key())
 
   let closeTimer: ReturnType<typeof setTimeout> | undefined
   onCleanup(() => clearTimeout(closeTimer))
   const onSelect = () => {
+    const opening = menuContext.opening()
     mergedProps.onSelect?.()
 
-    if (mergedProps.closeOnSelect) {
+    if (opening && mergedProps.closeOnSelect) {
       clearTimeout(closeTimer)
       closeTimer = setTimeout(
         () => {
-          untrack(() => menuContext.close(true))
+          untrack(() => {
+            if (menuContext.opening() === opening) menuContext.close(true)
+          })
         },
         // Fix #446
         // Requires a delay for NavigationMenu to work on mobile.
@@ -164,17 +166,20 @@ export function MenuItemBase<T extends ValidComponent = 'div'>(
     }
   }
 
-  createDomCollectionItem<CollectionItemWithRef>({
+  createDomCollectionItem<MenuCollectionItem>({
     getItem: () => ({
       ref,
       type: 'item',
-      key: key(),
-      textValue:
+      get key() {
+        return key()
+      },
+      textValue: '',
+      readLabel: () =>
         mergedProps.textValue ??
-        labelRef()?.textContent ??
-        ref()?.textContent ??
-        '',
-      disabled: mergedProps.disabled ?? false,
+        readMenuLabel(labelRef() ?? ref(), descriptionId()),
+      get disabled() {
+        return mergedProps.disabled ?? false
+      },
     }),
   })
 
@@ -276,13 +281,22 @@ export function MenuItemBase<T extends ValidComponent = 'div'>(
     return mergedProps.checked ? 'true' : 'false'
   })
 
-  const dataset: Accessor<MenuItemDataSet> = createMemo(() => ({
-    'data-indeterminate': mergedProps.indeterminate ? '' : undefined,
-    'data-checked':
-      mergedProps.checked && !mergedProps.indeterminate ? '' : undefined,
-    'data-disabled': mergedProps.disabled ? '' : undefined,
-    'data-highlighted': isHighlighted() ? '' : undefined,
-  }))
+  const dataset: Accessor<MenuItemDataSet> = createMemo(
+    () => ({
+      'data-indeterminate': mergedProps.indeterminate ? '' : undefined,
+      'data-checked':
+        mergedProps.checked && !mergedProps.indeterminate ? '' : undefined,
+      'data-disabled': mergedProps.disabled ? '' : undefined,
+      'data-highlighted': isHighlighted() ? '' : undefined,
+    }),
+    {
+      equals: (left, right) =>
+        left['data-indeterminate'] === right['data-indeterminate'] &&
+        left['data-checked'] === right['data-checked'] &&
+        left['data-disabled'] === right['data-disabled'] &&
+        left['data-highlighted'] === right['data-highlighted'],
+    },
+  )
 
   const context: MenuItemContextValue = {
     isChecked: () => mergedProps.checked,

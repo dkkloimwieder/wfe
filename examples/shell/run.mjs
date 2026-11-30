@@ -1,4 +1,6 @@
 import {
+  loadPage,
+  inBrowserCase,
   attachDiagnostics,
   captureDiagnostic,
   errorDetails,
@@ -88,7 +90,7 @@ await withArtifactRun(
             ),
         )
       async function run(name, fn) {
-        await fn()
+        await inBrowserCase(name, fn)
         report.cases.push(name)
         console.log('PASS', name)
       }
@@ -106,7 +108,8 @@ await withArtifactRun(
         await page.getByRole('option', { name, exact: true }).click()
         await settle()
       }
-      await page.goto(
+      await loadPage(
+        page,
         base + '?qualification=1&page=record&prefocus=1&source=direct#details',
       )
       await expect(heading).toHaveText('Record detail')
@@ -393,7 +396,10 @@ await withArtifactRun(
         'custom header and navigation hydrate with application-owned content',
         async () => {
           await page.setViewportSize({ width: 1100, height: 800 })
-          await page.goto(base + '?qualification=1&custom-chrome=1&page=record')
+          await loadPage(
+            page,
+            base + '?qualification=1&custom-chrome=1&page=record',
+          )
           await expect(heading).toHaveText('Custom workspace')
           await expect(
             page.getByRole('textbox', { name: 'Workspace note' }),
@@ -544,7 +550,8 @@ await withArtifactRun(
         'reused shell descriptions retain unique DOM identities through hydration and metadata updates',
         async () => {
           await page.setViewportSize({ width: 1100, height: 800 })
-          await page.goto(
+          await loadPage(
+            page,
             base + '?qualification=1&duplicate-shells=1&page=record',
           )
           await expect(page.locator('.ui-dashboard')).toHaveCount(2)
@@ -612,7 +619,7 @@ await withArtifactRun(
         'translated shell messages hydrate and change without replacing focused drafts or routing',
         async () => {
           await page.setViewportSize({ width: 1280, height: 900 })
-          await page.goto(base + '?qualification=1&page=record&messages=1')
+          await loadPage(page, base + '?qualification=1&page=record&messages=1')
           await expect(page.getByRole('heading', { level: 1 })).toHaveText(
             'Record detail',
           )

@@ -135,6 +135,11 @@ export function Collapsible(props: CollapsibleProps) {
       ref={references}
     >
       <summary
+        data-slot={
+          Reflect.get(props, 'data-accordion-item') === ''
+            ? 'accordion-trigger'
+            : undefined
+        }
         class="ui-disclosure-trigger"
         data-indicator-placement={props.indicatorPlacement ?? 'start'}
         ref={(node) => {
@@ -144,7 +149,14 @@ export function Collapsible(props: CollapsibleProps) {
         <DisclosureIndicator />
         {props.summary}
       </summary>
-      <div class={styledClasses('ui-collapsible-content', props.contentClass)}>
+      <div
+        data-slot={
+          Reflect.get(props, 'data-accordion-item') === ''
+            ? 'accordion-content'
+            : undefined
+        }
+        class={styledClasses('ui-collapsible-content', props.contentClass)}
+      >
         {props.children}
       </div>
     </details>

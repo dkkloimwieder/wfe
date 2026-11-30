@@ -1,6 +1,6 @@
+import { useLocale } from '../internal/locale'
 import {
-  Show,
-  createEffect,
+  createRenderEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -14,6 +14,7 @@ import { Popover } from './Popover'
 import { RangeCalendar } from './Calendar'
 import type { RangeCalendarProps, CalendarRange } from './Calendar'
 import { calendarRangeValue } from '../internal/calendarRange'
+import { createPickerFormEvents } from '../internal/pickerFormEvents'
 import {
   createCompoundField,
   createCompoundFieldTarget,
@@ -46,6 +47,8 @@ export type DateRangePickerProps = Omit<
 
 /** One range grid inside the shared popup, with application-owned acceptance. */
 export function DateRangePicker(props: DateRangePickerProps) {
+  const scope = useLocale()
+  const dir = () => props.direction ?? scope.dir()
   const messages = resolveDatePickerMessages(() => props.messages)
   const state = createCompoundField(props)
   const target = createCompoundFieldTarget({
@@ -62,9 +65,24 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const generated = createUniqueId()
   const id = () => target.id ?? props.id ?? `date-range-${generated}`
   const value = createMemo(() => calendarRangeValue(props.value))
-  const [open, setOpen] = createSignal(false)
+  const completed = createMemo(() => {
+    const range = value()
+    return range?.end ? `${range.start}/${range.end}` : undefined
+  })
+  const locked = () => state.disabled() || state.readonly()
+  const [open, setOpen] = createSignal<boolean>((previous) => {
+    const range = completed()
+    return locked() || range ? false : (previous ?? false)
+  })
   let trigger: HTMLButtonElement | undefined
   let calendar: HTMLDivElement | undefined
+  let startInput: HTMLInputElement | undefined
+  let endInput: HTMLInputElement | undefined
+  const formEvents = createPickerFormEvents(
+    undefined,
+    () => startInput,
+    () => endInput,
+  )
   let alive = true
   let pendingFocus: { owned: boolean; previous: Element | null } | undefined
   onSettled(() => () => {
@@ -74,7 +92,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const display = createMemo(() => {
     const range = value()
     if (!range) return ''
-    const locale = props.locale ?? 'en-US'
+    const locale = props.locale ?? scope.locale() ?? 'en-US'
     if (props.formatRange) return props.formatRange(range, locale)
     const formatter = dateFormatter(locale, {
       calendar: 'gregory',
@@ -85,7 +103,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
       ? formatter.formatRange(parseDate(range.start)!, parseDate(range.end)!)
       : `${formatter.format(parseDate(range.start))}…`
   })
-  function closeAccepted() {
+  function focusAfterAcceptance() {
     const active = trigger?.ownerDocument.activeElement
     const owned =
       pendingFocus?.owned ?? Boolean(calendar?.contains(active ?? null))
@@ -101,26 +119,13 @@ export function DateRangePicker(props: DateRangePickerProps) {
     )
       trigger.focus({ preventScroll: true })
     pendingFocus = undefined
-    setOpen(false)
   }
-  createEffect(
-    () => [value()?.start, value()?.end] as const,
-    ([start, end], previous) => {
-      if (end && (start !== previous?.[0] || end !== previous?.[1]))
-        untrack(() => {
-          if (open()) closeAccepted()
-        })
-    },
-  )
-  createEffect(
-    () => state.disabled() || state.readonly(),
-    (blocked) => {
-      if (blocked) {
-        pendingFocus = undefined
-        setOpen(false)
-      }
-    },
-  )
+  createRenderEffect(completed, (range, previous) => {
+    if (range && range !== previous) focusAfterAcceptance()
+  })
+  createRenderEffect(locked, (blocked) => {
+    if (blocked) pendingFocus = undefined
+  })
   const calendarProps = omit(
     props,
     'id',
@@ -138,6 +143,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   return renderCompoundFieldRoot(() =>
     renderAfterRegistration(() => (
       <span
+        dir={dir()}
         class="ui-date-range-picker ui-input-affix"
         data-ui=""
         data-ui-control-surface=""
@@ -146,6 +152,8 @@ export function DateRangePicker(props: DateRangePickerProps) {
         data-disabled={state.disabled() ? '' : undefined}
       >
         <Popover
+          locale={props.locale}
+          dir={dir()}
           open={open()}
           onOpenChange={(next) =>
             untrack(() => {
@@ -239,7 +247,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                           ),
                         }
                       : undefined
-                    props.onValueChange(next)
+                    formEvents.commit(() => props.onValueChange(next))
                   })
                 }
               />
@@ -254,25 +262,29 @@ export function DateRangePicker(props: DateRangePickerProps) {
           onClick={() => {
             if (state.disabled() || state.readonly()) return
             trigger?.focus({ preventScroll: true })
-            props.onValueChange(undefined)
+            formEvents.commit(() => props.onValueChange(undefined))
           }}
         >
           <Icon name="cross" />
         </Button>
-        <Show when={props.name && value()}>
-          <input
-            type="hidden"
-            name={props.name}
-            value={value()?.start ?? ''}
-            disabled={state.disabled()}
-          />
-          <input
-            type="hidden"
-            name={props.name}
-            value={value()?.end ?? ''}
-            disabled={state.disabled()}
-          />
-        </Show>
+        <input
+          type="hidden"
+          name={props.name}
+          value={value()?.start ?? ''}
+          disabled={state.disabled() || !value()}
+          ref={(node) => {
+            startInput = node
+          }}
+        />
+        <input
+          type="hidden"
+          name={props.name}
+          value={value()?.end ?? ''}
+          disabled={state.disabled() || !value()}
+          ref={(node) => {
+            endInput = node
+          }}
+        />
       </span>
     )),
   )

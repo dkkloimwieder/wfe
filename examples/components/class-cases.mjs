@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import {
@@ -11,7 +12,9 @@ export async function classCases({ page, url, record, settle }) {
   await record(
     'structured classes: reactive values preserve library classes, nodes, refs and events',
     async () => {
-      await page.goto(`${url}?classes=1`)
+      await loadPage(page, `${url}?classes=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.classFixture)),
+      })
       const before = await page.evaluate(() => window.classFixture.read())
       assert.equal(before.refs, 2)
       await reviewStructuredClasses(

@@ -1,0 +1,15 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Arrange form fields and actions.",
+  "members": ["FormGrid", "FieldGroup", "FormActions"],
+  "example": "import { FormGrid, FieldGroup, FormActions } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <>\n      <FormGrid><FieldGroup title=\"Contact\">Contact fields</FieldGroup></FormGrid>\n      <FormActions><button type=\"submit\">Save</button></FormActions>\n    </>\n  )\n}",
+  "gallery": "form-actions",
+  "defaults": {
+    "FormGrid": {
+      "columns": 1
+    },
+    "FieldGroup": {
+      "span": 1
+    }
+  }
+}

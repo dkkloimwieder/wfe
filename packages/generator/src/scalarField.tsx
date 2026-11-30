@@ -28,11 +28,18 @@ import type {
   FieldPresentation,
 } from './types'
 import { descriptionLabel, requireValue, validatePresentation } from './shared'
+import type { AgentFieldBinding, ObserveValue } from './agent/binding'
 
 export type RuntimeScalarField = FieldPresentation & { field: string } & (
     | {
         control:
-          'text' | 'textarea' | 'select' | 'checkbox' | 'switch' | 'custom'
+          | 'text'
+          | 'textarea'
+          | 'password'
+          | 'select'
+          | 'checkbox'
+          | 'switch'
+          | 'custom'
       }
     | DateControlDescription
     | DateTimeControlDescription
@@ -45,7 +52,7 @@ export type RuntimeCustomField = Component<
 export type ScalarFieldAdapter = {
   value: Accessor<FormScalar>
   error: Accessor<string | undefined>
-  setValue: (value: FormScalar) => void
+  setValue: (value: FormScalar, observe?: ObserveValue<FormScalar>) => void
   choices: Accessor<readonly FormChoice<FormScalar>[] | undefined>
   custom: Accessor<RuntimeCustomField | undefined>
   disabled: Accessor<boolean>
@@ -59,6 +66,7 @@ export function validateScalarDescription(field: RuntimeScalarField) {
     [
       'text',
       'textarea',
+      'password',
       'date',
       'datetime',
       'time',
@@ -108,7 +116,9 @@ export function validateScalarField(
   } else
     requireValue(
       typeof current ===
-        (['text', 'textarea', 'date', 'datetime', 'time'].includes(control)
+        (['text', 'textarea', 'password', 'date', 'datetime', 'time'].includes(
+          control,
+        )
           ? 'string'
           : 'boolean'),
       `incompatible control for field "${field.field}"`,
@@ -120,6 +130,7 @@ export function ScalarField(
     field: RuntimeScalarField
     id: string
     adapter: ScalarFieldAdapter
+    agent?: AgentFieldBinding
   },
 ) {
   const field = () => props.field
@@ -172,14 +183,19 @@ export function ScalarField(
   const disabled = () => props.adapter.disabled()
   const readOnly = () => props.adapter.readOnly()
   const formatted = () =>
-    readOnly() && control !== 'custom' && checkedField().format !== undefined
+    readOnly() &&
+    control !== 'custom' &&
+    control !== 'password' &&
+    checkedField().format !== undefined
   const separateLabel = () => !booleanControl || formatted()
   let alive = true
   onCleanup(() => {
     alive = false
   })
   const set = (value: FormScalar) => {
-    if (alive && !disabled() && !readOnly()) props.adapter.setValue(value)
+    if (!alive || disabled() || readOnly()) return
+    if (humanSet) humanSet(value)
+    else props.adapter.setValue(value)
   }
   const choices = () => {
     const current = props.adapter.choices() ?? []
@@ -193,6 +209,14 @@ export function ScalarField(
     )
     return current as readonly FormChoice<string>[]
   }
+  const humanSet = untrack(() => props.agent)?.scalar(checkedField, {
+    value: () => props.adapter.value(),
+    error: () => props.adapter.error(),
+    disabled,
+    readOnly,
+    choices,
+    request: (value, observe) => props.adapter.setValue(value, observe),
+  })
   return (
     <Field
       controlId={id}
@@ -209,8 +233,12 @@ export function ScalarField(
       <Show
         when={formatted()}
         fallback={
-          control === 'text' ? (
-            <Input value={String(props.adapter.value())} onValueChange={set} />
+          control === 'text' || control === 'password' ? (
+            <Input
+              type={control === 'password' ? 'password' : undefined}
+              value={String(props.adapter.value())}
+              onValueChange={set}
+            />
           ) : control === 'textarea' ? (
             <Textarea
               value={String(props.adapter.value())}
@@ -254,7 +282,7 @@ export function ScalarField(
               label={label()}
               value={String(props.adapter.value()) || undefined}
               timeFormat={timeDescription().timeFormat}
-              timeView={timeDescription().timeView}
+              timeView={timeDescription().timeView ?? 'clock'}
               locale={timeDescription().locale}
               min={timeDescription().min}
               max={timeDescription().max}
@@ -267,7 +295,7 @@ export function ScalarField(
               value={String(props.adapter.value()) || undefined}
               dateFormat={datetimeDescription().dateFormat}
               timeFormat={datetimeDescription().timeFormat}
-              timeView={datetimeDescription().timeView}
+              timeView={datetimeDescription().timeView ?? 'clock'}
               locale={datetimeDescription().locale}
               timeZone={datetimeDescription().timeZone}
               disambiguation={datetimeDescription().disambiguation}

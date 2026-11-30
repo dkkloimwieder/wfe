@@ -142,13 +142,13 @@ export function resolveChartTooltipAnchor<
     : fallback
 }
 
-export function formatChartTooltipValue(value: ChartValue) {
+export function formatChartTooltipValue(value: ChartValue, locale?: string) {
   return value instanceof Date
     ? Number.isNaN(+value)
       ? 'Invalid Date'
       : value.toISOString().replace('T00:00:00.000Z', '')
     : typeof value === 'number'
-      ? value.toLocaleString()
+      ? value.toLocaleString(locale)
       : String(value)
 }
 
@@ -163,8 +163,9 @@ function createTooltipContentContext(
     pinned,
     xLabel: x?.label ?? findSceneLabel(scene, 'x-label') ?? 'x',
     yLabel: y?.label ?? findSceneLabel(scene, 'y-label') ?? 'y',
-    formatX: formatChartTooltipValue,
-    formatY: formatChartTooltipValue,
+    ...(scene.locale === undefined ? {} : { locale: scene.locale }),
+    formatX: (value) => formatChartTooltipValue(value, scene.locale),
+    formatY: (value) => formatChartTooltipValue(value, scene.locale),
   }
 }
 
@@ -296,7 +297,7 @@ function tooltipItemRows(
       return [
         {
           label: item.label ?? item.field,
-          value: text ?? formatChartTooltipValue(value),
+          value: text ?? formatChartTooltipValue(value, context.locale),
         },
       ]
     }
@@ -348,12 +349,13 @@ function formatPointAxis(
   const start = axis === 'x' ? point.x1Value : point.y1Value
   const end = axis === 'x' ? point.x2Value : point.y2Value
   const interval = axis === 'x' ? point.xInterval : point.yInterval
+  const format = axis === 'x' ? context.formatX : context.formatY
   if (
     interval === 'difference' &&
     typeof start === 'number' &&
     typeof end === 'number'
   ) {
-    return formatChartTooltipValue(end - start)
+    return format(end - start)
   }
   if (
     interval === 'range' &&
@@ -361,9 +363,9 @@ function formatPointAxis(
     end !== undefined &&
     !sameChartTooltipValue(start, end)
   ) {
-    return `${formatChartTooltipValue(start)}–${formatChartTooltipValue(end)}`
+    return `${format(start)}–${format(end)}`
   }
-  return formatChartTooltipValue(axis === 'x' ? point.xValue : point.yValue)
+  return format(axis === 'x' ? point.xValue : point.yValue)
 }
 
 function findSceneLabel(scene: ChartScene, key: string) {

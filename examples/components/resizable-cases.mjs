@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { reviewResizable } from '../shared/controls/resizable-review.mjs'
 import { reviewDefaultAppearance } from '../shared/appearance/default-review.mjs'
@@ -5,8 +6,10 @@ export async function resizableCases({ page, url, record, settle }) {
   await record(
     'resizable: pointer and keyboard sizing, retained panes, table layouts and cleanup',
     async () => {
-      await page.goto(`${url}?resizable=1`)
-      await page.waitForFunction(() => Boolean(window.resizableFixture))
+      await loadPage(page, `${url}?resizable=1`, {
+        ready: () =>
+          page.waitForFunction(() => Boolean(window.resizableFixture)),
+      })
       await reviewDefaultAppearance(page)
       await reviewResizable(page, 'client')
       await page.evaluate(() => {

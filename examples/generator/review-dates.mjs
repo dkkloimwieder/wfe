@@ -161,6 +161,25 @@ export async function reviewDates({ page, record }) {
         timeFormat: 'HH:mm',
       })
       await expect(systemDate).toHaveValue('29/02/2024 15:20')
+      await system
+        .getByRole('button', {
+          name: 'Open System appointment date and time picker',
+        })
+        .click()
+      const popup = page.getByRole('dialog', { name: 'System appointment' })
+      const selected = popup.locator('[data-date="2024-02-29"]')
+      await expect(selected).toBeFocused()
+      await selected.press('Enter')
+      const dial = popup.getByRole('slider', { name: 'Hour' })
+      await expect(dial).toBeFocused()
+      await dial.press('ArrowUp')
+      await expect(systemDate).toHaveValue('29/02/2024 15:20')
+      await popup.getByRole('button', { name: 'Apply date and time' }).click()
+      await expect(systemDate).toHaveValue('29/02/2024 16:20')
+      assert.equal(
+        (await snapshot()).values.systemTime,
+        '2024-02-29T16:20:30.123Z',
+      )
     },
   )
   await record(
@@ -317,6 +336,9 @@ export async function reviewDates({ page, record }) {
           exact: true,
         })
         .click()
+      const popup = page.getByRole('dialog', { name: 'System appointment' })
+      await popup.locator('[data-date="2025-01-15"]').click()
+      await expect(popup.getByRole('slider')).toBeFocused()
       const before = (await snapshot()).requests
       await systemDate.evaluate((node) => {
         window.detachedDateTime = node

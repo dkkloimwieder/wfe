@@ -1,0 +1,14 @@
+{
+  "importPath": "@wfe/components/image-crop",
+  "purpose": "Select a rectangle within an image and encode it as a cropped Blob.",
+  "members": ["ImageCrop", "cropImage"],
+  "example": "import { ImageCrop } from '@wfe/components/image-crop'\n\nexport function ProfileCrop() {\n  return <ImageCrop src=\"/profile.webp\" alt=\"Profile photo\" aspectRatio={1} />\n}\n",
+  "gallery": "image-crop",
+  "slots": [
+    "image-crop",
+    "image-crop-area",
+    "image-crop-resize",
+    "image-crop-dimensions",
+    "image-crop-announcement"
+  ]
+}

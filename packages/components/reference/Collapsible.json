@@ -1,0 +1,26 @@
+{
+  "importPath": "@wfe/components/collapsible",
+  "purpose": "Show or hide a section with a trigger.",
+  "members": ["Collapsible"],
+  "example": "import { Collapsible } from '@wfe/components/collapsible'\n\nexport function Example() {\n  return (\n    <Collapsible summary=\"Details\">More information</Collapsible>\n  )\n}",
+  "gallery": "collapsible",
+  "state": ["data-indicator-placement"],
+  "actions": [
+    {
+      "name": "open",
+      "argument": "void",
+      "reports": "onOpenChange"
+    },
+    {
+      "name": "close",
+      "argument": "void",
+      "reports": "onOpenChange"
+    }
+  ],
+  "defaults": {
+    "Collapsible": {
+      "defaultOpen": false,
+      "indicatorPlacement": "start"
+    }
+  }
+}

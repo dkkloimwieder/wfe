@@ -1,8 +1,20 @@
+import { createAnchorLocale } from '../internal/locale'
+import type { LocalePreferences } from '../internal/locale'
 import { PortalOwner } from '../internal/portalOwner'
 import { portalMount } from '../internal/portalMount'
 import { createContext, onCleanup, useContext } from 'solid-js'
 
-export function createDialogScope() {
+const dialogNames = {
+  dialog: 'Dialog',
+  'alert-dialog': 'AlertDialog',
+  sheet: 'Sheet',
+} as const
+export type DialogFamily = keyof typeof dialogNames
+
+export function createDialogScope(
+  family: DialogFamily,
+  preferences: LocalePreferences,
+) {
   const owner = useContext(PortalOwner)
   let trigger: HTMLElement | undefined
   let content: HTMLElement | undefined
@@ -12,13 +24,18 @@ export function createDialogScope() {
     typeof document === 'undefined'
       ? undefined
       : (document.activeElement as HTMLElement | null)
+  const reading = createAnchorLocale(preferences, () => owner?.() ?? origin)
   onCleanup(() => {
     trigger = content = cancel = alertClose = undefined
     origin = undefined
   })
   return {
+    family,
+    reading,
+    name: dialogNames[family],
     setTrigger: (node: HTMLElement) => {
       trigger = node
+      reading.setAnchor(node)
     },
     setContent: (node: HTMLElement) => {
       content = node

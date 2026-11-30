@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { preview } from 'vite'
 import {
+  loadPage,
   attachDiagnostics,
   createRecorder,
   errorDetails,
@@ -33,7 +34,7 @@ await withArtifactRun(
       await record(
         'measured virtualization, bounded DOM, scrolling, editing, and append',
         async () => {
-          await page.goto(server.resolvedUrls.local[0])
+          await loadPage(page, server.resolvedUrls.local[0])
           const grid = page.getByRole('grid', { name: 'People' })
           await expect(grid).toBeVisible()
           await expect(grid).toHaveAttribute('aria-rowcount', '10001')

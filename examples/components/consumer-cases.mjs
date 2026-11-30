@@ -1,7 +1,9 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 
 export async function consumerCases({ page, url, record, press, settle }) {
-  const open = (extra = '') => page.goto(`${url}?consumer=1&manual=1${extra}`)
+  const open = (extra = '') =>
+    loadPage(page, `${url}?consumer=1&manual=1${extra}`)
   const read = () => page.evaluate(() => window.consumerFixture.read())
   const requests = () =>
     page.evaluate(() => window.consumerFixture.transport.read())
@@ -461,7 +463,7 @@ export async function consumerCases({ page, url, record, press, settle }) {
   await record(
     'consumer: interactive fake server supports browser review without test commands',
     async () => {
-      await page.goto(`${url}?consumer=1`)
+      await loadPage(page, `${url}?consumer=1`)
       await input().fill('e')
       await page.getByRole('option', { name: 'East', exact: true }).waitFor()
       await page.getByRole('option', { name: 'East', exact: true }).click()

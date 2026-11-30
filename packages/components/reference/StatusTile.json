@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Show a metric or status in a compact dashboard tile.",
+  "members": ["StatusTile", "TileRow"],
+  "example": "import { StatusTile, TileRow } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <TileRow><StatusTile label=\"Delivered\" value={84} state=\"ok\" /></TileRow>\n  )\n}",
+  "gallery": "dashboard-layout",
+  "state": ["data-state"]
+}

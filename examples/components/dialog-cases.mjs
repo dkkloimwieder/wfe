@@ -1,8 +1,10 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 
 export async function dialogCases({ page, url, record, press, settle }) {
-  const open = () => page.goto(`${url}?dialogs=1`)
+  const open = () => loadPage(page, `${url}?dialogs=1`)
   const configure = async (value) => {
+    await page.waitForFunction(() => window.dialogFixture !== undefined)
     await page.evaluate((value) => window.dialogFixture.configure(value), value)
     await settle()
   }
@@ -102,7 +104,7 @@ export async function dialogCases({ page, url, record, press, settle }) {
   await record(
     'dialogs: default-open dialogs inherit the owning theme and uncontrolled closure',
     async () => {
-      await page.goto(`${url}?dialogs=1&defaultDialog=1&dark=1`)
+      await loadPage(page, `${url}?dialogs=1&defaultDialog=1&dark=1`)
       await main().waitFor()
       await settle()
 
@@ -120,7 +122,7 @@ export async function dialogCases({ page, url, record, press, settle }) {
   await record(
     'dialogs: triggerless controlled dialogs return focus to the application opener',
     async () => {
-      await page.goto(`${url}?dialogs=1&triggerless=1`)
+      await loadPage(page, `${url}?dialogs=1&triggerless=1`)
       await page
         .getByRole('button', { name: 'Outside action', exact: true })
         .click()

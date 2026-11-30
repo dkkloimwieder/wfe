@@ -1,0 +1,21 @@
+{
+  "importPath": "@wfe/components/toggle",
+  "purpose": "Switch a button between pressed and unpressed states.",
+  "members": ["Toggle"],
+  "example": "import { createSignal } from 'solid-js'\nimport { Toggle } from '@wfe/components/toggle'\n\nexport function Example() {\n  const [muted, setMuted] = createSignal(false)\n  return <Toggle aria-label=\"Mute\" pressed={muted()} onPressedChange={setMuted}>Mute</Toggle>\n}",
+  "gallery": "toggles",
+  "state": ["data-readonly", "data-variant", "data-tone"],
+  "slots": ["toggle-root", "toggle-hidden-input"],
+  "actions": [
+    {
+      "name": "toggle",
+      "argument": "void",
+      "reports": "onPressedChange"
+    }
+  ],
+  "defaults": {
+    "Toggle": {
+      "value": "on"
+    }
+  }
+}

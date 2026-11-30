@@ -125,9 +125,19 @@ function createRail(options: RailOptions) {
   }
   const events = ownedElementEvents({
     onFocusIn: (event: FocusEvent) => {
-      navigationFocused =
-        event.target instanceof Node && ownsFocus(navigation, event.target)
-      toggleFocused = event.target === toggle
+      const target = event.target
+      const region = navigation
+      navigationFocused = target instanceof Node && ownsFocus(region, target)
+      toggleFocused = target === toggle
+      if (!region || navigationFocused || toggleFocused) return
+      // A popup option can receive focus before its trigger links to it.
+      queueMicrotask(() => {
+        if (
+          region === navigation &&
+          region.ownerDocument.activeElement === target
+        )
+          navigationFocused = ownsFocus(region)
+      })
     },
     onFocusOut: (event: FocusEvent) => {
       if (
@@ -285,9 +295,9 @@ function createRail(options: RailOptions) {
 /** Persistent menu owners with independent scrolling and responsive placement. */
 export function DashboardShell(props: DashboardShellProps) {
   const [active, setActive] = createSignal<'navigation' | 'context'>()
-  const [headerActionsTarget, setHeaderActionsTarget] =
-    createSignal<HTMLDivElement>()
-  let headerActions: HTMLDivElement | undefined
+  const [headerActionsTarget, setHeaderActionsTarget] = createSignal<
+    HTMLDivElement | undefined
+  >(undefined, { ownedWrite: true })
   const title = children(() => props.title)
   let main: HTMLElement | undefined
   const rail = (kind: 'navigation' | 'context') =>
@@ -314,7 +324,6 @@ export function DashboardShell(props: DashboardShellProps) {
   const context = rail('context')
   let root: HTMLDivElement | undefined
   onSettled(() => {
-    setHeaderActionsTarget(headerActions)
     if (!root) return
     const layout = createContainerLayout(
       root,
@@ -453,9 +462,7 @@ export function DashboardShell(props: DashboardShellProps) {
           {props.header}
           <div
             class="ui-dashboard-header-actions ui-dashboard-action-target"
-            ref={(node) => {
-              headerActions = node
-            }}
+            ref={setHeaderActionsTarget}
           >
             {props.headerActions}
           </div>

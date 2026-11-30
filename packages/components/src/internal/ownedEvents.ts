@@ -79,11 +79,20 @@ function ownedEvents(source: object, eventProps: ReadonlyArray<string>) {
     JSX.EventHandlerUnion<HTMLElement, Event> | undefined
   >
   return createNativeListenerRef<HTMLElement>(() => {
-    const names = createMemo(() => eventProps.filter((key) => key in props), {
-      equals: (left, right) =>
-        left.length === right.length &&
-        left.every((key, index) => key === right[index]),
-    })
+    const names = createMemo(
+      () => {
+        // Track the keys of reactive spreads once. Probing each allowed name
+        // in merged Solid props can subscribe to the same source many times.
+        // Keep inherited handlers and leave handler values unread until dispatch.
+        Reflect.ownKeys(props)
+        return untrack(() => eventProps.filter((key) => key in props))
+      },
+      {
+        equals: (left, right) =>
+          left.length === right.length &&
+          left.every((key, index) => key === right[index]),
+      },
+    )
     return () =>
       names().map<[string, EventListener]>((key) => [
         key.slice(2).toLowerCase(),

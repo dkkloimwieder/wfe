@@ -10,6 +10,7 @@ import {
 } from 'solid-js'
 import { DisclosureIndicator } from '../components/DisclosureIndicator'
 import { Button } from '../components/NativeFields'
+import { getElementDirection, useLocale } from '../internal/locale'
 
 export type TreeNode = {
   id: string
@@ -24,6 +25,7 @@ export type TreeProps = {
   expanded: readonly string[]
   multiple?: boolean
   dir?: 'ltr' | 'rtl'
+  locale?: string
   /** A chevron rotates when the node opens. The default uses plus and minus. */
   toggleGlyph?: 'plus-minus' | 'chevron'
   onSelectionChange: (ids: readonly string[]) => void
@@ -39,6 +41,9 @@ type Row = {
 
 /** A controlled experimental tree. Applications own records, selection and expansion. */
 export function Tree(props: TreeProps) {
+  const scope = useLocale()
+  const locale = () => props.locale ?? scope.locale()
+  const dir = () => props.dir ?? scope.dir()
   let root: HTMLDivElement | undefined
   let lastFocused: HTMLElement | undefined
   const elements = new Map<string, HTMLDivElement>()
@@ -131,7 +136,10 @@ export function Tree(props: TreeProps) {
     lastFocused = undefined
     root = undefined
   })
-  function key(event: KeyboardEvent, row: Row) {
+  function key(
+    event: KeyboardEvent & { currentTarget: HTMLDivElement },
+    row: Row,
+  ) {
     if (
       !event.key ||
       event.defaultPrevented ||
@@ -142,8 +150,9 @@ export function Tree(props: TreeProps) {
     const rows = model().visible
     const index = rows.findIndex((item) => item.node.id === row.node.id)
     const open = props.expanded.includes(row.node.id)
-    const forward = props.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-    const backward = props.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
+    const rtl = (dir() ?? getElementDirection(event.currentTarget)) === 'rtl'
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
+    const backward = rtl ? 'ArrowRight' : 'ArrowLeft'
     switch (event.key) {
       case 'ArrowDown':
         focus(rows[index + 1]?.node.id)
@@ -179,12 +188,14 @@ export function Tree(props: TreeProps) {
         )
           return
         clearTimeout(timeout)
-        const character = event.key.toLocaleLowerCase()
+        const character = event.key.toLocaleLowerCase(locale())
         query = query === character ? character : query + character
         const start = query.length === 1 ? index + 1 : index
         for (let offset = 0; offset < rows.length; offset++) {
           const candidate = rows[(start + offset) % rows.length]
-          if (candidate?.node.label.toLocaleLowerCase().startsWith(query)) {
+          if (
+            candidate?.node.label.toLocaleLowerCase(locale()).startsWith(query)
+          ) {
             focus(candidate.node.id)
             break
           }
@@ -204,7 +215,7 @@ export function Tree(props: TreeProps) {
       role="tree"
       aria-label={props.label}
       aria-multiselectable={props.multiple ? 'true' : undefined}
-      dir={props.dir}
+      dir={dir()}
       tabindex={model().visible.length ? -1 : 0}
       ref={(element) => {
         root = element

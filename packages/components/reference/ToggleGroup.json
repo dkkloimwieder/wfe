@@ -1,0 +1,36 @@
+{
+  "importPath": "@wfe/components/toggle",
+  "purpose": "Choose one or more options with toggle buttons.",
+  "members": ["ToggleGroup"],
+  "example": "import { createSignal } from 'solid-js'\nimport { ToggleGroup } from '@wfe/components/toggle'\n\nexport function Example() {\n  const [alignment, setAlignment] = createSignal<string>()\n  return <ToggleGroup aria-label=\"Alignment\" value={alignment()} onValueChange={setAlignment}\n    items={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} />\n}",
+  "gallery": "toggles",
+  "requiredParts": [],
+  "state": [
+    "data-orientation",
+    "data-disabled",
+    "data-readonly",
+    "data-invalid",
+    "data-toggle-value",
+    "data-variant",
+    "data-tone"
+  ],
+  "slots": [
+    "toggle-group-root",
+    "toggle-group-item",
+    "toggle-group-hidden-input"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string | string[] | undefined",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "ToggleGroup": {
+      "orientation": "horizontal",
+      "multiple": false,
+      "allowEmpty": true
+    }
+  }
+}

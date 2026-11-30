@@ -38,26 +38,35 @@ export function choiceContentHandlers<T>(
       scope.tab(event)
     },
     onCloseAutoFocus: (event: Event) => {
-      props.onCloseAutoFocus?.(event)
-      scope.closeAutoFocus(event)
+      scope.closeAutoFocus(event, props.onCloseAutoFocus)
     },
   }
 }
 
 /** Called in the existing content owner; does not add a root or provider. */
-export function choiceContentSlots(props: {
-  status?: JSX.Element
-  footer?: JSX.Element
-}) {
+export function choiceContentSlots(
+  props: { status?: JSX.Element; footer?: JSX.Element },
+  family: 'select' | 'combobox',
+) {
   return (
     <>
       <Show when={props.status}>
-        <div class="choice-status" role="status">
-          {props.status}
-        </div>
+        {(status) => (
+          <div
+            data-slot={`${family}-status`}
+            class="choice-status"
+            role="status"
+          >
+            {status()}
+          </div>
+        )}
       </Show>
       <Show when={props.footer}>
-        <div class="choice-footer">{props.footer}</div>
+        {(footer) => (
+          <div data-slot={`${family}-footer`} class="choice-footer">
+            {footer()}
+          </div>
+        )}
       </Show>
     </>
   )

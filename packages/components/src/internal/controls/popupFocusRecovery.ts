@@ -1,5 +1,11 @@
 import { getFocusableTreeWalker } from '@solid-primitives/focus'
-import { createEffect, onCleanup, untrack, type Accessor } from 'solid-js'
+import {
+  createEffect,
+  flush,
+  onCleanup,
+  untrack,
+  type Accessor,
+} from 'solid-js'
 import { isKeyboardReachable } from '../renderedElement'
 
 type FocusRecovery = {
@@ -10,10 +16,57 @@ type FocusRecovery = {
   onClose: () => ((event: Event) => void) | undefined
   nested?: Accessor<Array<Element>>
   parentOpen?: Accessor<boolean>
+  triggerOnly?: boolean
+  focusTrigger?: () => void
+  nonModalEventName?: string
+  restoreFrom?: Accessor<Element | null | undefined>
+  choice?: boolean
 }
 
 const activePopups = new WeakMap<Document, Set<number>>()
+const latestTriggerOpenings = new WeakMap<HTMLElement, number>()
 let lastOpening = 0
+
+function newerPopupIsOpen(document: Document, opening: number) {
+  const active = activePopups.get(document)
+  return active ? [...active].some((id) => id > opening) : false
+}
+
+function focusChanged(document: Document, previous: Element | null) {
+  const current = document.activeElement
+  return (
+    current !== previous &&
+    (current !== document.body || Boolean(previous?.isConnected))
+  )
+}
+
+export function changeComboboxSelection(
+  input: HTMLInputElement | undefined,
+  open: Accessor<boolean>,
+  change: () => void,
+  focusInput: () => void,
+) {
+  const document = input?.ownerDocument
+  const previous = document?.activeElement ?? null
+  const wasOpen = open()
+  const opening = input && latestTriggerOpenings.get(input)
+  const session = (wasOpen ? opening : undefined) ?? lastOpening
+  change()
+  if (!input || !document || focusChanged(document, previous)) return
+
+  // The selection and open callbacks have queued their updates ahead of us.
+  queueMicrotask(() => {
+    // An accepted close has its own recovery, including the close event.
+    if (
+      (wasOpen && !open()) ||
+      latestTriggerOpenings.get(input) !== opening ||
+      newerPopupIsOpen(document, session) ||
+      focusChanged(document, previous)
+    )
+      return
+    focusElement(input, focusInput)
+  })
+}
 
 function locationBefore(element: Element) {
   const range = element.ownerDocument.createRange()
@@ -22,7 +75,7 @@ function locationBefore(element: Element) {
   return range
 }
 
-function focusElement(element: Element | null | undefined) {
+function focusElement(element: Element | null | undefined, focus?: () => void) {
   const view = element?.ownerDocument.defaultView
   if (
     !view ||
@@ -34,7 +87,8 @@ function focusElement(element: Element | null | undefined) {
     !isKeyboardReachable(element)
   )
     return false
-  element.focus({ preventScroll: true })
+  if (focus) focus()
+  else element.focus({ preventScroll: true })
   return element.ownerDocument.activeElement === element
 }
 
@@ -60,7 +114,7 @@ function focusBranch(
     targets.push(node as Element)
   }
   if (backwards) targets.reverse()
-  return targets.some(focusElement)
+  return targets.some((target) => focusElement(target))
 }
 
 function focusNeighbor(place: Range, outside: (element: Element) => boolean) {
@@ -143,71 +197,87 @@ export function createPopupFocusRecovery(options: FocusRecovery) {
       )
       const eventName = untrack(options.modal)
         ? 'focusTrap.finalFocus'
-        : 'focusRestore.finalFocus'
+        : (options.nonModalEventName ?? 'focusRestore.finalFocus')
       const session = ++lastOpening
       opening = session
+      if (trigger) latestTriggerOpenings.set(trigger, session)
       let active = activePopups.get(document)
       if (!active) activePopups.set(document, (active = new Set()))
       active.add(session)
 
       return () => {
         active.delete(session)
-        setTimeout(
-          () =>
-            untrack(() => {
-              if (
-                opening !== session ||
-                (!disposed && options.open()) ||
-                options.parentOpen?.() === false
-              )
+        const restoreFrom = options.restoreFrom?.()
+        const isCurrent = () =>
+          opening === session &&
+          (!trigger || latestTriggerOpenings.get(trigger) === session) &&
+          ((!options.choice && disposed) || !options.open()) &&
+          options.parentOpen?.() !== false
+        const recover = () =>
+          untrack(() => {
+            if (!isCurrent()) return
+            const outside = (target: Element) =>
+              !element.contains(target) &&
+              !options.nested?.().some((nested) => nested.contains(target))
+            const FocusEvent = document.defaultView?.CustomEvent ?? CustomEvent
+            const event = new FocusEvent(eventName, { cancelable: true })
+            if (!options.choice && newerPopupIsOpen(document, session))
+              event.preventDefault()
+            const beforeCallback = document.activeElement
+            const handler = options.onClose()
+            if (handler)
+              element.addEventListener(eventName, handler, { once: true })
+            if (options.choice) {
+              // Apply callback updates before deciding where the next key goes.
+              const callerMovedFocus = flush(() => {
+                element.dispatchEvent(event)
+                return focusChanged(document, beforeCallback)
+              })
+              if (callerMovedFocus || focusChanged(document, beforeCallback))
                 return
-              const outside = (target: Element) =>
-                !element.contains(target) &&
-                !options.nested?.().some((nested) => nested.contains(target))
-              const newerPopupIsOpen = () =>
-                [...active].some((id) => id > session)
-              const FocusEvent =
-                document.defaultView?.CustomEvent ?? CustomEvent
-              const event = new FocusEvent(eventName, { cancelable: true })
-              if (newerPopupIsOpen()) event.preventDefault()
-              const handler = options.onClose()
-              if (handler)
-                element.addEventListener(eventName, handler, { once: true })
+            } else {
               element.dispatchEvent(event)
-              if (newerPopupIsOpen()) return
+            }
+            if (!isCurrent() || newerPopupIsOpen(document, session)) return
 
-              const current = document.activeElement
+            const current = document.activeElement
+            if (
+              current &&
+              current !== document.body &&
+              !(current === restoreFrom && current === beforeCallback) &&
+              outside(current) &&
+              isKeyboardReachable(current)
+            )
+              return
+
+            if (
+              !event.defaultPrevented &&
+              focusElement(options.trigger(), options.focusTrigger)
+            )
+              return
+            if (options.triggerOnly) return
+            if (!event.defaultPrevented) {
               if (
-                current &&
-                current !== document.body &&
-                outside(current) &&
-                isKeyboardReachable(current)
+                opener !== element &&
+                opener !== trigger &&
+                focusElement(opener)
               )
                 return
-
-              if (!event.defaultPrevented) {
-                if (focusElement(options.trigger())) return
-                if (
-                  opener !== element &&
-                  opener !== trigger &&
-                  focusElement(opener)
-                )
-                  return
-                if (focusNeighbor(place, outside)) return
-              }
-              const parent =
-                place.startContainer.nodeType === 1
-                  ? (place.startContainer as Element)
-                  : place.startContainer.parentElement
-              const region = container?.isConnected ? container : parent
-              if (region && region !== document.body && focusRegion(region))
-                return
-              if (focusRegion(document.querySelector('main, [role="main"]')))
-                return
-              focusRegion(document.documentElement)
-            }),
-          0,
-        )
+              if (focusNeighbor(place, outside)) return
+            }
+            const parent =
+              place.startContainer.nodeType === 1
+                ? (place.startContainer as Element)
+                : place.startContainer.parentElement
+            const region = container?.isConnected ? container : parent
+            if (region && region !== document.body && focusRegion(region))
+              return
+            if (focusRegion(document.querySelector('main, [role="main"]')))
+              return
+            focusRegion(document.documentElement)
+          })
+        if (options.choice) queueMicrotask(recover)
+        else setTimeout(recover, 0)
       }
     },
   )

@@ -122,7 +122,9 @@ export function GanttExample() {
           <SelectField
             label="Display time zone"
             value={timeZone()}
-            onValueChange={setTimeZone}
+            onValueChange={(next) => {
+              if (next) setTimeZone(next)
+            }}
             choices={[
               { value: 'UTC', label: 'UTC' },
               { value: 'America/New_York', label: 'America/New_York' },

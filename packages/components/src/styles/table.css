@@ -10,12 +10,23 @@
   display: grid;
   gap: 4px;
 }
-:where([data-ui]) .table-scroll {
+:where([data-ui]) :is(.table-scroll, .ui-log-viewport) {
   position: relative;
   container-type: inline-size;
   overflow: auto;
   border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
+}
+[data-ui].ui-log-viewport-root {
+  max-inline-size: none;
+}
+:where([data-ui]).ui-log-viewport-root .ui-form-actions > [aria-hidden='true'] {
+  visibility: hidden;
+}
+:where([data-ui]) .ui-log-viewport {
+  block-size: min(20rem, 60dvh);
+  overflow-anchor: none;
+  scroll-behavior: auto;
 }
 :where([data-ui]) table:where(.ui-table) {
   --ui-table-header-size: calc(
@@ -38,12 +49,18 @@
   font-weight: var(--ui-heading-weight, 500);
 }
 :where([data-ui]) :where(.ui-table > :is(thead, tbody, tfoot) > tr) > th,
-:where([data-ui]) :where(.ui-table > :is(thead, tbody, tfoot) > tr) > td {
+:where([data-ui]) :where(.ui-table > :is(thead, tbody, tfoot) > tr) > td,
+:where([data-ui]) .ui-log-viewport-row {
   padding: var(--ui-table-cell-padding-y, 1px) var(--ui-cell-padding-x, 8px);
   border-top: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
     var(--ui-table-row-divider, var(--ui-border, #e5e5e5));
   text-align: left;
   vertical-align: middle;
+}
+:where([data-ui]) .ui-log-viewport-row {
+  display: flow-root;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
 :where([data-ui])
   :where(.ui-table)

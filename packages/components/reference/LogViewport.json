@@ -1,0 +1,13 @@
+{
+  "importPath": "@wfe/components/log-viewport",
+  "purpose": "Show a scrollable log or chat history that follows new entries at the end.",
+  "members": ["LogViewport"],
+  "example": "import { LogViewport } from '@wfe/components/log-viewport'\n\nexport function BuildOutput() {\n  return (\n    <LogViewport label=\"Build output\" entries={['Build started']} getKey={(line) => line} estimateSize={24}>\n      {(line) => line}\n    </LogViewport>\n  )\n}\n",
+  "gallery": "log-viewport",
+  "slots": [
+    "log-viewport-root",
+    "log-viewport",
+    "log-viewport-row",
+    "log-viewport-jump"
+  ]
+}

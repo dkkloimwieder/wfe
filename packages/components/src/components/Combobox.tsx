@@ -1,3 +1,9 @@
+import { LocaleContext } from '../internal/locale'
+import { withSlot } from '../internal/withSlot'
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import { choiceContentHandlers, choiceContentSlots } from './choiceContent'
 import { renderCompoundFieldRoot } from '../internal/fieldRendering'
 import { HiddenChoiceSelect } from '../internal/HiddenChoiceSelect'
@@ -30,14 +36,38 @@ export type ComboboxRootProps<
   OptGroup = never,
   T extends ValidComponent | HTMLElement = HTMLElement,
 > = WithValueChange<Core.ComboboxRootProps<Option, OptGroup, T>> &
-  CompoundFieldProps & { class?: ClassValue }
+  CompoundFieldProps & { class?: ClassValue; locale?: string }
 export function ComboboxRoot<
   Option,
   OptGroup = never,
   T extends ValidComponent = 'div',
 >(props: PolymorphicProps<T, ComboboxRootProps<Option, OptGroup, T>>) {
+  warnMixedControlProps(
+    'Combobox',
+    props,
+    ['value', 'defaultValue'],
+    ['open', 'defaultOpen'],
+    ['inputValue', 'defaultInputValue'],
+  )
+  const composition = inspectComposition('Combobox', {
+    parts: [
+      ['combobox-control', 'Combobox.Control'],
+      ['combobox-input', 'Combobox.Input'],
+    ],
+    name: {
+      slot: 'combobox-input',
+      label: 'Combobox.Label',
+      part: 'Combobox.Input',
+    },
+  })
   const state = createCompoundField(props)
   const scope = createChoiceScope({
+    get locale() {
+      return props.locale
+    },
+    get dir() {
+      return props.dir
+    },
     get open() {
       return props.open
     },
@@ -51,30 +81,36 @@ export function ComboboxRoot<
   })
   return renderCompoundFieldRoot(() => (
     <ChoiceScope value={scope}>
-      <Core.Root<Option, OptGroup, T>
-        {...(omit(
-          props,
-          'readonly',
-          'invalid',
-          'onValueChange',
-        ) as typeof props)}
-        disabled={state.disabled()}
-        required={state.required()}
-        readOnly={state.readonly()}
-        validationState={state.validationState()}
-        onChange={(value: Option | Option[] | null) => {
-          if (state.disabled() || state.readonly()) return
-          const change = props.onValueChange ?? props.onChange
-          ;(
-            change as ((value: Option | Option[] | null) => void) | undefined
-          )?.(value)
-        }}
-        data-ui=""
-        class={styledClasses('ui-field', props.class)}
-        open={scope.open()}
-        onOpenChange={scope.changeOpen}
-        allowsEmptyCollection={props.allowsEmptyCollection ?? true}
-      />
+      <LocaleContext value={scope.reading}>
+        <Core.Root<Option, OptGroup, T>
+          data-slot="combobox-root"
+          {...(omit(
+            props,
+            'locale',
+            'readonly',
+            'invalid',
+            'onValueChange',
+          ) as typeof props)}
+          disabled={state.disabled()}
+          required={state.required()}
+          readOnly={state.readonly()}
+          validationState={state.validationState()}
+          onChange={(value: Option | Option[] | null) => {
+            if (state.disabled() || state.readonly()) return
+            const change = props.onValueChange ?? props.onChange
+            ;(
+              change as ((value: Option | Option[] | null) => void) | undefined
+            )?.(value)
+          }}
+          data-ui=""
+          dir={scope.reading.preferredDir()}
+          class={styledClasses('ui-field', props.class)}
+          ref={[untrack(() => props.ref), composition]}
+          open={scope.open()}
+          onOpenChange={scope.changeOpen}
+          allowsEmptyCollection={props.allowsEmptyCollection ?? true}
+        />
+      </LocaleContext>
     </ChoiceScope>
   ))
 }
@@ -91,6 +127,7 @@ export function ComboboxTrigger<T extends ValidComponent = 'button'>(
 
   return (
     <Primitive
+      data-slot="combobox-trigger"
       {...props}
       class={styledClasses('choice-toggle ui-disclosure-trigger', props.class)}
     />
@@ -111,15 +148,21 @@ export function ComboboxContent<T extends ValidComponent = 'div'>(
   const scope = useChoiceScope()
   const rest = omit(props, 'footer', 'status') as typeof props
   const handlers = choiceContentHandlers<ElementOf<T>>(props, scope)
+  const composition = inspectComposition('Combobox.Content', {
+    parts: [['combobox-listbox', 'Combobox.Listbox']],
+  })
   return (
     <Primitive
+      data-slot="combobox-content"
       {...rest}
+      dir={props.dir ?? scope.reading.dir()}
+      lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('popup-content', props.class)}
-      ref={[scope.setContent, untrack(() => props.ref)]}
+      ref={[scope.setContent, untrack(() => props.ref), composition]}
       {...handlers}
     >
       {props.children}
-      {choiceContentSlots(props)}
+      {choiceContentSlots(props, 'combobox')}
     </Primitive>
   )
 }
@@ -132,6 +175,7 @@ export function ComboboxItem<T extends ValidComponent = 'li'>(
   const Primitive = Core.Item as Component<typeof props>
   return (
     <Primitive
+      data-slot="combobox-item"
       {...props}
       data-ui-section-decoration="primary"
       class={styledClasses('popup-option', props.class)}
@@ -151,6 +195,7 @@ export function ComboboxItemIndicator<T extends ValidComponent = 'div'>(
   const Primitive = Core.ItemIndicator as Component<typeof props>
   return (
     <Primitive
+      data-slot="combobox-item-indicator"
       {...props}
       class={styledClasses('popup-item-indicator', props.class)}
     >
@@ -177,7 +222,11 @@ export function ComboboxListbox<
 >(props: PolymorphicProps<T, ComboboxListboxProps<Option, OptGroup, T>>) {
   const Primitive = Core.Listbox as Component<typeof props>
   return (
-    <Primitive {...props} class={styledClasses('popup-listbox', props.class)} />
+    <Primitive
+      data-slot="combobox-listbox"
+      {...props}
+      class={styledClasses('popup-listbox', props.class)}
+    />
   )
 }
 export type ComboboxInputProps<
@@ -191,6 +240,7 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
   const scope = useChoiceScope()
   return (
     <Primitive
+      data-slot="combobox-input"
       {...props}
       {...target}
       class={styledClasses('choice-input', props.class)}
@@ -216,6 +266,7 @@ export function ComboboxControl<Option, T extends ValidComponent = 'div'>(
   return (
     <CompoundControl value={true}>
       <Primitive
+        data-slot="combobox-control"
         {...(omit(props, 'decoration') as typeof props)}
         data-ui-control-surface=""
         data-ui-control-decoration={
@@ -235,7 +286,11 @@ export function ComboboxIcon<T extends ValidComponent = 'span'>(
 ) {
   const Primitive = Core.Icon as Component<typeof props>
   return (
-    <Primitive {...props} class={styledClasses('ui-choice-icon', props.class)}>
+    <Primitive
+      data-slot="combobox-icon"
+      {...props}
+      class={styledClasses('ui-choice-icon', props.class)}
+    >
       {props.children ?? <DisclosureIndicator />}
     </Primitive>
   )
@@ -248,7 +303,13 @@ export function ComboboxLabel<T extends ValidComponent = 'label'>(
   props: PolymorphicProps<T, ComboboxLabelProps<T>>,
 ) {
   const Primitive = Core.Label as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-label', props.class)} />
+  return (
+    <Primitive
+      data-slot="combobox-label"
+      {...props}
+      class={styledClasses('ui-label', props.class)}
+    />
+  )
 }
 
 export type ComboboxDescriptionProps = Core.ComboboxDescriptionProps & {
@@ -258,7 +319,13 @@ export function ComboboxDescription<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, ComboboxDescriptionProps>,
 ) {
   const Primitive = Core.Description as Component<typeof props>
-  return <Primitive {...props} class={styledClasses('ui-help', props.class)} />
+  return (
+    <Primitive
+      data-slot="combobox-description"
+      {...props}
+      class={styledClasses('ui-help', props.class)}
+    />
+  )
 }
 
 export type ComboboxErrorMessageProps<
@@ -270,6 +337,7 @@ export function ComboboxErrorMessage<T extends ValidComponent = 'div'>(
   const Primitive = Core.ErrorMessage as Component<typeof props>
   return (
     <Primitive
+      data-slot="combobox-error-message"
       {...props}
       class={styledClasses('ui-field-error', props.class)}
     />
@@ -281,6 +349,7 @@ export function ComboboxHiddenSelect(props: ComboboxHiddenSelectProps) {
   return (
     <HiddenChoiceSelect
       nativeProps={props}
+      slot="combobox-hidden-select"
       collection={context.listState().collection()}
       selectionManager={context.listState().selectionManager()}
       isOpen={context.isOpen()}
@@ -293,16 +362,19 @@ export function ComboboxHiddenSelect(props: ComboboxHiddenSelectProps) {
 
 export const Combobox = /* @__PURE__ */ Object.assign(ComboboxRoot, {
   // Refresh proxies hide function keys. Copy named parts without enumerating them.
-  Arrow: Core.Arrow,
+  Arrow: /* @__PURE__ */ withSlot(Core.Arrow, 'combobox-arrow'),
   Description: ComboboxDescription,
   ErrorMessage: ComboboxErrorMessage,
   HiddenSelect: ComboboxHiddenSelect,
   Icon: ComboboxIcon,
-  ItemDescription: Core.ItemDescription,
+  ItemDescription: /* @__PURE__ */ withSlot(
+    Core.ItemDescription,
+    'combobox-item-description',
+  ),
   ItemIndicator: ComboboxItemIndicator,
-  ItemLabel: Core.ItemLabel,
+  ItemLabel: /* @__PURE__ */ withSlot(Core.ItemLabel, 'combobox-item-label'),
   Label: ComboboxLabel,
-  Section: Core.Section,
+  Section: /* @__PURE__ */ withSlot(Core.Section, 'combobox-section'),
   Root: ComboboxRoot,
   Trigger: ComboboxTrigger,
   Content: ComboboxContent,

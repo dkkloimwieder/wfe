@@ -1,0 +1,15 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Choose a time on a clock face.",
+  "members": ["TimeClock"],
+  "example": "import { createSignal } from 'solid-js'\nimport { TimeClock } from '@wfe/components'\n\nexport function Example() {\n  const [value, setValue] = createSignal({ hour: 9, minute: 30, second: 0 })\n  return <TimeClock label=\"Start time\" value={value()} onValueChange={setValue} />\n}",
+  "gallery": "dates",
+  "state": ["data-unit", "data-inner", "data-active"],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "ClockValue",
+      "reports": "onValueChange"
+    }
+  ]
+}

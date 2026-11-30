@@ -1,10 +1,12 @@
+import { themePresets } from '../../packages/components/src/theme/tokens'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanup, render } from '@solidjs/testing-library'
 import { createSignal, flush } from 'solid-js'
-import { Theme } from '../../packages/components/src/theme/Theme'
+import { Theme, themeTokens } from '../../packages/components/src/theme/Theme'
 import type { ThemeOptions } from '../../packages/components/src/theme/Theme'
 import { DisclosureIndicator } from '../../packages/components/src/components/DisclosureIndicator'
 import * as decorations from '../../packages/components/src/theme/decorations'
+import { agentPreset } from '../../examples/generator/ExampleAppearance'
 
 type Controller = ReturnType<typeof decorations.decorateActions>
 const controllers: Array<{ node: HTMLDivElement; controller: Controller }> = []
@@ -22,7 +24,22 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test.each(['vanilla', 'laser'] as const)(
+test('generator agent accepts registered presets and ignores unknown choices', () => {
+  for (const preset of themePresets)
+    expect(agentPreset('agent', `/?preset=${preset}`)).toBe(preset)
+  expect(agentPreset('agent', '/?preset=unknown')).toBeUndefined()
+  expect(agentPreset('form', '/?preset=clean')).toBeUndefined()
+})
+
+test('each older theme scope resets the Clean inverted face', () => {
+  expect(
+    themeTokens({ preset: 'clean' })['--ui-button-inverted-face'],
+  ).toBeDefined()
+  for (const preset of themePresets.filter((id) => id !== 'clean'))
+    expect(themeTokens({ preset })['--ui-button-inverted-face']).toBe('initial')
+})
+
+test.each(themePresets.filter((preset) => preset !== 'default'))(
   '%s does not initialize decoration work when mode or geometry changes',
   (preset) => {
     const [mode, setMode] =

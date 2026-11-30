@@ -1,3 +1,4 @@
+import { useLocale } from '../internal/locale'
 import { useThemeDecoration } from '../internal/themePreset'
 import {
   createEffect,
@@ -130,6 +131,8 @@ function MilestoneMarker() {
 
 /** Controlled schedule view. Applications own accepted dates and scheduling policy. */
 export function Gantt(props: GanttProps) {
+  const scope = useLocale()
+  const locale = () => props.locale ?? scope.locale() ?? 'en-US'
   const [scrollElement, setScrollElement] = createSignal<HTMLDivElement>()
   let freshViewport: HTMLDivElement | undefined
   const [width, setWidth] = createSignal(800)
@@ -342,7 +345,7 @@ export function Gantt(props: GanttProps) {
   })
   const formatter = createMemo(
     () =>
-      new Intl.DateTimeFormat(props.locale ?? 'en-US', {
+      new Intl.DateTimeFormat(locale(), {
         timeZone: props.timeZone ?? 'UTC',
         month: 'short',
         day: 'numeric',
@@ -426,11 +429,11 @@ export function Gantt(props: GanttProps) {
   })
   const editing = createMemo(() => !!interaction.scope.operation())
   const detailFormatters = createMemo(() => ({
-    date: new Intl.DateTimeFormat(props.locale ?? 'en-US', {
+    date: new Intl.DateTimeFormat(locale(), {
       timeZone: props.timeZone ?? 'UTC',
       dateStyle: 'medium',
     }),
-    time: new Intl.DateTimeFormat(props.locale ?? 'en-US', {
+    time: new Intl.DateTimeFormat(locale(), {
       timeZone: props.timeZone ?? 'UTC',
       dateStyle: 'medium',
       timeStyle: 'short',
@@ -438,10 +441,9 @@ export function Gantt(props: GanttProps) {
   }))
   function renderBar(interval: Accessor<GanttInterval>) {
     const readOnly = () => !props.onChange || !!interval().readOnly
-    const [detailsOpen, setDetailsOpen] = createSignal(false)
-    createEffect(editing, (active) => {
-      if (active) setDetailsOpen(false)
-    })
+    const [detailsOpen, setDetailsOpen] = createSignal<boolean>((previous) =>
+      editing() ? false : (previous ?? false),
+    )
     const detailDate = (date: Date) =>
       (interval().dateOnly
         ? detailFormatters().date
@@ -474,8 +476,9 @@ export function Gantt(props: GanttProps) {
             }}
           >
             <Tooltip.Root
+              locale={props.locale}
               openDelay={150}
-              open={detailsOpen() && !editing()}
+              open={detailsOpen()}
               disabled={editing()}
               onOpenChange={(open) => setDetailsOpen(open && !untrack(editing))}
             >
@@ -647,8 +650,15 @@ export function Gantt(props: GanttProps) {
       }
       return result
     }
-    const intervals = createMemo(() => queryVisible(false))
-    const baselines = createMemo(() => queryVisible(true))
+    const sameIntervals = (previous: GanttInterval[], next: GanttInterval[]) =>
+      previous.length === next.length &&
+      previous.every((interval, index) => interval === next[index])
+    const intervals = createMemo(() => queryVisible(false), {
+      equals: sameIntervals,
+    })
+    const baselines = createMemo(() => queryVisible(true), {
+      equals: sameIntervals,
+    })
     return (
       <Show when={entry()}>
         {(current) => (
@@ -798,8 +808,12 @@ export function Gantt(props: GanttProps) {
           aria-colcount={2}
         >
           <div role="row" class="ui-gantt-axis" style={{ height: '32px' }}>
-            <div role="columnheader" class="ui-gantt-row-label">
-              ITEM
+            <div
+              role="columnheader"
+              class="ui-gantt-row-label"
+              data-ui-text="system"
+            >
+              Item
             </div>
             <div
               role="columnheader"
@@ -849,7 +863,9 @@ export function Gantt(props: GanttProps) {
           </div>
         </div>
         <Show when={!rows().length}>
-          <p class="ui-gantt-empty">NO ITEMS</p>
+          <p class="ui-gantt-empty" data-ui-text="system">
+            No items
+          </p>
         </Show>
       </div>
     </section>

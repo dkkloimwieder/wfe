@@ -187,8 +187,9 @@ This directory holds common fixture views, appearance controls, browser helpers,
 
 ### Fixture disposal
 
-`createFixtureDisposal` calls the current disposer inside a generator action. Call `flush()` outside the action after fixture cleanup. Keep this order for editing, read-only, analytics, and WAMN.
-Fixtures own mounting, hydration, repeated-stop guards, and reference cleanup. Beads issue `wfe-0dj.4` tracks the action wrapper. Use the matched heap reproduction and real fixture cleanup cases before removal.
+`createFixtureDisposal` returns the disposer for a direct call.
+Call `flush()` after fixture cleanup.
+Fixtures own mounting, hydration, repeated-stop guards, and reference cleanup.
 
 `scripts/check-example-boundaries.mjs` enforces public imports and prevents sibling imports. The gallery and generator share column and subtable examples. ThemeConsumer and the controlled board also have multiple hosts.
 
@@ -202,6 +203,40 @@ Build with `pnpm exec vite build --config examples/shell/vite.config.ts`. Run `n
 
 Open `?custom-chrome=1` for an alternate header and menu. The menu uses the dashboard drawer state and close action.
 Run `node examples/shell/run.mjs --hydration` for retained focus and server nodes. Add `?qualification=1` for fixture request and disposal data. See the [Shell guide](../packages/shell/README.md).
+
+## starter
+
+Replace `examples/starter/Page.tsx` to write a Solid page.
+The starter uses the gallery theme and appearance settings.
+Open Appearance in the header to pick a theme and a light, dark, or system color scheme.
+
+Run these commands from the repository root.
+
+```sh
+pnpm build
+pnpm exec vite --config examples/starter/vite.config.ts --host 127.0.0.1
+```
+
+Type-check and run the browser cases from the repository root.
+
+```sh
+pnpm exec tsc --project examples/starter/tsconfig.json
+pnpm exec vite build --config examples/starter/vite.config.ts
+node examples/starter/run.mjs
+```
+
+Open the JSON preview from the starter page.
+Use `?screen=project&bindings=project` for the form and its save and cancel actions.
+Use `?screen=invalid&bindings=project` for a report about a missing action.
+Add `&agent=1` or select Show agent console to operate the form through its registered targets.
+
+Put descriptions in `examples/starter/screens/<name>.json`.
+Use a default export that returns a `ScreenBindingCatalog` in `examples/starter/bindings/<name>.ts`.
+The factory receives a function that reports action results in the preview.
+Use the file names without their extensions in the URL.
+The preview selects from files in those folders that Vite imports.
+While the development server runs, save the JSON file to update the preview.
+See the [JSON screen guide](../docs/generator.md#json-screens) for fields and bindings.
 
 ## status-tiles
 
@@ -268,7 +303,7 @@ The [hydration fixture](#hydration) runs the same theme cases in all three deliv
 
 ## theme-explorer
 
-This fixture edits tokens in Sketchy, Vanilla, and Laser. The token panel shows computed values and the block that supplies each value.
+This fixture edits tokens in Sketchy, Vanilla, Laser, and Clean. The token panel shows computed values and the block that supplies each value.
 
 Preview with `pnpm exec vite --config examples/theme-explorer/vite.config.ts --port 7806`.
 
@@ -370,6 +405,8 @@ The focused fixtures also run without the gallery shell.
 
 ### Generator routes
 
+Open `?app=screen` to see the version 1 JSON form and its local save action.
+
 | Route                        | Fixture                                                |
 | ---------------------------- | ------------------------------------------------------ |
 | `?app=records`               | Records, details, and a grouped editor.                |
@@ -379,6 +416,9 @@ The focused fixtures also run without the gallery shell.
 | `?app=formats`               | Optional labels, shared formats, and an editable note. |
 | `?app=repeated`              | Row changes and errors by row key.                     |
 | `?app=details`               | Record details and deletion confirmation.              |
+| `?app=agent`                 | A project form and an agent console.                   |
+
+Open `?app=agent&preset=vanilla` or `?app=agent&preset=laser` for the other presets.
 
 ### Platform routes and snapshot
 

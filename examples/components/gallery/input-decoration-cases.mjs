@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { choiceControl } from '../../shared/controls/select-review.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -6,7 +7,7 @@ export async function inputDecorationCases({ page, url, record }) {
   await record(
     'gallery: input decoration preserves controls and native submission',
     async () => {
-      await page.goto(`${url}?gallery=input-decoration`)
+      await loadPage(page, `${url}?gallery=input-decoration`)
       const host = page.locator('.gallery-example-host')
       const name = host.getByRole('textbox', { name: 'Name', exact: true })
       await name.fill('Draft')
@@ -113,11 +114,12 @@ export async function inputDecorationCases({ page, url, record }) {
       assert.equal(
         await compact.evaluate((input) => {
           const control = input.getBoundingClientRect()
-          const frame = input.parentElement.getBoundingClientRect()
+          const frame = input.parentElement
+          const left = frame.getBoundingClientRect().left + frame.clientLeft
+          const right = left + frame.clientWidth
           return (
-            control.left >= frame.left &&
-            control.right <= frame.right &&
-            Math.abs(control.width - frame.width) < 1
+            Math.abs(control.left - left) < 1 &&
+            Math.abs(control.right - right) < 1
           )
         }),
         true,

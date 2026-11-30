@@ -1,0 +1,37 @@
+{
+  "importPath": "@wfe/components/accordion",
+  "purpose": "Organize related sections under expandable headings.",
+  "members": ["Accordion"],
+  "example": "import { Accordion } from '@wfe/components/accordion'\n\nexport function Example() {\n  return (\n    <Accordion>\n      <Accordion.Item value=\"one\" summary=\"Contact\">Phone and email</Accordion.Item>\n    </Accordion>\n  )\n}",
+  "gallery": "accordion",
+  "requiredParts": ["Accordion.Item"],
+  "defaults": {
+    "Accordion": {
+      "defaultValue": [],
+      "multiple": false
+    }
+  },
+  "state": [
+    "data-accordion-root",
+    "data-accordion-item",
+    "data-indicator-placement"
+  ],
+  "slots": [
+    "accordion-root",
+    "accordion-item",
+    "accordion-trigger",
+    "accordion-content"
+  ],
+  "actions": [
+    {
+      "name": "expand",
+      "argument": "string",
+      "reports": "onValueChange"
+    },
+    {
+      "name": "collapse",
+      "argument": "string",
+      "reports": "onValueChange"
+    }
+  ]
+}

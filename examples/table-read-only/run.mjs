@@ -1,4 +1,5 @@
 import {
+  loadPage,
   startStaticServer,
   launchBrowser,
   attachDiagnostics,
@@ -24,6 +25,62 @@ import { loadavg } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
+
+// ReadOnlyTable supports saved views through TableWorkspace and row action
+// menus through TableRowControls. The saved-view commands use Dialog, and both
+// controls use DropdownMenu. Permit the compound controls and their specific
+// Menu dependencies, including only the context modules from Menubar and
+// NavigationMenu that Menu reads. The package build also retains the Dialog
+// and DropdownMenu entry modules.
+const tableViewAndRowActionModules = new Set([
+  'dialog/dialog-close-button',
+  'dialog/dialog-content',
+  'dialog/dialog-context',
+  'dialog/dialog-description',
+  'dialog/dialog-overlay',
+  'dialog/dialog-portal',
+  'dialog/dialog-root',
+  'dialog/dialog-title',
+  'dialog/dialog-trigger',
+  'dialog/dialog.intl',
+  'dialog/index',
+  'dropdown-menu/dropdown-menu-content',
+  'dropdown-menu/dropdown-menu-root',
+  'dropdown-menu/index',
+  'menu/menu-checkbox-item',
+  'menu/menu-content-base',
+  'menu/menu-content',
+  'menu/menu-context',
+  'menu/menu-group-context',
+  'menu/menu-group-label',
+  'menu/menu-group',
+  'menu/menu-icon',
+  'menu/menu-item-base',
+  'menu/menu-item-description',
+  'menu/menu-item-indicator',
+  'menu/menu-item-label',
+  'menu/menu-item.context',
+  'menu/menu-item',
+  'menu/menu-portal',
+  'menu/menu-radio-group-context',
+  'menu/menu-radio-group',
+  'menu/menu-radio-item',
+  'menu/menu-root-context',
+  'menu/menu-root',
+  'menu/menu-sub-content',
+  'menu/menu-sub-trigger',
+  'menu/menu-sub',
+  'menu/menu-trigger',
+  'menu/menu',
+  'menu/utils',
+  'menubar/menubar-context',
+  'navigation-menu/navigation-menu-context',
+  'primitives/create-dom-collection/create-dom-collection-item',
+  'primitives/create-dom-collection/create-dom-collection',
+  'primitives/create-dom-collection/dom-collection-context',
+  'primitives/create-dom-collection/utils',
+  'separator/separator-root',
+])
 
 await withArtifactRun(
   { suite: 'table-read-only', hydration: process.argv.includes('--hydration') },
@@ -93,13 +150,22 @@ await withArtifactRun(
           ),
           'column controls use the owned shared checkbox',
         )
-        assert.ok(
-          ownedControlModules.every((path) =>
+        const unexpectedControls = ownedControlModules.filter((path) => {
+          if (
             /\/utils\/src\/|\/core\/src\/(checkbox|form-control|polymorphic|select|listbox|list|selection|i18n|popper|dismissable-layer|popover|button)\/|\/core\/src\/primitives\/(create-tag-name|create-toggle-state|create-collection|create-disclosure-state|create-register-id)\//.test(
               path,
-            ),
-          ),
-          'read-only Table retains only its control, selection, and popup behavior',
+            )
+          )
+            return false
+          const module = path
+            .split('/vendor/kobalte/core/src/')[1]
+            ?.replace(/\.(?:[jt]sx?)$/, '')
+          return !tableViewAndRowActionModules.has(module)
+        })
+        assert.deepEqual(
+          unexpectedControls,
+          [],
+          'read-only Table retains only the vendor modules for its supported controls',
         )
         assert.ok(
           ownedControlModules.some((path) =>
@@ -137,7 +203,7 @@ await withArtifactRun(
       report.browser = browser.version()
       page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
       detachPage = attachDiagnostics(page, report)
-      await page.goto(url)
+      await loadPage(page, url)
       await page.waitForFunction(() => Boolean(window.readOnlyFixture))
       await reviewThemeHost(page)
       const rows = () =>

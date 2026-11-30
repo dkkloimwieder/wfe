@@ -10,6 +10,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
 import { chromium } from '@playwright/test'
 import { build } from 'vite'
+import { loadPage } from '../examples/shared/browser/runner.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixture = resolve(root, 'bench/action-disposal')
@@ -152,14 +153,18 @@ try {
               report.errors.push(message.text())
           })
           const client = await context.newCDPSession(page)
-          await page.goto(`http://127.0.0.1:${server.address().port}`)
-          await (
-            await page.waitForFunction(
-              () => window.repro,
-              {},
-              { timeout: 60000 },
-            )
-          ).dispose()
+          await loadPage(page, `http://127.0.0.1:${server.address().port}`, {
+            report,
+            caseName: `${mode}/${method}/${repetition + 1}`,
+            ready: async () =>
+              (
+                await page.waitForFunction(
+                  () => window.repro,
+                  {},
+                  { timeout: 60000 },
+                )
+              ).dispose(),
+          })
           await page.evaluate(
             ({ mode, size }) => window.repro.start(mode, size),
             { mode, size },

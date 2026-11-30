@@ -2,12 +2,21 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EventEmitter } from 'node:events'
 import { get } from 'node:http'
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises'
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   startStaticServer,
   launchBrowser,
+  inBrowserCase,
+  loadPage,
   attachDiagnostics,
   readReactiveDiagnostics,
   selectGroups,
@@ -19,6 +28,7 @@ import {
   errorText,
 } from '../../examples/shared/browser/runner.mjs'
 import { qualificationEnvironment } from '../../scripts/qualify.mjs'
+import { withArtifactRun } from '../../scripts/artifacts.mjs'
 
 function request(url) {
   return new Promise((done, reject) => {
@@ -36,6 +46,133 @@ function request(url) {
     }).on('error', reject)
   })
 }
+
+test('page navigation retries a network change twice and preserves options and case names', async (t) => {
+  t.mock.method(console, 'log', () => {})
+  const page = new EventEmitter()
+  const report = {}
+  const url = 'http://localhost/gallery'
+  const error = new Error('page.goto: net::ERR_NETWORK_CHANGED')
+  const options = { timeout: 1234, waitUntil: 'domcontentloaded' }
+  let attempts = 0
+  page.goto = async (target, actual) => {
+    attempts++
+    assert.equal(target, url)
+    assert.deepEqual(actual, options)
+    throw error
+  }
+  await assert.rejects(
+    inBrowserCase('open gallery', () =>
+      loadPage(page, url, { ...options, report }),
+    ),
+    (failure) => failure === error,
+  )
+  assert.equal(attempts, 3)
+  assert.equal(report.networkChangeRetryCount, 2)
+  assert.deepEqual(
+    report.networkChangeRetries,
+    [1, 2].map((retry) => ({
+      case: 'open gallery',
+      retry,
+      url,
+      error: String(error),
+    })),
+  )
+  assert.equal(page.listenerCount('request'), 0)
+  assert.equal(page.listenerCount('requestfailed'), 0)
+})
+
+test('page navigation retries a failed module while it waits for the fixture', async (t) => {
+  t.mock.method(console, 'log', () => {})
+  const page = new EventEmitter()
+  const report = {}
+  const url = 'http://localhost/gallery'
+  const module = {
+    url: () => 'http://localhost/main.js',
+    failure: () => ({ errorText: 'net::ERR_NETWORK_CHANGED' }),
+  }
+  page.url = () => url
+  let attempts = 0
+  page.reload = async () => {
+    attempts++
+    page.emit('request', module)
+    return 'response'
+  }
+  let diagnostics = 0
+  page.on('requestfailed', () => diagnostics++)
+  const response = await loadPage(page, undefined, {
+    caseName: 'reload gallery',
+    report,
+    ready: async () => {
+      if (attempts === 1) {
+        page.emit('requestfailed', module)
+        throw new Error('Fixture did not load')
+      }
+    },
+  })
+  assert.equal(response, 'response')
+  assert.equal(attempts, 2)
+  assert.equal(diagnostics, 1)
+  assert.equal(report.networkChangeRetryCount, 1)
+  assert.equal(report.networkChangeRetries[0].case, 'reload gallery')
+  assert.match(
+    report.networkChangeRetries[0].error,
+    /ERR_NETWORK_CHANGED.*main\.js/,
+  )
+})
+
+test('page navigation propagates unrelated failures without another attempt', async () => {
+  const page = new EventEmitter()
+  const report = {}
+  const error = new Error('page.goto: Timeout 500ms exceeded')
+  let attempts = 0
+  page.goto = async () => {
+    attempts++
+    page.emit('requestfailed', {
+      failure: () => ({ errorText: 'net::ERR_NETWORK_CHANGED' }),
+    })
+    throw error
+  }
+  await assert.rejects(
+    loadPage(page, 'http://localhost/gallery', { report }),
+    (failure) => failure === error,
+  )
+  assert.equal(attempts, 1)
+  assert.deepEqual(report, {})
+})
+
+test('a recovered navigation appears in the canonical run report', async (t) => {
+  t.mock.method(console, 'log', () => {})
+  const base = await mkdtemp(join(tmpdir(), 'wfe-navigation-report-'))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  let savedReport
+  await withArtifactRun({ suite: 'navigation', base }, async (artifacts) => {
+    const report = { cases: [] }
+    const page = new EventEmitter()
+    let attempts = 0
+    page.goto = async () => {
+      if (++attempts === 1) throw new Error('net::ERR_NETWORK_CHANGED')
+    }
+    const record = createRecorder(report, () => {})
+    await record('gallery case', () =>
+      loadPage(page, 'http://localhost/gallery'),
+    )
+    assert.equal(
+      await finalizeReport({
+        report,
+        output: artifacts.reportPath,
+        cleanup: [],
+        log: () => {},
+      }),
+      false,
+    )
+    savedReport = artifacts.reportPath
+  })
+  const report = JSON.parse(await readFile(savedReport, 'utf8'))
+  assert.deepEqual(report.cases, ['gallery case'])
+  assert.equal(report.networkChangeRetryCount, 1)
+  assert.equal(report.networkChangeRetries[0].case, 'gallery case')
+})
 
 test('static server confines decoded and symlink paths and preserves real asset types', async (t) => {
   const scratch = await mkdtemp(join(tmpdir(), 'wfe-browser-runner-'))
@@ -162,6 +299,30 @@ test('browser launch forwards executable and existing launch options without cha
   } finally {
     if (previous === undefined) delete process.env.BENCH_EXECUTABLE_PATH
     else process.env.BENCH_EXECUTABLE_PATH = previous
+  }
+})
+
+test('browser launch reports an unknown engine and missing installation', async () => {
+  const chromium = {
+    async launch() {
+      throw new Error("Executable doesn't exist at /missing/chromium")
+    },
+  }
+  const previous = process.env.BENCH_BROWSER
+  try {
+    process.env.BENCH_BROWSER = 'chromium'
+    await assert.rejects(
+      launchBrowser({ chromium }),
+      /Playwright could not find chromium.*playwright install chromium/,
+    )
+    process.env.BENCH_BROWSER = 'toString'
+    await assert.rejects(
+      launchBrowser({ chromium }),
+      /Unknown BENCH_BROWSER value "toString"/,
+    )
+  } finally {
+    if (previous === undefined) delete process.env.BENCH_BROWSER
+    else process.env.BENCH_BROWSER = previous
   }
 })
 

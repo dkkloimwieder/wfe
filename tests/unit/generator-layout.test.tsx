@@ -5,6 +5,7 @@ import { FieldGroup, FormGrid, NumberInput } from '@wfe/components'
 import { createForm } from '@wfe/form'
 import { FormView } from '@wfe/generator'
 import type { FormDescription } from '@wfe/generator'
+import { expectUnitErrors } from './diagnostics'
 
 afterEach(cleanup)
 type Values = { name: string; amount: number; notes: string }
@@ -291,6 +292,10 @@ test('retained membership and grouped mode changes require an explicit remount',
   update(flat, grouped)
   expect(flat.getByRole('alert').textContent).toContain(
     'remount the form view to move field',
+  )
+  expectUnitErrors(
+    'Error: Generator: remount the form view to move field "amount" between groups',
+    'Error: Generator: remount the form view to move field "name" between groups',
   )
 })
 

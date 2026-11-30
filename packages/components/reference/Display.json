@@ -1,0 +1,29 @@
+{
+  "importPath": "@wfe/components/display",
+  "purpose": "Present status, loading, progress, and empty states.",
+  "members": [
+    "Badge",
+    "Card",
+    "Separator",
+    "InlineAlert",
+    "EmptyState",
+    "Spinner",
+    "Skeleton",
+    "Progress"
+  ],
+  "example": "import { Badge, Card, Separator, InlineAlert, EmptyState, Spinner, Skeleton, Progress } from '@wfe/components/display'\n\nexport function Example() {\n  return (\n    <Card>\n      <Badge>New</Badge>\n      <Separator />\n      <InlineAlert>Review pending</InlineAlert>\n      <EmptyState>No records</EmptyState>\n      <Spinner />\n      <Skeleton />\n      <Progress value={10} max={100} aria-label=\"Import progress\" />\n    </Card>\n  )\n}",
+  "gallery": "display",
+  "defaults": {
+    "Badge": {
+      "tone": "neutral"
+    },
+    "InlineAlert": {
+      "tone": "neutral",
+      "announce": "off"
+    },
+    "Separator": {
+      "orientation": "horizontal"
+    }
+  },
+  "state": ["data-tone", "data-orientation"]
+}

@@ -1,3 +1,5 @@
+import { useLocaleScope } from '../internal/locale'
+import { localeTimeFormat } from '../internal/dateLocale'
 import {
   createEditableDraft,
   createDraftValidity,
@@ -20,14 +22,21 @@ import {
   useContext,
   Show,
 } from 'solid-js'
+import { createPickerFormEvents } from '../internal/pickerFormEvents'
 import { Calendar } from './Calendar'
-import { TimeSelection, type ClockValue } from './TimeSelection'
+import {
+  TimeSelection,
+  type ClockValue,
+  type TimeSelectionProps,
+} from './TimeSelection'
 import { Popover } from './Popover'
+import { usePopperContext } from '../vendor/kobalte/core/src/popper'
 import { Button, Input } from './NativeFields'
 import { Icon } from './Icon'
 import { createTimeZone } from '../internal/timeZone'
 import { FieldContext } from '../internal/fieldContext'
 import { ownsFocus } from '../internal/ownedFocus'
+import { getElementDirection } from '../internal/renderedElement'
 import { nativeEvents } from '../utils/nativeEvents'
 import {
   dateTimeParts,
@@ -57,9 +66,10 @@ export type DateTimePickerProps = ControlDecorationProps & {
   onValidityChange?: (valid: boolean) => void
   dateFormat?: DateInputFormat
   timeFormat?: TimeInputFormat
-  /** Inline columns by default, or a staged calendar and analog clock. */
-  timeView?: 'columns' | 'clock'
+  /** Defaults to a staged calendar and analog clock. The 'columns' view is deprecated. */
+  timeView?: TimeSelectionProps['timeView']
   locale?: string
+  direction?: 'ltr' | 'rtl'
   timeZone?: 'browser' | (string & {})
   disambiguation?: DateTimeDisambiguation
   min?: string
@@ -72,8 +82,38 @@ export type DateTimePickerProps = ControlDecorationProps & {
   'aria-describedby'?: string
 }
 
+function DateTimeStagePosition(props: {
+  open: boolean
+  step?: 'date' | 'time'
+}) {
+  const { updatePosition } = usePopperContext()
+  createEffect(
+    () => props.step,
+    (step, previous) => {
+      if (!step || !previous) return
+      let active = true
+      // Reposition after the render flush and before the next paint.
+      queueMicrotask(() => {
+        if (active && props.open) void updatePosition()
+      })
+      return () => {
+        active = false
+      }
+    },
+  )
+  return null
+}
+
 /** One instant input; calendar and clock edit a staged value until Apply. */
 export function DateTimePicker(props: DateTimePickerProps) {
+  const scope = useLocaleScope()
+  const locale = () => props.locale ?? scope.locale()
+  const dir = () => props.direction ?? scope.dir()
+  const dateFormat = () =>
+    props.dateFormat ?? (scope.localizedDefaults() ? 'locale' : undefined)
+  const timeFormat = () =>
+    props.timeFormat ??
+    (scope.localizedDefaults() ? localeTimeFormat(locale()!) : undefined)
   const messages = resolveDateTimePickerMessages(() => props.messages)
   const field = useContext(FieldContext)
   const generated = createUniqueId()
@@ -83,9 +123,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const disabled = () => props.disabled ?? field?.disabled()
   const readonly = () => props.readonly ?? field?.readonly()
   const zone = createTimeZone(() => props.timeZone, 'browser')
-  const locked = () => disabled() || readonly() || !zone()
-  const datePattern = () => dateInputPattern(props.dateFormat, props.locale)
-  const timePattern = () => timeInputPattern(props.timeFormat)
+  const locked = createMemo(() => Boolean(disabled() || readonly() || !zone()))
+  const datePattern = () => dateInputPattern(dateFormat(), locale())
+  const timePattern = () => timeInputPattern(timeFormat())
   const accepted = createMemo(() =>
     props.value ? normalizeInstant(props.value) : undefined,
   )
@@ -98,29 +138,29 @@ export function DateTimePicker(props: DateTimePickerProps) {
       timeZone = zone()
     if (!value || !timeZone) return ''
     const parts = dateTimeParts(value, timeZone)
-    return `${formatDateInput(parts.date, props.dateFormat, props.locale)} ${formatTimeInput(parts, props.timeFormat, props.locale)}`
+    return `${formatDateInput(parts.date, dateFormat(), locale())} ${formatTimeInput(parts, timeFormat(), locale())}`
   }
-  const [open, setOpen] = createSignal(false)
-  const [draft, setDraft] = createEditableDraft(
-    () => [
-      display(),
-      accepted(),
-      zone(),
-      datePattern(),
-      timePattern(),
-      props.locale,
-    ],
-    () => setOpen(false),
-  )
+  const [draft, setDraft, presentation] = createEditableDraft(() => [
+    display(),
+    accepted(),
+    zone(),
+    datePattern(),
+    timePattern(),
+    locale(),
+  ])
+  const [open, setOpen] = createSignal(() => {
+    // Close on a lock change or when the accepted presentation changes.
+    locked()
+    presentation()
+    return false
+  })
   const [step, setStep] = createSignal<'date' | 'time'>('date')
+  const [stagePlacement, setStagePlacement] = createSignal<'top' | 'bottom'>()
   const [popupDate, setPopupDate] = createSignal('1970-01-01')
   const [clock, setClock] = createSignal<ClockValue>({
     hour: 0,
     minute: 0,
     second: 0,
-  })
-  createEffect(locked, (value) => {
-    if (value) setOpen(false)
   })
   function parseDraft(value: string) {
     const text = value.trim()
@@ -128,13 +168,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
     // Splitting at its width also supports date patterns containing spaces.
     const width = datePattern().length
     if (!/\s/.test(text.charAt(width))) return undefined
-    const date = parseDateInput(
-      text.slice(0, width),
-      props.dateFormat,
-      props.locale,
-    )
+    const date = parseDateInput(text.slice(0, width), dateFormat(), locale())
     const time = text.slice(width).trim()
-    const parts = parseTimeInput(time, props.timeFormat, props.locale)
+    const parts = parseTimeInput(time, timeFormat(), locale())
     return date && parts ? { date, time, parts } : undefined
   }
   function candidate(date: string, time: string) {
@@ -144,8 +180,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
           date,
           time,
           timeZone,
-          props.timeFormat,
-          props.locale,
+          timeFormat(),
+          locale(),
           props.disambiguation,
           accepted(),
         )
@@ -163,14 +199,82 @@ export function DateTimePicker(props: DateTimePickerProps) {
   })
   let root: HTMLDivElement | undefined
   let input: HTMLInputElement | undefined
+  let valueInput: HTMLInputElement | undefined
+  const formEvents = createPickerFormEvents(
+    () => input,
+    () => valueInput,
+  )
   let trigger: HTMLButtonElement | undefined
   let popup: HTMLDivElement | undefined
+  let openingFocus: Element | null | undefined
   const [calendarRoot, setCalendarRoot] = createSignal<HTMLDivElement>()
   const [clockRoot, setClockRoot] = createSignal<HTMLDivElement>()
-  const columns = () => props.timeView !== 'clock'
+  const columns = () => props.timeView === 'columns'
+  const direction = createMemo(
+    () =>
+      dir() ??
+      (open() && !columns() && trigger
+        ? getElementDirection(trigger)
+        : undefined),
+  )
   const showingTime = () => columns() || step() === 'time'
   const stageRoot = () =>
     !columns() && step() === 'time' ? clockRoot() : calendarRoot()
+  createEffect(
+    () => open() && !columns(),
+    (staged) => {
+      const view = trigger?.ownerDocument.defaultView
+      if (!staged || !view) return
+      let dayClick:
+        Pick<MouseEvent, 'clientX' | 'clientY' | 'timeStamp'> | undefined
+      let blockClick = false
+      const prevent = (event: MouseEvent) => {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      }
+      const onPointerDown = (event: PointerEvent) => {
+        // A second press can reach the dial or leave the popup while it
+        // repositions. Consume that press before either surface sees it.
+        blockClick = Boolean(
+          dayClick &&
+          step() === 'time' &&
+          event.isPrimary &&
+          event.button === 0 &&
+          event.timeStamp - dayClick.timeStamp <= 500 &&
+          Math.abs(event.clientX - dayClick.clientX) <= 4 &&
+          Math.abs(event.clientY - dayClick.clientY) <= 4,
+        )
+        dayClick = undefined
+        if (blockClick) prevent(event)
+      }
+      const onClick = (event: MouseEvent) => {
+        if (event.detail === 0) return
+        if (blockClick) {
+          blockClick = false
+          prevent(event)
+          return
+        }
+        const target = event.target
+        if (
+          step() === 'date' &&
+          target instanceof Element &&
+          popup?.contains(target) &&
+          target.closest('button[data-date]:not(:disabled)')
+        )
+          dayClick = {
+            clientX: event.clientX,
+            clientY: event.clientY,
+            timeStamp: event.timeStamp,
+          }
+      }
+      view.addEventListener('pointerdown', onPointerDown, true)
+      view.addEventListener('click', onClick, true)
+      return () => {
+        view.removeEventListener('pointerdown', onPointerDown, true)
+        view.removeEventListener('click', onClick, true)
+      }
+    },
+  )
   let alive = true
   onCleanup(() => {
     alive = false
@@ -223,8 +327,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
     if (next && inRange(next)) props.onValueChange(next)
   }
   function changeOpen(value: boolean) {
+    openingFocus = undefined
     if (value) {
       if (locked()) return
+      // An adornment can open the popup while focus stays in the parent Sheet.
+      if (!columns()) openingFocus = trigger?.ownerDocument.activeElement
       const timeZone = zone()!
       const base = dateTimeParts(
         accepted() ?? bounds().min ?? new Date().toISOString(),
@@ -237,6 +344,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         minute: parsed?.parts.minute ?? base.minute,
         second: parsed?.parts.second ?? base.second,
       })
+      setStagePlacement(undefined)
       setStep('date')
     }
     setOpen(value)
@@ -246,8 +354,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
       popupDate(),
       formatTimeInput(
         { date: popupDate(), ...clock(), millisecond: 0 },
-        props.timeFormat,
-        props.locale,
+        timeFormat(),
+        locale(),
       ),
     ),
   )
@@ -264,6 +372,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
     () => ({ open: open(), step: step(), root: stageRoot() }),
     ({ open: isOpen, step: activeStep, root }) => {
       if (!isOpen || !root) return
+      const beforeOpen = openingFocus
+      openingFocus = undefined
       queueMicrotask(() => {
         if (
           !alive ||
@@ -278,6 +388,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
           active !== root.ownerDocument.body &&
           active !== trigger &&
           active !== input &&
+          active !== beforeOpen &&
           !popup?.contains(active)
         )
           return
@@ -287,7 +398,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
               ? '[tabindex="0"]'
               : '[role="slider"], [role="option"][tabindex="0"]',
           )
-          ?.focus()
+          ?.focus({ preventScroll: !columns() })
       })
     },
   )
@@ -296,8 +407,10 @@ export function DateTimePicker(props: DateTimePickerProps) {
     if (locked() || !value || !inRange(value)) return
     const previous = popup?.ownerDocument.activeElement
     const owned = Boolean(previous && popup?.contains(previous))
-    props.onValueChange(value)
-    setDraft(display())
+    formEvents.commit(() => {
+      props.onValueChange(value)
+      setDraft(display())
+    })
     const active = trigger?.ownerDocument.activeElement
     if (
       alive &&
@@ -312,6 +425,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
   }
   return (
     <div
+      dir={dir()}
       class="ui-date-picker ui-datetime-picker"
       data-ui=""
       role="group"
@@ -326,7 +440,14 @@ export function DateTimePicker(props: DateTimePickerProps) {
           {props.label}
         </label>
       </Show>
-      <Popover open={open()} onOpenChange={changeOpen}>
+      <Popover
+        locale={locale()}
+        dir={dir()}
+        open={open()}
+        onOpenChange={changeOpen}
+        placement={stagePlacement() ?? 'bottom'}
+        flip={stagePlacement() === undefined}
+      >
         <ControlSurface class="ui-input-affix" decoration={props.decoration}>
           <Input
             id={id()}
@@ -347,7 +468,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
             ref={(node) => {
               input = node
             }}
-            onValueChange={change}
+            onValueChange={(value, event) => {
+              if (!formEvents.isNotification(event)) change(value)
+            }}
             onBlur={restoreOutside}
             onKeyDown={(event) => {
               if (event.isComposing) return
@@ -383,7 +506,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
             onClick={() => {
               if (!locked()) {
                 input?.focus({ preventScroll: true })
-                change('')
+                formEvents.commit(() => change(''))
               }
             }}
           >
@@ -393,6 +516,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
         <Popover.Portal>
           <Popover.Content
             class="ui-date-popup ui-datetime-popup"
+            dir={direction()}
+            data-time-view={props.timeView ?? 'clock'}
             ref={(node) => {
               popup = node
             }}
@@ -402,24 +527,16 @@ export function DateTimePicker(props: DateTimePickerProps) {
             <Popover.Title class="sr-only">
               {messages.dateTimePickerTitle(props.label)}
             </Popover.Title>
+            <DateTimeStagePosition
+              open={open()}
+              step={columns() ? undefined : step()}
+            />
             <FieldContext value={null}>
-              <Show when={!columns() && step() === 'time'}>
-                <div>
-                  <Button
-                    type="button"
-                    class="ui-icon-button ui-datetime-back"
-                    aria-label={messages.backToDate}
-                    onClick={() => setStep('date')}
-                  >
-                    <Icon name="chevron-left" />
-                  </Button>
-                </div>
-              </Show>
               <div
                 class="ui-datetime-stages"
-                data-time-view={props.timeView ?? 'columns'}
+                data-time-view={props.timeView ?? 'clock'}
               >
-                <Show when={columns() || step() === 'date'}>
+                <div hidden={!columns() && step() === 'time'}>
                   <Calendar
                     messages={props.messages}
                     value={popupDate()}
@@ -427,32 +544,63 @@ export function DateTimePicker(props: DateTimePickerProps) {
                     min={boundDate('min')}
                     max={boundDate('max')}
                     disabled={locked()}
-                    locale={props.locale}
+                    locale={locale()}
                     startOfWeek={props.startOfWeek}
+                    direction={direction()}
                     ref={setCalendarRoot}
                     onValueChange={(value) => {
                       if (!locked()) {
                         setPopupDate(value)
-                        if (!columns()) setStep('time')
+                        if (!columns()) {
+                          if (!stagePlacement() && popup && trigger) {
+                            const above =
+                              popup.getBoundingClientRect().top <
+                              trigger.getBoundingClientRect().top
+                            setStagePlacement(above ? 'top' : 'bottom')
+                          }
+                          setStep('time')
+                        }
                       }
                     }}
                   />
-                </Show>
-                <Show when={showingTime()}>
-                  <TimeSelection
-                    value={clock()}
-                    onValueChange={(value) => {
-                      if (!locked()) setClock(value)
-                    }}
-                    timeView={props.timeView}
-                    timeFormat={props.timeFormat}
-                    locale={props.locale}
-                    messages={props.messages}
-                    label={props.timeLabel ?? messages.time}
-                    disabled={locked()}
-                    ref={setClockRoot}
-                  />
-                </Show>
+                </div>
+                <div class="ui-datetime-time-stage" hidden={!showingTime()}>
+                  <Show when={!columns()}>
+                    <div>
+                      <Button
+                        type="button"
+                        class="ui-icon-button ui-datetime-back"
+                        aria-label={messages.backToDate}
+                        onClick={() => setStep('date')}
+                      >
+                        <Icon
+                          name={
+                            direction() === 'rtl'
+                              ? 'chevron-right'
+                              : 'chevron-left'
+                          }
+                        />
+                      </Button>
+                    </div>
+                  </Show>
+                  <Show when={columns() ? 'columns' : step()} keyed>
+                    {(stage) => (
+                      <TimeSelection
+                        value={clock()}
+                        onValueChange={(value) => {
+                          if (!locked()) setClock(value)
+                        }}
+                        timeView={stage === 'columns' ? 'columns' : 'clock'}
+                        timeFormat={timeFormat()}
+                        locale={locale()}
+                        messages={props.messages}
+                        label={props.timeLabel ?? messages.time}
+                        disabled={locked()}
+                        ref={setClockRoot}
+                      />
+                    )}
+                  </Show>
+                </div>
               </div>
               <span class="ui-help ui-datetime-zone">
                 {zone() ?? messages.pendingTimezone}
@@ -468,16 +616,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 <Button type="button" onClick={() => setOpen(false)}>
                   {messages.cancelDateTime}
                 </Button>
-                <Show when={showingTime()}>
-                  <Button
-                    type="button"
-                    disabled={locked() || !popupValid()}
-                    aria-describedby={!popupValid() ? popupErrorId : undefined}
-                    onClick={apply}
-                  >
-                    {messages.applyDateTime}
-                  </Button>
-                </Show>
+                <Button
+                  type="button"
+                  disabled={!showingTime() || locked() || !popupValid()}
+                  aria-hidden={!showingTime() ? 'true' : undefined}
+                  aria-describedby={!popupValid() ? popupErrorId : undefined}
+                  onClick={apply}
+                >
+                  {messages.applyDateTime}
+                </Button>
               </div>
             </FieldContext>
           </Popover.Content>
@@ -495,6 +642,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
           name={props.name}
           value={accepted() ?? ''}
           disabled={disabled()}
+          ref={(node) => {
+            valueInput = node
+          }}
         />
       </Show>
     </div>

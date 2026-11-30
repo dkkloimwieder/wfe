@@ -135,7 +135,7 @@ export function DisplayControls(props: { embedded?: boolean } = {}) {
         <Show when={mounted()}>
           <Toast
             open={uncontrolled ? undefined : open()}
-            defaultOpen={uncontrolled}
+            defaultOpen={uncontrolled ? true : undefined}
             persistent={persistent()}
             duration={duration()}
             onOpenChange={(value) => {

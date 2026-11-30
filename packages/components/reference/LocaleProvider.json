@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/components/locale",
+  "purpose": "Share formatting locale and reading direction with controls.",
+  "members": ["LocaleProvider", "useLocale"],
+  "example": "import { LocaleProvider } from '@wfe/components/locale'\nimport { ValueDisplay } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <LocaleProvider locale=\"de-DE\" dir=\"ltr\">\n      <ValueDisplay value={1234.5} format=\"number-decimal\" />\n    </LocaleProvider>\n  )\n}",
+  "gallery": "locale-direction"
+}

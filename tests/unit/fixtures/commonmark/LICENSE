@@ -1,0 +1,12 @@
+CommonMark Spec, version 0.31.2
+Author: John MacFarlane
+Source: https://spec.commonmark.org/0.31.2/
+Extracted from the spec.txt file in commonmark-spec@0.31.2.
+
+These examples are licensed under the Creative Commons Attribution-ShareAlike
+4.0 International license (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Changes: The examples were extracted, line endings were normalized to LF, and
+the Markdown, expected HTML, section names, and example numbers were stored as
+JSON. The examples are test data.

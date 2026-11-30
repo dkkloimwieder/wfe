@@ -317,8 +317,11 @@ export function InvoiceWorkspace(props: {
     ),
   ])
   const matching = table.getRowIds
-  const selectedIds = () =>
-    matching().filter((id) => table.state.rowSelection[id])
+  const matchingIds = createMemo(() => new Set(matching()))
+  const selectedIds = createMemo(() => {
+    const ids = matchingIds()
+    return Object.keys(table.state.rowSelection).filter((id) => ids.has(id))
+  })
   const clearSelection = () => table.setRowSelection({})
   createEffect(() => table.state.globalFilter, clearSelection, { defer: true })
 

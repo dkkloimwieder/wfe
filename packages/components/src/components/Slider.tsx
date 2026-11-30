@@ -1,4 +1,13 @@
 import {
+  asTextDirection,
+  getElementDirection,
+  useLocale,
+} from '../internal/locale'
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
+import {
   For,
   createEffect,
   createMemo,
@@ -60,6 +69,7 @@ export type RangeSliderProps = SharedSliderProps & {
 }
 
 type SliderControlProps = SharedSliderProps & {
+  family: 'slider' | 'range-slider'
   values: readonly number[]
   thumbLabels?: readonly string[]
   onValuesChange: (values: number[], event: SliderChangeEvent) => void
@@ -67,8 +77,10 @@ type SliderControlProps = SharedSliderProps & {
 }
 
 export function Slider(props: SliderProps) {
+  warnMixedControlProps('Slider', props, ['value', 'defaultValue'])
   return (
     <SliderControl
+      family="slider"
       {...omit(props, 'value', 'onValueChange', 'onValueCommit')}
       values={[props.value]}
       onValuesChange={(values, event) => props.onValueChange(values[0]!, event)}
@@ -79,8 +91,10 @@ export function Slider(props: SliderProps) {
   )
 }
 export function RangeSlider(props: RangeSliderProps) {
+  warnMixedControlProps('RangeSlider', props, ['value', 'defaultValue'])
   return (
     <SliderControl
+      family="range-slider"
       {...omit(props, 'value', 'onValueChange', 'onValueCommit')}
       values={props.value}
       onValuesChange={(values, event) =>
@@ -94,6 +108,13 @@ export function RangeSlider(props: RangeSliderProps) {
 }
 
 function SliderControl(props: SliderControlProps) {
+  const composition = inspectComposition(
+    (node) =>
+      node.getAttribute('data-slot') === 'range-slider-thumb'
+        ? 'RangeSlider'
+        : 'Slider',
+    { name: true },
+  )
   const field = createCompoundField(props)
   const target = createCompoundFieldTarget(props, false)
   const generated = createUniqueId()
@@ -115,7 +136,10 @@ function SliderControl(props: SliderControlProps) {
     Array.from({ length: count() }, (_, index) => index),
   )
   const vertical = () => props.orientation === 'vertical'
-  const rtl = () => props.direction === 'rtl'
+  const scope = useLocale()
+  const dir = () => props.direction ?? props.dir ?? scope.dir()
+  const rtl = () =>
+    (asTextDirection(dir()) ?? getElementDirection(host)) === 'rtl'
   const blocked = () => field.disabled() || field.readonly()
   const thumbs: HTMLElement[] = []
   let host: HTMLDivElement | undefined
@@ -154,7 +178,7 @@ function SliderControl(props: SliderControlProps) {
       props.max,
       props.step,
       props.orientation,
-      props.direction,
+      dir(),
       count(),
     ],
     () => finish(),
@@ -326,6 +350,7 @@ function SliderControl(props: SliderControlProps) {
     'max',
     'step',
     'name',
+    'family',
     'values',
     'thumbLabels',
     'onValuesChange',
@@ -341,25 +366,29 @@ function SliderControl(props: SliderControlProps) {
   )
   const position = (value: number) => {
     const fraction = scale().fraction(value)
-    return (vertical() || rtl() ? 1 - fraction : fraction) * 100
+    return (vertical() ? 1 - fraction : fraction) * 100
   }
   const fill = () => {
     const begin = position(values().length === 1 ? scale().min : values()[0]!)
     const end = position(values().at(-1)!)
     return vertical()
       ? { top: `${Math.min(begin, end)}%`, height: `${Math.abs(end - begin)}%` }
-      : { left: `${Math.min(begin, end)}%`, width: `${Math.abs(end - begin)}%` }
+      : {
+          'inset-inline-start': `${Math.min(begin, end)}%`,
+          width: `${Math.abs(end - begin)}%`,
+        }
   }
   return renderCompoundFieldRoot(() =>
     renderAfterRegistration(() => (
       <div
+        data-slot={`${props.family}-root`}
         {...attributes}
         {...target}
         id={id()}
         role="group"
         data-ui=""
         class={styledClasses('ui-slider', props.class)}
-        dir={props.direction ?? 'ltr'}
+        dir={dir()}
         data-orientation={vertical() ? 'vertical' : 'horizontal'}
         data-disabled={field.disabled() ? '' : undefined}
         data-readonly={field.readonly() ? '' : undefined}
@@ -374,31 +403,47 @@ function SliderControl(props: SliderControlProps) {
         ]}
       >
         <div
+          data-slot={`${props.family}-track`}
           class="ui-slider-track"
           ref={(node) => {
             track = node
           }}
         >
-          <div class="ui-slider-rail" />
-          <div class="ui-slider-fill" style={fill()} />
+          <div data-slot={`${props.family}-rail`} class="ui-slider-rail" />
+          <div
+            data-slot={`${props.family}-fill`}
+            class="ui-slider-fill"
+            style={fill()}
+          />
           <For each={indices()}>
             {(index) => (
               <>
-                <span id={`${id()}-label-${index}`} class="sr-only">
+                <span
+                  data-slot={`${props.family}-thumb-label`}
+                  id={`${id()}-label-${index}`}
+                  class="sr-only"
+                >
                   {props.thumbLabels?.[index]}
                 </span>
                 <div
+                  data-slot={`${props.family}-thumb-position`}
                   class="ui-slider-thumb-slot"
                   style={
                     vertical()
                       ? { top: `${position(values()[index]!)}%` }
-                      : { left: `${position(values()[index]!)}%` }
+                      : {
+                          'inset-inline-start': `${position(values()[index]!)}%`,
+                        }
                   }
                 >
-                  <ControlFrame decoration={props.decoration}>
+                  <ControlFrame
+                    data-slot={`${props.family}-thumb-frame`}
+                    decoration={props.decoration}
+                  >
                     <span
                       role="slider"
                       data-slider-thumb={index}
+                      data-slot={`${props.family}-thumb`}
                       class="ui-slider-thumb"
                       id={`${id()}-thumb-${index}`}
                       tabindex={field.disabled() ? -1 : 0}
@@ -438,13 +483,17 @@ function SliderControl(props: SliderControlProps) {
                           ? 'true'
                           : undefined
                       }
-                      ref={(node) => {
-                        thumbs[index] = node
-                      }}
+                      ref={[
+                        (node) => {
+                          thumbs[index] = node
+                        },
+                        composition,
+                      ]}
                     />
                   </ControlFrame>
                 </div>
                 <input
+                  data-slot={`${props.family}-hidden-input`}
                   type="hidden"
                   name={props.name}
                   value={values()[index]}

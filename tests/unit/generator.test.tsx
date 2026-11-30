@@ -6,6 +6,7 @@ import { createForm } from '@wfe/form'
 import { createTable, TableColumnResize } from '@wfe/components/table'
 import type { NativeColumn } from '@wfe/components/table'
 import { FormView, LayoutView, TableView } from '@wfe/generator'
+import { expectUnitErrors } from './diagnostics'
 import type {
   CustomCellProps,
   FormDescription,
@@ -413,8 +414,8 @@ for (const mode of [
         source: { ids: () => ['a'], get: () => ({ name: 'Ada' }) },
         columns: [{ id: 'name', accessorKey: 'name' }],
       })
-      const A = (props: { value: unknown }) => String(props.value)
-      const B = (props: { value: unknown }) => String(props.value)
+      const A = (props: { value: unknown }) => <>{String(props.value)}</>
+      const B = (props: { value: unknown }) => <>{String(props.value)}</>
       // Deliberately pass missing or replaced renderer IDs through the fixture boundary.
       const description = () =>
         ({
@@ -456,6 +457,9 @@ for (const mode of [
     if (mode === 'replace-renderer') {
       setChanged(true)
       flush()
+      expectUnitErrors(
+        'Error: Generator: remount the table view to replace the renderer for column "name"',
+      )
     }
     expect(mounted.getByRole('alert').textContent).toContain('Generator:')
     expect(mounted.container.querySelector('table')).toBeNull()
@@ -497,6 +501,10 @@ for (const mode of ['duplicate', 'missing', 'region', 'component'] as const) {
       setChanged(true)
       flush()
     }
+    if (mode === 'region')
+      expectUnitErrors(
+        'Error: Generator: use a new identity to move panel "panel" between regions',
+      )
     expect(mounted.getByRole('alert').textContent).toContain('Generator:')
   })
 }
@@ -946,6 +954,9 @@ for (const region of ['context', 'footer'] as const) {
     flush()
     expect(mounted.getByRole('alert').textContent).toContain(
       'use a new identity',
+    )
+    expectUnitErrors(
+      'Error: Generator: use a new identity to move panel "panel" between regions',
     )
     mounted.unmount()
     const invalid = render(() => (

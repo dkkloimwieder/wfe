@@ -1,3 +1,4 @@
+import { loadPage } from '../../shared/browser/runner.mjs'
 import { choiceControl } from '../../shared/controls/select-review.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -5,7 +6,7 @@ export async function decorationGeometryCases({ page, url, record }) {
   await record(
     'gallery: decoration geometry preserves input state and actions',
     async () => {
-      await page.goto(`${url}?gallery=decoration-geometry`)
+      await loadPage(page, `${url}?gallery=decoration-geometry`)
       const host = page.locator('.gallery-example-host')
       const draft = host.getByRole('textbox', { name: 'Preview draft' })
       await draft.fill('Retained draft')

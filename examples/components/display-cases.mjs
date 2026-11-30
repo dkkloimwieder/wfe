@@ -1,4 +1,4 @@
-import { withCleanup } from '../shared/browser/runner.mjs'
+import { loadPage, withCleanup } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 export async function displayCases({ createPage, url, record }) {
   const page = await createPage()
@@ -14,7 +14,11 @@ export async function displayCases({ createPage, url, record }) {
     await settle()
   }
   await withCleanup(async () => {
-    const open = () => page.goto(`${url}?display=1`)
+    const open = async (query = '') => {
+      await loadPage(page, `${url}?display=1${query}`, {
+        ready: () => page.waitForFunction(() => Boolean(window.displayFixture)),
+      })
+    }
     const configure = async (value) => {
       await page.evaluate(
         (value) => window.displayFixture.configure(value),
@@ -83,7 +87,7 @@ export async function displayCases({ createPage, url, record }) {
     await record(
       'display: loading and empty state preserve the reserved viewport and theme',
       async () => {
-        await page.goto(`${url}?display=1&dark=1`)
+        await open('&dark=1')
         const bounds = await page.locator('#reserved-viewport').boundingBox()
         await configure({ loading: false })
         assert.deepEqual(
@@ -218,7 +222,7 @@ export async function displayCases({ createPage, url, record }) {
     await record(
       'display: uncontrolled Toast dismissal and page-idle timers remain local',
       async () => {
-        await page.goto(`${url}?display=1&defaultToast=1`)
+        await open('&defaultToast=1')
         await toast().waitFor()
         await button('Dismiss notification').click()
         await settle()

@@ -1,3 +1,4 @@
+import { warnMixedControlProps } from '../internal/controlDiagnostics'
 import {
   createContext,
   createEffect,
@@ -51,6 +52,7 @@ function validValues(values: readonly string[], multiple: boolean) {
 
 /** A native disclosure group with retained content and optional application control. */
 export function AccordionRoot(props: AccordionRootProps) {
+  warnMixedControlProps('Accordion', props, ['value', 'defaultValue'])
   const controlled = untrack(() => props.value !== undefined)
   let acceptedLocal = untrack(() => [...(props.defaultValue ?? [])])
   const [local, setLocal] = createSignal<readonly string[]>(acceptedLocal)
@@ -164,6 +166,7 @@ export function AccordionRoot(props: AccordionRootProps) {
   return (
     <AccordionContext value={state}>
       <div
+        data-slot="accordion-root"
         {...attributes}
         data-ui=""
         data-accordion-root=""
@@ -177,21 +180,23 @@ export function AccordionRoot(props: AccordionRootProps) {
 export function AccordionItem(props: AccordionItemProps) {
   const state = useContext(AccordionContext)
   if (!state) throw new Error('Accordion.Item requires Accordion.Root')
-  function value() {
-    if (typeof props.value !== 'string' || !props.value)
+  function validate(key: string) {
+    if (typeof key !== 'string' || !key)
       throw new Error('Accordion.Item requires a nonempty string value')
-    return props.value
+    return key
   }
+  const value = () => validate(props.value)
   untrack(value)
   createEffect(
     () => props.value,
-    () => {
-      value()
+    (key) => {
+      validate(key)
     },
   )
   const attributes = omit(props, 'value', 'open', 'defaultOpen', 'onOpenChange')
   return (
     <Collapsible
+      data-slot="accordion-item"
       {...attributes}
       data-accordion-item=""
       open={state.values().includes(value())}

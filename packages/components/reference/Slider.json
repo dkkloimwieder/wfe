@@ -1,0 +1,58 @@
+{
+  "importPath": "@wfe/components/slider",
+  "purpose": "Adjust a value or range along a track.",
+  "members": ["Slider", "RangeSlider"],
+  "example": "import { createSignal } from 'solid-js'\nimport { Slider, RangeSlider } from '@wfe/components/slider'\n\nexport function Example() {\n  const [volume, setVolume] = createSignal(50)\n  const [range, setRange] = createSignal<[number, number]>([20, 80])\n  return (\n    <>\n      <Slider aria-label=\"Volume\" value={volume()} onValueChange={setVolume} />\n      <RangeSlider aria-label=\"Price range\" thumbLabels={['Minimum price', 'Maximum price']} value={range()} onValueChange={setRange} />\n    </>\n  )\n}",
+  "gallery": "sliders",
+  "state": [
+    "data-orientation",
+    "data-disabled",
+    "data-readonly",
+    "data-invalid",
+    "data-slider-thumb"
+  ],
+  "slots": [
+    "slider-root",
+    "slider-track",
+    "slider-rail",
+    "slider-fill",
+    "slider-thumb",
+    "slider-thumb-label",
+    "slider-thumb-position",
+    "slider-thumb-frame",
+    "slider-hidden-input",
+    "range-slider-root",
+    "range-slider-track",
+    "range-slider-rail",
+    "range-slider-fill",
+    "range-slider-thumb",
+    "range-slider-thumb-label",
+    "range-slider-thumb-position",
+    "range-slider-thumb-frame",
+    "range-slider-hidden-input"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "number | readonly [number, number]",
+      "reports": "onValueChange"
+    }
+  ],
+  "notes": "Slider and RangeSlider are controlled. Give each range thumb a distinct label.",
+  "defaults": {
+    "Slider": {
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "orientation": "horizontal",
+      "direction": "ltr"
+    },
+    "RangeSlider": {
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "orientation": "horizontal",
+      "direction": "ltr"
+    }
+  }
+}

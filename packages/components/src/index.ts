@@ -1,3 +1,10 @@
+export { LocaleProvider, useLocale } from './locale'
+export type {
+  LocalePreferences,
+  LocaleProviderProps,
+  LocaleSettings,
+  TextDirection,
+} from './locale'
 export type { ThemePreset } from './internal/themePreset'
 export { Theme, themeTokens, themeAttributes } from './theme'
 export type {
@@ -40,9 +47,16 @@ export type {
   ContextMenuTriggerProps,
 } from './components/ContextMenu'
 export { Tooltip } from './components/Tooltip'
+export { HoverCard } from './components/HoverCard'
+export type { HoverCardProps } from './components/HoverCard'
+export { Avatar } from './components/Avatar'
+export type { AvatarProps } from './components/Avatar'
 export * from './components/Display'
 export * from './components/Meter'
 export * from './components/SummaryList'
+export * from './components/LogViewport'
+export * from './components/AttachmentList'
+export * from './components/ImageCrop'
 export * from './components/Toast'
 export * from './table'
 export * from './layout'
@@ -83,7 +97,12 @@ export { CollapsibleSection } from './components/CollapsibleSection'
 export type { CollapsibleSectionProps } from './components/CollapsibleSection'
 
 export { NumberInput } from './components/NumberInput'
-export type { NumberInputProps } from './components/NumberInput'
+export type {
+  NumberInputProps,
+  NumberInputFormat,
+} from './components/NumberInput'
+export { OneTimeCodeInput } from './components/OneTimeCodeInput'
+export type { OneTimeCodeInputProps } from './components/OneTimeCodeInput'
 
 export { FormGrid, FieldGroup, FormActions } from './components/FormLayout'
 export type {

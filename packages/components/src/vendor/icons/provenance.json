@@ -1908,6 +1908,15 @@
     "zoom-in": "91206ae20013e2c84f2f5d09db5a7200f11698a84fc4e857b06fab2ce7c933f1",
     "zoom-out": "28e7849b55bb9b34cb24be83b4e8ef58f2ae164fc451fbd60e026bfb507d2921"
   },
-  "generatedSha256": "9924c4dac5e35447a5c3614fb96a8e41598fd2b380e0b153fa8fff2444948bd6",
-  "generatorSha256": "977c03d30c99c3faabd61c93344c6da2fcd58742481d59a7e4b4b74a13b6eeab"
+  "controlIcons": [
+    "form",
+    "grip-horizontal",
+    "grip-vertical",
+    "layout-grid",
+    "menu",
+    "panels-top-left"
+  ],
+  "generatedSha256": "512f6bcc2ecdbabbd6d33d919441dbae260e42b43b969e16ca3a042580f53abf",
+  "generatorSha256": "3dc48954bbca7abc1fd3d5fa3654b91e9505fae7def8f084758fce59d877c161",
+  "generatedControlsSha256": "628d102a3ad2388f39a2083a065e14de70e566b3eaa5fbf88032a0fae002be52"
 }

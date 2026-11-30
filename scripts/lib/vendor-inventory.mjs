@@ -10,6 +10,7 @@ const families = {
   charts: 'charts',
   icons: 'icons',
   dnd: 'dnd-kit',
+  markdown: 'markdown',
 }
 const componentSource = 'packages/components/src/'
 const normalize = (path) => path.replaceAll('\\', '/')
@@ -73,7 +74,7 @@ export async function vendorInventory(root) {
       origins.virtual.localSha256[path],
     )
   }
-  for (const family of ['calendar', 'matching', 'dnd']) {
+  for (const family of ['calendar', 'matching', 'dnd', 'markdown']) {
     for (const [path, item] of Object.entries(origins[family].sources)) {
       add(
         family,
@@ -81,7 +82,8 @@ export async function vendorInventory(root) {
         item.upstreamPath,
         item.upstreamSha256,
         item.localSha256,
-        family === 'calendar' && path === 'navigation.ts'
+        (family === 'calendar' && path === 'navigation.ts') ||
+          (family === 'markdown' && path.endsWith('.ts'))
           ? { kind: 'extracted' }
           : {},
       )
@@ -115,22 +117,35 @@ export async function vendorInventory(root) {
     origins.icons.licenseSha256,
     origins.icons.licenseSha256,
   )
-  artifacts.push({
-    family: 'icons',
-    kind: 'generated',
-    path: `${componentSource}icons/index.ts`,
-    localSha256: origins.icons.generatedSha256,
-    generator: {
-      path: 'scripts/icons.mjs',
-      sha256: origins.icons.generatorSha256,
-    },
-    originalArchive: `${componentSource}vendor/icons/upstream.json`,
-    originals: Object.entries(origins.icons.icons).map(([key, sha256]) => ({
-      origin: 'icons',
-      key,
-      sha256,
-    })),
-  })
+  for (const [file, localSha256, names] of [
+    [
+      'index.ts',
+      origins.icons.generatedSha256,
+      Object.keys(origins.icons.icons),
+    ],
+    [
+      'controls.ts',
+      origins.icons.generatedControlsSha256,
+      origins.icons.controlIcons,
+    ],
+  ]) {
+    artifacts.push({
+      family: 'icons',
+      kind: 'generated',
+      path: `${componentSource}icons/${file}`,
+      localSha256,
+      generator: {
+        path: 'scripts/icons.mjs',
+        sha256: origins.icons.generatorSha256,
+      },
+      originalArchive: `${componentSource}vendor/icons/upstream.json`,
+      originals: names.map((key) => ({
+        origin: 'icons',
+        key,
+        sha256: origins.icons.icons[key],
+      })),
+    })
+  }
   const byPath = new Map()
   for (const artifact of artifacts) {
     assert.ok(

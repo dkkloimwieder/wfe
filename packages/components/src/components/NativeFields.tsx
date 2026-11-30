@@ -1,3 +1,8 @@
+import { useLocale } from '../internal/locale'
+import {
+  inspectComposition,
+  warnMixedControlProps,
+} from '../internal/controlDiagnostics'
 import { resolveMessages } from '../internal/messages'
 import type { ValueDisplayMessages } from './ValueDisplay'
 import { CompoundControl, ControlFrame } from '../internal/controlDecoration'
@@ -12,6 +17,8 @@ import { styledClasses } from '../internal/classes'
 import { restoreTextValue } from '../internal/controlledText'
 import { buttonAttributes } from '../internal/buttonPresentation'
 import type { ButtonAppearanceProps } from '../internal/buttonPresentation'
+export { Button, IconButton } from '../internal/Button'
+export type { ButtonProps, IconButtonProps } from '../internal/Button'
 export {
   BUTTON_TONES,
   BUTTON_VARIANTS,
@@ -304,9 +311,30 @@ function textControl<T extends TextElement>(props: TextProps<T>) {
   }
 }
 export function Input(props: InputProps) {
+  warnMixedControlProps('Input', props, ['value', 'defaultValue'])
+  const composition = inspectComposition(
+    (node) => {
+      switch (node.getAttribute('data-slot')) {
+        case 'number-input-root':
+          return 'NumberInput'
+        case 'date-picker-input':
+          return 'DatePicker'
+        case 'time-picker-input':
+          return 'TimePicker'
+        default:
+          return 'Input'
+      }
+    },
+    { name: true },
+  )
   const state = textControl<HTMLInputElement>(props)
   return renderAfterRegistration(() => (
     <ControlFrame
+      data-slot={
+        Reflect.get(props, 'data-slot') === 'number-input-root'
+          ? 'number-input-frame'
+          : 'input-frame'
+      }
       decoration={props.decoration}
       frameClass={props.frameClass}
       frameStyle={props.frameStyle}
@@ -316,6 +344,7 @@ export function Input(props: InputProps) {
       }
     >
       <input
+        data-slot="input-root"
         {...state.attributes}
         id={state.id()}
         disabled={state.disabled()}
@@ -326,15 +355,18 @@ export function Input(props: InputProps) {
         }
         aria-describedby={state.describedBy()}
         class={styledClasses('ui-input', props.class)}
-        ref={[props.ref, state.events]}
+        ref={[props.ref, state.events, composition]}
       />
     </ControlFrame>
   ))
 }
 export function Textarea(props: TextareaProps) {
+  warnMixedControlProps('Textarea', props, ['value', 'defaultValue'])
+  const composition = inspectComposition('Textarea', { name: true })
   const state = textControl<HTMLTextAreaElement>(props)
   return renderAfterRegistration(() => (
     <ControlFrame
+      data-slot="textarea-frame"
       decoration={props.decoration}
       frameClass={props.frameClass}
       frameStyle={props.frameStyle}
@@ -342,6 +374,7 @@ export function Textarea(props: TextareaProps) {
       scrollable
     >
       <textarea
+        data-slot="textarea-root"
         {...state.attributes}
         id={state.id()}
         disabled={state.disabled()}
@@ -352,23 +385,10 @@ export function Textarea(props: TextareaProps) {
         }
         aria-describedby={state.describedBy()}
         class={styledClasses('ui-textarea', props.class)}
-        ref={[props.ref, state.events]}
+        ref={[props.ref, state.events, composition]}
       />
     </ControlFrame>
   ))
-}
-export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> &
-  ButtonAppearanceProps
-export function Button(props: ButtonProps) {
-  const attributes = buttonAttributes(omit(props, 'ref', ...nativeEventProps))
-  const events = ownedElementEvents(props)
-  return (
-    <button
-      {...attributes}
-      type={props.type ?? 'button'}
-      ref={[props.ref, events]}
-    />
-  )
 }
 export type ButtonLinkProps = Omit<ComponentProps<'a'>, 'href'> &
   ButtonAppearanceProps & { href: string }
@@ -376,12 +396,6 @@ export function ButtonLink(props: ButtonLinkProps) {
   const attributes = buttonAttributes(omit(props, 'ref', ...nativeEventProps))
   const events = ownedElementEvents(props)
   return <a {...attributes} ref={[props.ref, events]} />
-}
-export type IconButtonProps = ButtonProps & { 'aria-label': string }
-export function IconButton(props: IconButtonProps) {
-  return (
-    <Button {...props} class={styledClasses('ui-icon-button', props.class)} />
-  )
 }
 export type FieldSetProps = JSX.FieldsetHTMLAttributes<HTMLFieldSetElement>
 export function FieldSet(props: FieldSetProps) {
@@ -423,6 +437,7 @@ export type NativeSelectProps = JSX.SelectHTMLAttributes<HTMLSelectElement> &
   }
 /** Compatibility control for native browser integration. Use SelectField in normal interfaces. */
 export function NativeSelect(props: NativeSelectProps) {
+  const scope = useLocale()
   const field = useContext(FieldContext)
   const generated = `select-${createUniqueId()}`
   const id = () => props.id || field?.baseControlId() || generated
@@ -503,6 +518,7 @@ export function NativeSelect(props: NativeSelectProps) {
           props['aria-invalid'] ??
           ((props.invalid ?? field?.invalid()) ? 'true' : undefined)
         }
+        dir={props.dir ?? scope.dir()}
         class={styledClasses('ui-native-select', props.class)}
         ref={[props.ref, events]}
       />

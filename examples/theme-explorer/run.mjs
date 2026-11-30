@@ -1,3 +1,4 @@
+import { reviewPresetIds } from '../shared/appearance/theme-preset-cases.ts'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -6,6 +7,7 @@ import { preview } from 'vite'
 import { chromium, expect } from '@playwright/test'
 import { choiceControl } from '../shared/controls/select-review.mjs'
 import {
+  loadPage,
   attachDiagnostics,
   createRecorder,
   errorDetails,
@@ -17,33 +19,24 @@ import {
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 import { openVariants, variantPages } from './variant-browser.mjs'
 import { checkVariantParity } from './variant-parity.mjs'
+import { matchesVariantState } from './variant-state-policy.mjs'
+import statePaintExceptions from './variant-state-exceptions.json' with { type: 'json' }
 import {
   measureVariants,
   variantStateGroups,
   writeVariantAudit,
 } from './variant-audit.mjs'
 
+const presetLabels = reviewPresetIds.map((preset) =>
+  preset === 'default' ? 'Sketchy' : preset[0].toUpperCase() + preset.slice(1),
+)
+const statePaintByProfile = new Map(
+  statePaintExceptions.flatMap(({ profiles, exceptions }) =>
+    profiles.map((profile) => [profile, exceptions]),
+  ),
+)
+
 const stateExceptions = [
-  {
-    name: 'Sidebar focus inset',
-    reason: 'The focus ring follows the row and stays inside the group frame.',
-    matches: ({ preset, role, state, row }) =>
-      preset !== 'default' &&
-      role === 'actions' &&
-      state === 'focus' &&
-      row.startsWith('sidebar-group/'),
-    ignore: ['outline-offset'],
-  },
-  {
-    name: 'Laser sidebar hover inset',
-    reason: 'The hover glow stays within the sidebar row face.',
-    matches: ({ preset, role, state, row, component }) =>
-      preset === 'laser' &&
-      role === 'actions' &&
-      state === 'hover' &&
-      row.startsWith('sidebar-group/') &&
-      component === 'ui-disclosure-trigger',
-  },
   {
     name: 'Passive display samples',
     reason:
@@ -91,14 +84,27 @@ const stateExceptions = [
       component === 'a',
   },
   {
-    name: 'Invalid date range trigger border',
+    name: 'Selected tab hover',
+    reason: 'The current tab keeps its selected face on hover.',
+    matches: ({ role, row, state, selected }) =>
+      role === 'actions' &&
+      row.startsWith('tabs/') &&
+      state === 'hover' &&
+      selected,
+  },
+  {
+    name: 'Open field adornments',
     reason:
-      'The date range frame draws the field backing. Its trigger carries a matching error border.',
-    matches: ({ role, row, state, component }) =>
-      role === 'fields' &&
-      row === 'date-range-picker/default' &&
-      state === 'invalid' &&
-      component === 'ui-button',
+      'The surrounding field shows the open state for an attached trigger.',
+    matches: ({ role, state, fieldAdornment }) =>
+      role === 'actions' && state === 'open' && fieldAdornment,
+  },
+  {
+    name: 'Hover over an expanded choice field',
+    reason:
+      'The open frame already shows its active paint when the list stays open.',
+    matches: ({ role, state, row, open }) =>
+      role === 'fields' && state === 'hover' && open && row.endsWith('-items'),
   },
   {
     name: 'Disabled filled buttons',
@@ -217,7 +223,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     }
 
     await record('Explorer lists grouped tokens with live values', async () => {
-      await page.goto(server.resolvedUrls.local[0])
+      await loadPage(page, server.resolvedUrls.local[0])
       await expect(token('--ui-radius').locator('input')).not.toHaveValue('')
       // Each token group is a section titled by its summary label.
       const listed = await page
@@ -297,7 +303,11 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         // Each token names the tokens.css block that sets it.
         await expect(
           token('--ui-radius').locator('[data-token-source]'),
-        ).toHaveText('Laser')
+        ).toHaveText(/^Base/)
+        const laserGlow = token('--ui-laser-glow-width')
+        await expect(laserGlow.locator('[data-token-source]')).toHaveText(
+          'Laser',
+        )
         await expect(
           token('--ui-font-size').locator('[data-token-source]'),
         ).toHaveText(/^Base/)
@@ -309,7 +319,8 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
           .poll(() => page.locator('[data-token]').count())
           .toBeLessThan(all)
         await expect(token('--ui-font-size')).toHaveCount(0)
-        await expect(token('--ui-radius')).toHaveCount(1)
+        await expect(token('--ui-radius')).toHaveCount(0)
+        await expect(laserGlow).toHaveCount(1)
         await page
           .getByText('Show only tokens that a block overrides', { exact: true })
           .click()
@@ -317,12 +328,19 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         await expect
           .poll(
             async () =>
-              (await token('--ui-radius').locator('input').inputValue()) ===
-              (await rootValue('--ui-radius')),
+              (await laserGlow.locator('input').inputValue()) ===
+              (await rootValue('--ui-laser-glow-width')),
           )
           .toBe(true)
         await choose('Preset', 'Vanilla')
         await expect(root).toHaveAttribute('data-ui-preset', 'vanilla')
+        await choose('Preset', 'Clean')
+        await expect(root).toHaveAttribute('data-ui-preset', 'clean')
+        await expect(
+          token('--ui-radius').locator('[data-token-source]'),
+        ).toHaveText('Clean')
+        await token('--ui-gap').locator('input').fill('11px')
+        await expect.poll(() => rootValue('--ui-gap')).toBe('11px')
         await choose('Preset', 'Sketchy')
         await expect(root).toHaveAttribute('data-ui-preset', 'default')
         await expect.poll(() => rootValue('--ui-gap')).toBe('13px')
@@ -332,6 +350,12 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
           .click()
         await expect(css).toHaveValue('')
         await expect.poll(() => rootValue('--ui-gap')).not.toBe('13px')
+        await choose('Preset', 'Clean')
+        await expect.poll(() => rootValue('--ui-gap')).toBe('11px')
+        await page
+          .getByRole('button', { name: 'Reset all', exact: true })
+          .click()
+        await choose('Preset', 'Sketchy')
       },
     )
 
@@ -379,7 +403,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 : '1'
             return { opacity: style.opacity, alpha: Number(alpha) }
           })
-        for (const preset of ['Sketchy', 'Vanilla', 'Laser']) {
+        for (const preset of presetLabels) {
           await choose('Preset', preset)
           const field = token('--ui-radius')
           await field.locator('input').focus()
@@ -390,12 +414,19 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
             name: 'Unavailable',
             exact: true,
           })
-          for (const control of [reset, tab]) {
-            const paint = await opaque(control)
-            assert.equal(paint.opacity, '1', preset)
-            // Laser glyph buttons have no box by design; boxed controls stay opaque.
-            if (preset !== 'Laser') assert.equal(paint.alpha, 1, preset)
-          }
+          const resetPaint = await opaque(reset)
+          assert.equal(resetPaint.opacity, '1', preset)
+          // The decorated reset has a face. The plain frame paints behind its action.
+          const resetSurface =
+            preset === 'Sketchy'
+              ? resetPaint
+              : await opaque(field.locator('.ui-input-group'))
+          assert.deepEqual(resetSurface, { opacity: '1', alpha: 1 }, preset)
+          assert.deepEqual(
+            await opaque(tab),
+            { opacity: '1', alpha: 1 },
+            preset,
+          )
         }
         await choose('Preset', 'Sketchy')
       },
@@ -404,14 +435,14 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     await record(
       'The token rail has cards and the table filter pane stays flush',
       async () => {
-        for (const preset of ['Sketchy', 'Vanilla', 'Laser']) {
+        for (const preset of presetLabels) {
           await choose('Preset', preset)
           const padding = []
           for (const selector of [
             '.ui-dashboard-navigation',
             '.table-workspace-controls-body',
           ]) {
-            const { gaps, content } = await page
+            const { gaps, content, sidebarGap } = await page
               .locator(selector)
               .evaluate((rail) => {
                 const sections = [
@@ -433,6 +464,11 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 })
                 return {
                   gaps,
+                  sidebarGap: parseFloat(
+                    getComputedStyle(rail).getPropertyValue(
+                      '--ui-control-padding-y',
+                    ),
+                  ),
                   content: getComputedStyle(
                     sections[0].querySelector(
                       ':scope > .ui-collapsible-content',
@@ -442,11 +478,10 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               })
             const detail = `${preset} ${selector} ${JSON.stringify(gaps)}`
             assert.ok(gaps.length > 2, detail)
+            const expected =
+              selector === '.ui-dashboard-navigation' ? sidebarGap : 0
             assert.ok(
-              gaps.flat().every((gap) => {
-                const expected = selector === '.ui-dashboard-navigation' ? 8 : 0
-                return Math.abs(gap - expected) < 0.5
-              }),
+              gaps.flat().every((gap) => Math.abs(gap - expected) < 0.5),
               detail,
             )
             padding.push(content)
@@ -460,7 +495,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     await record(
       'Section and table band decoration paints in view and on top',
       async () => {
-        for (const preset of ['Sketchy', 'Vanilla', 'Laser']) {
+        for (const preset of presetLabels) {
           await choose('Preset', preset)
           await page.mouse.move(0, 0)
           const report = await page.evaluate(() => {
@@ -698,13 +733,45 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     const explorerUrl = server.resolvedUrls.local[0]
 
     await record(
+      'Clean inverted buttons keep a distinct face in both schemes',
+      async () => {
+        for (const mode of ['light', 'dark']) {
+          await openVariants(page, explorerUrl, 'buttons', mode)
+          const sample = page.locator(
+            '[data-preset="clean"][data-variant="button/text/neutral/inverted/rest"] button',
+          )
+          const ghost = page.locator(
+            '[data-preset="clean"][data-variant="button/text/neutral/ghost/rest"] button',
+          )
+          const filled = page.locator(
+            '[data-preset="clean"][data-variant="button/text/neutral/filled/rest"] button',
+          )
+          const fill = (button) =>
+            button.evaluate((node) => getComputedStyle(node).backgroundColor)
+          const face = await fill(sample)
+          assert.notEqual(face, await fill(ghost), mode)
+          assert.notEqual(face, await fill(filled), mode)
+          for (const primary of ['yellow', 'violet']) {
+            const primaryButton = page.locator(
+              '[data-preset="clean"][data-variant="button/text/primary/inverted/rest"] button',
+            )
+            await primaryButton.evaluate((node, color) => {
+              node.closest('.ui-theme').setAttribute('data-ui-primary', color)
+            }, primary)
+            assert.equal(await fill(primaryButton), face, `${mode} ${primary}`)
+          }
+        }
+      },
+    )
+
+    await record(
       'Variants show neutral keyboard focus and distinct role hues',
       async () => {
         await page.setViewportSize({ width: 1600, height: 1000 })
         for (const mode of ['light', 'dark']) {
           await openVariants(page, explorerUrl, 'buttons', mode)
 
-          const samples = await page.evaluate(() => {
+          const samples = await page.evaluate((reviewPresetIds) => {
             // Canvas normalizes both rgb() and modern CSS color forms to sRGB.
             const canvas = document.createElement('canvas')
             canvas.width = canvas.height = 1
@@ -722,7 +789,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 ),
               )
             }
-            return ['default', 'vanilla', 'laser'].map((preset) => ({
+            return reviewPresetIds.map((preset) => ({
               preset,
               roles: ['primary', 'secondary', 'accent'].map((role) => {
                 const focus = paint(preset, role, 'focus')
@@ -749,7 +816,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 }
               }),
             }))
-          })
+          }, reviewPresetIds)
 
           for (const { preset, roles } of samples) {
             const hues = []
@@ -825,7 +892,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       async () => {
         for (const mode of ['light', 'dark']) {
           await openVariants(page, explorerUrl, 'inputs', mode)
-          for (const preset of ['default', 'vanilla', 'laser']) {
+          for (const preset of reviewPresetIds) {
             const detail = `${preset} ${mode}`
             const select = page.locator(
               `[data-preset="${preset}"][data-variant="native-select/multiple/rest"] select`,
@@ -940,40 +1007,42 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
             '[data-preset="default"][data-variant="date-range-picker/default/invalid"] button[aria-haspopup]',
           )
           await expect(trigger).toHaveAttribute('aria-invalid', 'true')
-          const paint = await trigger.evaluate((node) => {
-            const frame = node.closest('.ui-date-range-picker')
-            const layer = getComputedStyle(frame, '::before')
-            const style = getComputedStyle(node)
-            const sample = document.createElement('span')
-            frame.append(sample)
-            function color(value) {
-              sample.style.color = value
-              return getComputedStyle(sample).color
-            }
-            const error = color('var(--ui-error)')
-            const errorToken = style.getPropertyValue('--ui-error').trim()
-            const edge = color(
-              'color-mix(in srgb, var(--ui-error) var(--ui-decoration-border-opacity), transparent)',
-            )
-            sample.remove()
-            return {
-              visible:
-                layer.content !== 'none' &&
-                layer.display !== 'none' &&
-                Number(layer.opacity) > 0,
-              redDots:
-                layer.backgroundImage.includes('radial-gradient') &&
-                layer.getPropertyValue('--_ui-dots').trim() === errorToken,
-              face: style.borderTopColor,
-              backing: layer.borderTopColor,
-              error,
-              edge,
-            }
+          const getPaint = () =>
+            trigger.evaluate((node) => {
+              const frame = node.closest('.ui-date-range-picker')
+              const layer = getComputedStyle(frame, '::before')
+              const style = getComputedStyle(node)
+              const sample = document.createElement('span')
+              frame.append(sample)
+              function color(value) {
+                sample.style.color = value
+                return getComputedStyle(sample).color
+              }
+              const error = color('var(--ui-error)')
+              const errorToken = style.getPropertyValue('--ui-error').trim()
+              const edge = color(
+                'color-mix(in srgb, var(--ui-error) var(--ui-decoration-border-opacity), transparent)',
+              )
+              sample.remove()
+              return {
+                visible:
+                  layer.content !== 'none' &&
+                  layer.display !== 'none' &&
+                  Number(layer.opacity) > 0,
+                redDots:
+                  layer.backgroundImage.includes('radial-gradient') &&
+                  layer.getPropertyValue('--_ui-dots').trim() === errorToken,
+                face: style.borderTopColor,
+                backing: layer.borderTopColor,
+                error,
+                edge,
+              }
+            })
+          await expect.poll(getPaint, { message: mode }).toMatchObject({
+            visible: true,
+            redDots: true,
           })
-          assert.ok(
-            paint.visible && paint.redDots,
-            `${mode}: ${JSON.stringify(paint)}`,
-          )
+          const paint = await getPaint()
           assert.equal(paint.face, paint.error, mode)
           assert.equal(paint.backing, paint.edge, mode)
         }
@@ -1035,7 +1104,9 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               detail,
             )
             angles.push(angle)
-            for (const preset of ['vanilla', 'laser']) {
+            for (const preset of reviewPresetIds.filter(
+              (preset) => preset !== 'default',
+            )) {
               const backing = await restingTarget(preset, target).evaluate(
                 readBacking,
               )
@@ -1079,32 +1150,20 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       report.variantStateExceptions = stateExceptions.map(
         ({ name, reason }) => ({ name, reason }),
       )
+      report.variantStatePaintExceptions = statePaintExceptions
       const groups = variantStateGroups(modes, stateExceptions)
       const problems = []
       for (const mode of Object.keys(modes)) {
-        for (const preset of ['default', 'vanilla', 'laser']) {
+        for (const preset of reviewPresetIds) {
           for (const [role, states] of Object.entries(roleStates)) {
             const group = (state) =>
               groups.get(`${mode}/${preset}/${role}/${state}`)
             for (const state of states) {
               const changes = group(state)
-              if (
-                !changes ||
-                changes.size !== 1 ||
-                changes.has('{}') ||
-                (preset === 'default' &&
-                  state === 'invalid' &&
-                  [...changes.keys()].some((delta) => {
-                    const paint = JSON.parse(delta)
-                    return (
-                      !paint['::before background-image']?.startsWith(
-                        'radial-gradient(',
-                      ) ||
-                      !paint['::before border-top-color'] ||
-                      paint['::before opacity'] !== '1'
-                    )
-                  }))
+              const exceptions = statePaintByProfile.get(
+                `${mode}/${preset}/${role}/${state}`,
               )
+              if (!matchesVariantState(changes, exceptions))
                 problems.push({
                   mode,
                   preset,
@@ -1118,23 +1177,47 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               ['hover', 'selected'],
               ['focus', 'selected'],
             ]) {
+              // Menu and listbox entries use the same highlight for hover and
+              // keyboard navigation. Focus remains on the list or its trigger.
+              if (role === 'choices' && first === 'hover' && second === 'focus')
+                continue
+              for (const [paint, controls] of group(first) ?? []) {
+                const secondControls = new Set(group(second)?.get(paint))
+                const shared = controls.filter((control) => {
+                  // A compact sidebar action uses the same glyph glow when
+                  // hovered or current. Keyboard focus draws a separate ring.
+                  const compactGlow =
+                    preset === 'laser' &&
+                    role === 'actions' &&
+                    first === 'hover' &&
+                    second === 'selected' &&
+                    /^sidebar-group\/(expand|flyout) \(ui-button /.test(control)
+                  return secondControls.has(control) && !compactGlow
+                })
+                if (shared.length)
+                  problems.push({
+                    mode,
+                    preset,
+                    role,
+                    statesWithSamePaint: [first, second],
+                    controls: shared,
+                  })
+              }
+            }
+            // A held press can change paint. It must leave the action in place.
+            for (const [paint, controls] of group('pressed') ?? [])
               if (
-                group(first) &&
-                group(second) &&
-                [...group(first).keys()].some((delta) =>
-                  group(second).has(delta),
+                Object.keys(JSON.parse(paint)).some((key) =>
+                  ['transform', 'scale', 'rotate', 'translate'].includes(key),
                 )
               )
                 problems.push({
                   mode,
                   preset,
                   role,
-                  statesWithSamePaint: [first, second],
+                  state: 'pressed',
+                  controls,
                 })
-            }
-            const pressed = group('pressed')
-            if (pressed && [...pressed.keys()].some((delta) => delta !== '{}'))
-              problems.push({ mode, preset, role, state: 'pressed' })
           }
         }
       }
@@ -1165,20 +1248,24 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 '.ui-button:not([data-ui-control-surface])',
               )
               const probe = document.createElement('span')
+              target.append(probe)
+              // The decoration layer resolves its own dot color. The theme's
+              // canvas pattern is already resolved and keeps the canvas color.
+              probe.style.color =
+                'color-mix(in srgb, var(--ui-invalid-decoration-color) var(--ui-decoration-dot-opacity, 50%), transparent)'
+              const dots = getComputedStyle(probe).color
               probe.style.color = action
-                ? 'var(--ui-error)'
-                : 'color-mix(in srgb, var(--ui-error) var(--ui-decoration-border-opacity, 100%), transparent)'
-              probe.style.setProperty('--_ui-dots', 'var(--ui-error)')
-              probe.style.backgroundImage = 'var(--ui-dot-pattern)'
-              target.parentElement.append(probe)
-              const expected = getComputedStyle(probe)
+                ? 'var(--ui-invalid-decoration-color)'
+                : 'color-mix(in srgb, var(--ui-invalid-decoration-color) var(--ui-decoration-border-opacity, 100%), transparent)'
+              const border = getComputedStyle(probe).color
               for (const state of ['invalid', 'invalid and hovered']) {
                 const backing = getComputedStyle(target, '::before')
                 if (
                   backing.opacity !== '1' ||
                   backing.display === 'none' ||
-                  backing.backgroundImage !== expected.backgroundImage ||
-                  backing.borderTopColor !== expected.color
+                  !backing.backgroundImage.startsWith('radial-gradient(') ||
+                  !backing.backgroundImage.includes(dots) ||
+                  backing.borderTopColor !== border
                 )
                   failures.push(
                     `${cell.dataset.variant}: ${target.className} is ${state} (dots ${backing.backgroundImage}, border ${backing.borderTopColor}, opacity ${backing.opacity})`,
@@ -1286,6 +1373,12 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                     )
                       ? target.closest('.ui-file-input')
                       : null) ??
+                    (target.matches('.ui-tree-toggle') &&
+                    target
+                      .closest('[data-ui-tokens]')
+                      ?.hasAttribute('data-ui-decoration')
+                      ? target.closest('.ui-tree-item')
+                      : null) ??
                     target
                       .closest('.ui-toggle, .ui-radio-item')
                       ?.querySelector(
@@ -1308,12 +1401,18 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                       frame.borderStartEndRadius ===
                         getComputedStyle(groupParts.at(-1))
                           .borderStartEndRadius)
+                  // The option highlight follows the field's active
+                  // descendant. Only the field owns keyboard focus.
+                  const activeChoice = target.getAttribute(
+                    'aria-activedescendant',
+                  )
                   const rings = readRings(nodes).flatMap(
                     ({ outline, shadows }, index) =>
                       (outline && outline !== resting[index].outline) ||
-                      shadows.some(
-                        (shadow) => !resting[index].shadows.includes(shadow),
-                      )
+                      ((!activeChoice || nodes[index].id !== activeChoice) &&
+                        shadows.some(
+                          (shadow) => !resting[index].shadows.includes(shadow),
+                        ))
                         ? [nodes[index]]
                         : [],
                   )
@@ -1379,7 +1478,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
           '../../test-results/theme-cleanup/variants/',
           import.meta.url,
         )
-        const presets = ['default', 'vanilla', 'laser']
+        const presets = reviewPresetIds
         const requiredControls = {
           buttons: [
             'accordion',
@@ -1461,7 +1560,6 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
           'combobox/multiple-popup': '[role="listbox"]',
           'date-picker/popup': '.ui-date-popup',
           'date-range-picker/popup': '.ui-date-popup',
-          'date-time-picker/columns-popup': '.ui-date-popup',
           'date-time-picker/clock-popup': '.ui-date-popup',
           'time-picker/columns-popup': '.ui-time-popup',
           'time-picker/clock-popup': '.ui-time-popup',
@@ -1478,7 +1576,9 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         const presetHeaders = page.locator('.variants-preset > .ui-theme')
         const headers = page
           .locator('.variants-grid > thead')
-          .getByRole('columnheader', { name: /^(Sketchy|Vanilla|Laser)$/ })
+          .getByRole('columnheader', {
+            name: new RegExp(`^(${presetLabels.join('|')})$`),
+          })
         async function capture(name) {
           const path = fileURLToPath(new URL(`${name}.png`, screenshots))
           await page.screenshot({
@@ -1592,7 +1692,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
             [],
             `${mode} ${width}px layout`,
           )
-          await expect(headers).toHaveText(['Sketchy', 'Vanilla', 'Laser'])
+          await expect(headers).toHaveText(presetLabels)
           await page.evaluate(() => window.scrollTo(0, 1000))
           assert.equal(await page.evaluate(() => window.scrollY), 1000)
           const headerRow = page.locator('.variants-grid > thead')
@@ -1604,7 +1704,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         }
 
         await page.setViewportSize({ width: 1600, height: 1000 })
-        await page.goto(server.resolvedUrls.local[0])
+        await loadPage(page, server.resolvedUrls.local[0])
         await page.getByRole('link', { name: 'Variants', exact: true }).click()
         await expect(ready).toHaveCount(1, { timeout: 45_000 })
         await expect(
@@ -1629,7 +1729,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         await expect(page).toHaveURL(/variants=icons/)
         await expect(
           page.locator('.variants-preset > [data-ui-mode=dark]'),
-        ).toHaveCount(3)
+        ).toHaveCount(reviewPresetIds.length)
 
         await mkdir(screenshots, { recursive: true })
         for (const { group, mode } of variantPages()) {
@@ -1688,10 +1788,16 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                       problems.push(`${preset}/${name}: missing or hidden`)
                       continue
                     }
+                    const live = cell
+                      .closest('td')
+                      .querySelector('.variant-live')
+                      ?.getBoundingClientRect()
                     if (
                       Math.abs(
-                        cell.parentElement.getBoundingClientRect().top - top,
-                      ) > 0.5
+                        cell.parentElement.getBoundingClientRect().top -
+                          (live?.bottom ?? top),
+                      ) > 0.5 ||
+                      (live && Math.abs(live.top - top) > 0.5)
                     )
                       problems.push(`${preset}/${name}: row misaligned`)
                     const forced = {

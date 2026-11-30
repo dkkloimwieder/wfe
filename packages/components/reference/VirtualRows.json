@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/components/virtual",
+  "purpose": "Render only the rows near the visible area.",
+  "members": ["VirtualRows", "createTableVirtualizer"],
+  "example": "import { createSignal } from 'solid-js'\nimport { VirtualRows, createTableVirtualizer } from '@wfe/components/virtual'\n\nexport function Example() {\n  const [scrollElement, setScrollElement] = createSignal<HTMLDivElement | null>(null)\n  const window = createTableVirtualizer({\n    mode: 'fixed', count: 100, rowHeight: 32,\n    getItemKey: (index) => index, getScrollElement: scrollElement,\n  })\n  return <div ref={setScrollElement} style={{ height: '128px', overflow: 'auto' }}>\n    <VirtualRows window={window} layout=\"block\" renderRow={(key) => <div style={{ height: '32px' }}>Record {key}</div>} />\n  </div>\n}",
+  "gallery": "table"
+}

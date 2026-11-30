@@ -7,7 +7,7 @@
  */
 
 import { access } from '@solid-primitives/utils'
-import { type Accessor, createEffect } from 'solid-js'
+import { type Accessor, createMemo, createSignal } from 'solid-js'
 
 import {
   type Collection,
@@ -26,6 +26,11 @@ export interface CreateListStateProps
   extends CollectionBase, CreateMultipleSelectionStateProps {
   /** Filter function to generate a filtered list of nodes. */
   filter?: (nodes: Iterable<CollectionNode>) => Iterable<CollectionNode>
+  getDefaultFocusedKey?: (
+    collection: Collection<CollectionNode>,
+  ) => string | undefined
+  /** A change clears the requested focus in the same update. */
+  getFocusResetKey?: () => object | undefined
 }
 
 export interface ListState {
@@ -40,9 +45,10 @@ export interface ListState {
  * Provides state management for list-like components.
  * Handles building a collection of items from props, and manages multiple selection state.
  */
-export function createListState(props: CreateListStateProps): ListState {
-  const selectionState = createMultipleSelectionState(props)
-
+export function createListState(
+  props: CreateListStateProps,
+  selectionState = createMultipleSelectionState(props),
+): ListState {
   const factory = (nodes: Iterable<CollectionNode>) => {
     return props.filter
       ? new ListCollection(props.filter(nodes))
@@ -61,18 +67,44 @@ export function createListState(props: CreateListStateProps): ListState {
     [() => props.filter],
   )
 
-  const selectionManager = new SelectionManager(collection, selectionState)
+  const [requestedFocus, setRequestedFocus] = createSignal<{ key?: string }>()
+  const focus = createMemo<{
+    request: ReturnType<typeof requestedFocus>
+    reset: object | undefined
+    defaultKey: string | undefined
+    key: string | undefined
+  }>((previous) => {
+    const items = collection()
+    const defaultKey = props.getDefaultFocusedKey?.(items)
+    const request = requestedFocus()
+    const reset = props.getFocusResetKey?.()
+    let key = previous?.request === request ? previous?.key : request?.key
 
-  // Reset focused key if that item is deleted from the collection.
-  createEffect(
-    () => {
-      const focusedKey = selectionState.focusedKey()
-      return focusedKey != null && !collection().getItem(focusedKey)
-    },
-    (shouldReset) => {
-      if (shouldReset) selectionState.setFocusedKey(undefined)
-    },
-  )
+    // Discard removed keys so reinserting an item does not restore old focus.
+    if (
+      key == null ||
+      previous?.reset !== reset ||
+      !items.getItem(key) ||
+      (previous?.defaultKey !== defaultKey && !selectionState.isFocused())
+    )
+      key = defaultKey
+
+    if (
+      previous &&
+      previous.request === request &&
+      previous.reset === reset &&
+      previous.defaultKey === defaultKey &&
+      previous.key === key
+    )
+      return previous
+    return { request, reset, defaultKey, key }
+  })
+  const focusedKey = createMemo(() => focus().key)
+  const selectionManager = new SelectionManager(collection, {
+    ...selectionState,
+    focusedKey,
+    setFocusedKey: (key) => setRequestedFocus({ key }),
+  })
 
   return {
     collection,

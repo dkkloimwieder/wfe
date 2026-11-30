@@ -29,7 +29,7 @@ import { Polymorphic } from '../polymorphic/index.tsx'
 import { createSelectableItem } from '../selection/index.ts'
 import { useMenuContext } from './menu-context.tsx'
 import { useMenuRootContext } from './menu-root-context.tsx'
-import { getPointerGraceArea } from './utils.ts'
+import { getPointerGraceArea, readMenuLabel } from './utils.ts'
 import type { Side } from './utils.ts'
 import type { MenuDataSet } from './menu-context.tsx'
 import type { Orientation } from '../../../utils/src/index.ts'
@@ -41,7 +41,7 @@ import type { Direction } from '../i18n/index.tsx'
 export interface MenuSubTriggerOptions {
   /**
    * Optional text used for typeahead purposes.
-   * By default, the typeahead behavior will use the .textContent of the Menu.SubTrigger.
+   * Defaults to the visible text of Menu.SubTrigger.
    * Use this when the content is complex, or you have non-textual content inside.
    */
   textValue?: string
@@ -111,9 +111,12 @@ export function MenuSubTrigger<T extends ValidComponent = 'div'>(
   const rootContext = useMenuRootContext()
   const context = useMenuContext()
 
+  const triggerId = createUniqueId()
   const mergedProps = merge(
     {
-      id: rootContext.generateId(`sub-trigger-${createUniqueId()}`),
+      get id() {
+        return rootContext.generateId(`${triggerId}-sub-trigger`)
+      },
     },
     props as MenuSubTriggerProps,
   )
@@ -315,7 +318,6 @@ export function MenuSubTrigger<T extends ValidComponent = 'div'>(
 
   createEffect(
     () => ({
-      textValue: mergedProps.textValue ?? ref()?.textContent ?? '',
       disabled: mergedProps.disabled ?? false,
       key: key(),
     }),
@@ -331,6 +333,8 @@ export function MenuSubTrigger<T extends ValidComponent = 'div'>(
       return context.registerItemToParentDomCollection({
         ref,
         type: 'item',
+        textValue: '',
+        readLabel: () => mergedProps.textValue ?? readMenuLabel(ref()),
         ...data,
       })
     },

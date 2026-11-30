@@ -1,11 +1,13 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { reviewNumber } from '../shared/controls/number-review.mjs'
 export async function numberCases({ page, url, record }) {
   await record(
     'number: finite values, retained drafts, explicit clearing, focus and cleanup',
     async () => {
-      await page.goto(`${url}?number=1`)
-      await page.waitForFunction(() => Boolean(window.numberFixture))
+      await loadPage(page, `${url}?number=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.numberFixture)),
+      })
       await reviewNumber(page, 'client')
       await page
         .getByRole('textbox', { name: 'Numeric amount', exact: true })

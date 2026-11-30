@@ -6,6 +6,7 @@
  * https://github.com/adobe/react-spectrum/blob/70e7caf1946c423bc9aa9cb0e50dbdbe953d239b/packages/@react-aria/radio/src/useRadio.ts
  */
 
+import { syncNativeCheckedDefault } from '../../../../../internal/formReset.ts'
 import { combineStyle } from '@solid-primitives/props'
 import { createEffect, createSignal, merge, omit, untrack } from 'solid-js'
 import { callHandler, visuallyHiddenStyles } from '../../../utils/src/index.ts'
@@ -59,6 +60,7 @@ export function RadioGroupItemInput<T extends ValidComponent = 'input'>(
   const formControlContext = useFormControlContext()
   const radioGroupContext = useRadioGroupContext()
   const radioContext = useRadioGroupItemContext()
+  syncNativeCheckedDefault(radioContext.inputRef, radioContext.isSelected)
 
   const mergedProps = merge(
     {

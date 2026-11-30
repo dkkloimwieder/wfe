@@ -116,7 +116,7 @@ export function ListboxItem<T extends ValidComponent = 'li'>(
   const selectionManager = () => listBoxContext.listState().selectionManager()
 
   const isHighlighted = () =>
-    selectionManager().focusedKey() === mergedProps.item.key
+    selectionManager().isFocusedKey(mergedProps.item.key)
 
   const selectableItem = createSelectableItem(
     {
@@ -201,11 +201,19 @@ export function ListboxItem<T extends ValidComponent = 'li'>(
     }
   }
 
-  const dataset: Accessor<ListboxItemDataSet> = createMemo(() => ({
-    'data-disabled': selectableItem.isDisabled() ? '' : undefined,
-    'data-selected': selectableItem.isSelected() ? '' : undefined,
-    'data-highlighted': isHighlighted() ? '' : undefined,
-  }))
+  const dataset: Accessor<ListboxItemDataSet> = createMemo(
+    () => ({
+      'data-disabled': selectableItem.isDisabled() ? '' : undefined,
+      'data-selected': selectableItem.isSelected() ? '' : undefined,
+      'data-highlighted': isHighlighted() ? '' : undefined,
+    }),
+    {
+      equals: (left, right) =>
+        left['data-disabled'] === right['data-disabled'] &&
+        left['data-selected'] === right['data-selected'] &&
+        left['data-highlighted'] === right['data-highlighted'],
+    },
+  )
 
   const context: ListboxItemContextValue = {
     isSelected: selectableItem.isSelected,

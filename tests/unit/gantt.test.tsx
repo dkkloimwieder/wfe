@@ -281,7 +281,7 @@ test('empty and loading content retains a named schedule and accurate row count'
       .getByRole('table', { name: 'Delivery schedule' })
       .getAttribute('aria-rowcount'),
   ).toBe('1')
-  expect(h.getByText('NO ITEMS')).toBeTruthy()
+  expect(h.getByText('No items').getAttribute('data-ui-text')).toBe('system')
   expect(h.container.querySelectorAll('[data-interval]')).toHaveLength(0)
 })
 

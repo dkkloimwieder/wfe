@@ -149,3 +149,42 @@ test('empty trees remain focusable and dispose pending type-ahead state', () => 
   vi.runAllTimers()
   expect(f.container.querySelector('[role="tree"]')).toBeNull()
 })
+
+test('Tree follows ancestor direction changes and honors an explicit direction', () => {
+  const [inherited, setInherited] = createSignal<'ltr' | 'rtl'>('rtl')
+  const [explicit, setExplicit] = createSignal<'ltr' | 'rtl'>()
+  const request = vi.fn()
+  const h = render(() => (
+    <div dir={inherited()}>
+      <Tree
+        label="Files"
+        nodes={nodes}
+        selected={[]}
+        expanded={[]}
+        dir={explicit()}
+        onSelectionChange={() => {}}
+        onExpandedChange={request}
+      />
+    </div>
+  ))
+  const row = h.getByRole('treeitem', { name: 'Root' })
+  row.focus()
+
+  fireEvent.keyDown(row, { key: 'ArrowLeft' })
+  expect(request.mock.calls).toEqual([[['root']]])
+
+  request.mockClear()
+  setInherited('ltr')
+  flush()
+  fireEvent.keyDown(row, { key: 'ArrowLeft' })
+  fireEvent.keyDown(row, { key: 'ArrowRight' })
+  expect(request.mock.calls).toEqual([[['root']]])
+
+  request.mockClear()
+  setInherited('rtl')
+  setExplicit('ltr')
+  flush()
+  fireEvent.keyDown(row, { key: 'ArrowLeft' })
+  fireEvent.keyDown(row, { key: 'ArrowRight' })
+  expect(request.mock.calls).toEqual([[['root']]])
+})

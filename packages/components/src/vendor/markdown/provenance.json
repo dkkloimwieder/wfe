@@ -1,0 +1,20 @@
+{
+  "license": "MIT",
+  "sources": {
+    "LICENSE": {
+      "upstreamPath": "mdast-util-gfm-table@2.0.1/license",
+      "upstreamSha256": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb",
+      "localSha256": "dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb"
+    },
+    "table.ts": {
+      "upstreamPath": "mdast-util-gfm-table@2.0.1/lib/index.js",
+      "upstreamSha256": "a91357326d1f183143c00013b944918ee69ae8cf05decb0ef0c4d4d84004d683",
+      "localSha256": "02d587600ad04d9a614ca41a63448aaf24b664a770431ab7d9a07292a9ceca3c"
+    },
+    "task-list.ts": {
+      "upstreamPath": "mdast-util-gfm-task-list-item@2.0.1/lib/index.js",
+      "upstreamSha256": "d07a739ed77ee23a0944797f9bb0c0a98bd6a3af3aa2552765f97ecf3e11334e",
+      "localSha256": "e30790fb1204ef2187936085efd49de81f23513646b554e0b6535a3e60b65922"
+    }
+  }
+}

@@ -425,6 +425,7 @@ export function TooltipRoot(props: TooltipRootProps) {
     generateId: (suffix: string) => `${mergedProps.id}-${suffix}`,
     registerContentId: createRegisterId(setContentId),
     isTargetOnTooltip,
+    triggerRef,
     setTriggerRef,
     setContentRef,
   }

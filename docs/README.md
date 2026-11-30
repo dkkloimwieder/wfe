@@ -9,6 +9,7 @@ Use the feature catalog to find a public capability. Use the adoption guide to s
 
 ## Components
 
+- [Component reference](components.md) lists public imports, props, and minimal Solid compositions.
 - [Inputs](inputs.md) covers NumberInput, date and time inputs, Calendar, color and file pickers, Slider, Toggle, and Combobox matching.
 - [Forms](forms.md) covers createForm, FieldValue, FormGrid, FieldGroup, and FormActions.
 - [Tables](tables.md) covers the native Table engine, workspace, filters, formatting, selection, row actions, diagnostics, shared presentation, and Select editing.
@@ -24,6 +25,7 @@ Use the feature catalog to find a public capability. Use the adoption guide to s
 
 ## Package contracts
 
+- [Agent](../packages/agent/README.md) covers scoped targets, actions, and draft history.
 - [Generator](generator.md) covers generated views, descriptor validation, and view messages.
 - [UI contracts](contracts.md) covers package boundaries, control callbacks, native events, and styled props.
 - [Sync](sync.md) covers collection feeds, writes, and offline adapters.
@@ -34,4 +36,5 @@ Use the feature catalog to find a public capability. Use the adoption guide to s
 - [Qualification](qualification.md) covers delivery modes and test artifacts.
 - [Vendor repair replay](vendor-repair-replay.md) covers work on source captures and local repairs.
 - [Core source origin](origins/core/README.md) records provenance.
-- [Agent composition proposal](plan/agent-composition.md) records open design decisions.
+- [wfe skill](../packages/components/skills/wfe/SKILL.md) routes agent requests and links to runnable recipes.
+- [Agent composition proposal](plan/agent-composition.md) describes the plan for source, JSON screens, and runtime actions.

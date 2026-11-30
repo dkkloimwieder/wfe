@@ -17,6 +17,7 @@ export interface ChartScaleResolveContext {
   options: ChartPositionScaleOptions<any> | undefined
   tickCount: number
   includeZero: boolean
+  locale?: string
 }
 
 export type ChartContinuousValue = number | Date
@@ -326,6 +327,7 @@ export type ChartTextMeasurer = (
 ) => ChartTextMetrics
 
 export interface ChartLayoutOptions {
+  locale?: string
   measureText?: ChartTextMeasurer
   /** Host typography used for measurement and deterministic layout. */
   typography?: ChartTextTypography
@@ -1622,6 +1624,7 @@ export interface ChartScene<
   gradients: readonly ChartGradient[]
   theme: ChartTheme
   direction?: ChartTextTypography['direction']
+  locale?: string
   controls?: readonly ChartHostControl[]
   focusGuides?: readonly SceneFocusGuide[]
 }
@@ -2069,6 +2072,7 @@ export interface ChartTooltipContent {
 }
 
 export interface ChartTooltipContentContext {
+  locale?: string
   /** The hovered or keyboard-focused point, independent of tooltip row order. */
   primaryPoint?: ChartPoint
   pinned: boolean

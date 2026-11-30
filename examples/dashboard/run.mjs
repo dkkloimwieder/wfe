@@ -1,4 +1,6 @@
 import {
+  loadPage,
+  inBrowserCase,
   attachDiagnostics,
   errorDetails,
   errorText,
@@ -98,7 +100,7 @@ await withArtifactRun(
         )
       }
       detachDiagnostics = attachDiagnostics(page, report)
-      await page.goto(server.url + '/?composition=1')
+      await loadPage(page, server.url + '/?composition=1')
       await page.waitForFunction(() => Boolean(window.dashboardFixture))
       await reviewThemeHost(page)
       const rows = () =>
@@ -142,7 +144,7 @@ await withArtifactRun(
           window.dashboardFixture.start()
           window.dashboardFixture.replaceRows(2)
         })
-        await run()
+        await inBrowserCase(name, run)
         report.cases.push({ name, status: 'passed' })
         console.log(`PASS ${name}`)
       }
@@ -1126,7 +1128,7 @@ await withArtifactRun(
         report.diagnostics.push(
           ...(await page.evaluate(() => window.dashboardFixture.diagnostics())),
         )
-        await page.goto(server.url + '/')
+        await loadPage(page, server.url + '/')
         await page.waitForFunction(() => Boolean(window.dashboardFixture))
         assert.equal(await page.getByRole('navigation').count(), 0)
         assert.equal(
@@ -1206,7 +1208,7 @@ await withArtifactRun(
         await detached.dispose()
         await table.dispose()
         await original.dispose()
-        await page.reload()
+        await loadPage(page)
       })
       await test('Controls collapse and move without replacing table nodes or pending drafts', async () => {
         const workspace = page.locator('.table-workspace')
@@ -1290,11 +1292,21 @@ await withArtifactRun(
               }
             }),
           )
-        for (let index = 0; index < sectionBoxes.length; index++) {
-          assert.equal(sectionBoxes[index].x, paneBox.x)
-          assert.equal(sectionBoxes[index].width, paneBox.width)
-          if (index)
-            assert.equal(sectionBoxes[index].y, sectionBoxes[index - 1].bottom)
+        assert.equal(sectionBoxes[0].x, paneBox.x)
+        assert.ok(
+          sectionBoxes.some(
+            (box, index) => box.y === sectionBoxes[index + 1]?.y,
+          ),
+          'At desktop width, two top placement sections share a row',
+        )
+        for (const [index, box] of sectionBoxes.entries()) {
+          assert.ok(box.x >= paneBox.x)
+          assert.ok(box.x + box.width <= paneBox.x + paneBox.width)
+          for (const other of sectionBoxes.slice(0, index))
+            assert.ok(
+              box.y >= other.bottom || box.x >= other.x + other.width,
+              'Top placement sections wrap without overlap',
+            )
         }
         const display = pane
           .locator('.table-control-section')
@@ -1743,7 +1755,7 @@ await withArtifactRun(
         })
         const detachZoomedDiagnostics = attachDiagnostics(zoomed, report)
         await withCleanup(async () => {
-          await zoomed.goto(server.url + '/')
+          await loadPage(zoomed, server.url + '/')
           await zoomed.waitForFunction(() => Boolean(window.dashboardFixture))
           const before = await zoomed.locator('.table-scroll').boundingBox()
           for (const id of ['name', 'region', 'active']) {

@@ -4,19 +4,21 @@ import { test } from 'node:test'
 import { createRoot } from 'solid-js'
 import { createTable, nativeAggregations } from '@wfe/components/table'
 import * as components from '@wfe/components'
+import * as markdown from '@wfe/components/markdown'
 
 test('JSX packages keep ordered exports and separate module graphs', async () => {
   for (const [name, count] of [
-    ['components', 42],
-    ['generator', 2],
+    ['components', 52], // The Markdown editor adds a separate opt-in entry.
+    ['generator', 4], // The agent bridge and JSON screens use opt-in imports.
     ['shell', 1],
   ]) {
     const root = new URL(`../packages/${name}/`, import.meta.url)
     const manifest = JSON.parse(
       await readFile(new URL('package.json', root), 'utf8'),
     )
+    // The stylesheet and authoring manifest are assets with no JSX variants.
     const entries = Object.entries(manifest.exports).filter(
-      ([key]) => !key.endsWith('.css'),
+      ([key]) => !/\.(css|json)$/.test(key),
     )
     assert.equal(entries.length, count)
     for (const [key, entry] of entries) {
@@ -38,10 +40,13 @@ test('JSX packages keep ordered exports and separate module graphs', async () =>
       for (const target of Object.values(entry))
         await access(new URL(target, root))
     }
-    if (name === 'components')
+    if (name === 'components') {
       assert.deepEqual(manifest.exports['./styles.css'], {
         default: './dist/styles/styles.css',
       })
+      assert.equal(manifest.exports['./manifest.json'], './manifest.json')
+      assert.ok(manifest.files.includes('manifest.json'))
+    }
     const dist = new URL('dist/', root)
     const files = await readdir(dist, { recursive: true })
     assert.ok(!files.includes('client') && !files.includes('source'))
@@ -108,6 +113,13 @@ test('all public source, client, server, style, and type targets exist', async (
     'Icon',
     'Input',
     'NumberInput',
+    'OneTimeCodeInput',
+    'LogViewport',
+    'AttachmentList',
+    'ImageCrop',
+    'cropImage',
+    'Avatar',
+    'HoverCard',
     'FormGrid',
     'FieldGroup',
     'Calendar',
@@ -133,6 +145,87 @@ test('all public source, client, server, style, and type targets exist', async (
   ]) {
     assert.equal(typeof components[name], 'function', name)
   }
+})
+
+async function inspectComponentGraph(entry, inspect, dynamic = false) {
+  const dist = new URL('../packages/components/dist/', import.meta.url)
+  const queue = [new URL(entry, dist).href]
+  const seen = new Set(queue)
+  for (const href of queue) {
+    const code = await readFile(new URL(href), 'utf8')
+    inspect(href, code)
+    const imports = dynamic
+      ? /\b(?:from|import(?:\s*\()?)\s*['"](\.[^'"]+\.jsx?)['"]/g
+      : /\b(?:from|import)\s*['"](\.[^'"]+\.jsx?)['"]/g
+    for (const [, dependency] of code.matchAll(imports)) {
+      const next = new URL(dependency, href).href
+      if (!seen.has(next)) {
+        seen.add(next)
+        queue.push(next)
+      }
+    }
+  }
+  return seen.size
+}
+
+test('the root entry has no dynamic import in its module graph', async () => {
+  for (const entry of ['index.js', 'index.jsx', 'server/index.js']) {
+    const size = await inspectComponentGraph(entry, (href, code) => {
+      assert.ok(!new URL(href).pathname.match(/\/markdown(?:-editor)?\//), href)
+      assert.ok(
+        !/\bimport\s*\(\s*['"`]\./.test(code),
+        `${href} splits single-file builds of the root entry`,
+      )
+    })
+    assert.ok(size > 100, `${entry} reaches its components`)
+  }
+})
+
+test('the Markdown entry excludes the editor and the Markdown printer', async () => {
+  assert.deepEqual(Object.keys(markdown), [
+    'MarkdownView',
+    'finishMarkdownImageUpload',
+  ])
+  assert.ok(!Object.hasOwn(components, 'MarkdownView'))
+  assert.ok(!Object.hasOwn(components, 'MarkdownEditor'))
+  for (const entry of [
+    'markdown/index.js',
+    'markdown/index.jsx',
+    'server/markdown/index.js',
+  ]) {
+    await inspectComponentGraph(
+      entry,
+      (href, code) => {
+        assert.doesNotMatch(
+          code,
+          /['"](?:prosemirror-[^'"]+|mdast-util-to-markdown|mdast-util-gfm-(?:table|task-list-item))['"]/,
+          href,
+        )
+        assert.doesNotMatch(new URL(href).pathname, /\/markdown-editor\//)
+      },
+      true,
+    )
+  }
+})
+
+test('the Markdown editor loads separately and the server entry does not load ProseMirror', async () => {
+  const editor = await import('@wfe/components/markdown-editor')
+  assert.deepEqual(Object.keys(editor), ['MarkdownEditor'])
+  await inspectComponentGraph(
+    'server/markdown-editor/index.js',
+    (href, code) => {
+      assert.doesNotMatch(code, /['"]prosemirror-/i, href)
+    },
+  )
+  let hasRichRuntime = false
+  await inspectComponentGraph(
+    'markdown-editor/index.js',
+    (_href, code) => {
+      hasRichRuntime ||= code.includes('prosemirror-view')
+    },
+    true,
+  )
+  assert.ok(hasRichRuntime)
 })
 
 test('the public table entry reads application records without an adapter', () => {
@@ -179,6 +272,26 @@ test('private generator exposes declarations and a valid package entry', async (
   const generator = await import('@wfe/generator')
   for (const name of ['FormView', 'TableView', 'LayoutView', 'GridView'])
     assert.equal(typeof generator[name], 'function')
+  for (const name of [
+    'AgentFormView',
+    'ScreenView',
+    'validateScreenShape',
+    'resolveScreenBindings',
+  ])
+    assert.equal(name in generator, false)
+  const screen = await import('@wfe/generator/screen')
+  assert.deepEqual(Object.keys(screen).sort(), [
+    'ScreenView',
+    'resolveScreenBindings',
+    'validateScreenShape',
+  ])
+  const { default: schema } = await import(
+    '@wfe/generator/screen.schema.json',
+    { with: { type: 'json' } }
+  )
+  assert.equal(schema.properties.version.const, 1)
+  const { AgentFormView } = await import('@wfe/generator/agent')
+  assert.equal(typeof AgentFormView, 'function')
   const manifest = JSON.parse(
     await readFile(
       new URL('../packages/generator/package.json', import.meta.url),
@@ -188,6 +301,18 @@ test('private generator exposes declarations and a valid package entry', async (
   assert.equal(manifest.private, true)
   for (const file of Object.values(manifest.exports['.']))
     await access(new URL('../packages/generator/' + file, import.meta.url))
+})
+
+test('the standalone agent registry has its own build entry and types', async () => {
+  const { createAgentRegistry } = await import('@wfe/agent')
+  assert.equal(typeof createAgentRegistry, 'function')
+  const root = new URL('../packages/agent/', import.meta.url)
+  const manifest = JSON.parse(
+    await readFile(new URL('package.json', root), 'utf8'),
+  )
+  assert.deepEqual(Object.keys(manifest.exports), ['.'])
+  for (const target of Object.values(manifest.exports['.']))
+    await access(new URL(target, root))
 })
 
 test('private shell exposes metadata guards and all package delivery targets', async () => {

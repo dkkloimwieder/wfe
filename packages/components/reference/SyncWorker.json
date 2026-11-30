@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/sync/worker",
+  "purpose": "Prepare service worker cache entries and request activation.",
+  "members": ["skipWaitingMessage", "precache"],
+  "example": "import { precache, skipWaitingMessage } from '@wfe/sync/worker'\n\nexport const workerHelpers = { precache, skipWaitingMessage }",
+  "exampleLink": "../examples/README.md#sync"
+}

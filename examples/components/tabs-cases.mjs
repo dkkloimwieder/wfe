@@ -1,3 +1,4 @@
+import { loadPage } from '../shared/browser/runner.mjs'
 import { reviewDefaultAppearance } from '../shared/appearance/default-review.mjs'
 import assert from 'node:assert/strict'
 import { reviewTabs } from '../shared/controls/tabs-review.mjs'
@@ -5,8 +6,9 @@ export async function tabsCases({ page, url, record, settle }) {
   await record(
     'tabs: selection, keyboard, lifetime, focus and cleanup',
     async () => {
-      await page.goto(`${url}?tabs=1`)
-      await page.waitForFunction(() => Boolean(window.tabsFixture))
+      await loadPage(page, `${url}?tabs=1`, {
+        ready: () => page.waitForFunction(() => Boolean(window.tabsFixture)),
+      })
       await reviewDefaultAppearance(page)
       await page.mouse.move(0, 0)
       await reviewTabs(page, 'client')

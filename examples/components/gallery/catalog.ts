@@ -14,6 +14,7 @@ import { isThemePreset } from '../../shared/settings/settingsRecord'
 import {
   defaults,
   layersForPreset,
+  primaryForPreset,
   schemeForPreset,
   states,
 } from '../../shared/appearance/galleryConfig'
@@ -233,6 +234,12 @@ export const entries = [
     states: ['normal', 'disabled', 'readonly'],
   },
   {
+    id: 'one-time-code',
+    label: 'One-time-code input',
+    group: 'Forms',
+    states: ['normal', 'disabled', 'readonly', 'invalid'],
+  },
+  {
     id: 'sliders',
     label: 'Sliders and ranges',
     group: 'Forms',
@@ -253,6 +260,12 @@ export const entries = [
   {
     id: 'themes',
     label: 'Theme boundaries',
+    group: 'Components',
+    states: ['normal'],
+  },
+  {
+    id: 'event-calendar',
+    label: 'Event calendar',
     group: 'Components',
     states: ['normal'],
   },
@@ -333,6 +346,12 @@ export const entries = [
     group: 'Forms',
     states: ['normal', 'disabled', 'readonly'],
   },
+  {
+    id: 'locale-direction',
+    label: 'Locale and direction',
+    group: 'Forms',
+    states,
+  },
   { id: 'colors', label: 'Color picker', group: 'Forms', states: ['normal'] },
   { id: 'dates', label: 'Date, time and datetime', group: 'Forms', states },
   {
@@ -340,6 +359,18 @@ export const entries = [
     label: 'File selection',
     group: 'Forms',
     states: ['normal', 'disabled', 'readonly'],
+  },
+  {
+    id: 'attachments',
+    label: 'Attachment previews',
+    group: 'Forms',
+    states: ['normal', 'disabled', 'readonly', 'invalid'],
+  },
+  {
+    id: 'image-crop',
+    label: 'Image crop',
+    group: 'Forms',
+    states: ['normal', 'disabled', 'readonly', 'invalid'],
   },
   {
     id: 'tabs',
@@ -392,10 +423,41 @@ export const entries = [
     states: ['normal'],
   },
   {
+    id: 'avatar',
+    label: 'Avatar',
+    group: 'Components',
+    states: ['normal'],
+  },
+  {
+    id: 'hover-card',
+    label: 'Hover card',
+    group: 'Components',
+    states: ['normal'],
+  },
+  {
     id: 'meter',
     label: 'Usage meter',
     group: 'Components',
     states: ['normal'],
+  },
+  {
+    id: 'log-viewport',
+    label: 'Message and log viewport',
+    group: 'Components',
+    states: ['normal', 'disabled', 'readonly', 'invalid'],
+  },
+  {
+    id: 'markdown',
+    label: 'Markdown viewer',
+    group: 'Components',
+    states: ['normal', 'disabled', 'readonly', 'invalid'],
+  },
+
+  {
+    id: 'markdown-editor',
+    label: 'Markdown editor',
+    group: 'Components',
+    states: ['normal', 'disabled', 'readonly', 'invalid'],
   },
   {
     id: 'summary-list',
@@ -484,7 +546,11 @@ export function readRoute(
     scheme: override.scheme
       ? schemeIndex[override.scheme]
       : (fallback?.scheme ?? schemeForPreset(preset)),
-    primary: number('primary', defaults.primary, primaryColors.length - 1),
+    primary: number(
+      'primary',
+      primaryForPreset(preset),
+      primaryColors.length - 1,
+    ),
     accent: number('accent', defaults.accent, accentColors.length - 1),
     layers: {
       canvas: number('canvas', layers.canvas, 2) as 0 | 1 | 2,
@@ -516,7 +582,7 @@ export function galleryUrl(
       ([key, fallback]) =>
         [key, route.decorations[key as keyof Decorations], fallback] as const,
     ),
-    ['primary', route.primary, defaults.primary],
+    ['primary', route.primary, primaryForPreset(route.preset)],
     ['accent', route.accent, defaults.accent],
     ['canvas', route.layers.canvas, layersForPreset(route.preset).canvas],
     ['pane', route.layers.pane, layersForPreset(route.preset).pane],

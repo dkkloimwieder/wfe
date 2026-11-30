@@ -132,19 +132,30 @@ test('zero-width and detached roots do not retain stale container decisions; dis
 test('nested workspaces share one font probe and refresh once per viewport resize', () => {
   const first = fixture()
   const read = vi.mocked(window.getComputedStyle)
-  const initial = read.mock.calls.length
   const node = document.createElement('div')
   document.body.append(node)
   const nested = createContainerLayout(node, ['controls'], true, vi.fn())
-  expect(read).toHaveBeenCalledTimes(initial)
+  const entry: ResizeObserverEntry = {
+    target: node,
+    borderBoxSize: [{ inlineSize: 500, blockSize: 100 }],
+    contentBoxSize: [],
+    contentRect: new DOMRect(),
+    devicePixelContentBoxSize: [],
+  }
+  expect(read).not.toHaveBeenCalled()
+  first.setWidth(500)
+  nested.observe([entry])
+  expect(read).toHaveBeenCalledTimes(1)
   window.dispatchEvent(new Event('resize'))
-  expect(read).toHaveBeenCalledTimes(initial + 1)
+  expect(read).toHaveBeenCalledTimes(2)
   nested.dispose()
   nested.dispose()
   window.dispatchEvent(new Event('resize'))
-  expect(read).toHaveBeenCalledTimes(initial + 2)
+  expect(read).toHaveBeenCalledTimes(3)
   first.layout.dispose()
   const replacement = createContainerLayout(node, ['controls'], true, vi.fn())
-  expect(read).toHaveBeenCalledTimes(initial + 3)
+  expect(read).toHaveBeenCalledTimes(3)
+  replacement.observe([entry])
+  expect(read).toHaveBeenCalledTimes(4)
   replacement.dispose()
 })

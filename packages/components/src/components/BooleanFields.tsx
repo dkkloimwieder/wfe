@@ -1,4 +1,4 @@
-import { omit, Show } from 'solid-js'
+import { createMemo, omit, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { Checkbox, type CheckboxRootProps } from './Checkbox'
 import { Switch, type SwitchRootProps } from './Switch'
@@ -35,6 +35,8 @@ const fieldContent = [
 /** A checkbox with its native input, label, and optional description. */
 export function CheckboxField(props: CheckboxFieldProps) {
   const root = omit(props, ...fieldContent)
+  const label = createMemo(() => props.label)
+  const description = createMemo(() => props.description)
   return (
     <Checkbox {...root}>
       <Checkbox.Input
@@ -45,11 +47,11 @@ export function CheckboxField(props: CheckboxFieldProps) {
       <Checkbox.Control>
         <Checkbox.Indicator />
       </Checkbox.Control>
-      <Show when={props.label != null}>
-        <Checkbox.Label>{props.label}</Checkbox.Label>
+      <Show when={label() != null}>
+        <Checkbox.Label>{label()}</Checkbox.Label>
       </Show>
-      <Show when={props.description != null}>
-        <Checkbox.Description>{props.description}</Checkbox.Description>
+      <Show when={description() != null}>
+        <Checkbox.Description>{description()}</Checkbox.Description>
       </Show>
     </Checkbox>
   )
@@ -58,6 +60,8 @@ export function CheckboxField(props: CheckboxFieldProps) {
 /** A switch with its native input, label, and optional description. */
 export function SwitchField(props: SwitchFieldProps) {
   const root = omit(props, ...fieldContent)
+  const label = createMemo(() => props.label)
+  const description = createMemo(() => props.description)
   return (
     <Switch {...root}>
       <Switch.Input
@@ -68,11 +72,11 @@ export function SwitchField(props: SwitchFieldProps) {
       <Switch.Control>
         <Switch.Thumb />
       </Switch.Control>
-      <Show when={props.label != null}>
-        <Switch.Label>{props.label}</Switch.Label>
+      <Show when={label() != null}>
+        <Switch.Label>{label()}</Switch.Label>
       </Show>
-      <Show when={props.description != null}>
-        <Switch.Description>{props.description}</Switch.Description>
+      <Show when={description() != null}>
+        <Switch.Description>{description()}</Switch.Description>
       </Show>
     </Switch>
   )

@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from '@solidjs/testing-library'
-import { createSignal, Show } from 'solid-js'
+import { createSignal, flush, Show } from 'solid-js'
 import { afterEach, expect, test, vi } from 'vitest'
 import {
   AlertDialog,
@@ -80,6 +80,37 @@ test.each([
     expect(trigger.isConnected).toBe(false)
   },
 )
+
+test('Popover Escape returns to a clicked trigger before opening focus runs', async () => {
+  const openingFocus = vi.fn()
+  const h = render(() => (
+    <>
+      <button type="button">Previous action</button>
+      <Popover>
+        <Popover.Trigger>Open details</Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content onOpenAutoFocus={openingFocus}>
+            <Popover.Title>Details</Popover.Title>
+            <Popover.CloseButton>Close</Popover.CloseButton>
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover>
+    </>
+  ))
+  const previous = h.getByRole('button', { name: 'Previous action' })
+  const trigger = h.getByRole('button', { name: 'Open details' })
+  previous.focus()
+  fireEvent.pointerDown(trigger, { pointerType: 'mouse', button: 0 })
+  fireEvent.click(trigger)
+  flush()
+  expect(screen.getByRole('dialog', { name: 'Details' })).toBeTruthy()
+  expect(openingFocus).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(previous)
+  fireEvent.keyDown(previous, { key: 'Escape' })
+  fireEvent.keyUp(previous, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+})
 
 test('nonmodal Dialog uses its container region after all neighboring controls disappear', async () => {
   const [show, setShow] = createSignal(true)
@@ -259,4 +290,94 @@ test('closing a submenu with the keyboard keeps focus on its own trigger', async
     expect(screen.queryByRole('menuitem', { name: 'Nested action' })).toBeNull()
     expect(document.activeElement).toBe(sub)
   })
+})
+
+test('Escape on an expanded submenu trigger dismisses only its child', async () => {
+  let keepOpen = true
+  const onEscape = vi.fn((event: KeyboardEvent) => {
+    if (keepOpen) event.preventDefault()
+  })
+  const h = render(() => (
+    <DropdownMenu>
+      <DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+      <DropdownMenu.Portal mount={document.body}>
+        <DropdownMenu.Content>
+          <DropdownMenu.Sub>
+            <DropdownMenu.SubTrigger>More actions</DropdownMenu.SubTrigger>
+            <DropdownMenu.Portal mount={document.body}>
+              <DropdownMenu.SubContent onEscapeKeyDown={onEscape}>
+                <DropdownMenu.Item>Nested action</DropdownMenu.Item>
+              </DropdownMenu.SubContent>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Sub>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu>
+  ))
+  const trigger = h.getByRole('button', { name: /^Actions$/ })
+  fireEvent.pointerDown(trigger, { pointerType: 'mouse', button: 0 })
+  const sub = await screen.findByRole('menuitem', { name: 'More actions' })
+  sub.focus()
+  fireEvent.keyDown(sub, { key: 'ArrowRight' })
+  fireEvent.keyUp(sub, { key: 'ArrowRight' })
+  flush()
+  expect(sub.getAttribute('aria-expanded')).toBe('true')
+  expect(document.activeElement).toBe(sub)
+
+  fireEvent.keyDown(sub, { key: 'Escape' })
+  fireEvent.keyUp(sub, { key: 'Escape' })
+  flush()
+  expect(onEscape).toHaveBeenCalledTimes(1)
+  expect(sub.getAttribute('aria-expanded')).toBe('true')
+
+  keepOpen = false
+  fireEvent.keyDown(sub, { key: 'Escape' })
+  fireEvent.keyUp(sub, { key: 'Escape' })
+  flush()
+  expect(onEscape).toHaveBeenCalledTimes(2)
+  expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  expect(sub.getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(sub)
+})
+
+test('the root opening task preserves keyboard focus entering a submenu', async () => {
+  vi.useFakeTimers()
+  try {
+    const h = render(() => (
+      <DropdownMenu>
+        <DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+        <DropdownMenu.Portal mount={document.body}>
+          <DropdownMenu.Content>
+            <DropdownMenu.Item>Inspect</DropdownMenu.Item>
+            <DropdownMenu.Sub>
+              <DropdownMenu.SubTrigger>Change priority</DropdownMenu.SubTrigger>
+              <DropdownMenu.Portal mount={document.body}>
+                <DropdownMenu.SubContent>
+                  <DropdownMenu.Item>Urgent</DropdownMenu.Item>
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Sub>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu>
+    ))
+    fireEvent.pointerDown(h.getByRole('button'), {
+      pointerType: 'mouse',
+      button: 0,
+    })
+    flush()
+    const submenu = screen.getByRole('menuitem', { name: 'Change priority' })
+    submenu.focus()
+    fireEvent.keyDown(submenu, { key: 'ArrowRight' })
+    fireEvent.keyUp(submenu, { key: 'ArrowRight' })
+    flush()
+    expect(submenu.getAttribute('aria-expanded')).toBe('true')
+    await vi.advanceTimersByTimeAsync(50)
+    expect(submenu.getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(
+      screen.getByRole('menuitem', { name: 'Urgent' }),
+    )
+  } finally {
+    vi.useRealTimers()
+  }
 })

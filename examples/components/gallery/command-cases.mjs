@@ -1,3 +1,5 @@
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -16,12 +18,12 @@ export async function galleryCommandCases({ page, url, record }) {
   }
   page.on('console', capture)
   try {
-    for (const preset of ['default', 'vanilla', 'laser']) {
+    for (const preset of reviewPresetIds) {
       await record(
         `gallery: ${preset} commands, search and context ownership`,
         async () => {
           await page.setViewportSize({ width: 1280, height: 900 })
-          await page.goto(`${url}?gallery=commands&preset=${preset}`)
+          await loadPage(page, `${url}?gallery=commands&preset=${preset}`)
           const host = page.locator('[data-command-review]')
           const input = host.getByRole('combobox', {
             name: 'Find a command',
@@ -178,11 +180,11 @@ export async function galleryCommandCases({ page, url, record }) {
 
 // Keep native-tab coverage separate so its browser startup failure does not mask command interaction results.
 export async function galleryCommandLinkCases({ url, record, reviewPage }) {
-  for (const preset of ['default', 'vanilla', 'laser']) {
+  for (const preset of reviewPresetIds) {
     await record(`gallery: ${preset} command native modified navigation`, () =>
       reviewPage(async (page) => {
         await page.setViewportSize({ width: 1280, height: 900 })
-        await page.goto(`${url}?gallery=commands&preset=${preset}`)
+        await loadPage(page, `${url}?gallery=commands&preset=${preset}`)
         await page
           .getByRole('button', { name: 'Search project records', exact: true })
           .click()

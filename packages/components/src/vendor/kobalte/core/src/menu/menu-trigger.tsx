@@ -6,7 +6,14 @@
  * https://github.com/adobe/react-spectrum/blob/5c1920e50d4b2b80c826ca91aff55c97350bf9f9/packages/@react-aria/menu/src/useMenuTrigger.ts
  */
 
-import { createEffect, createMemo, merge, omit, untrack } from 'solid-js'
+import {
+  createEffect,
+  createMemo,
+  createUniqueId,
+  merge,
+  omit,
+  untrack,
+} from 'solid-js'
 import { callHandler } from '../../../utils/src/index.ts'
 
 import * as Button from '../button/index.tsx'
@@ -77,9 +84,12 @@ export function MenuTrigger<T extends ValidComponent = 'button'>(
 
   const { direction } = useLocale()
 
+  const triggerId = createUniqueId()
   const mergedProps = merge(
     {
-      id: rootContext.generateId('trigger'),
+      get id() {
+        return rootContext.generateId(`${triggerId}-dropdown-trigger`)
+      },
     },
     props as MenuTriggerProps,
   )

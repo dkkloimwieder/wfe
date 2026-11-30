@@ -138,6 +138,8 @@ export function TooltipTrigger<T extends ValidComponent = 'button'>(
   ) => {
     callHandler(e, p.onPointerDown)
 
+    if (e.currentTarget.getAttribute('aria-disabled') === 'true') return
+
     isPointerDown = true
     ;(ref()?.ownerDocument ?? document).addEventListener(
       'pointerup',
@@ -150,6 +152,8 @@ export function TooltipTrigger<T extends ValidComponent = 'button'>(
 
   const onClick: JSX.EventHandlerUnion<HTMLElement, MouseEvent> = (e) => {
     callHandler(e, p.onClick)
+
+    if (e.currentTarget.getAttribute('aria-disabled') === 'true') return
 
     // No matter how the trigger is left, we should close the tooltip.
     isHovered = false

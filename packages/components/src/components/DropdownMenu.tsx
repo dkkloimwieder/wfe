@@ -1,18 +1,29 @@
+import { omit, untrack } from 'solid-js'
+import type { LocalePreferences } from '../internal/locale'
+import { withSlot } from '../internal/withSlot'
+import { warnMixedControlProps } from '../internal/controlDiagnostics'
 import { Icon } from './Icon'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { buttonAttributes } from '../internal/buttonPresentation'
 import type { ButtonAppearanceProps } from '../internal/buttonPresentation'
 import * as Core from '../internal/controls/dropdown-menu'
-import { untrack } from 'solid-js'
 import { usePopupScope } from './popupScope'
 import { popupPortalFrame, popupRoot } from './popupPresentation'
 import type { Component } from 'solid-js'
 import type { ValidComponent } from '@solidjs/web'
 import type { PolymorphicProps } from '../vendor/kobalte/core/src/polymorphic'
 
-export type DropdownMenuRootProps = Core.DropdownMenuRootProps
+export type DropdownMenuRootProps = Core.DropdownMenuRootProps &
+  LocalePreferences
 export function DropdownMenuRoot(props: DropdownMenuRootProps) {
-  return popupRoot(() => <Core.Root {...props} />)
+  warnMixedControlProps('DropdownMenu', props, ['open', 'defaultOpen'])
+  const attributes = omit(props, 'dir', 'locale')
+  return popupRoot(
+    () => <Core.Root {...attributes} />,
+    'dropdown-menu',
+    undefined,
+    props,
+  )
 }
 export type DropdownMenuTriggerProps<
   T extends ValidComponent | HTMLElement = HTMLElement,
@@ -25,8 +36,10 @@ export function DropdownMenuTrigger<T extends ValidComponent = 'button'>(
   const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-trigger`}
       {...attributes}
       data-ui=""
+      dir={props.dir ?? scope.reading.preferredDir()}
       ref={[scope.setTrigger, untrack(() => props.ref)]}
     />
   )
@@ -38,10 +51,14 @@ export function DropdownMenuContent<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuContentProps<T>>,
 ) {
   const Primitive = Core.Content as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-content`}
       {...props}
       data-ui=""
+      dir={props.dir ?? scope.reading.dir()}
+      lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('ui-menu', props.class)}
     />
   )
@@ -53,10 +70,14 @@ export function DropdownMenuSubContent<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuSubContentProps<T>>,
 ) {
   const Primitive = Core.SubContent as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-sub-content`}
       {...props}
       data-ui=""
+      dir={props.dir ?? scope.reading.dir()}
+      lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('ui-menu', props.class)}
     />
   )
@@ -68,8 +89,10 @@ export function DropdownMenuItem<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuItemProps<T>>,
 ) {
   const Primitive = Core.Item as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-item`}
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
@@ -83,8 +106,15 @@ export function DropdownMenuCheckboxItem<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuCheckboxItemProps<T>>,
 ) {
   const Primitive = Core.CheckboxItem as Component<typeof props>
+  const scope = usePopupScope()
+  const name = scope.family === 'context-menu' ? 'ContextMenu' : 'DropdownMenu'
+  warnMixedControlProps(`${name}.CheckboxItem`, props, [
+    'checked',
+    'defaultChecked',
+  ])
   return (
     <Primitive
+      data-slot={`${scope.family}-checkbox-item`}
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
@@ -100,8 +130,10 @@ export function DropdownMenuRadioItem<
   T extends ValidComponent = 'div',
 >(props: PolymorphicProps<T, DropdownMenuRadioItemProps<TValue, T>>) {
   const Primitive = Core.RadioItem as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-radio-item`}
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
@@ -115,8 +147,10 @@ export function DropdownMenuSubTrigger<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuSubTriggerProps<T>>,
 ) {
   const Primitive = Core.SubTrigger as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-sub-trigger`}
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
@@ -130,8 +164,10 @@ export function DropdownMenuGroupLabel<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuGroupLabelProps<T>>,
 ) {
   const Primitive = Core.GroupLabel as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-group-label`}
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-label', props.class)}
@@ -145,8 +181,10 @@ export function DropdownMenuItemDescription<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, DropdownMenuItemDescriptionProps<T>>,
 ) {
   const Primitive = Core.ItemDescription as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-item-description`}
       {...props}
       data-ui=""
       class={styledClasses('ui-popup-description', props.class)}
@@ -160,8 +198,10 @@ export function DropdownMenuSeparator<T extends ValidComponent = 'hr'>(
   props: PolymorphicProps<T, DropdownMenuSeparatorProps<T>>,
 ) {
   const Primitive = Core.Separator as Component<typeof props>
+  const scope = usePopupScope()
   return (
     <Primitive
+      data-slot={`${scope.family}-separator`}
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-separator', props.class)}
@@ -173,7 +213,7 @@ export function DropdownMenuPortal(props: DropdownMenuPortalProps) {
   const scope = usePopupScope()
   return (
     <Core.Portal {...props} mount={props.mount ?? scope.mount()}>
-      {popupPortalFrame(props)}
+      {popupPortalFrame(props, scope.family)}
     </Core.Portal>
   )
 }
@@ -184,8 +224,13 @@ export function DropdownMenuIcon<T extends ValidComponent = 'span'>(
   props: PolymorphicProps<T, DropdownMenuIconProps<T>>,
 ) {
   const Primitive = Core.Icon as Component<typeof props>
+  const scope = usePopupScope()
   return (
-    <Primitive {...props} class={styledClasses('ui-choice-icon', props.class)}>
+    <Primitive
+      data-slot={`${scope.family}-icon`}
+      {...props}
+      class={styledClasses('ui-choice-icon', props.class)}
+    >
       {props.children ?? <Icon name="chevron-down" />}
     </Primitive>
   )
@@ -193,12 +238,27 @@ export function DropdownMenuIcon<T extends ValidComponent = 'span'>(
 
 export const DropdownMenu = /* @__PURE__ */ Object.assign(DropdownMenuRoot, {
   // Refresh proxies hide function keys. Copy named parts without enumerating them.
-  Arrow: Core.Arrow,
-  Group: Core.Group,
+  Arrow: /* @__PURE__ */ withSlot(
+    Core.Arrow,
+    () => `${usePopupScope().family}-arrow`,
+  ),
+  Group: /* @__PURE__ */ withSlot(
+    Core.Group,
+    () => `${usePopupScope().family}-group`,
+  ),
   Icon: DropdownMenuIcon,
-  ItemIndicator: Core.ItemIndicator,
-  ItemLabel: Core.ItemLabel,
-  RadioGroup: Core.RadioGroup,
+  ItemIndicator: /* @__PURE__ */ withSlot(
+    Core.ItemIndicator,
+    () => `${usePopupScope().family}-item-indicator`,
+  ),
+  ItemLabel: /* @__PURE__ */ withSlot(
+    Core.ItemLabel,
+    () => `${usePopupScope().family}-item-label`,
+  ),
+  RadioGroup: /* @__PURE__ */ withSlot(
+    Core.RadioGroup,
+    () => `${usePopupScope().family}-radio-group`,
+  ),
   Sub: Core.Sub,
   Root: DropdownMenuRoot,
   Portal: DropdownMenuPortal,

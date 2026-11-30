@@ -1,0 +1,27 @@
+{
+  "importPath": "@wfe/components/fields",
+  "purpose": "Run an action or navigate with a button or link.",
+  "members": ["Button", "ButtonLink", "IconButton"],
+  "example": "import { Button, ButtonLink, IconButton } from '@wfe/components/fields'\n\nexport function Example() {\n  return (\n    <>\n      <Button>Save</Button>\n      <ButtonLink href=\"/records\">Records</ButtonLink>\n      <IconButton aria-label=\"Add\"><span aria-hidden=\"true\">+</span></IconButton>\n    </>\n  )\n}",
+  "gallery": "buttons",
+  "defaults": {
+    "Button": {
+      "type": "button",
+      "variant": "outline"
+    },
+    "IconButton": {
+      "type": "button",
+      "variant": "outline"
+    },
+    "ButtonLink": {
+      "variant": "outline"
+    }
+  },
+  "actions": [
+    {
+      "name": "press",
+      "argument": "void",
+      "reports": "onClick"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components/avatar",
+  "purpose": "Show a profile image with a fixed-size fallback.",
+  "members": ["Avatar"],
+  "example": "import { Avatar } from '@wfe/components/avatar'\n\nexport function Example() {\n  return <Avatar name=\"Nadia Chen\" src=\"/profile.webp\" />\n}\n",
+  "gallery": "avatar",
+  "slots": ["avatar"]
+}

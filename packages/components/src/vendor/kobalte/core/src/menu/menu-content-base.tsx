@@ -6,7 +6,6 @@
  * https://github.com/radix-ui/primitives/blob/81b25f4b40c54f72aeb106ca0e64e1e09655153e/packages/react/menu/src/Menu.tsx
  */
 
-import { createFocusTrap } from '@solid-primitives/focus'
 import { isServer } from '@solidjs/web'
 
 import { combineStyle } from '@solid-primitives/props'
@@ -24,6 +23,7 @@ import { callHandler, composeEventHandlers } from '../../../utils/src/index.ts'
 import { DismissableLayer } from '../dismissable-layer/index.ts'
 import { useLocale } from '../i18n/i18n-provider.tsx'
 import { createPopupFocusRecovery } from '../../../../../internal/controls/popupFocusRecovery.ts'
+import { createPopupFocusTrap } from '../../../../../internal/controls/popupFocusTrap.ts'
 import { createSelectableList } from '../list/index.ts'
 import { useOptionalMenubarContext } from '../menubar/menubar-context.tsx'
 import { useOptionalNavigationMenuContext } from '../navigation-menu/navigation-menu-context.tsx'
@@ -32,7 +32,7 @@ import { Popper } from '../popper/index.tsx'
 import { useMenuContext } from './menu-context.tsx'
 import { useMenuRootContext } from './menu-root-context.tsx'
 import { MENUBAR_KEYS } from './menu-trigger.tsx'
-import { isMenuItemReachable } from './utils.ts'
+import { getMenuSearchText, isMenuItemReachable } from './utils.ts'
 import type { CollectionItemWithRef } from '../primitives/index.ts'
 import type { MenuDataSet } from './menu-context.tsx'
 import type { Orientation } from '../../../utils/src/index.ts'
@@ -164,6 +164,7 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
       selectionManager: context.listState().selectionManager,
       collection: context.listState().collection,
       isItemReachable: isMenuItemReachable,
+      getSearchText: getMenuSearchText,
       autoFocus: context.autoFocus,
       deferAutoFocus: true, // ensure all menu items are mounted and collection is not empty before trying to autofocus.
       shouldFocusWrap: true,
@@ -185,21 +186,22 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
     onClose: () => mergedProps.onCloseAutoFocus,
   })
 
-  createFocusTrap({
+  createPopupFocusTrap({
     element: ref,
     enabled: () => isRootModalContent() && context.isOpen(),
-    restoreFocus: false,
     onInitialFocus: (event) => {
-      if (!untrack(context.isOpen)) {
-        event.preventDefault()
-        return
-      }
       if (optionalMenubarContext === undefined)
         untrack(() => mergedProps.onOpenAutoFocus?.(event))
       // The menu can establish item focus before the trap's deferred task.
       // Preserve that focus instead of applying its earlier empty snapshot.
       const element = untrack(ref)
-      if (element?.contains(element.ownerDocument.activeElement))
+      const active = element?.ownerDocument.activeElement
+      if (
+        element?.contains(active ?? null) ||
+        untrack(context.nestedMenus).some((menu) =>
+          menu.contains(active ?? null),
+        )
+      )
         event.preventDefault()
     },
   })
@@ -362,6 +364,19 @@ export function MenuContentBase<T extends ValidComponent = 'div'>(
       onKeyDown: (event) => {
         if (callHandler(event, mergedProps.onKeyDown)) return
         if (event.key === 'Escape') {
+          const submenu =
+            event.target instanceof Element
+              ? event.target
+                  .closest('[role="menuitem"][aria-expanded="true"]')
+                  ?.getAttribute('aria-controls')
+              : undefined
+          // An expanded trigger can still have focus while its child opens.
+          // Let the child's dismiss layer handle Escape in that interval.
+          if (
+            submenu &&
+            untrack(context.nestedMenus).some((menu) => menu.id === submenu)
+          )
+            return
           onEscapeKeyDown(event)
           event.preventDefault()
           event.stopPropagation()

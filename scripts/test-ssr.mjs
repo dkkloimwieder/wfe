@@ -1,7 +1,9 @@
+import { themePresets } from '@wfe/components/theme'
 import { Show } from 'solid-js'
 import { EntryPanel, DashboardShell } from '@wfe/components/layout'
 import {
   Theme,
+  LocaleProvider,
   StatusTile,
   TileRow,
   NumberInput,
@@ -15,7 +17,16 @@ import {
   DateRangePicker,
 } from '@wfe/components'
 import { GridView } from '@wfe/generator'
+import { LogViewport } from '@wfe/components/log-viewport'
+import { MarkdownView } from '@wfe/components/markdown'
+import { MarkdownEditor } from '@wfe/components/markdown-editor'
+import { AttachmentList } from '@wfe/components/attachment-list'
+import { ImageCrop } from '@wfe/components/image-crop'
 import { FileInput } from '@wfe/components/file-input'
+import { OneTimeCodeInput } from '@wfe/components/one-time-code-input'
+import { Avatar } from '@wfe/components/avatar'
+import { HoverCard } from '@wfe/components/hover-card'
+import { Sheet } from '@wfe/components/sheet'
 import assert from 'node:assert/strict'
 import { createComponent, renderToString } from '@solidjs/web'
 import { defineShell, ShellView } from '@wfe/shell'
@@ -27,6 +38,115 @@ import {
   TableWorkspace,
 } from '@wfe/components/table'
 
+const sheetOutput = await renderToString(() =>
+  createComponent(Sheet, {
+    defaultOpen: true,
+    get children() {
+      return createComponent(Sheet.Content, {
+        side: 'bottom',
+        swipeToDismiss: true,
+        snapPoints: [0.4, 1],
+        defaultSnap: 0.4,
+        get children() {
+          return createComponent(Sheet.Title, { children: 'Record details' })
+        },
+      })
+    },
+  }),
+)
+assert.match(sheetOutput, /data-sheet-snap="0.4"/)
+assert.match(sheetOutput, /--_ui-sheet-snap-size:40dvh/)
+assert.match(
+  sheetOutput,
+  /<button(?=[^>]*data-slot="sheet-handle")(?=[^>]*aria-label="Resize sheet")[^>]*><svg/,
+)
+assert.doesNotMatch(sheetOutput, /data-sheet-dragging/)
+
+const attachmentsOutput = await renderToString(() =>
+  createComponent(AttachmentList, {
+    items: [
+      {
+        id: 'photo',
+        file: new File(['preview'], 'preview.png', { type: 'image/png' }),
+        state: 'done',
+      },
+    ],
+  }),
+)
+assert.match(attachmentsOutput, /preview\.png/)
+assert.doesNotMatch(attachmentsOutput, /blob:/)
+const cropOutput = await renderToString(() =>
+  createComponent(ImageCrop, { src: '/photo.webp', alt: 'Portrait' }),
+)
+assert.match(cropOutput, /src="\/photo\.webp"/)
+assert.match(cropOutput, /alt="Portrait"/)
+assert.doesNotMatch(cropOutput, /data-slot="image-crop-area"/)
+
+const logOutput = await renderToString(() =>
+  createComponent(LogViewport, {
+    label: 'Server log',
+    announce: true,
+    entries: Array.from({ length: 50_000 }, (_, index) => index + 1),
+    getKey: (entry) => entry,
+    estimateSize: 24,
+    children: (entry) => `Build line ${entry}`,
+  }),
+)
+assert.match(logOutput, /role="log"/)
+assert.match(logOutput, /aria-live="polite"/)
+assert.match(logOutput, /Build line 1\b/)
+assert.ok((logOutput.match(/data-slot="log-viewport-row"/g) ?? []).length < 100)
+
+const markdownOutput = await renderToString(() =>
+  createComponent(MarkdownView, {
+    value:
+      '# Agenda\n\n[Jump](#agenda)\n\n- [x] Read the agenda\n\n' +
+      '![Draft](/draft.webp)\n\n![Approved](/approved.webp)\n\n' +
+      '<aside>Literal HTML</aside>',
+    anchors: true,
+    allowImage: (src) => src === '/approved.webp',
+    onValueChange: () => assert.fail('SSR must not request a Markdown edit'),
+  }),
+)
+const markdownHeading = markdownOutput.match(/<h1\b[^>]*\bid="([^"]+)"/)?.[1]
+assert.ok(markdownHeading?.startsWith('wfe-md-'))
+assert.ok(markdownOutput.includes(`href="#${markdownHeading}"`))
+assert.match(
+  markdownOutput,
+  /<input\b(?=[^>]*type="checkbox")(?=[^>]*\bchecked)[^>]*>/,
+)
+assert.match(markdownOutput, /href="\/draft\.webp"/)
+assert.match(markdownOutput, /<img\b[^>]*src="\/approved\.webp"/)
+assert.match(markdownOutput, /&lt;aside>Literal HTML/)
+assert.doesNotMatch(markdownOutput, /<aside>|src="\/draft\.webp"/)
+
+const editorOutput = await renderToString(() =>
+  createComponent(MarkdownEditor, {
+    label: 'Server review',
+    value: '# Review\n\n<aside>Literal HTML</aside>',
+    name: 'review',
+    onValueChange: () => assert.fail('SSR must not request a Markdown edit'),
+    onDraftChange: () => assert.fail('SSR must not report a draft'),
+    onImageUpload: () => assert.fail('SSR must not request a file upload'),
+    imageAccept: 'image/png',
+    controlsRef: () => assert.fail('SSR must not connect the client handle'),
+  }),
+)
+assert.match(
+  editorOutput,
+  /<pre(?=[^>]*role="textbox")(?=[^>]*aria-label="Server review")(?=[^>]*aria-readonly="true")[^>]*>/,
+)
+assert.match(editorOutput, /&lt;aside>Literal HTML/)
+assert.match(
+  editorOutput,
+  /<input(?=[^>]*type="hidden")(?=[^>]*name="review")[^>]*>/,
+)
+assert.match(
+  editorOutput,
+  /<input(?=[^>]*type="file")(?=[^>]*accept="image\/png")[^>]*>/,
+)
+assert.doesNotMatch(editorOutput, /<aside>|<style|ProseMirror|contenteditable=/)
+
 const calendarRangeOutput = await renderToString(() =>
   createComponent(RangeCalendar, {
     label: 'Server range',
@@ -35,6 +155,50 @@ const calendarRangeOutput = await renderToString(() =>
     onValueChange: () => {},
   }),
 )
+const codeOutput = await renderToString(() =>
+  createComponent(OneTimeCodeInput, {
+    label: 'Server code',
+    name: 'code',
+    length: 4,
+    defaultValue: '147',
+    groups: [2, 2],
+    description: 'Use the message code.',
+    error: 'The code expired.',
+    invalid: true,
+  }),
+)
+assert.equal((codeOutput.match(/<input\b/g) ?? []).length, 1)
+assert.equal((codeOutput.match(/class="ui-code-cell-face"/g) ?? []).length, 4)
+assert.match(codeOutput, /autocomplete="one-time-code"/)
+assert.match(codeOutput, /inputmode="numeric"/)
+assert.match(codeOutput, /value="147"/)
+assert.match(codeOutput, /for="([^"]+)".*<input\b[^>]*id="\1"/s)
+assert.match(
+  codeOutput,
+  /aria-describedby="code-description-[^" ]+ code-error-[^" ]+"/,
+)
+assert.match(codeOutput, /The code expired\./)
+const avatarOutput = await renderToString(() =>
+  createComponent(Avatar, { name: 'Nadia Chen', src: '/profile.webp' }),
+)
+assert.match(avatarOutput, /role="img" aria-label="Nadia Chen"/)
+assert.match(avatarOutput, /class="ui-avatar-fallback"[^>]*>.*NC/s)
+assert.match(
+  avatarOutput,
+  /<img[^>]*src="\/profile\.webp"[^>]*alt(?:="")?(?=\s|>)/,
+)
+assert.doesNotMatch(avatarOutput, /data-loaded/)
+const hoverCardOutput = await renderToString(() =>
+  createComponent(HoverCard, {
+    href: '/people/nadia',
+    label: 'Person preview',
+    children: 'Nadia Chen',
+    content: 'Software researcher',
+  }),
+)
+assert.match(hoverCardOutput, /<a[^>]*href="\/people\/nadia"/)
+assert.match(hoverCardOutput, /aria-expanded="false"/)
+assert.doesNotMatch(hoverCardOutput, /role="dialog"/)
 assert.equal((calendarRangeOutput.match(/role="grid"/g) ?? []).length, 2)
 assert.equal(
   (calendarRangeOutput.match(/aria-selected="true"/g) ?? []).length,
@@ -237,6 +401,108 @@ assert.equal(formOutput, 'Server record|0|false|idle|false|false')
 assert.equal(formCallbacks, 0)
 console.log('Form package import and initial server state passed.')
 
+const { createAgentRegistry } = await import('@wfe/agent')
+const { AgentFormView } = await import('@wfe/generator/agent')
+const registry = createAgentRegistry({ journalLimit: 2 })
+const serverAgent = await renderToString(() => {
+  registry.register({
+    id: 'server',
+    kind: 'form',
+    read: () => assert.fail('A server registry must not read live targets'),
+    actions: () => assert.fail('A server registry must not read action rules'),
+  })
+  const form = createForm({
+    values: () => ({ title: 'Server draft' }),
+    defaults: () => ({ title: 'Server draft' }),
+    onValuesChange: () => assert.fail('SSR must not change a draft'),
+    validate: () => assert.fail('SSR must not validate a draft'),
+    onSubmit: () => assert.fail('SSR must not submit a draft'),
+  })
+  return createComponent(AgentFormView, {
+    description: {
+      id: 'server-draft',
+      fields: [{ field: 'title', label: 'Server title', control: 'text' }],
+    },
+    bindings: { form },
+    registry: {
+      ...registry,
+      register: () => assert.fail('The generator must not register during SSR'),
+    },
+  })
+})
+assert.match(serverAgent, /Server title/)
+assert.match(serverAgent, /Server draft/)
+assert.deepEqual(registry.snapshot(), { revision: 0, targets: [] })
+assert.deepEqual(registry.journal(), [])
+assert.equal(registry.act('server', 'submit').code, 'unknown-target')
+console.log('The agent form rendered while its registry stayed inert.')
+
+const { ScreenView } = await import('@wfe/generator/screen')
+const screenDocument = {
+  version: 1,
+  id: 'server-screen',
+  view: 'summary',
+  form: {
+    source: 'project',
+    fields: [{ name: 'title', type: 'text', label: 'Screen title' }],
+    actions: [{ name: 'save', label: 'Save', binding: 'saveProject' }],
+  },
+}
+let screenMounts = 0
+const screenCatalog = {
+  fieldTypes: ['text'],
+  sources: {
+    project: {
+      fields: { title: { type: 'text', value: 'Server project' } },
+      validate: () => assert.fail('SSR must not validate form values'),
+    },
+  },
+  actions: {
+    saveProject: {
+      kind: 'submit',
+      run: () => assert.fail('SSR must not run a screen action'),
+    },
+  },
+  views: {
+    summary: () => {
+      screenMounts++
+      return 'Server summary'
+    },
+  },
+}
+const screenProps = {
+  document: screenDocument,
+  catalog: screenCatalog,
+  agent: {
+    registry: {
+      ...registry,
+      register: () => assert.fail('A JSON screen must not register during SSR'),
+    },
+  },
+}
+const serverScreen = await renderToString(() =>
+  createComponent(ScreenView, screenProps),
+)
+assert.match(serverScreen, /Server project/)
+assert.match(serverScreen, /Screen title/)
+assert.match(serverScreen, /Server summary/)
+assert.equal(screenMounts, 1)
+const serverInvalidScreen = await renderToString(() =>
+  createComponent(ScreenView, {
+    ...screenProps,
+    document: { ...screenDocument, version: 2 },
+  }),
+)
+assert.match(serverInvalidScreen, /This screen could not be displayed/)
+assert.doesNotMatch(
+  serverInvalidScreen,
+  /\/version|\[version\]|<form|Server summary/,
+)
+assert.equal(screenMounts, 1)
+console.log(
+  'JSON screen server output and the generic validation report passed.',
+)
+
 const toastWarnings = []
 const originalWarn = console.warn
 let toastOutput
@@ -397,6 +663,52 @@ console.log(
 const { DatePicker, TimePicker, DateTimePicker } =
   await import('@wfe/components')
 let dateRequests = 0
+const scopedDates = await renderToString(() =>
+  createComponent(LocaleProvider, {
+    locale: 'de-DE',
+    dir: 'rtl',
+    get children() {
+      return createComponent(DatePicker, {
+        label: 'Localized server date',
+        value: '2026-11-29',
+        onValueChange() {},
+      })
+    },
+  }),
+)
+assert.match(scopedDates, /dir="rtl"[^>]*data-slot="date-picker-root"/)
+assert.match(scopedDates, /value="29\.11\.2026"/)
+
+const scopedNumber = await renderToString(() =>
+  createComponent(LocaleProvider, {
+    locale: 'de-DE',
+    dir: 'rtl',
+    get children() {
+      return createComponent(NumberInput, {
+        'aria-label': 'Server amount',
+        name: 'server-amount',
+        value: 1234.5,
+        format: { style: 'currency', currency: 'EUR' },
+        min: 0,
+        step: 0.1,
+        steppers: true,
+        onValueChange() {},
+      })
+    },
+  }),
+)
+assert.match(scopedNumber, /role="spinbutton"/)
+assert.match(scopedNumber, /aria-valuenow="1234.5"/)
+assert.ok(
+  scopedNumber.includes(
+    new Intl.NumberFormat('de-DE', {
+      style: 'currency',
+      currency: 'EUR',
+    }).format(1234.5),
+  ),
+)
+assert.match(scopedNumber, /name="server-amount"[^>]+value="1234.5"/)
+
 const datesOutput = await renderToString(() =>
   DatePicker({
     label: 'Server date',
@@ -1027,7 +1339,7 @@ for (const density of ['compact', 'comfortable']) {
   assert.ok(output.includes(`data-ui-density="${density}"`))
 }
 
-for (const preset of ['vanilla', 'laser']) {
+for (const preset of themePresets.filter((preset) => preset !== 'default')) {
   const output = await renderToString(() =>
     createComponent(Theme, { preset, children: 'Plain themed record' }),
   )
@@ -1496,3 +1808,119 @@ assert.match(ganttOutput, /Server team/)
 assert.match(ganttOutput, /data-interval="task"/)
 assert.match(ganttOutput, /Server interval/)
 assert.doesNotMatch(ganttOutput, /ui-dnd-preview/)
+
+const { EventCalendar } = await import('@wfe/components/event-calendar')
+const eventCalendarWarnings = []
+let eventCalendarOutput
+try {
+  console.warn = (...args) =>
+    eventCalendarWarnings.push(args.map(String).join(' '))
+  const record = {
+    id: 'pilot',
+    label: 'Pilot rollout',
+    allDay: true,
+    start: '2026-11-12',
+    end: '2026-11-13',
+  }
+  eventCalendarOutput = await renderToString(() =>
+    createComponent(EventCalendar, {
+      now: new Date('2026-11-12T01:00Z'),
+      defaultDate: '2026-11-12',
+      timeZone: 'America/New_York',
+      locale: 'en-US',
+      events: [
+        record,
+        { ...record },
+        { ...record, id: 'training', label: 'Training' },
+      ],
+      onRangeChange: () =>
+        assert.fail('Server rendering must not report a range'),
+    }),
+  )
+} finally {
+  console.warn = originalWarn
+}
+assert.deepEqual(eventCalendarWarnings, [])
+assert.match(eventCalendarOutput, /role="grid" aria-label="November 2026"/)
+assert.equal((eventCalendarOutput.match(/role="gridcell"/g) ?? []).length, 42)
+assert.match(
+  eventCalendarOutput,
+  /data-date="2026-11-11"[^>]*aria-current="date"/,
+)
+assert.match(
+  eventCalendarOutput,
+  /aria-label="1 more event on Thursday, November 12, 2026"/,
+)
+assert.match(eventCalendarOutput, /data-event-id="pilot"/)
+assert.doesNotMatch(eventCalendarOutput, /role="dialog"/)
+
+const editableCalendarOutput = await renderToString(() =>
+  createComponent(EventCalendar, {
+    now: new Date('2026-11-12T08:00Z'),
+    events: [
+      {
+        id: 'server-edit',
+        label: 'Server edit',
+        allDay: true,
+        start: '2026-11-12',
+        end: '2026-11-13',
+      },
+    ],
+    selection: null,
+    onSelectionChange: () => assert.fail('SSR must not request a selection'),
+    onCreate: () => assert.fail('SSR must not request event creation'),
+    onChange: () => assert.fail('SSR must not request an event edit'),
+    canEdit: () => assert.fail('SSR must not propose an event edit'),
+  }),
+)
+assert.match(editableCalendarOutput, /data-slot="event-calendar-edit-handle"/)
+assert.doesNotMatch(
+  editableCalendarOutput,
+  /data-calendar-preview|data-calendar-selected|role="menu"/,
+)
+
+for (const [zone, date, instant, slotCount] of [
+  ['UTC', '2026-11-12', '2026-11-12T09:30Z', 48],
+  ['America/New_York', '2026-11-01', '2026-11-01T06:30Z', 50],
+  ['Australia/Lord_Howe', '2026-10-04', '2026-10-03T15:45Z', 47],
+]) {
+  for (const view of ['month', 'week', 'day', 'agenda']) {
+    const start = new Date(instant)
+    const markup = await renderToString(() =>
+      createComponent(EventCalendar, {
+        label: 'Zone schedule',
+        defaultView: view,
+        defaultDate: date,
+        timeZone: zone,
+        locale: 'en-US',
+        now: start,
+        events: [
+          {
+            id: 'ssr',
+            label: 'Server booking',
+            allDay: false,
+            start,
+            end: new Date(+start + 30 * 60_000),
+          },
+        ],
+        onRangeChange: () =>
+          assert.fail('Server rendering must not report a range'),
+      }),
+    )
+    assert.match(markup, new RegExp(`data-view="${view}"`))
+    assert.match(markup, /data-event-id="ssr"/)
+    assert.doesNotMatch(markup, /role="dialog"/)
+    if (view === 'week' || view === 'day') {
+      const slots = markup.match(/data-slot="event-calendar-time-slot"/g) ?? []
+      assert.equal(
+        slots.length,
+        view === 'week' ? 6 * 48 + slotCount : slotCount,
+      )
+      assert.match(markup, /data-slot="event-calendar-now-indicator"/)
+    }
+    if (view === 'agenda') {
+      assert.match(markup, /role="list"/)
+      assert.match(markup, /aria-setsize="1"/)
+    }
+  }
+}

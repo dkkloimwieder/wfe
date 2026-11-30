@@ -1,9 +1,10 @@
 # Current functionality
 
-The five private packages use Solid. Applications own records, routing, permissions, validation rules, requests, caching, and persistence. The packages own presentation and generic interaction. See the [UI ownership contract](contracts.md#generic-ui-boundaries).
+The six private packages use Solid. Applications own records, routing, permissions, validation rules, requests, caching, and persistence. The packages own presentation and generic interaction. See the [UI ownership contract](contracts.md#generic-ui-boundaries).
 
 | Package                                        | Public functionality                                                                                                 |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [Agent](../packages/agent/README.md)           | Scoped runtime actions and draft history for opted-in views.                                                         |
 | [Components](../packages/components/README.md) | Controls, Table, virtual rows, charts, diagrams, Gantt, layout, themes, icons, and drag and drop.                    |
 | [Form](forms.md#form-contract)                 | Controlled scalar values and repeated rows, errors, submission, reset, and cancellation.                             |
 | [Generator](generator.md#generator-contract)   | Typed descriptions and application bindings for forms, tables, layouts, grids, record details, deletion, and charts. |
@@ -55,7 +56,7 @@ The five private packages use Solid. Applications own records, routing, permissi
 
 [Dashboard layout](layout.md#dashboard-layout) supplies panels, grids, navigation regions, and responsive drawers. ActivityList presents activity items. [EntryPanel](layout.md#entrypanel) centers a short form or entry screen.
 
-[Theme](theme.md#themes) selects Sketchy, Vanilla, or Laser. Shared styles define density, spacing, typography, surfaces, and focus. Import `@wfe/components/styles.css` once. Use the [icon catalog](buttons.md#icons) for selective imports.
+[Theme](theme.md#themes) selects Sketchy, Vanilla, Laser, or Clean. Shared styles define density, spacing, typography, surfaces, and focus. Import `@wfe/components/styles.css` once. Use the [icon catalog](buttons.md#icons) for selective imports.
 
 ## Examples
 
