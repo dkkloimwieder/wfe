@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.15 (2026-11-30)
 
 - MarkdownEditor accepts image uploads through paste, drop, and file choice in both modes. The issue tracker shows application-owned uploads and in-place Markdown editing.
 
@@ -17,8 +17,10 @@
 
 - Add AttachmentList previews, upload states, and file actions. Add ImageCrop with keyboard and pointer controls.
 - Add LogViewport for chat history and streaming logs with reader-controlled following.
+- Move focus to the log viewport before hiding or disabling its Jump to latest button.
 - Restore Popover trigger focus when Escape arrives before the popup takes focus.
 - Fit DateTimePicker popup height to each stage and cap DateRangePicker at the shared field width.
+- Keep the DateTimePicker popup aligned with its trigger when switching between the calendar and clock.
 - Move calendar events with Space on the event. Keep Gantt and calendar labels fully visible.
 
 - DateTimePicker, TimePicker, and generated forms now use the clock for time entry by default and still accept the deprecated `timeView="columns"` option.
@@ -56,19 +58,25 @@
 - Restore focus after tenant selection so Escape closes the Admin drawer at tablet width.
 - Keep submenus open when keyboard navigation reaches them before the root menu sets focus.
 - Close only the submenu when Escape reaches its trigger during opening.
+- Return focus to Select and Combobox after close unless focus moves to another control.
 - Keep table header filters open when a nested choice returns focus to its trigger.
+- Keep hydration keys stable so table column filters work after server rendering.
 - Focus the new gallery heading after navigation from a compact sidebar flyout.
+- Move focus to the main content when Dashboard removes a context panel with a focused popup.
 - Keep Table demo row edits open when a choice popup closes.
 - Report Chromium network-change retries in browser runs.
 - Keep short Admin tables within their height limits and scroll long lists inside the tables.
 - Keep nested controls open and focused when users reopen them immediately in a Sheet or Dialog.
 - Expose retained popups to assistive technology when they open inside a Sheet or Dialog.
+- Keep nested choices clickable in a modal opened from a native popover.
 - Document `nativeEvents` as a supported API for direct browser listeners with owner cleanup.
 - Add Solid hydration keys to the precompiled Node entries for Components, Generator, and Shell.
 - Report size per built package export and check for gzip growth in the consumer gate.
 - Add an opt-in gallery smoke list for Chromium, Firefox, and WebKit.
 - Reduce duplicate reactive subscriptions when controls track native event names.
 - Dispose example fixtures directly on Solid 2.0.4.
+
+For `9b2f977`, types, lint, format, integrity, and the package build passed on the final source. Unit types, server-side rendering, contracts, tooling tests, and most stage reruns (Theme Explorer, table editing, layout, dashboard, and distribution hydration) ran before the last repairs. The Components source and date picker stages ran before the last change to DateTimePicker and SidebarContextSwitcher. The date picker source stage, source and development hydration stages, and failed Components cases ran after that change. After the repairs, the test runs did not repeat the full unit suite, consumer checks, or example type checks.
 
 ## v0.0.14 (2026-11-28)
 
