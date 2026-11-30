@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.0.16 (2026-11-30)
 
-- Use Blue as the Clean preset's default primary color in light and dark modes.
+- The Clean preset from v0.0.15 now uses blue as its default primary color in light and dark modes. Black and white mode keeps black as the default primary. With a blue primary, the third chart series uses the text color. Set `primary="neutral"` to restore the former default. Gantt resize handles in Clean use the neutral focus ring for every primary.
 - Disable the MarkdownEditor mode buttons while the draft contains a pending upload marker.
-- Report restored markers from completed uploads as failures. Retry restores the image using its saved address.
+- Report restored markers from completed uploads as failures. Retry restores the image from its saved address. Remove image deletes the marker.
+
+For `5be58db`, the package build, types, unit types, example types, lint, format, integrity, and the component reference check passed on the final source. On that source, 46 focused unit tests in seven files and three focused Chromium gallery cases passed. A demo loaded once. For `4bba0c4`, types, unit types, lint, integrity, the four Markdown unit files, and four Chromium cases passed. After v0.0.15, the test runs did not repeat the full unit suite, consumer checks, server rendering and hydration suites, contracts, or the full browser stages.
 
 ## v0.0.15 (2026-11-30)
 
