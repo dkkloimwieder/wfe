@@ -347,6 +347,14 @@ export function BlockTable<T>(
       (!props.renderBody &&
         (props.clientPagination || props.pageSizes !== false)))
   const short = () => props.layout === 'short'
+  const clientPagination = {
+    get pageSizes() {
+      return props.pageSizes || defaultPageSizes
+    },
+    get resetKey() {
+      return props.pageScope
+    },
+  }
   return (
     <ReadOnlyTable
       {...omit(props, 'class', 'layout', 'pageSizes', 'pageScope')}
@@ -392,12 +400,7 @@ export function BlockTable<T>(
       }
       clientPagination={
         props.clientPagination ??
-        (props.pageSizes === false
-          ? undefined
-          : {
-              pageSizes: props.pageSizes ?? defaultPageSizes,
-              resetKey: props.pageScope,
-            })
+        (props.pageSizes === false ? undefined : clientPagination)
       }
     />
   )

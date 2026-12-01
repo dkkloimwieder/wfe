@@ -3,6 +3,7 @@ import {
   Show,
   createContext,
   createSignal,
+  createStore,
   flush,
   getOwner,
   useContext,
@@ -17,6 +18,7 @@ import {
   SidebarContextSwitcher,
 } from '@wfe/components/layout'
 import type { ActivityListItem, EntryPanelProps } from '@wfe/components/layout'
+import { ContextControls } from '../../examples/shared/controls/ContextControls'
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -151,6 +153,49 @@ test('the sidebar context parent key reuses its read owner on updates', () => {
     owners.add(getOwner())
     return currentParent()
   }
+})
+
+test('sidebar focus returns to search when a store disables the focused option', async () => {
+  const [state, setState] = createStore({
+    options: [
+      { id: 'a', kind: 'Project', name: 'Atlas', disabled: false },
+      { id: 'b', kind: 'Project', name: 'Beacon', disabled: false },
+    ],
+  })
+  const h = render(() => (
+    <SidebarContextSwitcher
+      value={state.options[0]!}
+      options={state.options}
+      onValueChange={() => {}}
+    />
+  ))
+  fireEvent.click(
+    h.getByRole('button', { name: 'Change context: Project Atlas' }),
+  )
+  const option = await h.findByRole<HTMLButtonElement>('button', {
+    name: 'Project Beacon',
+  })
+  const search = h.getByRole('textbox', { name: 'Search contexts' })
+  await Promise.resolve()
+  option.focus()
+  expect(document.activeElement).toBe(option)
+  setState((draft) => {
+    draft.options[1]!.disabled = true
+  })
+  flush()
+  await Promise.resolve()
+  expect(option.disabled).toBe(true)
+  expect(document.activeElement).toBe(search)
+})
+
+test('refreshing the context records keeps the focused child button', () => {
+  const h = render(() => <ContextControls embedded />)
+  const child = h.getByRole('button', { name: 'Atlas / dev' })
+  child.focus()
+  fireEvent.click(h.getByRole('button', { name: 'Refresh available contexts' }))
+  flush()
+  expect(h.getByRole('button', { name: 'Atlas / dev' })).toBe(child)
+  expect(document.activeElement).toBe(child)
 })
 
 test('shell titles, custom headers and actions stay reactive independently of main padding', () => {

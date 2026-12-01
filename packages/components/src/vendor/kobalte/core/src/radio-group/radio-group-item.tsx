@@ -21,7 +21,6 @@ import { Polymorphic } from '../polymorphic/index.tsx'
 import { createRegisterId } from '../primitives/index.ts'
 import { useRadioGroupContext } from './radio-group-context.tsx'
 import { RadioGroupItemContext } from './radio-group-item-context.tsx'
-import type { Accessor } from 'solid-js'
 import type { ElementOf, PolymorphicProps } from '../polymorphic/index.tsx'
 import type { JSX, ValidComponent } from '@solidjs/web'
 import type {
@@ -116,15 +115,21 @@ export function RadioGroupItem<T extends ValidComponent = 'div'>(
     }
   }
 
-  const dataset: Accessor<RadioGroupItemDataSet> = createMemo(() => ({
-    ...formControlContext.dataset(),
-    'data-disabled': isDisabled() ? '' : undefined,
-    'data-checked': isSelected() ? '' : undefined,
-  }))
+  const attributes: RadioGroupItemDataSet = merge(
+    formControlContext.dataset(),
+    {
+      get 'data-disabled'() {
+        return isDisabled() ? '' : undefined
+      },
+      get 'data-checked'() {
+        return isSelected() ? '' : undefined
+      },
+    },
+  )
 
   const context: RadioGroupItemContextValue = {
     value: () => mergedProps.value,
-    dataset,
+    dataset: () => attributes,
     isDefault,
     isSelected,
     isDisabled,
@@ -149,7 +154,7 @@ export function RadioGroupItem<T extends ValidComponent = 'div'>(
         as="div"
         role="group"
         onPointerDown={onPointerDown}
-        {...dataset()}
+        {...attributes}
         {...others}
       />
     </RadioGroupItemContext>

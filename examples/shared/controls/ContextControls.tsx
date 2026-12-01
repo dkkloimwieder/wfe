@@ -45,9 +45,14 @@ export function ContextControls(props: { embedded?: boolean }) {
   const siblings = createMemo(() =>
     rows().filter((row) => row.parentId === current().parentId),
   )
-  const children = createMemo(() =>
-    rows().filter((row) => row.parentId === current().id),
-  )
+  const children = createMemo<readonly Context[]>((previous) => {
+    const id = current().id
+    const next = rows().filter((row) => row.parentId === id)
+    return previous?.length === next.length &&
+      next.every((row, index) => row === previous[index])
+      ? previous
+      : next
+  })
   const parent = () => rows().find((row) => row.id === current().parentId)
   function choose(value: SidebarContext) {
     setMessage(`Requested ${value.kind} ${value.name}`)
@@ -120,17 +125,17 @@ export function ContextControls(props: { embedded?: boolean }) {
             onExpand={props.expand}
           >
             {(close) => (
-              <For each={children()}>
+              <For each={children()} keyed={(child) => child.id}>
                 {(child) => (
                   <Button
-                    disabled={child.disabled}
+                    disabled={child().disabled}
                     onClick={() => {
-                      choose(child)
+                      choose(child())
                       close()
                       props.close()
                     }}
                   >
-                    {child.name}
+                    {child().name}
                   </Button>
                 )}
               </For>

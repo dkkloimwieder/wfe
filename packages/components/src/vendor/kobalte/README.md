@@ -16,6 +16,12 @@ Selectable items request DOM focus only when their focus target changes.
 Combobox derives its editable text and focus reset from the accepted selection.
 It still notifies callers when the selection changes the input text.
 
+Checkbox, Combobox, listbox, radio, Select, and form control attributes use fixed keys.
+Each attribute tracks its value. Attribute updates leave native listener membership intact.
+Tabs dropped an unused selected item calculation. It still tracks the selected key.
+Under `wfe-w2y.60.89`, a controlled Combobox reuses its empty draft between text edits.
+Selection resets still get their own reset token.
+
 `dismissable-layer/dismissable-layer.tsx` records when a touch starts in an open child popup.
 If the tap closes the child, the parent still recognizes the tap as an inside action.
 Native handlers read the child registration as soon as it changes.
@@ -590,3 +596,7 @@ when the control is invalid.
 
 The provenance manifest records these repairs under `wfe-w2y.60.84` and
 `wfe-w2y.60.85`. The upstream hashes and license text remain unchanged.
+
+Under `wfe-lod`, selection behavior reads the selected keys only in replace
+mode. The hidden Select keeps its native option key list when the order and
+keys stay the same.

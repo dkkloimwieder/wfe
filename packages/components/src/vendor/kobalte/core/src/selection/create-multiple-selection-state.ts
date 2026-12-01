@@ -78,9 +78,8 @@ export function createMultipleSelectionState(
   }>((previous) => {
     const configured = access(mergedProps.selectionBehavior) ?? 'toggle'
     const request = requestedBehavior()
-    const selection = selectedKeys()
     const value =
-      configured === 'replace' && selection.size === 0
+      configured === 'replace' && selectedKeys().size === 0
         ? configured
         : previous?.configured !== configured
           ? configured

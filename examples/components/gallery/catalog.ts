@@ -576,9 +576,19 @@ export function galleryUrl(
     base.searchParams.get('gallery') ?? base.searchParams.get('galleryPreview')
   if (!isBlockApp(route.id) || route.id !== currentId) url.hash = ''
   url.searchParams.set('gallery', route.id)
-  if (appearance.preset) url.searchParams.set('preset', appearance.preset)
+  setGalleryRouteOptions(url.searchParams, route, appearance)
+  return url
+}
+
+export function setGalleryRouteOptions(
+  params: URLSearchParams,
+  route: Omit<GalleryRoute, 'id'>,
+  appearance: { preset?: GalleryRoute['preset']; scheme?: number },
+) {
+  if (appearance.preset) params.set('preset', appearance.preset)
   if (appearance.scheme !== undefined)
-    url.searchParams.set('scheme', String(appearance.scheme))
+    params.set('scheme', String(appearance.scheme))
+  const layers = layersForPreset(route.preset)
   for (const [key, value, fallback] of [
     ...Object.entries(defaults.decorations).map(
       ([key, fallback]) =>
@@ -586,13 +596,12 @@ export function galleryUrl(
     ),
     ['primary', route.primary, defaultPrimaryChoice(route.preset)],
     ['accent', route.accent, defaults.accent],
-    ['canvas', route.layers.canvas, layersForPreset(route.preset).canvas],
-    ['pane', route.layers.pane, layersForPreset(route.preset).pane],
-    ['content', route.layers.content, layersForPreset(route.preset).content],
+    ['canvas', route.layers.canvas, layers.canvas],
+    ['pane', route.layers.pane, layers.pane],
+    ['content', route.layers.content, layers.content],
     ['state', route.state, 'normal'],
     ['viewport', route.viewport, 'full'],
   ] as const)
     if (value !== undefined && value !== fallback)
-      url.searchParams.set(key, String(value))
-  return url
+      params.set(key, String(value))
 }

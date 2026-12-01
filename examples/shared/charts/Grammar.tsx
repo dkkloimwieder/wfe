@@ -994,12 +994,12 @@ function GrammarPanel(props: {
             </tr>
           </thead>
           <tbody>
-            <For each={props.rows}>
+            <For each={props.rows} keyed={(row) => row.id}>
               {(row) => (
                 <tr>
-                  <th scope="row">{row.id}</th>
+                  <th scope="row">{row().id}</th>
                   <td>
-                    {Object.entries(row)
+                    {Object.entries(row())
                       .filter(
                         ([key]) =>
                           key !== 'id' &&

@@ -1,4 +1,4 @@
-import { createMemo, createSignal } from 'solid-js'
+import { createMemo, createProjection, createSignal, untrack } from 'solid-js'
 import type { ThemePreset } from '@wfe/components/theme'
 import {
   schemeIndex,
@@ -9,7 +9,10 @@ import { presetDefaults } from '../../shared/appearance/appearance'
 import { galleryOverrides, readRoute } from './catalog'
 
 export function useGalleryAppearance() {
-  const [url, setUrl] = createSignal(new URL(window.location.href))
+  const [url, publishUrl] = createSignal(new URL(window.location.href))
+  function setUrl(next: URL) {
+    if (next.href !== untrack(url).href) publishUrl(next)
+  }
   const appearance = useDemoAppearance()
   // Block section navigation changes the hash alone.
   const queryUrl = createMemo(url, {
@@ -30,7 +33,7 @@ export function useGalleryAppearance() {
     )
   }
   const mode = () => appearance.resolveMode(choice())
-  const route = createMemo(() =>
+  const route = createProjection(() =>
     readRoute(queryUrl(), { preset: preset(), scheme: schemeIndex[mode()] }),
   )
 
@@ -65,7 +68,7 @@ export function useGalleryAppearance() {
     url,
     setUrl,
     overrides,
-    route,
+    route: () => route,
     choice,
     mode,
     setPreset,

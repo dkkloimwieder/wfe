@@ -49,14 +49,20 @@ export function BlocksAppCatalog(props: {
       setPending(undefined)
     },
   )
-  const matching = createMemo(() =>
-    catalogApps.filter(
-      (app) =>
-        (section() === 'Application catalog' || app.category === section()) &&
-        `${app.name} ${app.description}`
-          .toLowerCase()
-          .includes(search().trim().toLowerCase()),
-    ),
+  const matching = createMemo<readonly (typeof catalogApps)[number][]>(
+    (previous) => {
+      const category = section()
+      const query = search().trim().toLowerCase()
+      const next = catalogApps.filter(
+        (app) =>
+          (category === 'Application catalog' || app.category === category) &&
+          `${app.name} ${app.description}`.toLowerCase().includes(query),
+      )
+      return previous?.length === next.length &&
+        next.every((app, index) => app === previous[index])
+        ? previous
+        : next
+    },
   )
 
   return (

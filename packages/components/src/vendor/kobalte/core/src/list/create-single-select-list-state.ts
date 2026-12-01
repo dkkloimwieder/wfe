@@ -32,9 +32,6 @@ export interface CreateSingleSelectListStateProps
 }
 
 export interface SingleSelectListState extends ListState {
-  /** The value of the currently selected item. */
-  selectedItem: Accessor<CollectionNode | undefined>
-
   /** The key for the currently selected item. */
   selectedKey: Accessor<string | undefined>
 
@@ -91,16 +88,10 @@ export function createSingleSelectListState(
 
   const { collection, selectionManager } = createListState(createListStateProps)
 
-  const selectedItem = createMemo(() => {
-    const selection = selectedKey()
-    return selection != null ? collection().getItem(selection) : undefined
-  })
-
   return {
     collection,
     selectionManager,
     selectedKey,
     setSelectedKey,
-    selectedItem,
   }
 }

@@ -134,6 +134,15 @@ export function BlocksCreateTenant(props: {
     else go(step() + 1)
   }
 
+  const steps = tenantSetupSteps.map((label, index) => ({
+    id: label,
+    label,
+    get complete() {
+      return index < step() && !validate(label)
+    },
+    reachable: true,
+  }))
+
   return (
     <BlockShell
       title="Create tenant"
@@ -150,12 +159,7 @@ export function BlocksCreateTenant(props: {
       >
         <DashboardPanel>
           <StepList
-            steps={tenantSetupSteps.map((label, index) => ({
-              id: label,
-              label,
-              complete: index < step() && !validate(label),
-              reachable: true,
-            }))}
+            steps={steps}
             current={stepName()}
             onStepChange={(name) => go(tenantSetupSteps.indexOf(name))}
           />

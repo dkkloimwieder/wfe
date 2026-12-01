@@ -9,7 +9,6 @@
 import { access } from '@solid-primitives/utils'
 import {
   children,
-  createMemo,
   createSignal,
   createUniqueId,
   merge,
@@ -192,14 +191,18 @@ export function CheckboxRoot<T extends ValidComponent = 'div'>(
     }
   }
 
-  const dataset: Accessor<CheckboxDataSet> = createMemo(() => ({
-    'data-checked': state.isSelected() ? '' : undefined,
-    'data-indeterminate': mergedProps.indeterminate ? '' : undefined,
-  }))
+  const attributes: CheckboxDataSet = {
+    get 'data-checked'() {
+      return state.isSelected() ? '' : undefined
+    },
+    get 'data-indeterminate'() {
+      return mergedProps.indeterminate ? '' : undefined
+    },
+  }
 
   const context: CheckboxContextValue = {
     value: () => mergedProps.value,
-    dataset,
+    dataset: () => attributes,
     checked: () => state.isSelected(),
     indeterminate: () => mergedProps.indeterminate ?? false,
     inputRef,
@@ -222,7 +225,7 @@ export function CheckboxRoot<T extends ValidComponent = 'div'>(
           id={access(formControlProps.id)}
           onPointerDown={onPointerDown}
           {...formControlContext.dataset()}
-          {...dataset()}
+          {...attributes}
           {...others}
         >
           <CheckboxRootChild state={context}>

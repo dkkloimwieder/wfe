@@ -335,14 +335,15 @@ export function Gantt(props: GanttProps) {
     () =>
       props.range.end.getTime() - props.range.start.getTime() < 3 * 86400000,
   )
-  const connectorViewport = createMemo(() => {
-    const total = virtual.getTotalSize()
-    const top = Math.min(viewport().top, total)
-    return {
-      top,
-      height: Math.max(0, Math.min(viewport().height - 32, total - top)),
-    }
-  })
+  const connectorTop = createMemo(() =>
+    Math.min(scrollTop(), virtual.getTotalSize()),
+  )
+  const connectorHeight = createMemo(() =>
+    Math.max(
+      0,
+      Math.min(viewportHeight() - 32, virtual.getTotalSize() - connectorTop()),
+    ),
+  )
   const formatter = createMemo(
     () =>
       new Intl.DateTimeFormat(locale(), {
@@ -354,17 +355,24 @@ export function Gantt(props: GanttProps) {
           : {}),
       }),
   )
-  const ticks = createMemo(() => {
+  const tickCount = createMemo(() =>
+    Math.max(2, Math.floor(timelineWidth() / 110)),
+  )
+  const tickFractions = createMemo(() => {
+    const count = tickCount()
+    return Array.from({ length: count }, (_, index) => index / count)
+  })
+  const tickRange = createMemo(() => {
     const start = props.range.start.getTime()
     const span = props.range.end.getTime() - start
     if (!Number.isFinite(span) || span <= 0)
       throw new Error('Gantt range must have a finite start before its end')
-    const count = Math.max(2, Math.floor(timelineWidth() / 110))
-    return Array.from({ length: count }, (_, index) => ({
-      fraction: index / count,
-      label: formatter().format(new Date(start + (span * index) / count)),
-    }))
+    return { start, span }
   })
+  function tickLabel(index: number) {
+    const { start, span } = tickRange()
+    return formatter().format(new Date(start + (span * index) / tickCount()))
+  }
   function navigate(shift: number, scale = 1) {
     const start = props.range.start.getTime()
     const duration = props.range.end.getTime() - start
@@ -692,12 +700,12 @@ export function Gantt(props: GanttProps) {
               </span>
             </div>
             <div role="cell" class="ui-gantt-track">
-              <For each={ticks()} keyed={(tick) => tick.fraction}>
-                {(tick) => (
+              <For each={tickFractions()}>
+                {(fraction) => (
                   <span
                     class="ui-gantt-gridline"
                     aria-hidden="true"
-                    style={{ left: `${tick().fraction * 100}%` }}
+                    style={{ left: `${fraction * 100}%` }}
                   />
                 )}
               </For>
@@ -820,10 +828,10 @@ export function Gantt(props: GanttProps) {
               class="ui-gantt-axis-track"
               aria-label={`Timeline, ${props.timeZone ?? 'UTC'}`}
             >
-              <For each={ticks()} keyed={(tick) => tick.fraction}>
-                {(tick) => (
-                  <span style={{ left: `${tick().fraction * 100}%` }}>
-                    {tick().label}
+              <For each={tickFractions()}>
+                {(fraction, index) => (
+                  <span style={{ left: `${fraction * 100}%` }}>
+                    {tickLabel(index())}
                   </span>
                 )}
               </For>
@@ -848,12 +856,12 @@ export function Gantt(props: GanttProps) {
             <svg
               class="ui-gantt-dependencies"
               aria-hidden="true"
-              viewBox={`0 ${connectorViewport().top} ${timelineWidth()} ${Math.max(1, connectorViewport().height)}`}
+              viewBox={`0 ${connectorTop()} ${timelineWidth()} ${Math.max(1, connectorHeight())}`}
               style={{
-                top: `${connectorViewport().top}px`,
+                top: `${connectorTop()}px`,
                 left: `${labelWidth()}px`,
                 width: `${timelineWidth()}px`,
-                height: `${connectorViewport().height}px`,
+                height: `${connectorHeight()}px`,
               }}
             >
               <For each={paths()} keyed={(edge) => edge.id}>

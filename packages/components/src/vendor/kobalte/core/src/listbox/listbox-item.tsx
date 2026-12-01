@@ -10,7 +10,6 @@ import { callHandler, composeEventHandlers } from '../../../utils/src/index.ts'
 import { isMac, isWebKit } from '@solid-primitives/platform'
 import type { JSX, ValidComponent } from '@solidjs/web'
 import {
-  type Accessor,
   createMemo,
   createSignal,
   createUniqueId,
@@ -201,23 +200,21 @@ export function ListboxItem<T extends ValidComponent = 'li'>(
     }
   }
 
-  const dataset: Accessor<ListboxItemDataSet> = createMemo(
-    () => ({
-      'data-disabled': selectableItem.isDisabled() ? '' : undefined,
-      'data-selected': selectableItem.isSelected() ? '' : undefined,
-      'data-highlighted': isHighlighted() ? '' : undefined,
-    }),
-    {
-      equals: (left, right) =>
-        left['data-disabled'] === right['data-disabled'] &&
-        left['data-selected'] === right['data-selected'] &&
-        left['data-highlighted'] === right['data-highlighted'],
+  const attributes: ListboxItemDataSet = {
+    get 'data-disabled'() {
+      return selectableItem.isDisabled() ? '' : undefined
     },
-  )
+    get 'data-selected'() {
+      return selectableItem.isSelected() ? '' : undefined
+    },
+    get 'data-highlighted'() {
+      return isHighlighted() ? '' : undefined
+    },
+  }
 
   const context: ListboxItemContextValue = {
     isSelected: selectableItem.isSelected,
-    dataset,
+    dataset: () => attributes,
     generateId: (suffix: string) => `${others.id}-${suffix}`,
     registerLabelId: createRegisterId(setLabelId),
     registerDescriptionId: createRegisterId(setDescriptionId),
@@ -263,7 +260,7 @@ export function ListboxItem<T extends ValidComponent = 'li'>(
           selectableItem.onFocus,
         ])}
         onPointerMove={onPointerMove}
-        {...dataset()}
+        {...attributes}
         {...others}
       />
     </ListboxItemContext>

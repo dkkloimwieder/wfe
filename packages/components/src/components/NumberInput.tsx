@@ -8,6 +8,7 @@ import {
 import {
   createEffect,
   createMemo,
+  createRenderEffect,
   createSignal,
   createUniqueId,
   omit,
@@ -28,6 +29,7 @@ import type { NumberInputFormat } from '../utils/localizedNumber'
 import type { InputProps } from './NativeFields'
 import { callHandler } from '../internal/events'
 import { FieldContext } from '../internal/fieldContext'
+import { createNativeFormResetListener } from '../internal/formReset'
 import { parseNumberInput } from '../utils/numberInput'
 
 export type NumberInputProps = Omit<
@@ -79,9 +81,15 @@ export function NumberInput(props: NumberInputProps) {
     const value = canonical()
     return value === undefined ? '' : (codec()?.format(value) ?? String(value))
   }
-  let input: HTMLInputElement | undefined
-  const focused = () =>
-    input !== undefined && input.ownerDocument.activeElement === input
+  const [inputRef, setInputRef] = createSignal<HTMLInputElement | undefined>(
+    undefined,
+    { ownedWrite: true },
+  )
+  const input = () => untrack(inputRef)
+  const focused = () => {
+    const node = input()
+    return node !== undefined && node.ownerDocument.activeElement === node
+  }
   type Edit = {
     text: string
     visible: boolean
@@ -100,6 +108,15 @@ export function NumberInput(props: NumberInputProps) {
   })
   const draft = () => edit().text
   const displayed = () => (codec() && !edit().visible ? formatted() : draft())
+  createRenderEffect(
+    () => [inputRef(), formatted()] as const,
+    ([node, text]) => {
+      if (node && node.defaultValue !== text) node.defaultValue = text
+    },
+  )
+  createNativeFormResetListener(inputRef, () => {
+    setEdit({ text: draftText(canonical()), visible: false })
+  })
   const disabled = () => props.disabled ?? field?.disabled()
   const readonly = () => props.readonly ?? field?.readonly()
   const required = () => props.required ?? field?.required()
@@ -107,7 +124,7 @@ export function NumberInput(props: NumberInputProps) {
   const errorId = `number-error-${createUniqueId()}`
   let stepRequest: { value: number; event: InputEvent } | undefined
   let cancelRepeat: (() => void) | undefined
-  const locked = () => disabled() || readonly() || input?.matches(':disabled')
+  const locked = () => disabled() || readonly() || input()?.matches(':disabled')
   const stepping = () =>
     props.step !== undefined ||
     props.largeStep !== undefined ||
@@ -127,8 +144,17 @@ export function NumberInput(props: NumberInputProps) {
       )
     return { step, large }
   })
-  const bounds = createMemo(() => {
+  const bounds = createMemo<{
+    min: number | undefined
+    max: number | undefined
+  }>((previous) => {
     const { min, max } = props
+    if (
+      previous &&
+      Object.is(previous.min, min) &&
+      Object.is(previous.max, max)
+    )
+      return previous
     if (
       (min !== undefined && !Number.isFinite(min)) ||
       (max !== undefined && !Number.isFinite(max))
@@ -171,12 +197,13 @@ export function NumberInput(props: NumberInputProps) {
       : catalog[value.kind]
   }
   const message = () => describe(issue(), messages)
-  createEffect(
-    () =>
-      disabled() || readonly()
-        ? ''
-        : message() || describe(issue(), numberInputMessages),
-    (text) => input?.setCustomValidity(text),
+  const nativeMessage = () =>
+    disabled() || readonly()
+      ? ''
+      : message() || describe(issue(), numberInputMessages)
+  createRenderEffect(
+    () => [inputRef(), nativeMessage()] as const,
+    ([node, text]) => node?.setCustomValidity(text),
   )
   const valid = createMemo(() => Boolean(disabled() || readonly() || !issue()))
   createEffect(valid, (value) => {
@@ -209,7 +236,7 @@ export function NumberInput(props: NumberInputProps) {
     if (valid) props.onValueChange(value, event)
   }
   function requestStep(value: number | undefined) {
-    const node = input
+    const node = input()
     const view = node?.ownerDocument.defaultView
     if (
       !node ||
@@ -261,7 +288,7 @@ export function NumberInput(props: NumberInputProps) {
       event.isPrimary === false
     )
       return
-    const node = input
+    const node = input()
     const view = node?.ownerDocument.defaultView
     if (!node || !view) return
     event.preventDefault()
@@ -332,7 +359,6 @@ export function NumberInput(props: NumberInputProps) {
   )
   onCleanup(() => {
     stopRepeat()
-    input = undefined
     stepRequest = undefined
   })
   function renderInput() {
@@ -362,12 +388,7 @@ export function NumberInput(props: NumberInputProps) {
             .filter(Boolean)
             .join(' ') || undefined
         }
-        ref={[
-          props.ref,
-          (node: HTMLInputElement) => {
-            input = node
-          },
-        ]}
+        ref={[props.ref, setInputRef]}
         onValueChange={change}
         onFocus={(event) => {
           if (
@@ -399,7 +420,7 @@ export function NumberInput(props: NumberInputProps) {
           queueMicrotask(() =>
             untrack(() => {
               if (
-                input !== node ||
+                input() !== node ||
                 !node.isConnected ||
                 node.ownerDocument.activeElement === node ||
                 issue()

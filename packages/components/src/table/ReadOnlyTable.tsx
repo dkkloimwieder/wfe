@@ -276,10 +276,13 @@ export function ReadOnlyTable<T, M>(
   }
   const hasRowActions = () =>
     Boolean(props.rowActions || props.renderRowActions)
+  const hasDetails = createMemo(() => Boolean(details()))
+  const hasSelection = createMemo(() => Boolean(props.rowSelection))
+  const hasLeadingColumn = createMemo(() => Boolean(props.leadingColumn))
   const leadingColumns = createMemo(() => [
-    ...(details() ? [detailEdge] : []),
-    ...(props.rowSelection ? [selectionEdge] : []),
-    ...(props.leadingColumn ? [leadingEdge] : []),
+    ...(hasDetails() ? [detailEdge] : []),
+    ...(hasSelection() ? [selectionEdge] : []),
+    ...(hasLeadingColumn() ? [leadingEdge] : []),
   ])
   function RowSelectionHeader() {
     const selectedCount = createMemo(() => {
@@ -678,13 +681,12 @@ export function ReadOnlyTable<T, M>(
         }
       : props.columnWidths
   })
+  const canMove = (column: NativeColumn<T, M>) =>
+    !column.getIsPinned() && !table.state.grouping.includes(column.id)
   const movable = createMemo(() =>
     table
       .getVisibleColumns()
-      .filter(
-        (column) =>
-          !column.getIsPinned() && !table.state.grouping.includes(column.id),
-      )
+      .filter(canMove)
       .map((column) => column.id),
   )
   const columnSorting = createSortable({
@@ -1160,8 +1162,7 @@ export function ReadOnlyTable<T, M>(
             <>
               <Show
                 when={
-                  props.controls?.columnReordering !== false &&
-                  movable().includes(column.id)
+                  props.controls?.columnReordering !== false && canMove(column)
                 }
               >
                 <TableColumnMove

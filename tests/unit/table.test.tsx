@@ -11,7 +11,7 @@ import {
   flush,
   onCleanup,
 } from 'solid-js'
-import { createTable } from '@wfe/components/table'
+import { createTable, Table } from '@wfe/components/table'
 import type {
   NativeColumnDef,
   NativeRowView,
@@ -19,6 +19,83 @@ import type {
 } from '@wfe/components/table'
 
 afterEach(cleanup)
+
+test('republishing the same row IDs refreshes filtering and facets from a plain Map', () => {
+  const records = new Map([['a', { name: 'Ada' }]])
+  const [ids, setIds] = createSignal(['a'])
+  const h = render(() => {
+    const table = createTable({
+      source: { ids, get: (id) => records.get(id) },
+      columns: [
+        {
+          id: 'name',
+          accessorKey: 'name',
+          filterFn: (name, query) => name === query,
+        },
+      ],
+      initialState: { columnFilters: [{ id: 'name', value: 'Ada' }] },
+    })
+    return (
+      <>
+        <output aria-label="Rows">{table.getRowIds().join(',')}</output>
+        <output aria-label="Facets">
+          {Array.from(
+            table.getVisibleColumns()[0]!.getFacetedUniqueValues()!.keys(),
+          ).join(',')}
+        </output>
+      </>
+    )
+  })
+  const rows = h.getByLabelText('Rows')
+  const facets = h.getByLabelText('Facets')
+  expect(rows.textContent).toBe('a')
+  expect(facets.textContent).toBe('Ada')
+  records.get('a')!.name = 'Bob'
+  setIds(['a'])
+  flush()
+  expect.soft(rows.textContent).toBe('')
+  expect(facets.textContent).toBe('Bob')
+})
+
+test('new groups use the composed leading columns after the caller replaces its array', () => {
+  const edge = (name: string) => ({
+    width: 20,
+    header: () => <th>{name} header</th>,
+    group: () => <td>{name} group</td>,
+  })
+  const first = edge('First')
+  const second = edge('Second')
+  const prior = [first, second]
+  const [composed, setComposed] = createSignal(false)
+  const [grouped, setGrouped] = createSignal(false)
+  const h = render(() => {
+    const table = createTable({
+      source: { ids: () => ['a'], get: () => ({ name: 'Ada' }) },
+      columns: [{ id: 'name', accessorKey: 'name' }],
+      state: {
+        get grouping() {
+          return grouped() ? ['name'] : []
+        },
+      },
+    })
+    return (
+      <Table
+        table={table}
+        leading={composed() ? first : undefined}
+        leadingColumns={composed() ? [second] : prior}
+      />
+    )
+  })
+  setComposed(true)
+  flush()
+  prior.length = 0
+  setGrouped(true)
+  flush()
+  expect(h.getByText('First header')).toBeTruthy()
+  expect(h.getByText('Second header')).toBeTruthy()
+  expect(h.queryByText('First group')).toBeTruthy()
+  expect(h.queryByText('Second group')).toBeTruthy()
+})
 type Item = {
   name: string
   score: number

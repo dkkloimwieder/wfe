@@ -1,5 +1,10 @@
 @import '../../shared/appearance/gallery-layout.css';
 
+.gallery-shell[data-ui-preset='default']
+  .gallery-stage:has(> .gallery-example-host[data-viewport='phone']) {
+  background: var(--ui-pane-surface);
+}
+
 .gallery-preview[data-gallery-entry] {
   padding: 0;
   height: 100dvh;

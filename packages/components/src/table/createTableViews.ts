@@ -66,13 +66,22 @@ export function createTableViews(options: {
     const baseline = initial()
     return state && baseline ? normalize(state, baseline) : state
   })
+  const currentFingerprint = createMemo(() => fingerprint(current()), {
+    lazy: true,
+  })
+  const selectedFingerprint = createMemo(
+    () => {
+      const view = selected()
+      const baseline = initial()
+      return view && baseline
+        ? fingerprint(normalize(view.state, baseline))
+        : null
+    },
+    { lazy: true },
+  )
   const dirty = createMemo(() => {
-    const view = selected()
-    const baseline = initial()
-    if (!view || !baseline) return false
-    return (
-      fingerprint(current()) !== fingerprint(normalize(view.state, baseline))
-    )
+    const saved = selectedFingerprint()
+    return saved !== null && currentFingerprint() !== saved
   })
   function fingerprint(state: TableViewState | undefined) {
     return JSON.stringify(copyTableViewValue(state))
@@ -81,7 +90,7 @@ export function createTableViews(options: {
     const baseline = initial()
     if (!baseline) return
     const state = normalize(view.state, baseline)
-    if (fingerprint(current()) !== fingerprint(state)) options.restore(state)
+    if (currentFingerprint() !== fingerprint(state)) options.restore(state)
     setSelectedId(view.id)
   }
   function choose(id: string) {

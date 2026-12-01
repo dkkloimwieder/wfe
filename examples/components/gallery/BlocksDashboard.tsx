@@ -155,25 +155,7 @@ export function DashboardContent(props: {
       (item) => inScope(item) && inDateRange(item.time, range()),
     ),
   )
-  const userCounts = createMemo(() =>
-    monthlyUsers.filter(
-      (item) => inScope(item) && item.application === application(),
-    ),
-  )
-  const activeTenants = () => new Set(usage().map((item) => item.tenant)).size
-  const previousActiveTenants = () =>
-    new Set(
-      usage()
-        .filter((item) => item.previousRequests > 0)
-        .map((item) => item.tenant),
-    ).size
-  const errorRate = () =>
-    total(refreshedUsage(), (row) => row.errors) /
-    (total(refreshedUsage(), (row) => row.requests) || 1)
-  const previousRequestCount = () =>
-    total(usage(), (row) => row.previousRequests)
-  const previousErrorRate = () =>
-    total(usage(), (row) => row.previousErrors) / previousRequestCount()
+  const hasUsage = createMemo(() => usage().length > 0)
   const series = createMemo(() =>
     applications.flatMap(({ name }, index) =>
       application() === 'All applications' || application() === name
@@ -343,6 +325,35 @@ export function DashboardContent(props: {
   }
 
   function Metrics() {
+    const userCounts = createMemo(() =>
+      monthlyUsers.filter(
+        (item) => inScope(item) && item.application === application(),
+      ),
+    )
+    const activeTenants = createMemo(
+      () => new Set(usage().map((item) => item.tenant)).size,
+    )
+    const previousActiveTenants = createMemo(
+      () =>
+        new Set(
+          usage()
+            .filter((item) => item.previousRequests > 0)
+            .map((item) => item.tenant),
+        ).size,
+    )
+    const errorRate = createMemo(
+      () =>
+        total(refreshedUsage(), (row) => row.errors) /
+        (total(refreshedUsage(), (row) => row.requests) || 1),
+    )
+    const previousRequestCount = createMemo(() =>
+      total(usage(), (row) => row.previousRequests),
+    )
+    const previousErrorRate = createMemo(
+      () =>
+        total(usage(), (row) => row.previousErrors) / previousRequestCount(),
+    )
+
     return (
       <TileRow
         columns={{ narrow: 1, medium: 2, wide: 4 }}
@@ -365,12 +376,12 @@ export function DashboardContent(props: {
         />
         <StatusTile
           label="Error rate"
-          value={usage().length ? percent.format(errorRate()) : '—'}
+          value={hasUsage() ? percent.format(errorRate()) : '—'}
           state={
-            !usage().length ? 'unknown' : errorRate() > 0.004 ? 'warning' : 'ok'
+            !hasUsage() ? 'unknown' : errorRate() > 0.004 ? 'warning' : 'ok'
           }
           detail={
-            !usage().length
+            !hasUsage()
               ? 'No requests in this range'
               : previousRequestCount()
                 ? `${signed.format((errorRate() - previousErrorRate()) * 100)} pp vs prior period`
@@ -392,7 +403,7 @@ export function DashboardContent(props: {
       <DashboardGrid minPanelWidth="22rem" gap="layout">
         <DashboardPanel title="Requests per application" titleAs="h3">
           <Show
-            when={usage().length && series().some((item) => item.visible)}
+            when={hasUsage() && series().some((item) => item.visible)}
             fallback={<EmptyState>No request series to display.</EmptyState>}
           >
             <Chart
@@ -414,7 +425,7 @@ export function DashboardContent(props: {
         </DashboardPanel>
         <DashboardPanel title="Usage by tenant" titleAs="h3">
           <Show
-            when={usage().length}
+            when={hasUsage()}
             fallback={<EmptyState>No usage in this date range.</EmptyState>}
           >
             <Chart

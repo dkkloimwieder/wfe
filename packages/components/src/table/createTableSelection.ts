@@ -61,10 +61,11 @@ export function createTableSelection(options: TableSelectionOptions) {
     return local
   }
   function bounds() {
-    const order = axes(),
-      state = accepted(),
-      range = state.value
-    if (!range || order !== state.axes) return
+    const state = accepted()
+    const range = state.value
+    if (!range) return
+    const order = axes()
+    if (order !== state.axes) return
     const ar = order.rows.index.get(range.anchor.row),
       fr = order.rows.index.get(range.focus.row)
     const ac = order.columns.index.get(range.anchor.column),

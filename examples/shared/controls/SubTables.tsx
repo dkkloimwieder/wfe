@@ -81,7 +81,7 @@ export function SubTables(props: { initiallyExpanded?: boolean } = {}) {
         title: 'Items',
         columns: { name: {}, status: {} },
       }}
-      bindings={{ ...children.get(id)! }}
+      bindings={children.get(id)!}
     />
   )
   return (
@@ -98,7 +98,9 @@ export function SubTables(props: { initiallyExpanded?: boolean } = {}) {
         bindings={{
           table: parent,
           selection,
-          controlsCollapsed: controlsCollapsed(),
+          get controlsCollapsed() {
+            return controlsCollapsed()
+          },
           onControlsCollapsedChange: setControlsCollapsed,
           rowDetails: {
             expanded: (id) => expanded().has(id),

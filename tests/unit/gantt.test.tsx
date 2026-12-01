@@ -19,6 +19,25 @@ const task = (id: string, rowId: string, label = id): GanttInterval => ({
   start: new Date('2026-10-03T00:00:00Z'),
   end: new Date('2026-10-07T00:00:00Z'),
 })
+
+test('changing the date range updates axis labels and retains the grid lines', () => {
+  const [dates, setDates] = createSignal(range)
+  const h = render(() => (
+    <Gantt rows={[{ id: 'a', label: 'A' }]} intervals={[]} range={dates()} />
+  ))
+  const axis = h.getByRole('columnheader', { name: 'Timeline, UTC' })
+  const line = h.container.querySelector('.ui-gantt-gridline')
+  expect(line).not.toBeNull()
+  expect(axis.textContent).toContain('Oct 1')
+
+  setDates({ start: range.end, end: new Date('2026-12-01T00:00:00Z') })
+  flush()
+
+  expect(axis.textContent).toContain('Nov 1')
+  expect(axis.textContent).not.toContain('Oct 1')
+  expect(h.container.querySelector('.ui-gantt-gridline')).toBe(line)
+})
+
 const scrollToDescriptor = Object.getOwnPropertyDescriptor(
   HTMLElement.prototype,
   'scrollTo',

@@ -4,6 +4,8 @@ import {
   For,
   Show,
   createEffect,
+  createMemo,
+  createProjection,
   createSignal,
   onCleanup,
   onSettled,
@@ -32,6 +34,8 @@ import {
   galleryPrimaryColor,
   galleryThemeOptions,
   galleryUrl,
+  isBlockApp,
+  setGalleryRouteOptions,
 } from './catalog'
 import type { GalleryRoute } from './catalog'
 import '../../shared/appearance/style.css'
@@ -54,7 +58,7 @@ function GalleryContent() {
   const [appearanceOpen, setAppearanceOpen] = createSignal(false)
   const [openGroups, setOpenGroups] = createSignal<Record<string, boolean>>({
     // Open the initial group. Later navigation reveals groups explicitly.
-    [entryFor(untrack(route).id).group]: true,
+    [entryFor(untrack(() => route().id)).group]: true,
   })
   function reveal(id: GalleryRoute['id']) {
     setOpenGroups((groups) => ({ ...groups, [entryFor(id).group]: true }))
@@ -71,14 +75,29 @@ function GalleryContent() {
       document.title = `${label} · Component gallery`
     },
   )
-  const routeUrl = (next: GalleryRoute) => {
+  const urlOverrides = () => {
     const { preset, scheme } = appearance.overrides()
-    const url = galleryUrl(appearance.url(), next, {
+    return {
       preset,
       scheme: scheme === undefined ? undefined : schemeIndex[scheme],
-    })
-    if (appearance.url().searchParams.has('galleryStress'))
-      url.searchParams.set('galleryStress', '')
+    }
+  }
+  const linkLocation = createProjection(() => {
+    const { pathname, hash, searchParams } = appearance.url()
+    return {
+      pathname,
+      hash,
+      sectionId:
+        searchParams.get('gallery') ?? searchParams.get('galleryPreview'),
+      stress: searchParams.has('galleryStress'),
+    }
+  })
+  function addStressFlag(params: URLSearchParams) {
+    if (linkLocation.stress) params.set('galleryStress', '')
+  }
+  const routeUrl = (next: GalleryRoute) => {
+    const url = galleryUrl(appearance.url(), next, urlOverrides())
+    addStressFlag(url.searchParams)
     return url
   }
   const directHref = () => {
@@ -86,9 +105,32 @@ function GalleryContent() {
     const url = galleryUrl(appearance.url(), current, current)
     return url.pathname + url.search + url.hash
   }
-  const href = (next: GalleryRoute) => {
-    const url = routeUrl(next)
-    return url.pathname + url.search + url.hash
+  const catalogQuery = createMemo(() => {
+    const { preset, scheme, decorations, primary, accent, layers, viewport } =
+      route()
+    const params = new URLSearchParams()
+    setGalleryRouteOptions(
+      params,
+      {
+        preset,
+        scheme,
+        decorations,
+        primary,
+        accent,
+        layers,
+        viewport,
+        state: 'normal',
+      },
+      urlOverrides(),
+    )
+    addStressFlag(params)
+    const query = params.toString()
+    return query ? `&${query}` : ''
+  })
+  function catalogHref(id: GalleryRoute['id']) {
+    const hash =
+      isBlockApp(id) && id === linkLocation.sectionId ? linkLocation.hash : ''
+    return `${linkLocation.pathname}?gallery=${encodeURIComponent(id)}${catalogQuery()}${hash}`
   }
   function focusTitle() {
     const attempt = ++focusAttempt
@@ -254,11 +296,7 @@ function GalleryContent() {
                     >
                       {(item) => (
                         <SidebarLink
-                          href={href({
-                            ...route(),
-                            id: item.id,
-                            state: 'normal',
-                          })}
+                          href={catalogHref(item.id)}
                           active={route().id === item.id}
                           onSelect={() =>
                             change(

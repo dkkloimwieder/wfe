@@ -576,13 +576,17 @@ export function SelectBase<
     { defer: true },
   )
 
-  const dataset: Accessor<SelectDataSet> = createMemo(() => ({
-    'data-expanded': disclosureState.isOpen() ? '' : undefined,
-    'data-closed': !disclosureState.isOpen() ? '' : undefined,
-  }))
+  const attributes: SelectDataSet = {
+    get 'data-expanded'() {
+      return disclosureState.isOpen() ? '' : undefined
+    },
+    get 'data-closed'() {
+      return !disclosureState.isOpen() ? '' : undefined
+    },
+  }
 
   const context: SelectContextValue = {
-    dataset,
+    dataset: () => attributes,
     isOpen: disclosureState.isOpen,
     isDisabled: () => formControlContext.isDisabled() ?? false,
     isMultiple: () => access(mergedProps.selectionMode) === 'multiple',
@@ -636,7 +640,7 @@ export function SelectBase<
             role="group"
             id={access(formControlProps.id)}
             {...formControlContext.dataset()}
-            {...dataset()}
+            {...attributes}
             {...others}
           />
         </Popper>

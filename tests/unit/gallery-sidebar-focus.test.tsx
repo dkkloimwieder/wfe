@@ -6,7 +6,9 @@ import {
   waitFor,
 } from '@solidjs/testing-library'
 import { afterEach, expect, test, vi } from 'vitest'
+import { createMemo, createRoot, flush, untrack } from 'solid-js'
 import { Gallery } from '../../examples/components/gallery/Gallery'
+import { useGalleryAppearance } from '../../examples/components/gallery/galleryAppearance'
 
 vi.mock('../../examples/components/gallery/Preview', () => ({
   GalleryExample: () => null,
@@ -18,6 +20,44 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   window.history.replaceState(null, '', initialUrl)
+})
+
+test('width and appearance changes update the route fields independently', () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  window.history.replaceState(null, '', '?gallery=fields&preset=vanilla')
+  const { appearance, selected, readId, dispose } = createRoot((dispose) => {
+    const appearance = useGalleryAppearance()
+    const readId = vi.fn(() => appearance.route().id)
+    const selected = createMemo(readId)
+    return { appearance, selected, readId, dispose }
+  })
+  try {
+    expect(untrack(selected)).toBe('fields')
+    readId.mockClear()
+    appearance.setUrl(
+      new URL('?gallery=fields&viewport=phone&preset=laser', location.href),
+    )
+    flush()
+    expect(untrack(appearance.route)).toMatchObject({
+      viewport: 'phone',
+      preset: 'laser',
+    })
+    expect(untrack(selected)).toBe('fields')
+    expect(readId).not.toHaveBeenCalled()
+
+    appearance.setUrl(
+      new URL('?gallery=numbers&viewport=phone&preset=laser', location.href),
+    )
+    flush()
+    expect(untrack(selected)).toBe('numbers')
+    expect(readId).toHaveBeenCalledTimes(1)
+  } finally {
+    dispose()
+  }
 })
 
 test('navigation from the compact catalog flyout focuses the new heading', async () => {

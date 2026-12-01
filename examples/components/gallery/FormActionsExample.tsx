@@ -11,7 +11,11 @@ import {
   Label,
 } from '@wfe/components'
 import { createForm } from '@wfe/form'
-import { FormView } from '@wfe/generator'
+import { FormView, type FormDescription } from '@wfe/generator'
+
+const fields = [
+  { field: 'name', label: 'Name', control: 'text', required: true },
+] satisfies FormDescription<{ name: string }>['fields']
 
 /** This example application owns submission, availability, and callbacks. */
 export function FormActionsExample() {
@@ -63,9 +67,7 @@ export function FormActionsExample() {
         <FormView
           description={{
             id: 'gallery-form-actions',
-            fields: [
-              { field: 'name', label: 'Name', control: 'text', required: true },
-            ],
+            fields,
             submit: { id: 'save', label: 'Save', iconOnly: iconOnly() },
             actions: [{ id: 'cancel', label: 'Cancel', iconOnly: iconOnly() }],
           }}

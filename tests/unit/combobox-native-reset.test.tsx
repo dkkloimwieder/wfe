@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@solidjs/testing-library'
 import { OBSERVE, createSignal, flush } from 'solid-js'
+import { attribution } from 'solid-js/attribution'
 import { Combobox } from '@wfe/components'
 import { expectUnitWarnings } from './diagnostics'
 
@@ -11,6 +12,39 @@ const settle = async () => {
   flush()
   await Promise.resolve()
 }
+
+test('controlled combobox text edits keep the existing empty draft', () => {
+  const release = attribution.enable({ log: false })
+  const capture = OBSERVE!.diagnostics.capture()
+  try {
+    const h = mount(true)
+    for (const value of [
+      'a',
+      'ab',
+      'abc',
+      'abcd',
+      'abcde',
+      'abcdef',
+      'abcdefg',
+      'abcdefgh',
+    ]) {
+      fireEvent.input(h.input, { target: { value } })
+      flush()
+      expect(h.input.value).toBe(value)
+    }
+    const drafts = capture
+      .stop()
+      .filter(
+        (event) =>
+          event.code === 'UNSTABLE_MEMO_OUTPUT' &&
+          event.nodeName === 'inputDraft',
+      )
+    expect(drafts).toEqual([])
+  } finally {
+    capture.stop()
+    release()
+  }
+})
 
 function mount(controlledText = false, uncontrolled = false) {
   const [value, setValue] = createSignal<string | null>('Beta')

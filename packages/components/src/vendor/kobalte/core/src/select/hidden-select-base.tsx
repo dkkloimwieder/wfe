@@ -9,6 +9,7 @@
 import {
   For,
   createEffect,
+  createMemo,
   createSignal,
   omit,
   onCleanup,
@@ -87,14 +88,20 @@ export function HiddenSelectBase(props: HiddenSelectBaseProps) {
     disposed = true
   })
 
-  const optionKeys = () => {
+  const optionKeys = createMemo<string[]>((previous) => {
     const keys = props.isVirtualized
       ? []
       : [...props.collection.getKeys()].filter(
           (key) => props.collection.getItem(key)?.type === 'item',
         )
-    return [...new Set([...props.selectionManager.selectedKeys(), ...keys])]
-  }
+    const next = [
+      ...new Set([...props.selectionManager.selectedKeys(), ...keys]),
+    ]
+    return previous?.length === next.length &&
+      next.every((key, index) => key === previous[index])
+      ? previous
+      : next
+  })
 
   // Native reset changes option properties after the reset event. Queue from
   // capture so accepted values return before reset handlers flush bindings.

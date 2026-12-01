@@ -59,15 +59,19 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
       throw new Error('SidebarContextSwitcher options require unique IDs.')
     return values
   })
-  const matches = createMemo(() => {
+  const matches = createMemo<readonly string[]>((previous) => {
     const language = locale()
-    return matchSorter([...options().values()], query(), {
+    const result = matchSorter([...options().values()], query(), {
       keys: ['kind', 'name'],
       baseSort: language
         ? (left, right) =>
             left.rankedValue.localeCompare(right.rankedValue, language)
         : undefined,
     }).map((item) => item.id)
+    return previous?.length === result.length &&
+      result.every((id, index) => id === previous[index])
+      ? previous
+      : result
   })
   const text = (item: SidebarContext) => `${item.kind} ${item.name}`
   const label = () => props.label ?? 'Change context'
@@ -76,10 +80,13 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
     return parent ? ':' + parent.id : undefined
   })
   let alive = true
-  let focused: HTMLButtonElement | undefined
+  const [focused, setFocused] = createSignal<{
+    node: HTMLButtonElement
+    disabled: () => boolean | undefined
+  }>()
+  const focusedDisabled = createMemo(() => focused()?.disabled())
   onCleanup(() => {
     alive = false
-    focused = undefined
   })
 
   function changeOpen(next: boolean) {
@@ -133,23 +140,31 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
     items[index]?.focus()
   }
   createEffect(
-    () => [props.disabled, matches(), props.parent] as const,
+    () =>
+      [
+        props.disabled,
+        options(),
+        matches(),
+        props.parent,
+        focusedDisabled(),
+      ] as const,
     () => {
-      const previous = focused
+      const previous = untrack(focused)
       const field = untrack(input)
       queueMicrotask(() => {
         if (
           !alive ||
           !untrack(() => open() && !props.disabled) ||
           !previous ||
-          focused !== previous ||
+          untrack(focused) !== previous ||
           !field?.isConnected
         )
           return
+        const { node } = previous
         const active = field.ownerDocument.activeElement
         if (
-          (!previous.isConnected || previous.disabled) &&
-          (active === previous || active === field.ownerDocument.body)
+          (!node.isConnected || node.disabled) &&
+          (active === node || active === field.ownerDocument.body)
         )
           field.focus()
       })
@@ -230,7 +245,10 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
                   class="ui-sidebar-context-parent"
                   disabled={props.disabled || props.parent?.disabled}
                   onFocus={(event) => {
-                    focused = event.currentTarget
+                    setFocused({
+                      node: event.currentTarget,
+                      disabled: () => props.parent?.disabled,
+                    })
                   }}
                   onClick={() => {
                     if (props.parent && ':' + props.parent.id === key)
@@ -269,7 +287,10 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
                           props.value.id === id ? 'true' : undefined
                         }
                         onFocus={(event) => {
-                          focused = event.currentTarget
+                          setFocused({
+                            node: event.currentTarget,
+                            disabled: () => item().disabled,
+                          })
                         }}
                         onKeyDown={(event) => move(event)}
                         onClick={() => request(options().get(id))}

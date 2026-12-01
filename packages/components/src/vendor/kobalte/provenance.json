@@ -31,7 +31,7 @@
     },
     "core/src/combobox/combobox-base.tsx": {
       "upstreamSha256": "56463e986f4c7c008a4a42ba83c31c872213236de1547165fc8af9fcac4a3694",
-      "localSha256": "0419eb63d5e247932c52a8d95cd72e8ce662c6659041615a480aefd980a7ca9a"
+      "localSha256": "fe8b5168a4dfba2defc506a4fc1254273d88fb80432265f1b744a9800d1be709"
     },
     "core/src/combobox/combobox-content.tsx": {
       "upstreamSha256": "7545e2833b0ee4267c6636048ebf904c6a749dbce09e0ee5689908cdd69d13f2",
@@ -107,7 +107,7 @@
     },
     "core/src/form-control/create-form-control.tsx": {
       "upstreamSha256": "52ead3c2375aab9f90e38a54e27412f5230544bb22cad88e46bdb136d41b58df",
-      "localSha256": "06cde0f87724182e776bc720a026e440452cf6cc8ca7b67d2934c5d697c27a5f"
+      "localSha256": "fbc6fc95e41ded270d2c8e75e69f8fb8c3017c7911a9d41f9240163b6770cec8"
     },
     "core/src/form-control/form-control-context.tsx": {
       "upstreamSha256": "345ba63f0fd0cfc7865f941b537dcc306b243a8e90324d4fab04f603ced260c3",
@@ -171,7 +171,7 @@
     },
     "core/src/list/create-single-select-list-state.ts": {
       "upstreamSha256": "bbbfe5e6a3426585c0c6b24a7712b2b20169947eef1273b986ba2fe702293281",
-      "localSha256": "dd97d4e070a05a23d33c276c5723246b8d2374ecf107bdf7c9618195ec5da930"
+      "localSha256": "c95ab5df0164a52e78bf54fb70567392d4eca34f1ad99b925fe0e297adbc2437"
     },
     "core/src/list/index.ts": {
       "upstreamSha256": "6c50b713c91f6606b2edd79a3cfc5102a8d0d52682b45fff8c62f2b1386a5a12",
@@ -211,7 +211,7 @@
     },
     "core/src/listbox/listbox-item.tsx": {
       "upstreamSha256": "2e7400eac5057bd05d58a16869db36becf08f51fb616e4b0ee549a8813857502",
-      "localSha256": "129c17282b86616abfe184e54b450635b00e5c7b12d774d232a4ec62965a69aa"
+      "localSha256": "698292451eea98edb68b621b8c883cbfccbbe5763fd9d4e7fffa2694846d0324"
     },
     "core/src/listbox/listbox-root.tsx": {
       "upstreamSha256": "045c776361a7d5d4013a90e868ca7dec9a91120ff596e1d26e623a418cdef946",
@@ -343,7 +343,7 @@
     },
     "core/src/select/hidden-select-base.tsx": {
       "upstreamSha256": "23936033d6b734cc5a228c3072df43d647624905ee8a993ad04ae9efa7016838",
-      "localSha256": "e69959a42061c0ef8721a28d6d5671e9317dfdebc988967e170b9c908407e403"
+      "localSha256": "2533afdd56a4ee5c4301983602085bb49581c674165bd83bcd2b6c7b873c95b6"
     },
     "core/src/select/index.tsx": {
       "upstreamSha256": "703640b1f494fdfc0dcc5f5c261651c54c0609fb94ce33c07338cf2000d2d4ba",
@@ -351,7 +351,7 @@
     },
     "core/src/select/select-base.tsx": {
       "upstreamSha256": "96659e93e1ebd146d4a18b8f5d986c1e088d4283956f050a060e0df1c13465e7",
-      "localSha256": "2040aceca66c0e943115138157c368d734c6c09c90364d5977659ec08f09af29"
+      "localSha256": "79f51c74fda1fce8cb0f4556b2580df5e18f05c203146b4cf4279139ce3a6c93"
     },
     "core/src/select/select-content.tsx": {
       "upstreamSha256": "75f9d9d9a3ac570a9805d952ea3aec8a2d87b942e1e74c7c3be8c17698a97b27",
@@ -399,7 +399,7 @@
     },
     "core/src/selection/create-multiple-selection-state.ts": {
       "upstreamSha256": "a923e491fad439ecc271eb249edcea61568477c77b6eb05b6cf89b5f01a72415",
-      "localSha256": "6eb1be3d210240a0c898bc7f083614b68c91acb2698a821811547d1453b8622c"
+      "localSha256": "6dd6ef0fca4b275e96fbd73c0d4936fde86be4d8a066091f5797624c0a84282c"
     },
     "core/src/selection/create-selectable-collection.ts": {
       "upstreamSha256": "6e78d0791b4c5c08e14ee6f2ba6c8385bb97217d383c3dedcb5c86f89c83e856",
@@ -499,7 +499,7 @@
     },
     "core/src/checkbox/checkbox-root.tsx": {
       "upstreamSha256": "1ffa3b23ad07a42ba8bb83954611b99b7ff62617e7ff51212ab448aecdc8d886",
-      "localSha256": "f3c1b9e80db1c490cb931c10f0c49a2fc541f280185ad1bb74c26013a56a5406"
+      "localSha256": "14184989bbed7be83a2a34519efb6fb067fffe961bb3ef22b4b0a5d06a7bb59f"
     },
     "core/src/checkbox/index.tsx": {
       "upstreamSha256": "bdd06880a0dee7ccc6069267c3a51d1c5703d39a6665fd810f5c18253724f8c8",
@@ -551,7 +551,7 @@
     },
     "core/src/radio-group/radio-group-item.tsx": {
       "upstreamSha256": "ee88500a7de49e5c332f267fed561621cc822f88210d8222d7d61b5005168991",
-      "localSha256": "d536295ca0a92ed70124780c49449597ca961be6b8b6c96cd40d6d9bb8c90dc0"
+      "localSha256": "1b5d95dc9405f74e1d58b5d14df24fd2899bdb4ad4fc00aa20098b99835701f3"
     },
     "core/src/radio-group/radio-group-item-control.tsx": {
       "upstreamSha256": "86b9b9fadb6da4bcf60a27241611b910d09372353923646a7efcd06488f63723",
@@ -967,6 +967,32 @@
       ],
       "change": "Derive selection behavior from configuration and request state. Track focus by item key and preserve equal listbox attributes. Derive the element tag from the actual element or its fallback.",
       "reason": "wfe-w2y.60.84 and wfe-w2y.60.85"
+    },
+    "diagnostics:attribute-keys-and-tabs": {
+      "sources": [
+        "core/src/checkbox/checkbox-root.tsx",
+        "core/src/combobox/combobox-base.tsx",
+        "core/src/form-control/create-form-control.tsx",
+        "core/src/list/create-single-select-list-state.ts",
+        "core/src/listbox/listbox-item.tsx",
+        "core/src/radio-group/radio-group-item.tsx",
+        "core/src/select/select-base.tsx"
+      ],
+      "change": "Track each attribute value through a fixed key. Remove the unused selected item projection in Tabs.",
+      "reason": "wfe-bnb and wfe-cip"
+    },
+    "diagnostics:controlled-combobox-draft": {
+      "sources": ["core/src/combobox/combobox-base.tsx"],
+      "change": "Reuse the empty draft during controlled text edits and preserve the selection reset token.",
+      "reason": "wfe-w2y.60.89"
+    },
+    "diagnostics:narrow-select-reads": {
+      "sources": [
+        "core/src/select/hidden-select-base.tsx",
+        "core/src/selection/create-multiple-selection-state.ts"
+      ],
+      "change": "Read selected keys only in replace mode. Keep the ordered native option keys when their values stay the same.",
+      "reason": "wfe-lod"
     },
     "diagnostics:tabs-focus": {
       "sources": [

@@ -22,6 +22,8 @@ import {
 } from './shared'
 import type { Actions } from './shared'
 
+const noHeaderAliases: Readonly<Record<string, string | undefined>> = {}
+
 function headerLabel(value: unknown, fallback: string): string {
   return typeof value === 'string'
     ? value
@@ -114,8 +116,7 @@ export function TableView<Row, Meta, D extends TableDescription>(
         )
       }
     }
-    const headerAliases: Readonly<Record<string, string | undefined>> =
-      props.bindings.headerAliases?.() ?? {}
+    const headerAliases = props.bindings.headerAliases?.() ?? noHeaderAliases
     for (const id of Object.keys(headerAliases)) {
       requireValue(
         Object.hasOwn(value.columns, id),

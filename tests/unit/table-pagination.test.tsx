@@ -148,6 +148,42 @@ for (const options of [[0], [1, 1], [1.5], [], [2]]) {
   })
 }
 
+test('changing page size rereads and validates the full options sequence', () => {
+  const [value, setValue] = createSignal(10)
+  const options = [10, 20]
+  const pageSize = {
+    options,
+    get value() {
+      return value()
+    },
+    onValueChange() {},
+  }
+  const h = render(() => (
+    <Errored fallback={(error) => <p role="alert">{String(error())}</p>}>
+      <TablePagination
+        hasPrevious={false}
+        hasNext={false}
+        onPrevious={() => {}}
+        onNext={() => {}}
+        pageSize={pageSize}
+      />
+    </Errored>
+  ))
+  const trigger = h.getByRole('button', { name: 'Page size 10' })
+  expect(trigger.textContent).toBe('10')
+  options[1] = 50
+  setValue(50)
+  flush()
+  expect.soft(trigger.textContent).toBe('50')
+  options[0] = 20
+  options[1] = 20
+  setValue(20)
+  flush()
+  expect(h.queryByRole('alert')?.textContent ?? '').toContain(
+    'Table page size must be a positive integer',
+  )
+})
+
 test('callers omit built-in controls independently and keep their header actions', () => {
   const [controls, setControls] = createSignal(false)
   const [refresh, setRefresh] = createSignal(false)

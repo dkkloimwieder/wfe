@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Restore the accepted NumberInput value in the active locale when the form resets.
+- Use the gallery pane color beside the 320 px phone preview in Sketchy.
+
 ## v0.0.16 (2026-11-30)
 
 - The Clean preset from v0.0.15 now uses blue as its default primary color in light and dark modes. Black and white mode keeps black as the default primary. With a blue primary, the third chart series uses the text color. Set `primary="neutral"` to restore the former default. Gantt resize handles in Clean use the neutral focus ring for every primary.

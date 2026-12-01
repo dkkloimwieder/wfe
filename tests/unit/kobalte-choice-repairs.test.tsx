@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library'
 import { createSignal, flush } from 'solid-js'
 import { afterEach, expect, test, vi } from 'vitest'
-import { DropdownMenu, Select } from '@wfe/components'
+import { DropdownMenu, Select, SelectField } from '@wfe/components'
 import * as VendorSelect from '../../packages/components/src/vendor/kobalte/core/src/select'
 
 afterEach(() => {
@@ -147,4 +147,52 @@ test('vendored Select prunes missing uncontrolled selections without a diagnosti
   const option = await h.findByRole('option', { name: 'Beta' })
   expect(option.getAttribute('aria-selected')).toBe('true')
   checkDiagnostics()
+})
+
+test('controlled Select submits the republished option key after an in-place edit', () => {
+  const option = { id: 'a', label: 'Alpha' }
+  const [options, setOptions] = createSignal([option])
+  const h = render(() => (
+    <form>
+      <Select
+        name="choice"
+        options={options()}
+        optionValue="id"
+        optionTextValue="label"
+        value={options()[0]}
+      >
+        <Select.Trigger aria-label="Pick" />
+        <Select.HiddenSelect />
+      </Select>
+    </form>
+  ))
+  const form = h.container.querySelector('form')!
+  expect(new FormData(form).get('choice')).toBe('a')
+  option.id = 'b'
+  setOptions([option])
+  flush()
+  expect(new FormData(form).get('choice')).toBe('b')
+})
+
+test('SelectField shows the republished option label after an in-place edit', () => {
+  const choice = { value: 'a', label: 'Old' }
+  const [choices, setChoices] = createSignal([choice])
+  const h = render(() => (
+    <SelectField
+      label="Pick"
+      choices={choices()}
+      value="a"
+      name="choice"
+      onValueChange={() => {}}
+    />
+  ))
+  const trigger = h.getByRole('button', { name: 'Pick Old' })
+  const native = h.container.querySelector('select')!
+  expect(trigger.textContent).toBe('Old')
+  expect(native.selectedOptions[0]?.textContent).toBe('Old')
+  choice.label = 'New'
+  setChoices([choice])
+  flush()
+  expect(trigger.textContent).toBe('New')
+  expect(native.selectedOptions[0]?.textContent).toBe('New')
 })

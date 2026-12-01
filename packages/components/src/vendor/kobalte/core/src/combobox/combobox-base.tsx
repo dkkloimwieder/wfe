@@ -54,7 +54,7 @@ import type { CollectionNode } from '../primitives/index.ts'
 import type { PopperRootOptions } from '../popper/index.tsx'
 import type { FormControlDataSet } from '../form-control/index.ts'
 import type { ElementOf, PolymorphicProps } from '../polymorphic/index.tsx'
-import type { Accessor, Component } from 'solid-js'
+import type { Component } from 'solid-js'
 import type {
   ComboboxContextValue,
   ComboboxDataSet,
@@ -583,7 +583,9 @@ export function ComboboxBase<
     reset?: { value: string }
   }>((previous) => {
     if (mergedProps.inputValue !== undefined)
-      return { value: '', reset: previous?.reset }
+      return previous?.value === ''
+        ? previous
+        : { value: '', reset: previous?.reset }
     const selected = selection.selectedKeys()
     // A changed selection resets the draft. Option updates alone leave
     // typed text in place, as they did with the selection subscription.
@@ -930,13 +932,17 @@ export function ComboboxBase<
     },
   )
 
-  const dataset: Accessor<ComboboxDataSet> = createMemo(() => ({
-    'data-expanded': disclosureState.isOpen() ? '' : undefined,
-    'data-closed': !disclosureState.isOpen() ? '' : undefined,
-  }))
+  const attributes: ComboboxDataSet = {
+    get 'data-expanded'() {
+      return disclosureState.isOpen() ? '' : undefined
+    },
+    get 'data-closed'() {
+      return !disclosureState.isOpen() ? '' : undefined
+    },
+  }
 
   const context: ComboboxContextValue = {
-    dataset,
+    dataset: () => attributes,
     isOpen: disclosureState.isOpen,
     isDisabled: () => formControlContext.isDisabled() ?? false,
     isMultiple: () => access(mergedProps.selectionMode) === 'multiple',
@@ -997,7 +1003,7 @@ export function ComboboxBase<
             role="group"
             id={access(formControlProps.id)}
             {...formControlContext.dataset()}
-            {...dataset()}
+            {...attributes}
             {...others}
           />
         </Popper>

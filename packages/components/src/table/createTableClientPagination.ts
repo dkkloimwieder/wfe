@@ -102,6 +102,21 @@ export function createTableClientPagination<T, M>(
       return false
     })
   })
+  const pageSize: NonNullable<TablePaginationProps['pageSize']> = {
+    get value() {
+      return size()!
+    },
+    get options() {
+      return configuration()!.pageSizes
+    },
+    onValueChange(value) {
+      const current = configuration()
+      if (!current || !current.pageSizes.includes(value) || value === size())
+        return
+      if (current.pageSize === undefined) setLocalSize(value)
+      current.onPageSizeChange?.(value)
+    },
+  }
   const pagination: TablePaginationProps = {
     get hasPrevious() {
       return page() > 0
@@ -117,25 +132,8 @@ export function createTableClientPagination<T, M>(
     },
     onPrevious: () => changePage(Math.max(0, page() - 1)),
     onNext: () => changePage(Math.min(page() + 1, pageCount() - 1)),
-    get pageSize(): TablePaginationProps['pageSize'] {
-      const options = configuration()?.pageSizes
-      return (
-        options && {
-          value: size()!,
-          options,
-          onValueChange(value) {
-            const current = configuration()
-            if (
-              !current ||
-              !current.pageSizes.includes(value) ||
-              value === size()
-            )
-              return
-            if (current.pageSize === undefined) setLocalSize(value)
-            current.onPageSizeChange?.(value)
-          },
-        }
-      )
+    get pageSize() {
+      return enabled() ? pageSize : undefined
     },
   }
   return { rows, displayKeys, pagination, reset }

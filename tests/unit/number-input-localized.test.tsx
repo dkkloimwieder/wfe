@@ -210,6 +210,100 @@ test('step keys use the min grid and stay on the accepted value after rejection'
   expect(h.formValue()).toBe('0.1')
 })
 
+test('native reset restores the latest accepted amount in the active locale', async () => {
+  const [locale, setLocale] = createSignal('de-DE')
+  const h = field(
+    {
+      get locale() {
+        return locale()
+      },
+    },
+    1234.5,
+  )
+  const form = h.input.form!
+  const settleReset = async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+    flush()
+  }
+  h.setValue(2345.75)
+  setLocale('en-US')
+  flush()
+  h.input.focus()
+  h.reject()
+  h.edit('9')
+  form.reset()
+  expect(h.input.value).toBe('2,345.75')
+  await settleReset()
+  expect(h.input.defaultValue).toBe('2,345.75')
+  expect(h.input.value).toBe('2,345.75')
+  expect(h.formValue()).toBe('2345.75')
+
+  h.edit('1e-')
+  form.addEventListener('reset', (event) => event.preventDefault(), {
+    once: true,
+  })
+  form.reset()
+  await settleReset()
+  expect(h.input.value).toBe('1e-')
+  expect(h.input.validity.customError).toBe(true)
+
+  form.reset()
+  expect(h.input.value).toBe('2,345.75')
+  await settleReset()
+  expect(h.input.value).toBe('2,345.75')
+  expect(h.input.validity.customError).toBe(false)
+  expect(h.change).toHaveBeenCalledExactlyOnceWith(9, expect.any(InputEvent))
+})
+
+test('both replacement number inputs preserve native validity for the draft', () => {
+  const [steppers, setSteppers] = createSignal(false)
+  const h = field(
+    {
+      get steppers() {
+        return steppers()
+      },
+    },
+    2,
+  )
+  h.edit('1e-')
+  const form = h.input.form!
+  expect(h.input.validity.customError).toBe(true)
+  let previous = h.input
+  for (const enabled of [true, false]) {
+    setSteppers(enabled)
+    flush()
+    const current = h.getByLabelText<HTMLInputElement>('Amount')
+    expect(current).not.toBe(previous)
+    expect(current.value).toBe('1e-')
+    expect(current.validity.customError).toBe(true)
+    expect(form.checkValidity()).toBe(false)
+    previous = current
+  }
+  expect(h.formValue()).toBe('2')
+})
+
+test('Home and End request the updated signed zero bounds', () => {
+  const [bound, setBound] = createSignal<number>(0, { equals: Object.is })
+  const h = field(
+    {
+      step: 1,
+      get min() {
+        return bound()
+      },
+      get max() {
+        return bound()
+      },
+    },
+    1,
+  )
+  h.reject()
+  setBound(-0)
+  flush()
+  h.press('Home')
+  h.press('End')
+  expect(h.change.mock.calls.map(([value]) => value)).toEqual([-0, -0])
+})
+
 test('wheel stepping requires opt-in and input focus', () => {
   const h = field({ stepOnWheel: true, step: 2 }, 10)
   const scroll = () => {

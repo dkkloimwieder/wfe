@@ -29,7 +29,13 @@ export function ChartLegend(props: ChartLegendProps) {
     }
     return byId
   })
-  const ids = createMemo(() => [...items().keys()])
+  const ids = createMemo<readonly string[]>((previous) => {
+    const next = [...items().keys()]
+    return previous?.length === next.length &&
+      next.every((id, index) => id === previous[index])
+      ? previous
+      : next
+  })
   return (
     <div
       data-ui=""

@@ -16,10 +16,29 @@ export function createFormControl(
   props: Parameters<typeof _createFormControl>[0],
 ): { formControlContext: ReturnType<typeof _createFormControl> } {
   const context = _createFormControl(props)
+  // The attribute names are fixed while each attribute tracks its own value.
+  const dataset: ReturnType<typeof context.dataset> = {
+    get 'data-valid'() {
+      return context.validationState() === 'valid' ? '' : undefined
+    },
+    get 'data-invalid'() {
+      return context.validationState() === 'invalid' ? '' : undefined
+    },
+    get 'data-required'() {
+      return context.isRequired() ? '' : undefined
+    },
+    get 'data-disabled'() {
+      return context.isDisabled() ? '' : undefined
+    },
+    get 'data-readonly'() {
+      return context.isReadOnly() ? '' : undefined
+    },
+  }
   if (!isServer) {
     return {
       formControlContext: {
         ...context,
+        dataset: () => dataset,
         getAriaDescribedBy(describedBy) {
           if (context.validationState() === 'invalid')
             return context.getAriaDescribedBy(describedBy)
@@ -51,6 +70,7 @@ export function createFormControl(
   return {
     formControlContext: {
       ...context,
+      dataset: () => dataset,
       labelId: () => ids.label,
       fieldId: () => ids.field,
       descriptionId: () => ids.description,
