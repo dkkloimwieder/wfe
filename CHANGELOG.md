@@ -1,9 +1,13 @@
 # Changelog
 
-## Unreleased
+## v0.0.17 (2026-11-30)
 
 - Restore the accepted NumberInput value in the active locale when the form resets.
 - Use the gallery pane color beside the 320 px phone preview in Sketchy.
+- NumberInput native validity follows the current input when `steppers` replaces the element.
+- Controls, tables, Gantt, charts, and gallery recipes read narrower parts of their state. Select and the table source still publish fresh arrays so that changed records stay visible.
+
+On the final source, types, unit types, example types, lint, format, integrity, the vendor audit, and the component reference check passed. The same source passed 271 unit tests in 25 files, the package build, all 12 public export tests, server rendering, and package consumer checks. One Chromium stress repeat covered ten gallery entries with no page errors or failed requests. It logged 21 Solid diagnostics apart from `HOT_SCOPE_TIME`, with 17 from accepted unstable outputs of Select and the table source. The review covered the changes before the last repair pass. After v0.0.15, the test runs did not repeat the full unit suite, hydration suites, contracts, or the full browser stages.
 
 ## v0.0.16 (2026-11-30)
 
