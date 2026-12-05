@@ -68,8 +68,8 @@
     "@solidjs/web": "2.0.4",
     "@wfe/agent": "workspace:*",
     "solid-js": "2.0.4",
-    "tsdown": "0.23.5",
+    "tsdown": "0.23.8",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.1"
   }
 }

@@ -1,7 +1,8 @@
 diff --git a/dist/index.js b/dist/index.js
+index 981d3772d4ffdad88c351a49b8cb638a4bff05cf..a7fd2c0f9c9354b1d9d59c25d56d1d6d9248a39d 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -321,10 +321,14 @@
+@@ -357,10 +357,14 @@ function makeInteractOutside(el, options) {
  			}
  		}));
  	};
@@ -15,6 +16,6 @@ diff --git a/dist/index.js b/dist/index.js
 +		}
  		ownerDoc.addEventListener("pointerdown", onPointerDown, true);
 -		ownerDoc.addEventListener("focusin", onFocusIn, true);
- 	}, 0);
- 	return () => {
- 		window.clearTimeout(pointerDownTimeoutId);
+ 		ownerDoc.addEventListener("click", onClick);
+ 		ownerDoc.addEventListener("pointermove", onPointerMove, true);
+ 		ownerDoc.addEventListener("pointerup", onPointerUp, true);

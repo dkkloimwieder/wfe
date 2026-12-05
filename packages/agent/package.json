@@ -31,7 +31,7 @@
   "devDependencies": {
     "@solidjs/web": "2.0.4",
     "solid-js": "2.0.4",
-    "tsdown": "0.23.5",
+    "tsdown": "0.23.8",
     "typescript": "7.0.2"
   }
 }

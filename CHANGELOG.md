@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Update development tools and runtime dependencies. Vite and tsdown share one Rolldown version.
+- Rebase the Solid Primitives patches to preserve immediate focus detection and the shared scroll registry.
+
 ## v0.0.17 (2026-11-30)
 
 - Restore the accepted NumberInput value in the active locale when the form resets.

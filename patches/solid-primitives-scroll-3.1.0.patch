@@ -1,4 +1,5 @@
 diff --git a/dist/preventScroll.js b/dist/preventScroll.js
+index 398594337990ffd70cca2307918da1c59e212d7e..67fa7de0d86a51a4b90f5ed543dad40b2713c7d8 100644
 --- a/dist/preventScroll.js
 +++ b/dist/preventScroll.js
 @@ -1,5 +1,5 @@
@@ -8,7 +9,7 @@ diff --git a/dist/preventScroll.js b/dist/preventScroll.js
  import { isServer } from "@solidjs/web";
  import { access, contains, globalRegistry } from "@solid-primitives/utils";
  // src/preventScroll.ts
-@@ -15,7 +15,7 @@
+@@ -15,7 +15,7 @@ import { access, contains, globalRegistry } from "@solid-primitives/utils";
  * https://github.com/theKashey/react-remove-scroll
  */
  const getRegistry = () => globalRegistry("@solid-primitives/scroll:prevent-scroll", () => ({

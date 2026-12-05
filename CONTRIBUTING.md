@@ -13,9 +13,11 @@ Preserve upstream license text, attribution, original hashes, and documented loc
 Use Node 22.22.2 or newer in the 22.x line, or 24.15.0 or newer in the 24.x line.
 Node 26 and newer are also supported.
 Use pnpm 12.4.1.
-These versions support the pinned development tools. The library packages keep their separate consumer engine declarations.
-The workspace pins Solid, Web, and Signals to 2.0.4.
-It pins the compiler and Babel plugin to 2.0.3.
+Library package manifests declare their own consumer engine requirements.
+Package manifests, `pnpm-workspace.yaml`, and `pnpm-lock.yaml` define dependency and tool versions.
+Use one copy of Rolldown for Vite and tsdown.
+Use Oxlint for the lint gate.
+Run `pnpm lint:types` for the separate type-aware pass with Oxlint Tsgolint.
 From the repository root, install with `pnpm install --frozen-lockfile`.
 Run `pnpm check` before committing a change.
 It type-checks every unit test with the package compiler rules.

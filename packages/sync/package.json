@@ -28,8 +28,8 @@
     "types": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@tanstack/db": "1.0.0-rc.1.6",
-    "@tanstack/db-ivm": "1.0.0-rc.1.4"
+    "@tanstack/db": "1.0.0-rc.1.7",
+    "@tanstack/db-ivm": "1.0.0-rc.1.5"
   },
   "peerDependencies": {
     "solid-js": ">=2.0.0-rc.21 <3.0.0"
@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "solid-js": "2.0.4",
-    "tsdown": "0.23.5",
+    "tsdown": "0.23.8",
     "typescript": "7.0.2"
   }
 }

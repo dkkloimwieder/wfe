@@ -9,7 +9,12 @@ pnpm install --frozen-lockfile
 pnpm exec playwright install chromium
 ```
 
-The workspace uses TypeScript 7.0.2, Vitest 5.1.0, Vite 8.3.8, tsdown 0.23.5, and one Rolldown 1.2.19. The lint gate uses Oxlint 1.94.0. The `pnpm lint` script runs the syntax pass, then invokes `pnpm lint:types` as a separate pass through Oxlint Tsgolint 7.0.2007. You can run `pnpm lint:types` on its own.
+Package manifests, `pnpm-workspace.yaml`, and `pnpm-lock.yaml` define dependency and tool versions.
+Vite and tsdown share one copy of Rolldown.
+Update the Solid runtime and compilers together for minor and patch releases.
+The lint gate uses Oxlint for syntax checks.
+It runs `pnpm lint:types` as a separate pass with Oxlint Tsgolint.
+You can also run `pnpm lint:types` on its own.
 
 ## Package builds
 
