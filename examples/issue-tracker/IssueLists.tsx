@@ -1,4 +1,4 @@
-import { createMemo, For, Show, untrack } from 'solid-js'
+import { createMemo, createUniqueId, For, Show, untrack } from 'solid-js'
 import {
   Avatar,
   Button,
@@ -6,6 +6,7 @@ import {
   SelectField,
   SwitchField,
 } from '@wfe/components'
+import type { SelectFieldProps } from '@wfe/components'
 import { createTable, ReadOnlyTable } from '@wfe/components/table'
 import type {
   NativeColumnDef,
@@ -103,6 +104,22 @@ export function filterActive(criteria: IssueCriteria) {
     ([key, value]) => key !== 'order' && key !== 'search' && Boolean(value),
   )
 }
+function FilterSelect(
+  props: Pick<
+    SelectFieldProps,
+    'label' | 'value' | 'choices' | 'onValueChange'
+  >,
+) {
+  const id = createUniqueId()
+  return (
+    <div class="table-filter">
+      <label for={id} class="ui-label">
+        {props.label}
+      </label>
+      <SelectField {...props} id={id} />
+    </div>
+  )
+}
 export function FiltersPane(
   props: Pick<ListProps, 'store' | 'criteria' | 'onCriteria'> & {
     milestone?: boolean
@@ -129,7 +146,7 @@ export function FiltersPane(
       <For each={selections}>
         {(filter) => (
           <Show when={filter.key !== 'type' || !props.milestone}>
-            <SelectField
+            <FilterSelect
               label={filter.label}
               value={props.criteria[filter.key] ?? ''}
               choices={[{ value: '', label: 'Any' }, ...filter.choices()]}
@@ -167,7 +184,7 @@ const orderChoices = [
 ]
 export function OrderPicker(props: Pick<ListProps, 'criteria' | 'onCriteria'>) {
   return (
-    <SelectField
+    <FilterSelect
       label="Order"
       choices={orderChoices}
       value={props.criteria.order ?? 'manual'}
@@ -337,6 +354,7 @@ export function IssueTable(
       minWidth={props.milestone ? '156rem' : '143rem'}
       columnWidths={issueWidths}
       cellWrap="normal"
+      controlsPlacement="left"
       defaultControlsCollapsed
       refreshEnabled={false}
       filterMode="live"
@@ -352,16 +370,19 @@ export function IssueTable(
         grouping: false,
       }}
       search={{ label: 'Search issues', placeholder: 'Number or title' }}
-      toolbarActions={
-        <OrderPicker criteria={props.criteria} onCriteria={props.onCriteria} />
-      }
       extraFilters={
-        <FiltersPane
-          store={props.store}
-          criteria={props.criteria}
-          onCriteria={props.onCriteria}
-          milestone={props.milestone}
-        />
+        <>
+          <FiltersPane
+            store={props.store}
+            criteria={props.criteria}
+            onCriteria={props.onCriteria}
+            milestone={props.milestone}
+          />
+          <OrderPicker
+            criteria={props.criteria}
+            onCriteria={props.onCriteria}
+          />
+        </>
       }
       filtersActive={filterActive(props.criteria)}
       onClearFilters={() => props.onCriteria({ order: props.criteria.order })}

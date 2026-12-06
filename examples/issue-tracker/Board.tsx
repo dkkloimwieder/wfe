@@ -4,16 +4,18 @@ import {
   Button,
   DropdownMenu,
   EmptyState,
-  Field,
   Icon,
   IconButton,
-  Input,
-  Label,
 } from '@wfe/components'
 import { iconEllipsis, iconPencil } from '@wfe/components/icons'
 import { DragDropFeedback, DragPreview } from '@wfe/components/dnd'
 import { KanbanBoard, KanbanColumn, KanbanItem } from '@wfe/components/kanban'
 import { createSortable } from '@wfe/components/sortable'
+import {
+  TableControlSection,
+  TableFilter,
+  TableWorkspace,
+} from '@wfe/components/table'
 import '../shared/drag-and-drop/style.css'
 import { badgeColor, Refusal, TrackerBadge } from './controls'
 import { filterActive, FiltersPane, OrderPicker } from './IssueLists'
@@ -70,33 +72,8 @@ export function IssueBoard(
       }
     },
   })
-  return (
-    <section class="board-example" aria-label="Issue board">
-      <header class="board-example-toolbar">
-        <Field>
-          <Label>Search issues</Label>
-          <Input
-            placeholder="Number or title"
-            value={props.criteria.search ?? ''}
-            onValueChange={(search) =>
-              props.onCriteria({ ...props.criteria, search })
-            }
-          />
-        </Field>
-        <OrderPicker criteria={props.criteria} onCriteria={props.onCriteria} />
-        <FiltersPane
-          store={props.store}
-          criteria={props.criteria}
-          onCriteria={props.onCriteria}
-        />
-        <Show when={props.criteria.search || filterActive(props.criteria)}>
-          <Button
-            onClick={() => props.onCriteria({ order: props.criteria.order })}
-          >
-            Clear filters
-          </Button>
-        </Show>
-      </header>
+  const board = (
+    <section class="board-example table-scroll">
       <Refusal message={props.message} />
       <KanbanBoard aria-label="Issues by status">
         <For each={openStatuses}>
@@ -209,5 +186,53 @@ export function IssueBoard(
       <DragDropFeedback instructionsId={instructions} scope={sorter.dragDrop} />
       <DragPreview scope={sorter.dragDrop} />
     </section>
+  )
+  return (
+    <TableWorkspace
+      label="Issue board"
+      resultsHeader="Board"
+      fill
+      toolbarLayout="wrap"
+      controlsPlacement="left"
+      footerEnabled={false}
+      controls={
+        <TableControlSection title="Filters" defaultOpen>
+          <div class="toolbar">
+            <TableFilter
+              label="Search issues"
+              placeholder="Number or title"
+              clearLabel="Clear search"
+              search
+              value={props.criteria.search ?? ''}
+              onValueChange={(search) =>
+                props.onCriteria({ ...props.criteria, search })
+              }
+            />
+          </div>
+          <FiltersPane
+            store={props.store}
+            criteria={props.criteria}
+            onCriteria={props.onCriteria}
+          />
+          <OrderPicker
+            criteria={props.criteria}
+            onCriteria={props.onCriteria}
+          />
+          <Show when={props.criteria.search || filterActive(props.criteria)}>
+            <div class="toolbar">
+              <Button
+                onClick={() =>
+                  props.onCriteria({ order: props.criteria.order })
+                }
+              >
+                Clear filters
+              </Button>
+            </div>
+          </Show>
+        </TableControlSection>
+      }
+    >
+      {board}
+    </TableWorkspace>
   )
 }

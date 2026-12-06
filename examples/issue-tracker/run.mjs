@@ -153,6 +153,42 @@ try {
   )
 
   await page.getByRole('link', { name: 'Board', exact: true }).click()
+  const boardWorkspace = page.getByRole('region', { name: 'Issue board' })
+  const boardToggle = boardWorkspace.getByRole('button', {
+    name: 'Table controls',
+  })
+  const boardFilters = boardWorkspace.getByRole('complementary', {
+    name: 'Table controls',
+  })
+  const lanes = boardWorkspace.getByRole('group', { name: 'Issues by status' })
+  await expect(boardFilters).toBeVisible()
+  const paneBox = await boardFilters.boundingBox()
+  const lanesBox = await lanes.boundingBox()
+  assert.ok(paneBox && lanesBox)
+  assert.ok(paneBox.x + paneBox.width <= lanesBox.x)
+  assert.equal(paneBox.y, lanesBox.y)
+  await boardToggle.click()
+  await expect(boardToggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(boardFilters).toBeHidden()
+  await boardToggle.click()
+  await expect(boardToggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(boardFilters).toBeVisible()
+  const filterNames = ['Status', 'Type', 'Priority', 'Assignee', 'App', 'Order']
+  const selects = boardFilters.locator('[data-slot="select-trigger"]')
+  await expect(selects).toHaveCount(filterNames.length)
+  for (const name of filterNames) {
+    const select = selects.and(boardFilters.locator(`[aria-label="${name}"]`))
+    const id = await select.getAttribute('id')
+    assert.ok(id)
+    const label = boardFilters.locator(`label[for="${id}"]`)
+    await expect(label).toHaveText(name)
+    await expect(label).toBeVisible()
+    await expect(label).toBeInViewport({ ratio: 1 })
+  }
+  check(
+    'Board filters open on the left, collapse, and reopen with visible labels',
+  )
+
   const card = page.locator('[data-status="backlog"] [data-issue="ISS000007"]')
   await card.focus()
   await page.keyboard.press('Space')
