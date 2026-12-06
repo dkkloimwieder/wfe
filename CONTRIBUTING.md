@@ -10,9 +10,7 @@ Preserve upstream license text, attribution, original hashes, and documented loc
 
 ## Development and checks
 
-Use Node 22.22.2 or newer in the 22.x line, or 24.15.0 or newer in the 24.x line.
-Node 26 and newer are also supported.
-Use pnpm 12.4.1.
+Use the Node range in `engines.node` and the pnpm version in `packageManager`. See the [root package manifest](package.json).
 Library package manifests declare their own consumer engine requirements.
 Package manifests, `pnpm-workspace.yaml`, and `pnpm-lock.yaml` define dependency and tool versions.
 Use one copy of Rolldown for Vite and tsdown.

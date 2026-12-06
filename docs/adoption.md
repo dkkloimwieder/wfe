@@ -1,8 +1,8 @@
 # Adopt the components
 
-The workspace pins Solid, Web, and Signals to `2.0.4` and the compiler and Babel plugin to `2.0.3`.
-It uses stable Solid Primitives.
-It uses `@solidjs/vite-plugin` `3.0.1` and the Solid 2 testing library `1.0.0-rc.2`.
+The workspace sets the Solid runtime and compiler versions in [`pnpm-workspace.yaml`](../pnpm-workspace.yaml).
+Find the Solid Vite plugin and testing library in the [root package manifest](../package.json).
+The workspace uses stable Solid Primitives.
 
 Use `@wfe/components` from the application workspace.
 The package currently remains private.
@@ -322,8 +322,8 @@ These components provide presentation. Applications retain navigation, requests,
 
 Use `@wfe/components/dnd` for generic source/target scopes,
 `@wfe/components/sortable` for controlled ordering, and
-`@wfe/components/kanban` for board presentation. These additions ship in
-v0.0.9. They use the shared stylesheet and theme variables.
+`@wfe/components/kanban` for board presentation. These exports use the
+shared stylesheet and theme variables.
 
 Create scopes and registrations inside Solid owners and pass reactive
 options through getters. Applications retain accepted records, order,

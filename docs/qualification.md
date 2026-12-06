@@ -1,6 +1,6 @@
 # Qualification
 
-Run these commands from the repository root. The [root README](../README.md) lists the Node and pnpm versions for development. Library package manifests declare their separate consumer engine range, `>=22.12.0`.
+Run these commands from the repository root. Use the Node range in `engines.node` and the pnpm version in `packageManager`. See the [root package manifest](../package.json). Each library package manifest declares its own Node range in `engines.node`.
 
 ## Install the tools
 
@@ -86,7 +86,7 @@ The runner executes stages one at a time and stops at the first failure. It clea
 
 On Linux, Chromium can abort page requests when the host adds or removes a network interface address. Docker can trigger this when it creates or removes a virtual network link. Browser runners use `loadPage` to retry a load up to twice after `net::ERR_NETWORK_CHANGED`. The run report records the count, case name, URL, and error for each retry. Diagnostic listeners collect errors during every attempt.
 
-The Node boundary jobs run the commit gate and direct source test at 22.22.2, 24.15.0, and 26.0.0. The browser qualification job runs on Node 24. See the [CI workflow](../.github/workflows/check.yml).
+The Node boundary jobs run the commit gate and direct source test. See the [CI workflow](../.github/workflows/check.yml) for the Node versions used by those jobs and the browser qualification job.
 
 ## Review run artifacts
 

@@ -14,7 +14,8 @@ for reproducible comparison. WFE does not instantiate them for sorting.
 This capture includes that reference code, not only the active adapter's
 imports. Consumer builds can remove unused exports through tree shaking.
 
-The only external runtime dependency is `@preact/signals-core` at `1.14.5`.
+The only external runtime dependency is `@preact/signals-core`.
+Find the current version in the [components package manifest](../../../package.json).
 The original capture used `1.10.0`. The engine uses these signals for private
 state. The WFE adapter owns the Solid lifecycle and public reactive interface.
 

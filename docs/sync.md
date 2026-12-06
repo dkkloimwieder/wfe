@@ -1,7 +1,8 @@
 # Sync
 
 This private package holds a browser store for rows that a change feed keeps current.
-It wraps `@tanstack/db` collections and adds a Solid 2 adapter.
+It wraps `@tanstack/db` collections and adds a Solid adapter.
+Find the supported Solid range in the [sync package manifest](../packages/sync/package.json).
 The application supplies a `Feed`, a scope, and a key. The package never builds a URL, reads a token, or names a header.
 
 Import `collection`, `liveRows`, `liveList`, `syncStatus`, `syncComplete`, `shell`, and `CursorExpired` from `@wfe/sync`, and `precache` from `@wfe/sync/worker`.

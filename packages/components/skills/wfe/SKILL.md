@@ -23,7 +23,7 @@ Use the manifest to find public entry points, component parts, and controlled pr
 - Use the shared layout and theme. Reuse the Admin layout for records. Use the component props, slots, and theme tokens that the manifest documents.
 - Read props and signals in JSX, in memos, or in an effect's compute function. Keep reactive props on the props object. Pass a value in JSX unless the API asks for an accessor, which is a function that reads the current value.
 - Use separate compute and apply functions with `createEffect`. Derive values in pure computations. Make writes from event handlers or deliberate side effects.
-- Read the installed Solid 2 skill at `node_modules/solid-js/skills/solid-2.0/SKILL.md`. Use its reactivity diagnostics guide if a warning names a diagnostic code.
+- Read the installed Solid skill at `node_modules/solid-js/skills/solid-2.0/SKILL.md`. Use its reactivity diagnostics guide if a warning names a diagnostic code.
 - Treat a change callback as a request. Update the controlled prop only when the application accepts the change. Preserve the existing event arguments.
 - Give every control an accessible name. Use a visible label for an input and an explicit name for an icon-only button. Give a dialog a title.
 - Keep permissions, validation, and persistence in the application. Keep server rendering pure and use the same initial data when the browser attaches behavior.

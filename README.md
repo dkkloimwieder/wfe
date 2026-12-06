@@ -13,7 +13,7 @@ wfe is a frontend library for Solid applications. It provides shared controls, t
 
 The current release is Git tag [`v0.0.17`](https://github.com/dkkloimwieder/wfe/tree/v0.0.17). The workspace packages are private.
 
-Use Node 22.22.2 or later in the 22.x line, Node 24.15.0 or later in the 24.x line, or Node 26 or later. Use pnpm 12.4.1.
+Use the Node range in `engines.node` and the pnpm version in `packageManager`. See the [root package manifest](package.json).
 
 From the repository root, install the dependencies and run the checks.
 

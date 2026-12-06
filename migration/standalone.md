@@ -10,7 +10,7 @@ The [machine record](standalone-qualification.json) records the tested commit, p
 The acceptance checkout uses an independent Git clone under `/tmp/wfe-standalone-final`.
 It starts without dependencies or generated package files.
 A frozen installation uses the new lockfile and passes the existing supply-chain policies.
-The approved exception for `semver@6.3.1` remains exact.
+Find the exact `semver` trust policy exception in [`pnpm-workspace.yaml`](../pnpm-workspace.yaml).
 
 Bubblewrap creates private filesystem mounts for the commands.
 Empty mounts hide both `/home/kaalin/dev/table` and `/home/kaalin/dev/wfe`.

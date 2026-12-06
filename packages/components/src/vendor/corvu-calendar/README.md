@@ -8,7 +8,7 @@ The manifest records original and local SHA-256 hashes.
 `navigation.ts` extracts the keyboard movement from upstream `CellTrigger.tsx`.
 The local adaptation uses UTC arithmetic for date-only values.
 It also clamps leap-day year changes and preserves years below 100.
-The owned Calendar component supplies Solid 2 rendering, selection, focus, and shared styling.
+The owned Calendar component supplies Solid rendering, selection, focus, and shared styling.
 Corvu context, polymorphic components, popup code, and utility packages are excluded.
 
 Run `pnpm test:integrity` to test the inventory and local hashes.

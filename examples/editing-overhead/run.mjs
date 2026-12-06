@@ -14,10 +14,12 @@ import { createHash } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { cpus, freemem, loadavg, totalmem } from 'node:os'
+import { extname, normalize } from 'node:path'
 import { finished } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { chromium } from '@playwright/test'
+import componentPackage from '../../packages/components/package.json' with { type: 'json' }
 import { withArtifactRun, artifactPath } from '../../scripts/artifacts.mjs'
 
 await withArtifactRun(
@@ -65,12 +67,23 @@ await withArtifactRun(
         modules.some((path) => /table-editing\/createEditing\.ts$/.test(path)),
       )
       assert.ok(modules.some((path) => /table-editing\/Table\.tsx$/.test(path)))
+      const condition = directory === '.dist' ? 'wfe-source' : 'solid'
+      const tableExport = componentPackage.exports?.['./table']?.[condition]
+      if (!tableExport) {
+        throw new Error(
+          `@wfe/components/table is missing the ${condition} export condition.`,
+        )
+      }
+      const tableEntry = new URL(
+        tableExport,
+        new URL('../../packages/components/', import.meta.url),
+      )
+      const engine = fileURLToPath(
+        new URL(`./engine/table${extname(tableEntry.pathname)}`, tableEntry),
+      )
       assert.ok(
-        modules.some((path) =>
-          directory === '.dist'
-            ? /src\/table\/engine\/table\.ts$/.test(path)
-            : /dist\/source\/table\/engine\/table\.js$/.test(path),
-        ),
+        modules.some((path) => normalize(path) === engine),
+        `editing bundle uses the Table engine from the ${directory} build`,
       )
       Object.assign(report, {
         directory,
