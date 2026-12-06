@@ -15,6 +15,7 @@ export const examples = [
   required('status-tiles'),
   required('grid'),
   required('shell'),
+  required('issue-tracker', ['development']),
   required('charts'),
   required('diagrams'),
   {
@@ -69,6 +70,11 @@ export const examples = [
 ]
 
 export const excludedModes = [
+  ...['source', 'distribution'].map((mode) => ({
+    id: 'issue-tracker',
+    mode,
+    reason: 'The tracker browser runner uses a live Vite development server.',
+  })),
   ...['distribution', 'development'].map((mode) => ({
     id: 'theme',
     mode,

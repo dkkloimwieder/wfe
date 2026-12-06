@@ -33,6 +33,7 @@ await withArtifactRun(
         ['table-read-only', 'readOnlyFixture', ''],
         ['table-editing', 'editingFixture', ''],
         ['starter', null, '?screen=project&bindings=project'],
+        ['issue-tracker', null, ''],
       ]) {
         const server = await createServer({
           configFile: fileURLToPath(
@@ -68,7 +69,12 @@ await withArtifactRun(
             ready: () =>
               active.ready === null
                 ? active.page
-                    .getByRole('heading', { name: 'Project profile' })
+                    .getByRole('heading', {
+                      name:
+                        active.fixture === 'issue-tracker'
+                          ? 'Issues'
+                          : 'Project profile',
+                    })
                     .waitFor()
                 : active.page.waitForFunction(
                     (ready) => Boolean(window[ready]),
@@ -99,6 +105,13 @@ await withArtifactRun(
           } else if (active.fixture === 'starter') {
             await active.page
               .getByRole('textbox', { name: 'Project name' })
+              .waitFor()
+          } else if (active.fixture === 'issue-tracker') {
+            await active.page
+              .getByRole('button', {
+                name: 'Inventory operations',
+                exact: true,
+              })
               .waitFor()
           } else {
             assert.ok(

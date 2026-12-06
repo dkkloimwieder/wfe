@@ -1,0 +1,32 @@
+.tracker-theme,
+.tracker-sheet {
+  --tracker-status-backlog: var(--ui-text);
+  --tracker-status-ready: var(--ui-primary);
+  --tracker-status-in_progress: var(--ui-accent);
+  --tracker-status-review: var(--ui-warning-text);
+  --tracker-status-done: var(--ui-success);
+  --tracker-status-cancelled: var(--ui-muted-text);
+  --tracker-type-epic: var(--ui-accent);
+  --tracker-type-milestone: var(--ui-warning-text);
+  --tracker-type-feature: var(--ui-primary);
+  --tracker-type-task: var(--ui-text);
+  --tracker-type-bug: var(--ui-error);
+  --tracker-priority-urgent: var(--ui-error);
+  --tracker-priority-high: var(--ui-warning-text);
+  --tracker-priority-normal: var(--ui-text);
+  --tracker-priority-low: var(--ui-muted-text);
+}
+
+.ui-sheet.tracker-sheet {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tracker-detail {
+  align-items: start;
+  gap: var(--ui-region-gap, var(--ui-gap));
+}
+
+.tracker-child-table {
+  block-size: 20rem;
+  flex: none;
+}

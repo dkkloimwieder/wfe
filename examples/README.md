@@ -161,6 +161,16 @@ The fixture attaches browser behavior to server-rendered components. Its Gantt c
 
 Run `node examples/hydration/run.mjs` to build both bundles and open a temporary preview for the browser cases. Use the delivery flags in [Browser cases](#browser-cases).
 
+## issue-tracker
+
+Plan and track the Inventory MVP through Issues, Board, Milestones, and Documents. The tracker keeps its records in memory.
+
+Preview with `pnpm exec vite --config examples/issue-tracker/vite.config.ts`. Open `http://127.0.0.1:7808/`.
+
+Build with `pnpm exec vite build --config examples/issue-tracker/vite.config.ts`. Run `node examples/issue-tracker/run.mjs` for Chromium browser cases.
+
+Set Establish schema and seeds to Done. Open Ready to start to see Implement adjustment enter the queue.
+
 ## layout
 
 This fixture exercises dashboard panels, navigation, dialogs, popup controls, and a virtual table. Applications own records and requests.
