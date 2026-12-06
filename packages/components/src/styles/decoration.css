@@ -371,6 +371,9 @@
       .ui-sidebar-flyout .ui-popup-title
     ) {
     color: var(--ui-heading-color, var(--ui-text));
+  }
+
+  :scope th {
     font-weight: var(--ui-heading-weight, 500);
   }
 

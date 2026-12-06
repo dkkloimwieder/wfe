@@ -11,12 +11,12 @@
   --ui-line-height: 1.625;
   --ui-control-line-height: 16px;
   --ui-label-line-height: 12px;
-  --ui-label-weight: 400;
+  --ui-label-weight: 500;
   --ui-heading-font-size: 14px;
   --ui-heading-line-height: 20px;
-  --ui-heading-weight: 500;
-  --ui-sidebar-heading-weight: var(--ui-heading-weight);
-  --ui-kanban-heading-weight: var(--ui-heading-weight);
+  --ui-heading-weight: 600;
+  --ui-sidebar-heading-weight: 500;
+  --ui-kanban-heading-weight: 500;
   --ui-button-font-weight: 500;
   --ui-system-text-transform: uppercase;
   --ui-row-height: 32px;
@@ -317,10 +317,6 @@
   --ui-control-line-height: 1.5;
   --ui-label-line-height: 1.5;
   --ui-heading-line-height: 1.5;
-  --ui-label-weight: 500;
-  --ui-heading-weight: 600;
-  --ui-sidebar-heading-weight: 500;
-  --ui-kanban-heading-weight: 500;
   --ui-icon-stroke-width: 1.5;
   --ui-error: #b91c1c;
   --ui-invalid-decoration-color: initial;
@@ -593,9 +589,6 @@
   --ui-popup-surface: var(--ui-surface-2);
   --ui-radius: 0px;
   --ui-radio-radius: 50%;
-  --ui-control-line-height: 20px;
-  --ui-label-line-height: 20px;
-  --ui-heading-line-height: 20px;
   --ui-button-inverted-face: color-mix(
     in srgb,
     var(--ui-text) 12%,
@@ -660,9 +653,6 @@
 
 /* Clean, default density sizing */
 :where([data-ui-tokens][data-ui-preset='clean'][data-ui-density='default']) {
-  --ui-font-size: 14px;
-  --ui-small-font-size: 13px;
-  --ui-line-height: 20px;
   --ui-control-height: 34px;
   --ui-gap: 8px;
   --ui-control-padding-x: 10px;

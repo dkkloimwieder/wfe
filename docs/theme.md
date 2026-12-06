@@ -199,7 +199,8 @@ All presets capitalize system labels.
 Vanilla navigation uses flat groups, indented child links, and a neutral selected-row fill.
 Opening a group does not paint the whole group as selected. Keyboard focus keeps a separate visible outline.
 Presets own these presentation choices. Shared palette and surface controls do not require identical navigation borders or group backgrounds.
-Vanilla, Sketchy, and Laser use 12px body text, 14px headings, and 32px controls by default.
+All presets use 12px body text and 14px headings by default.
+Vanilla, Sketchy, and Laser use 32px controls by default.
 Vanilla uses a 6px control gap and a 12px layout inset. The main field gap uses that inset.
 Attached input buttons share one outer shape, with square internal corners.
 Explicit density profiles still use shared geometry records.
@@ -208,7 +209,7 @@ Caller-supplied virtual row heights remain authoritative.
 #### Clean preset
 
 Clean uses flat neutral surfaces, thin borders, and square corners. Open popups have a soft shadow.
-The default density uses 14px system sans-serif text and 34px controls.
+Clean uses system sans-serif text and 34px controls at the default density.
 Clean starts in light mode. Blue is the default primary color in light and dark modes.
 Set `primary` to `neutral` to use the text color as the primary color.
 In monochrome mode, the default primary uses black with white text on fills.
@@ -300,7 +301,7 @@ Status tiles expose `--ui-status-tile-label-weight`, `--ui-status-tile-value-fon
 
 `--ui-sidebar-control-height` changes sidebar row geometry without changing form controls.
 `--ui-sidebar-heading-weight`, `--ui-sidebar-group-padding-y`, `--ui-sidebar-content-margin-y`, and `--ui-navigation-gap` control sidebar presentation.
-Vanilla, Laser, and Clean set sidebar and Kanban headings to weight 500.
+All presets set sidebar and Kanban headings to weight 500.
 `--ui-subtable-toggle-size` and `--ui-subtable-heading-font-size` distinguish compact child tables.
 `--ui-checkbox-radius` controls checkbox corners. Checkboxes have square corners in Laser and Clean.
 `--ui-menu-padding`, `--ui-menu-separator-margin-y`, and `--ui-badge-padding-x` expose compact component spacing.
