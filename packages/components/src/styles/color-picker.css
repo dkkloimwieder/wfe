@@ -13,7 +13,10 @@
   padding: var(--ui-control-padding-y, 4px);
   border-inline-start: 0;
   border-color: var(--ui-control-border);
-  background: var(--ui-control-surface, var(--ui-surface));
+  background: var(
+    --ui-field-child-fill,
+    var(--ui-control-surface, var(--ui-surface))
+  );
 }
 .ui-color-swatch {
   display: block;

@@ -38,7 +38,8 @@
   display: grid;
   gap: var(--ui-gap, 6px);
   padding: var(--ui-layout-inset, 12px);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
 }
 .time-series-summary output {
   font-size: 1.25em;

@@ -35,7 +35,7 @@
   font-weight: 600;
 }
 .diagram-inspection {
-  border: 1px solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, 1px) solid var(--ui-border);
   padding: 8px;
   min-width: 0;
   overflow-wrap: anywhere;

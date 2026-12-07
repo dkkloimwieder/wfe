@@ -14,7 +14,8 @@
   position: relative;
   container-type: inline-size;
   overflow: auto;
-  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
 }
 [data-ui].ui-log-viewport-root {
@@ -127,7 +128,17 @@
   height: var(--ui-row-height, 32px);
 }
 :where([data-ui]) :where(.ui-table) > tbody > tr[data-row]:hover {
-  background: var(--ui-highlight, #f5f5f5);
+  background: var(--ui-menu-item-fill, var(--ui-highlight, #f5f5f5));
+}
+:where([data-ui])
+  :where(.ui-table)
+  > tbody
+  > tr[data-row]:where(
+    [aria-selected='true'],
+    [data-selected],
+    :has(> [data-row-selected])
+  ) {
+  background-color: var(--ui-menu-item-fill, transparent);
 }
 :where([data-ui]) .column-sort {
   display: flex;
@@ -298,7 +309,8 @@
   gap: 8px;
   padding: 10px;
   margin-top: 10px;
-  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-radius, 0px);
   background: var(--ui-surface, #fcfcfd);
 }
@@ -340,7 +352,8 @@
   container-type: inline-size;
   margin: 10px 0 0;
   padding: 8px 10px 10px;
-  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-radius, 0px);
   background: var(--ui-surface, #fcfcfd);
   min-width: 0;
@@ -627,6 +640,7 @@
   inset: auto;
   margin: 0;
   padding: 6px;
+  padding-inline: var(--ui-menu-inline-inset, 6px);
   width: 180px;
 }
 :where([data-ui]) .column-move-menu button {
@@ -634,6 +648,10 @@
   width: 100%;
   text-align: left;
   border: 0;
+  border-radius: var(
+    --ui-menu-item-radius,
+    var(--ui-control-radius, var(--ui-radius, 0px))
+  );
 }
 :where([data-ui]) [data-column-moving] {
   background: var(--ui-highlight, #f5f5f5);

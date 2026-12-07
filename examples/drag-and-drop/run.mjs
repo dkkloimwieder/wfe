@@ -37,6 +37,11 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
     }
     const lane = (name) => page.getByRole('region', { name, exact: true })
     const card = (id) => page.locator(`[data-issue="${id}"]`)
+    const tags = (item) =>
+      item
+        .locator('.ui-kanban-item-meta')
+        .getByRole('list', { name: 'Categories', exact: true })
+        .getByRole('listitem')
     const reset = () =>
       page.getByRole('button', { name: 'Reset', exact: true }).click()
     const requestCount = () => page.locator('[data-move-requests]')
@@ -132,6 +137,7 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
         String(before + 1),
       )
       await expect(page.locator('.ui-dnd-preview')).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
     })
     await test('Column order preserves cards and card keyboard moves follow visual lanes', async () => {
       await reset()
@@ -258,6 +264,7 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
         lane('Planned').locator('[data-issue="outline"]'),
       ).toHaveCount(1)
       await expect(page.locator('.ui-dnd-preview')).toHaveCount(0)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
       await reset()
     })
     await test('Pen input uses the shared pointer move contract', async () => {
@@ -313,14 +320,26 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
         await client.detach()
       }
     })
-    await test('Details edit through shared Sheet and return focus', async () => {
-      const open = card('outline').getByRole('button', {
-        name: 'Edit Outline the release',
+    await test('Card body, Enter and menu edit through the shared Sheet', async () => {
+      const item = card('outline')
+      const actions = item.getByRole('button', {
+        name: /^Actions for /,
+      })
+      const dismiss = page.getByRole('button', {
+        name: 'Dismiss',
         exact: true,
       })
       const moves = await requestCount().getAttribute('data-move-requests')
-      await open.click()
-      await expect(card('outline')).not.toHaveAttribute('data-dragging', '')
+      await expect(item).toHaveAccessibleDescription(
+        /^With the card focused, press Enter to open\. Press Space to pick up\./,
+      )
+      await expect(item.getByRole('button')).toHaveCount(1)
+      await item.getByRole('heading').click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await dismiss.click()
+      await expect(item).toBeFocused()
+      await item.press('Enter')
+      await expect(item).not.toHaveAttribute('data-dragging', '')
       assert.equal(
         await page
           .getByRole('dialog')
@@ -339,25 +358,13 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
       await page.getByRole('button', { name: 'Save', exact: true }).click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await expect
-        .poll(async () =>
-          (
-            await card('outline').getByRole('listitem').allTextContents()
-          ).sort(),
-        )
+        .poll(async () => (await tags(item).allTextContents()).sort())
         .toEqual(['Design', 'Engineering'])
       await expect(requestCount()).toHaveAttribute('data-move-requests', moves)
-      await expect(
-        card('outline').getByRole('button', {
-          name: 'Edit Outline the next release',
-          exact: true,
-        }),
-      ).toBeFocused()
-      await card('outline')
-        .getByRole('button', {
-          name: 'Edit Outline the next release',
-          exact: true,
-        })
-        .click()
+      await expect(item).toBeFocused()
+      await actions.click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
       await page.getByRole('button', { name: /^Tags(?: |$)/ }).click()
       await expect(page.getByRole('option', { selected: true })).toHaveText([
         'Design',
@@ -373,7 +380,8 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
         )
         .toBe(true)
       await page.keyboard.press('Escape')
-      await page.getByRole('button', { name: 'Dismiss', exact: true }).click()
+      await dismiss.click()
+      await expect(actions).toBeFocused()
     })
     await test('Create and loading states keep records owned by the example app', async () => {
       await page
@@ -399,15 +407,14 @@ await withArtifactRun({ suite: 'drag-and-drop' }, async (artifacts) => {
         }),
       ).toHaveCount(1)
       await expect(
-        page
-          .locator('[data-issue]')
-          .filter({
+        tags(
+          page.locator('[data-issue]').filter({
             has: page.getByRole('heading', {
               name: 'Created in the example',
               exact: true,
             }),
-          })
-          .getByRole('listitem'),
+          }),
+        ),
       ).toHaveText(['Accessibility', 'Testing'])
       await page.getByText('Loading', { exact: true }).click()
       await expect(

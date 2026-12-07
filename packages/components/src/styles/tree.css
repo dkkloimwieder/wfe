@@ -1,9 +1,10 @@
 :where([data-ui]).ui-tree {
   color: var(--ui-text);
   background: var(--ui-surface);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
-  padding: 4px;
+  padding: var(--ui-menu-inline-inset, var(--ui-tree-inline-inset, 4px));
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-tree-item {

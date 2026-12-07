@@ -43,6 +43,23 @@
   --ui-cell-padding-y: 6px;
   --ui-border-width: 1px;
   --ui-control-border-width: var(--ui-border-width);
+  --ui-inline-action-border-width: initial;
+  --ui-flat-control-border-width: initial;
+  --ui-field-rest-fill: initial;
+  --ui-field-hover-surface: initial;
+  --ui-field-child-fill: initial;
+  --ui-slider-thumb-fill: initial;
+  --ui-slider-invalid-thumb-fill: initial;
+  --ui-file-drag-outline: initial;
+  --ui-field-invalid-underline: initial;
+  --ui-column-header-divider-width: initial;
+  --ui-schedule-control-tint: initial;
+  --ui-schedule-control-hover: initial;
+  --ui-schedule-focus-width: initial;
+  --ui-critical-schedule-color: initial;
+  --ui-docked-container-border-width: initial;
+  --ui-drawer-border-width: initial;
+  --ui-diagram-canvas-fill: initial;
   --ui-divider-width: var(--ui-border-width);
   --ui-radius: 0px;
   --ui-control-radius: var(--ui-radius);
@@ -154,6 +171,36 @@
   --ui-laser-guide-visibility: 0;
   --ui-outline-primary-weight: 100%;
   --ui-action-hover-fill: none;
+  --ui-popup-border: initial;
+  --ui-inline-action-surface: initial;
+  --ui-inline-action-state-shadow: initial;
+  --ui-inline-action-tone-weight: initial;
+  --ui-inline-action-pressed-fill: initial;
+  --ui-table-header-action-fill: initial;
+  --ui-table-header-action-padding: initial;
+  --ui-table-header-chevron: initial;
+  --ui-table-header-choice-icon-display: initial;
+  --ui-menu-item-fill: initial;
+  --ui-menu-item-text: initial;
+  --ui-menu-item-image: initial;
+  --ui-menu-item-shadow: initial;
+  --ui-menu-item-radius: initial;
+  --ui-menu-item-border-width: initial;
+  --ui-menu-option-outline: initial;
+  --ui-menu-keyboard-decoration: initial;
+  --ui-menu-inline-inset: initial;
+  --ui-menu-surface-bleed: initial;
+  --ui-sidebar-group-border: initial;
+  --ui-sidebar-child-indent: initial;
+  --ui-sidebar-focus-offset: initial;
+  --ui-kanban-board-surface: initial;
+  --ui-kanban-card-border-width: initial;
+  --ui-action-pressed-overlay: initial;
+  --ui-badge-hover-fill: initial;
+  --ui-badge-tint: initial;
+  --ui-badge-success-text: initial;
+  --ui-badge-warning-text: initial;
+  --ui-badge-error-text: initial;
   --ui-choice-hover-fill: initial;
   --ui-choice-hover-text-shadow: none;
   --ui-choice-selected-fill: var(--ui-highlight);
@@ -571,7 +618,7 @@
 
 /* Clean */
 :where([data-ui-tokens][data-ui-preset='clean']) {
-  --ui-surface-1: #f4f4f3;
+  --ui-surface-1: #dcdcdb;
   --ui-surface-2: #ffffff;
   --ui-surface-3: #fafafa;
   --ui-surface-4: #efefed;
@@ -621,8 +668,70 @@
     var(--ui-text) 35%,
     var(--ui-surface)
   );
-  --ui-border: #e2e2e0;
-  --ui-control-border: #858582;
+  --_ui-clean-border-color: #e5e5e5;
+  --ui-border: var(--_ui-forced-border-color, var(--_ui-clean-border-color));
+  --ui-popup-border: var(--ui-border);
+  --ui-control-border: var(--_ui-forced-control-border-color, #737373);
+  --ui-inline-action-border-width: 0px;
+  --ui-flat-control-border-width: 0px;
+  --ui-field-rest-fill: rgb(0 0 0 / 9%);
+  --ui-field-hover-surface: rgb(0 0 0 / 14.46%);
+  --ui-field-child-fill: transparent;
+  --ui-slider-thumb-fill: var(--ui-control-border);
+  --ui-slider-invalid-thumb-fill: var(--ui-error);
+  --ui-file-drag-outline: var(--ui-focus-width) solid var(--ui-focus-ring);
+  --ui-field-invalid-underline: inset 0 -2px var(--ui-error);
+  --ui-column-header-divider-width: var(--_ui-forced-border-width, 0px);
+  --ui-schedule-control-tint: 16%;
+  --ui-schedule-control-hover: var(--ui-action-hover-fill);
+  --ui-schedule-focus-width: var(--ui-focus-width);
+  --ui-critical-schedule-color: var(--ui-error);
+  --ui-docked-container-border-width: var(--_ui-forced-border-width, 0px);
+  --ui-drawer-border-width: var(--ui-border-width);
+  --ui-diagram-canvas-fill: var(--ui-muted-surface);
+  --ui-inline-action-surface: transparent;
+  --ui-inline-action-state-shadow: 0 0 transparent;
+  --ui-table-header-action-fill: var(--ui-menu-item-image);
+  --ui-table-header-action-padding: 5px;
+  --ui-table-header-chevron: '';
+  --ui-table-header-choice-icon-display: none;
+  --ui-inline-action-tone-weight: 65%;
+  --ui-menu-item-fill: var(--ui-surface-4);
+  --ui-menu-item-text: var(--ui-text);
+  --ui-menu-item-image: linear-gradient(
+    var(--ui-menu-item-fill),
+    var(--ui-menu-item-fill)
+  );
+  --ui-menu-item-shadow: none;
+  --ui-menu-item-radius: 0px;
+  --ui-menu-item-border-width: var(--_ui-forced-border-width, 0px);
+  --ui-menu-option-outline: none;
+  --ui-menu-keyboard-decoration: underline;
+  --ui-menu-inline-inset: 0px;
+  --ui-menu-surface-bleed: calc(
+    -1 * var(--ui-layout-inset, var(--ui-cell-padding-x, 8px))
+  );
+  --ui-sidebar-group-border: var(--_ui-forced-sidebar-border, none);
+  --ui-sidebar-child-indent: calc(
+    var(--ui-sidebar-control-height, var(--ui-control-height)) / 2 + 2 *
+      var(--ui-gap) + var(--ui-border-width)
+  );
+  --ui-sidebar-focus-offset: -2px;
+  --ui-kanban-board-surface: var(--ui-surface-4);
+  --ui-kanban-card-border-width: 0px;
+  --ui-badge-hover-fill: var(--ui-action-hover-fill);
+  --ui-badge-tint: 8%;
+  --ui-badge-success-text: color-mix(
+    in srgb,
+    var(--ui-success) 70%,
+    var(--ui-text)
+  );
+  --ui-badge-warning-text: var(--ui-warning-text);
+  --ui-badge-error-text: color-mix(
+    in srgb,
+    var(--ui-error) 65%,
+    var(--ui-text)
+  );
   --ui-table-row-divider: var(--ui-border);
   --ui-table-column-divider: transparent;
   --ui-highlight: #f4f4f3;
@@ -631,11 +740,12 @@
     var(--ui-primary) 12%,
     var(--ui-surface)
   );
-  --ui-action-hover-overlay: color-mix(
-    in srgb,
-    var(--ui-control-border) 10%,
-    transparent
+  --ui-action-hover-overlay: rgb(0 0 0 / 6%);
+  --ui-inline-action-pressed-fill: linear-gradient(
+    var(--ui-action-pressed-overlay),
+    var(--ui-action-pressed-overlay)
   );
+  --ui-action-pressed-overlay: rgb(0 0 0 / 9%);
   --ui-switch-track: var(--ui-control-surface);
   --ui-switch-thumb: var(--ui-control-border);
   --ui-disabled-border: var(--ui-border);
@@ -661,7 +771,7 @@
 
 /* Clean, dark mode */
 :where([data-ui-tokens][data-ui-preset='clean'][data-ui-mode='dark']) {
-  --ui-surface-1: #141413;
+  --ui-surface-1: #121211;
   --ui-surface-2: #1a1a19;
   --ui-surface-3: #212120;
   --ui-surface-4: #282827;
@@ -669,8 +779,13 @@
   --ui-text: #dedcd7;
   --ui-muted-text: #9e9c97;
   --ui-chart-series-3: #4dabf7;
-  --ui-border: #3a3937;
-  --ui-control-border: #777672;
+  --_ui-clean-border-color: #3f3f3f;
+  --ui-action-hover-overlay: rgb(255 255 255 / 8%);
+  --ui-field-rest-fill: rgb(255 255 255 / 10%);
+  --ui-field-hover-surface: rgb(255 255 255 / 17.2%);
+  --ui-action-pressed-overlay: rgb(255 255 255 / 13%);
+  --ui-badge-success-text: var(--ui-success);
+  --ui-badge-error-text: color-mix(in srgb, var(--ui-error) 55%, white);
   --ui-highlight: #262625;
   --ui-disabled-text: #5f5e5b;
   --ui-focus-ring: #dedede;
@@ -1142,6 +1257,7 @@
   --ui-muted-text: #000000;
   --ui-border: #000000;
   --ui-control-border: #000000;
+  --ui-menu-item-fill: #8a8a8a;
   --ui-disabled-border: #e2e2e0;
   --ui-highlight: #f4f4f4;
   --ui-error: #000000;

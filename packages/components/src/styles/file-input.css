@@ -1,12 +1,17 @@
 :where([data-ui]).ui-file-input {
+  --_ui-file-input-fill: var(--ui-field-rest-fill);
   position: relative;
   display: grid;
   gap: var(--ui-gap, 8px);
   min-width: 0;
   padding: var(--ui-control-padding-x, 10px);
-  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border: var(--_ui-flat-control-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
-  background: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
+  background: var(
+    --_ui-file-input-fill,
+    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+  );
 }
 :where([data-ui]) .ui-file-picker {
   position: absolute;
@@ -52,6 +57,16 @@
 }
 :where([data-ui]).ui-file-input[data-dragging] {
   border-color: var(--ui-primary, #1971c2);
+}
+@media (forced-colors: none) {
+  :where([data-ui]).ui-file-input[data-dragging] {
+    --_ui-file-input-fill: var(
+      --ui-field-hover-surface,
+      var(--ui-field-rest-fill)
+    );
+    outline: var(--ui-file-drag-outline, none);
+    outline-offset: var(--ui-focus-offset, 0px);
+  }
 }
 
 :where([data-ui]) .ui-image-crop-stage {

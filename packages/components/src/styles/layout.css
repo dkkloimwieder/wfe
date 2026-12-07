@@ -26,6 +26,9 @@
   padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
   border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
 }
+:where([data-ui]) :is(.ui-dashboard-navigation, .ui-dashboard-context) {
+  border: var(--_ui-dashboard-drawer-border, none);
+}
 :where([data-ui]) .ui-dashboard-navigation {
   grid-column: 1;
   grid-row: 2;
@@ -35,6 +38,10 @@
   /* Side regions follow the table filter pane. One token sets the space at the
      region edge and between its panels. */
   padding: var(--ui-region-gap, var(--ui-gap, 8px));
+  padding-inline: var(
+    --ui-menu-inline-inset,
+    var(--ui-region-gap, var(--ui-gap, 8px))
+  );
   border-inline-end: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
 }
@@ -184,6 +191,8 @@
   }
   :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
     > .ui-dashboard-navigation {
+    --_ui-dashboard-drawer-border: var(--ui-drawer-border-width) solid
+      var(--ui-popup-border);
     position: absolute;
     inset-inline-start: 0;
     grid-row: 2 / 3;
@@ -221,6 +230,8 @@
 }
 :where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
   > .ui-dashboard-navigation {
+  --_ui-dashboard-drawer-border: var(--ui-drawer-border-width) solid
+    var(--ui-popup-border);
   position: absolute;
   inset-inline-start: 0;
   grid-row: 2 / 3;
@@ -308,8 +319,9 @@
   align-items: center;
   min-block-size: var(--ui-control-height, 32px);
   padding: var(--ui-control-padding-y, 4px) var(--ui-cell-padding-x, 8px);
-  border: var(--ui-border-width, 1px) solid transparent;
-  color: var(--ui-primary, #1971c2);
+  border: var(--ui-menu-item-border-width, var(--ui-border-width, 1px)) solid
+    transparent;
+  color: var(--_ui-menu-action-text, var(--ui-primary, #1971c2));
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -335,6 +347,8 @@
   }
   :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
     > .ui-dashboard-context {
+    --_ui-dashboard-drawer-border: var(--ui-drawer-border-width) solid
+      var(--ui-popup-border);
     position: absolute;
     grid-column: 1 / -1;
     inset-block: 0;
@@ -383,6 +397,8 @@
 }
 :where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-context-drawer])
   > .ui-dashboard-context {
+  --_ui-dashboard-drawer-border: var(--ui-drawer-border-width) solid
+    var(--ui-popup-border);
   position: absolute;
   grid-column: 1 / -1;
   inset-block: 0;
@@ -547,6 +563,7 @@
   --_ui-dashboard-drawer-display: flex;
   flex-direction: column;
   padding: var(--_ui-sidebar-gap);
+  padding-inline: var(--ui-menu-inline-inset, var(--_ui-sidebar-gap));
   /* Sketchy decoration can extend beyond the section's border. */
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -590,11 +607,14 @@
   :is(.ui-sidebar-group, .ui-sidebar-flyout)
   .ui-dashboard-menu
   > a {
-  color: var(--ui-text, #262626);
+  color: var(--_ui-menu-action-text, var(--ui-text, #262626));
 }
 :where([data-ui]) .ui-sidebar-flyout {
   inline-size: min(18rem, calc(100vw - 24px));
   overflow: auto;
+}
+:where([data-ui]) .ui-sidebar-flyout .ui-dashboard-menu {
+  margin-inline: var(--ui-menu-surface-bleed, 0px);
 }
 
 :where([data-ui]) .ui-dashboard-navigation-divider {
@@ -814,6 +834,8 @@
   list-style: none;
   margin: 0;
   padding: var(--ui-gap, 8px);
+  padding-inline: var(--ui-menu-inline-inset, var(--ui-gap, 8px));
+  margin-inline: var(--ui-menu-surface-bleed, 0px);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-sidebar-context-options .ui-button,
@@ -823,6 +845,10 @@
   overflow-wrap: anywhere;
   justify-content: flex-start;
   text-align: start;
+  border-radius: var(
+    --ui-menu-item-radius,
+    var(--ui-control-radius, var(--ui-radius, 0px))
+  );
 }
 :where([data-ui]) .ui-sidebar-context-options .ui-icon {
   margin-inline-start: auto;

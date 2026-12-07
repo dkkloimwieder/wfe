@@ -2,7 +2,11 @@
   box-shadow: none;
   flex: none;
   border: 0;
-  border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-bottom: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 1px)
+    )
+    solid var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
 }
 :where(.ui-collapsible[data-ui]) > summary {
@@ -66,7 +70,11 @@
     var(--ui-sidebar-control-height, var(--ui-control-height, 32px)) - 2 *
       var(--ui-border-width, 1px)
   );
-  border: var(--ui-border-width, 1px) solid var(--ui-control-border, #e5e5e5);
+  border: var(
+    --ui-sidebar-group-border,
+    var(--ui-menu-item-border-width, var(--ui-border-width, 1px)) solid
+      var(--ui-control-border, #e5e5e5)
+  );
 }
 :where([data-ui]) .ui-collapsible.ui-section > summary {
   display: flex;
@@ -74,7 +82,7 @@
   min-block-size: var(--_ui-section-heading-size);
   padding: 0;
   list-style: none;
-  color: inherit;
+  color: var(--_ui-menu-action-text, inherit);
   font-weight: var(--ui-sidebar-heading-weight, var(--ui-heading-weight, 500));
 }
 /* Restore body text inside the section. */

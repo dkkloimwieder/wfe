@@ -39,12 +39,37 @@ test('generator agent accepts registered presets and ignores unknown choices', (
   expect(agentPreset('form', '/?preset=clean')).toBeUndefined()
 })
 
-test('each older theme scope resets the Clean inverted face', () => {
-  expect(
-    themeTokens({ preset: 'clean' })['--ui-button-inverted-face'],
-  ).toBeDefined()
-  for (const preset of themePresets.filter((id) => id !== 'clean'))
-    expect(themeTokens({ preset })['--ui-button-inverted-face']).toBe('initial')
+test('each older theme scope resets the Clean-only presentation tokens', () => {
+  const clean = themeTokens({ preset: 'clean' })
+  const cleanOnlyTokens = [
+    '--ui-button-inverted-face',
+    '--ui-popup-border',
+    '--ui-inline-action-border-width',
+    '--ui-flat-control-border-width',
+    '--ui-field-rest-fill',
+    '--ui-field-hover-surface',
+    '--ui-field-child-fill',
+    '--ui-field-invalid-underline',
+    '--ui-column-header-divider-width',
+    '--ui-docked-container-border-width',
+    '--ui-drawer-border-width',
+    '--ui-schedule-control-tint',
+    '--ui-inline-action-pressed-fill',
+    '--ui-menu-item-fill',
+    '--ui-menu-option-outline',
+    '--ui-menu-keyboard-decoration',
+    '--ui-menu-inline-inset',
+    '--ui-sidebar-group-border',
+    '--ui-sidebar-child-indent',
+    '--ui-kanban-board-surface',
+    '--ui-kanban-card-border-width',
+    '--ui-badge-hover-fill',
+  ] as const
+  for (const token of cleanOnlyTokens) {
+    expect(clean[token]).not.toBe('initial')
+    for (const preset of themePresets.filter((id) => id !== 'clean'))
+      expect(themeTokens({ preset })[token]).toBe('initial')
+  }
 })
 
 test('the public Clean defaults type permits callers to omit primary', () => {

@@ -208,7 +208,9 @@ Caller-supplied virtual row heights remain authoritative.
 
 #### Clean preset
 
-Clean uses flat neutral surfaces, thin borders, and square corners. Open popups have a soft shadow.
+Clean uses square corners and fills for fields and docked surfaces. Floating surfaces use a 1 px border.
+Menus, dialogs, and sheets also use a soft shadow.
+Unchecked checkboxes, radios, and switches keep a visible edge.
 Clean uses system sans-serif text and 34px controls at the default density.
 Clean starts in light mode. Blue is the default primary color in light and dark modes.
 Set `primary` to `neutral` to use the text color as the primary color.

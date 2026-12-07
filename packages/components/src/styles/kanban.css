@@ -7,9 +7,12 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: var(--ui-layout-inset, 16px);
+  padding: var(--ui-gap, 8px);
   box-sizing: border-box;
   overscroll-behavior: contain;
+  background: var(--ui-kanban-board-surface, var(--ui-canvas-surface));
+  background-image: var(--ui-canvas-pattern);
+  background-size: var(--ui-canvas-pattern-size);
 }
 :where([data-ui]) .ui-kanban-column {
   display: flex;
@@ -17,12 +20,15 @@
   flex: 1 0 min(19rem, 85vw);
   min-width: min(19rem, 85vw);
   min-height: 0;
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   background: var(--ui-pane-surface, var(--ui-surface));
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
 }
 :where([data-ui]) .ui-kanban-column-header,
 :where([data-ui]) .ui-kanban-column-heading,
+:where([data-ui]) .ui-kanban-item-header,
+:where([data-ui]) .ui-kanban-item-meta,
 :where([data-ui]) .ui-kanban-item-actions {
   display: flex;
   align-items: center;
@@ -30,8 +36,6 @@
 }
 :where([data-ui]) .ui-kanban-column-header {
   flex: none;
-  padding: var(--ui-layout-inset, 16px);
-  border-bottom: var(--ui-border-width, 1px) solid var(--ui-border);
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
 }
@@ -45,17 +49,36 @@
   margin-inline-start: auto;
 }
 :where([data-ui]) .ui-kanban-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-gap, 8px);
   flex: 1;
   min-height: 5rem;
   overflow-y: auto;
-  padding: var(--ui-layout-inset, 16px);
+  padding: var(--ui-gap, 8px);
   overscroll-behavior: contain;
 }
-:where([data-ui]) .ui-kanban-item {
-  margin-bottom: var(--ui-gap, 8px);
+:where([data-ui]) .ui-kanban-items > .ui-dnd-indicator {
+  flex: none;
 }
-:where([data-ui]) .ui-kanban-item:last-child {
-  margin-bottom: 0;
+/* Keep a drop indicator from adding another list gap. */
+:where([data-ui]) .ui-kanban-items > .ui-dnd-indicator:has(+ .ui-kanban-item) {
+  margin-block-end: calc(-1 * var(--ui-gap, 8px));
+}
+:where([data-ui]) .ui-kanban-item {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: var(--ui-gap, 8px);
+  padding: var(--ui-cell-padding-x, 8px);
+}
+@media (forced-colors: none) {
+  :where([data-ui]) .ui-kanban-item.ui-card {
+    border-width: var(
+      --ui-kanban-card-border-width,
+      var(--ui-border-width, 1px)
+    );
+  }
 }
 :where([data-ui]) .ui-kanban-count {
   font-variant-numeric: tabular-nums;
@@ -65,11 +88,8 @@
   border: 0;
   background: transparent;
 }
-:where([data-ui]) .ui-kanban-column[data-frameless] .ui-kanban-column-header {
-  margin: var(--ui-layout-inset, 16px);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
-  background: var(--ui-surface);
-  border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
+:where([data-ui]) .ui-kanban-column[data-frameless] > .ui-kanban-items {
+  padding-inline: 0;
 }
 :where([data-ui]) .ui-kanban-item-title {
   text-transform: var(--ui-system-text-transform, uppercase);
@@ -77,14 +97,56 @@
   font-size: inherit;
   font-weight: var(--ui-kanban-heading-weight, var(--ui-heading-weight, 500));
 }
+:where([data-ui]) :is(.ui-kanban-item-title, .ui-kanban-item-description) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+:where([data-ui]) :is(.ui-kanban-item-description, .ui-kanban-item-id) {
+  color: var(--ui-muted-text);
+  font-size: var(--ui-small-font-size, 12px);
+}
+:where([data-ui]) .ui-kanban-item-id {
+  font-variant-numeric: tabular-nums;
+}
+:where([data-ui]) .ui-kanban-item-actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+:where([data-ui]) .ui-kanban-item-actions .ui-icon-button {
+  --ui-control-height: var(--ui-table-control-height, 26px);
+}
+:where([data-ui]) .ui-kanban-item-meta {
+  flex-wrap: wrap;
+}
+:where([data-ui]) .ui-kanban-item-meta > [data-kanban-footer-end] {
+  margin-inline-start: auto;
+}
 :where([data-ui]) .ui-kanban-item:where([data-drag-surface='card']) {
   cursor: grab;
+}
+:where([data-ui])
+  .ui-kanban-item:where([data-openable][data-drag-surface='handle']) {
+  cursor: pointer;
 }
 :where([data-ui]) .ui-kanban-item:where([data-dragging]) {
   cursor: grabbing;
 }
-:where([data-ui]) .ui-kanban-item[data-drag-surface='card']:focus-visible {
+:where([data-ui])
+  .ui-kanban-item:is(
+    [data-drag-surface='card'],
+    [data-openable]
+  ):focus-visible {
   outline: var(--ui-focus-width, 1px) solid
     var(--ui-focus-ring, var(--ui-primary));
   outline-offset: 2px;
+}
+:where([data-ui])
+  .ui-kanban-column[data-frameless]
+  > .ui-kanban-items
+  > .ui-kanban-item:focus-visible {
+  outline-offset: calc(-1 * var(--ui-focus-width, 1px));
 }

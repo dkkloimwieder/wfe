@@ -11,8 +11,11 @@
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: 'header header' 'controls results';
   gap: 0;
-  border: var(--ui-table-frame-width, var(--ui-border-width, 1px)) solid
-    var(--ui-border, #e5e5e5);
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-table-frame-width, var(--ui-border-width, 1px))
+    )
+    solid var(--ui-border, #e5e5e5);
   box-shadow: var(--ui-panel-shadow, none);
   background: var(--ui-canvas-surface, var(--ui-surface, #fcfcfd));
   height: 100%;
@@ -59,15 +62,12 @@
   overflow: hidden;
   padding: 0;
 }
-:where([data-ui]) .table-workspace-header {
-  grid-area: header;
+:where([data-ui]) .ui-kanban-column-header {
+  --_ui-header-divider-width: var(--ui-column-header-divider-width);
+}
+:where([data-ui]) :is(.table-workspace-header, .ui-kanban-column-header) {
   --ui-control-height: var(--ui-table-control-height, 26px);
   --ui-control-padding-y: 2px;
-  --ui-control-padding-x: 6px;
-  position: relative;
-  z-index: 6;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(50%) minmax(0, 1fr);
   align-items: center;
   gap: var(--ui-gap, 8px);
   min-height: calc(
@@ -75,8 +75,17 @@
   );
   min-width: 0;
   padding: var(--ui-control-padding-y, 4px) var(--ui-cell-padding-x, 8px);
-  border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-bottom: var(--_ui-header-divider-width, var(--ui-border-width, 1px))
+    solid var(--ui-border, #e5e5e5);
   background: var(--ui-pane-surface, var(--ui-surface, #fcfcfd));
+}
+:where([data-ui]) .table-workspace-header {
+  grid-area: header;
+  --ui-control-padding-x: 6px;
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%) minmax(0, 1fr);
 }
 :where([data-ui]) .table-workspace-title {
   grid-area: 1 / 2;
@@ -110,6 +119,79 @@
 :where([data-ui]) .table-workspace-header-actions button {
   height: var(--ui-control-height, 32px);
   padding-block: 0;
+}
+@scope ([data-ui-tokens]) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    .table-workspace-header-actions
+      :where(
+        :is(button, select, .ui-button, [role='button'], [role='combobox']):not(
+          [data-variant='filled'],
+          [data-variant='inverted']
+        )
+      ),
+    .table-workspace-header
+      :where(
+        .popup-trigger:not(
+          :is(.ui-input-affix, .filter-input, .choice-control) *
+        )
+      ) {
+      --_ui-table-header-action-border-width: var(
+        --ui-inline-action-border-width
+      );
+      --_ui-table-header-action-surface: var(--ui-inline-action-surface);
+      --_ui-table-header-action-fill: var(--ui-table-header-action-fill);
+      --_ui-table-header-action-text: var(--ui-menu-item-text);
+      --_ui-table-header-action-open-shadow: var(
+        --ui-inline-action-state-shadow
+      );
+    }
+    .table-workspace-header-actions
+      button:where(:not(.popup-trigger, .ui-icon-button, .table-refresh)) {
+      padding-inline: var(
+        --ui-table-header-action-padding,
+        var(--ui-control-padding-x, 10px)
+      );
+    }
+    .table-workspace-header-actions :is(.ui-icon-button, .table-refresh) {
+      padding-inline: var(--ui-table-header-action-padding, 0px);
+    }
+    .table-workspace-header-actions .popup-trigger:has(.ui-choice-icon) {
+      padding-inline: var(
+        --ui-table-header-action-padding,
+        var(--ui-input-padding-x, 10px)
+      );
+    }
+    .table-workspace-header-actions .popup-trigger > .ui-choice-icon-auto {
+      --_ui-table-header-choice-icon-display: inline-flex;
+    }
+    .table-workspace-header-actions .table-view-actions-icon {
+      --_ui-table-header-choice-icon-display: inline-block;
+    }
+    .table-workspace-header-actions
+      :is(.popup-trigger > .ui-choice-icon-auto, .table-view-actions-icon) {
+      display: var(
+        --ui-table-header-choice-icon-display,
+        var(--_ui-table-header-choice-icon-display)
+      );
+    }
+    .table-workspace-header-actions
+      :is(
+        .popup-trigger,
+        :is([aria-haspopup='menu'], [aria-haspopup='true']):not(.ui-icon-button)
+      ):not(:has(.ui-choice-icon:not(.ui-choice-icon-auto)))::after {
+      content: var(--ui-table-header-chevron, normal);
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      transform: translateY(-1px) rotate(45deg);
+    }
+    .table-workspace-header-actions
+      :is([aria-haspopup='menu'], [aria-haspopup='true'])::after {
+      margin-inline-start: var(--ui-gap, 8px);
+    }
+  }
 }
 :where([data-ui]) .table-workspace-controls-body {
   display: flex;

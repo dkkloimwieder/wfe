@@ -88,7 +88,7 @@ export function TableViewControls(props: {
           }}
         >
           {messages.viewActions}
-          <Icon name="chevron-down" />
+          <Icon class="table-view-actions-icon" name="chevron-down" />
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content>

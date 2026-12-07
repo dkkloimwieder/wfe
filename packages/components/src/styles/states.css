@@ -58,6 +58,16 @@
   background-color: var(--ui-error, #9d251e);
 }
 
+@media (forced-colors: none) {
+  :where([data-ui]).ui-slider:is([data-invalid], [aria-invalid='true']):not(
+      [data-disabled],
+      [aria-disabled='true']
+    )
+    .ui-slider-thumb {
+    --_ui-slider-thumb-fill: var(--ui-slider-invalid-thumb-fill);
+  }
+}
+
 :where([data-ui])
   .ui-progress:is(
     [data-invalid],
@@ -123,7 +133,7 @@
 :where([data-ui]) textarea:is([readonly], :disabled),
 :where([data-ui]) select:disabled,
 :where([data-ui]) .popup-trigger:is([data-readonly], [data-disabled]) {
-  background-color: var(--ui-muted-surface, #fcfcfd);
+  background-color: var(--ui-field-rest-fill, var(--ui-muted-surface, #fcfcfd));
 }
 :where([data-ui])
   .popup-trigger[data-readonly]:where(

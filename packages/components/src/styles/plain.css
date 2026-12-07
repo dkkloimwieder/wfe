@@ -29,30 +29,43 @@
     );
   }
   :scope .ui-sidebar-group-panel > summary {
-    border-radius: max(
-      0px,
-      calc(var(--ui-panel-radius, var(--ui-radius)) - var(--ui-border-width))
+    border-radius: var(
+      --ui-menu-item-radius,
+      max(
+        0px,
+        calc(var(--ui-panel-radius, var(--ui-radius)) - var(--ui-border-width))
+      )
     );
   }
   :scope .ui-sidebar-group-panel > summary:focus-visible,
   :scope .ui-sidebar-group-panel .ui-dashboard-menu > a:focus-visible {
     outline-offset: calc(-1 * var(--ui-focus-width, 1px));
   }
-  /* Navigation links hang from a guide line under the group title. */
+  /* Themes can put the guide outside the row or keep the indent in the text. */
   :scope .ui-sidebar-group .ui-collapsible-content {
-    margin-inline-start: calc(
-      var(--ui-sidebar-control-height, var(--ui-control-height)) / 2
+    margin-inline-start: var(
+      --ui-menu-inline-inset,
+      calc(var(--ui-sidebar-control-height, var(--ui-control-height)) / 2)
     );
     margin-block: var(--ui-sidebar-content-margin-y, 4px);
-    padding: 0 0 0 calc(2 * var(--ui-gap));
-    border-inline-start: var(--ui-border-width) solid var(--ui-border);
+    padding: 0 0 0 var(--ui-menu-inline-inset, calc(2 * var(--ui-gap)));
+    border-inline-start: var(
+        --ui-menu-item-border-width,
+        var(--ui-border-width)
+      )
+      solid var(--ui-border);
   }
   :scope .ui-dashboard-menu {
     gap: var(--ui-navigation-gap, 2px);
   }
   :scope .ui-dashboard-menu > a {
-    color: var(--ui-text);
+    color: var(--_ui-menu-action-text, var(--ui-text));
     border-color: transparent;
+  }
+  :scope .ui-sidebar-group .ui-dashboard-menu > a {
+    padding-inline-start: calc(
+      var(--ui-cell-padding-x, 8px) + var(--ui-sidebar-child-indent, 0px)
+    );
   }
   :scope .ui-sidebar-group[data-compact] > .ui-button {
     border-color: transparent;
@@ -138,11 +151,20 @@
           )
         )
       ) {
-      --_ui-field-surface: var(--ui-surface);
+      --_ui-field-surface: var(
+        --_ui-table-header-action-surface,
+        var(--ui-field-rest-fill, var(--ui-surface))
+      );
       --_ui-outline-shadow: none;
       --_ui-outline-open-shadow: 0 0 transparent;
-      border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-        var(--_ui-outline-border);
+      border: var(
+          --_ui-table-header-action-border-width,
+          var(
+            --_ui-flat-control-border-width,
+            var(--ui-control-border-width, var(--ui-border-width, 1px))
+          )
+        )
+        solid var(--_ui-outline-border);
       background-color: var(--_ui-field-surface);
       background-image: none;
       box-shadow: var(--_ui-outline-shadow);
@@ -152,7 +174,10 @@
         [aria-haspopup][aria-expanded='true'],
         :has([aria-haspopup][aria-expanded='true'])
       ) {
-        --_ui-outline-open-shadow: var(--ui-state-open-shadow);
+        --_ui-outline-open-shadow: var(
+          --_ui-table-header-action-open-shadow,
+          var(--ui-inline-action-state-shadow, var(--ui-state-open-shadow))
+        );
         --_ui-outline-shadow: var(--_ui-outline-open-shadow);
       }
 
@@ -172,7 +197,11 @@
             )
           )
         ) {
-        background-image: var(--ui-action-hover-fill);
+        background-image: var(
+          --_ui-table-header-action-fill,
+          var(--ui-action-hover-fill)
+        );
+        --_ui-field-trigger-fill: var(--ui-action-hover-fill);
         --_ui-outline-shadow:
           0 0 transparent,
           var(
@@ -183,7 +212,7 @@
       }
 
       &:is([data-readonly], :has(:is(input, textarea)[readonly])) {
-        background-color: var(--ui-muted-surface);
+        background-color: var(--ui-field-rest-fill, var(--ui-muted-surface));
         box-shadow: var(--ui-state-readonly-shadow);
       }
 
@@ -191,7 +220,14 @@
         [aria-invalid='true'],
         [data-invalid],
         :has(
-          :is(input, select, textarea, .ui-affix-trigger)[aria-invalid='true']
+          :is(
+            input,
+            select,
+            textarea,
+            [contenteditable],
+            [role='textbox'],
+            .ui-affix-trigger
+          )[aria-invalid='true']
         )
       ) {
         --_ui-laser-glow-color: var(--ui-error);
@@ -199,7 +235,10 @@
         border-color: var(--ui-error);
         box-shadow: var(
           --ui-laser-glow,
-          var(--_ui-laser-action-glow, var(--_ui-outline-shadow))
+          var(
+            --_ui-laser-action-glow,
+            var(--ui-field-invalid-underline, var(--_ui-outline-shadow))
+          )
         );
       }
     }
@@ -234,7 +273,7 @@
         [aria-disabled='true'],
         [data-readonly]
       ) {
-      background-image: var(--ui-action-hover-fill);
+      background-image: var(--ui-menu-item-image, var(--ui-action-hover-fill));
       box-shadow:
         0 0 transparent,
         var(

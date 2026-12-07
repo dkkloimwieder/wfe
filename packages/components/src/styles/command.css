@@ -13,7 +13,7 @@
 :where([data-ui]) .ui-command-option {
   justify-content: start;
   gap: var(--ui-gap, 8px);
-  color: inherit;
+  color: var(--_ui-choice-hover-text, inherit);
   text-decoration: none;
 }
 :where([data-ui]) .ui-command-text {

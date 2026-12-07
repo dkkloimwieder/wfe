@@ -27,8 +27,11 @@
 
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) blockquote {
   padding-inline-start: var(--ui-gap, 8px);
-  border-inline-start: var(--ui-border-width, 1px) solid
-    var(--ui-border, #e5e5e5);
+  border-inline-start: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 1px)
+    )
+    solid var(--ui-border, #e5e5e5);
 }
 
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) :is(ol, ul) {
@@ -59,8 +62,12 @@
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) pre {
   min-inline-size: 0;
   padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
-  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
-  background-color: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border, #e5e5e5);
+  background-color: var(
+    --ui-field-rest-fill,
+    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+  );
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

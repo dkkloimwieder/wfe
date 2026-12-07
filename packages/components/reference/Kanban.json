@@ -13,6 +13,7 @@
     "data-frameless",
     "data-drop-target",
     "data-dragging",
-    "data-drag-surface"
+    "data-drag-surface",
+    "data-openable"
   ]
 }

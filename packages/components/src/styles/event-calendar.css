@@ -7,7 +7,8 @@
   min-block-size: 0;
   min-inline-size: 0;
   container: event-calendar / inline-size;
-  border: var(--ui-border-width) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   background: var(--ui-surface);
 }
 :where([data-ui]) .ui-event-calendar-toolbar {
@@ -157,6 +158,15 @@
 :where([data-ui]) .ui-event-calendar-event {
   justify-content: flex-start;
   text-align: start;
+}
+:where([data-ui]) .ui-event-calendar-event[data-tone='success'] {
+  --_ui-schedule-color: var(--ui-success, #37734c);
+}
+:where([data-ui]) .ui-event-calendar-event[data-tone='warning'] {
+  --_ui-schedule-color: var(--ui-warning-border, #a78d4d);
+}
+:where([data-ui]) .ui-event-calendar-event[data-tone='error'] {
+  --_ui-schedule-color: var(--ui-error, #9d251e);
 }
 :where([data-ui]) .ui-event-calendar-event[role='group'] {
   cursor: default;

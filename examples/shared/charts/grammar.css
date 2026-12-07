@@ -14,7 +14,8 @@
   gap: var(--ui-gap, 6px);
   min-inline-size: 0;
   padding: var(--ui-layout-inset, 12px);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   background: var(--ui-surface);
 }
 .chart-grammar-panel h2,

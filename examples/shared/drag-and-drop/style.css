@@ -27,23 +27,20 @@
   margin: 0;
   background: var(--ui-surface);
 }
+.board-example-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-gap);
+}
 .board-example .ui-kanban-board {
   flex: 1;
   height: auto;
-  background: var(--ui-canvas-surface);
-  background-image: var(--ui-canvas-pattern);
-  background-size: var(--ui-canvas-pattern-size);
 }
 .board-example-footer {
   display: flex;
   gap: var(--ui-gap);
   justify-content: space-between;
   border-top: var(--ui-border-width, 1px) solid var(--ui-border);
-}
-.board-example-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ui-gap);
 }
 .board-example-form {
   display: flex;

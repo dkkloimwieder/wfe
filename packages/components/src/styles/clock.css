@@ -21,7 +21,8 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--ui-muted-surface, var(--ui-surface));
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--_ui-flat-control-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   color: var(--ui-text);
   touch-action: none;
   user-select: none;
@@ -139,7 +140,8 @@
   min-block-size: 0;
   padding: var(--_ui-time-column-block-inset)
     var(--_ui-time-column-inline-inset);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   border-radius: var(--_ui-time-column-radius);
 }
 :where([data-ui]) .ui-time-column-list {
@@ -168,7 +170,7 @@
   font-variant-numeric: tabular-nums;
 }
 :where([data-ui]) .ui-time-option[aria-selected='true'] {
-  background: var(--ui-highlight);
+  background: var(--ui-menu-item-fill, var(--ui-highlight));
   color: var(--ui-text);
 }
 :where([data-ui]) .ui-time-option:focus-visible {

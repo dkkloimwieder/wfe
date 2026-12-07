@@ -17,8 +17,9 @@
 :where([data-ui]) .ui-diagram-surface {
   position: relative;
   overflow: hidden;
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
-  background: var(--ui-surface);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
+  background: var(--ui-diagram-canvas-fill, var(--ui-surface));
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
   touch-action: none;
   isolation: isolate;
@@ -76,7 +77,8 @@
   position: absolute;
   z-index: 1;
   box-sizing: border-box;
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   background: var(--ui-surface);
   color: var(--ui-text);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
@@ -96,8 +98,11 @@
   min-height: 32px;
   box-sizing: border-box;
   justify-content: flex-start;
-  border-bottom: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
-    var(--ui-border);
+  border-bottom: var(
+      --_ui-flat-control-border-width,
+      var(--ui-divider-width, var(--ui-border-width, 1px))
+    )
+    solid var(--ui-border);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

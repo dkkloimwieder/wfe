@@ -367,7 +367,12 @@ export function ReadOnlyTable<T, M>(
             </Show>
             <Show when={props.rowSelection}>
               {(selection) => (
-                <td class="table-row-control">
+                <td
+                  class="table-row-control"
+                  data-row-selected={
+                    isTableRowSelected(selection(), id) || undefined
+                  }
+                >
                   <TableRowCheckbox
                     label={messages.selectRow(id)}
                     checked={isTableRowSelected(selection(), id)}

@@ -77,6 +77,7 @@ export function DragBoardControls() {
                   <KanbanItem
                     id={id}
                     label="Hydrated draft"
+                    title="Hydrated draft"
                     sortable={sorter}
                     instructionsId={help}
                     data-hydrated-card

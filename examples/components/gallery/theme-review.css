@@ -5,7 +5,8 @@
 }
 .theme-review-boundary {
   padding: var(--ui-layout-inset, 16px);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   border-radius: var(--ui-panel-radius, 0px);
   min-width: 0;
 }

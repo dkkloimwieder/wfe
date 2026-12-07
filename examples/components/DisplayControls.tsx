@@ -122,7 +122,8 @@ export function DisplayControls(props: { embedded?: boolean } = {}) {
           height: '320px',
           overflow: 'auto',
           position: 'relative',
-          border: 'var(--ui-border-width, 1px) solid var(--ui-border)',
+          border:
+            'var(--ui-docked-container-border-width, var(--ui-border-width, 1px)) solid var(--ui-border)',
         }}
       >
         <Show when={loading()} fallback={<EmptyState>No results</EmptyState>}>

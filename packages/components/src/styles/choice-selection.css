@@ -13,10 +13,26 @@
   --_ui-choice-state-shadow: initial;
   --_ui-choice-hover-effect: initial;
   --_ui-choice-hover-shadow: initial;
+  --_ui-choice-hover-image: none;
+  --_ui-choice-menu-fill: initial;
+  --_ui-choice-menu-image: initial;
+  --_ui-choice-menu-shadow: initial;
+  --_ui-choice-menu-text: initial;
+  --_ui-choice-hover-text: initial;
   --_ui-action-decoration-opacity: 0;
 
+  &:where(.ui-menu-item, .popup-option, .ui-tree-item) {
+    --_ui-choice-menu-fill: var(--ui-menu-item-fill);
+    --_ui-choice-menu-image: var(--ui-menu-item-image);
+    --_ui-choice-menu-shadow: var(--ui-menu-item-shadow);
+    --_ui-choice-menu-text: var(--ui-menu-item-text);
+  }
+
   @media (forced-colors: none) {
-    box-shadow: var(--_ui-choice-hover-shadow, var(--_ui-choice-state-shadow));
+    box-shadow: var(
+      --_ui-choice-menu-shadow,
+      var(--_ui-choice-hover-shadow, var(--_ui-choice-state-shadow))
+    );
 
     &:not(:disabled, [data-disabled], [aria-disabled='true'], [data-readonly]) {
       &:is(
@@ -28,12 +44,30 @@
             .ui-command-option[data-highlighted]
         )
       ) {
-        background-image: var(--ui-choice-hover-fill, none);
+        --_ui-choice-hover-image: var(
+          --_ui-choice-menu-image,
+          var(--ui-choice-hover-fill, none)
+        );
+        background-image: var(--_ui-choice-hover-image);
         --_ui-action-decoration-opacity: 1;
         --_ui-choice-hover-shadow:
           var(--_ui-choice-hover-effect),
           var(--_ui-choice-state-shadow, 0 0 transparent);
         text-shadow: var(--ui-choice-hover-text-shadow, none);
+      }
+
+      &:where(.ui-menu-item, .popup-option):is(
+          :hover,
+          :active,
+          :focus-visible,
+          [data-highlighted],
+          [aria-expanded='true']
+        ) {
+        background-image: var(
+          --_ui-choice-menu-image,
+          var(--_ui-choice-hover-image)
+        );
+        --_ui-choice-hover-text: var(--_ui-choice-menu-text);
       }
     }
 
@@ -48,13 +82,19 @@
         inset 0 0 0 1px var(--ui-primary, #1971c2)
       );
       background-color: var(
-        --ui-choice-selection-surface,
+        --_ui-choice-menu-fill,
         var(
-          --ui-choice-decoration-surface,
-          var(--ui-choice-selected-fill, var(--ui-highlight, #f5f5f5))
+          --ui-choice-selection-surface,
+          var(
+            --ui-choice-decoration-surface,
+            var(--ui-choice-selected-fill, var(--ui-highlight, #f5f5f5))
+          )
         )
       );
-      color: var(--ui-choice-selection-text, var(--ui-text, #262626));
+      color: var(
+        --_ui-choice-menu-text,
+        var(--ui-choice-selection-text, var(--ui-text, #262626))
+      );
     }
 
     &:is(
@@ -66,11 +106,25 @@
       --_ui-choice-state-shadow: var(--_ui-choice-selected);
     }
 
-    &:focus-visible:where(
-        :not(.popup-option, .ui-menu-item:not(.ui-command-option))
-      ) {
+    &:focus-visible:where(:not(.popup-option, .ui-menu-item)) {
       outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
       outline-offset: -2px;
+    }
+
+    &:where(.ui-command-option):focus-visible {
+      outline: var(
+        --ui-menu-option-outline,
+        var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2)
+      );
+      outline-offset: -2px;
+    }
+
+    &:where(.ui-menu-item:not(.ui-command-option)):focus-visible {
+      outline: none;
+    }
+
+    &:where(.popup-option):focus-visible {
+      outline-style: var(--ui-menu-option-outline, revert);
     }
 
     &:is(:disabled, [data-disabled], [aria-disabled='true']) {
@@ -90,6 +144,29 @@
         0 0 0 1px var(--ui-primary, #1971c2)
       );
     }
+  }
+}
+
+/* When selection and keyboard position paint two rows, mark the active text. */
+@media (forced-colors: none) {
+  :where([data-ui], [data-ui-tokens])
+    :is(
+      .popup-listbox:has(
+          .popup-option:is([data-selected], [aria-selected='true']):not(
+              [data-highlighted]
+            )
+        )
+        .popup-option[data-highlighted]:not(:hover),
+      .ui-menu:has(
+          .ui-menu-item:is([data-checked], [aria-checked='true']):not(
+              [data-highlighted]
+            )
+        )
+        .ui-menu-item[data-highlighted]:not(:hover),
+      .ui-native-select:open:has(option:checked:not(:focus-visible))
+        option:focus-visible
+    ) {
+    text-decoration-line: var(--ui-menu-keyboard-decoration, none);
   }
 }
 

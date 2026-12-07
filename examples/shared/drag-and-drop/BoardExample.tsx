@@ -32,7 +32,7 @@ import type {
 } from '@wfe/components/sortable'
 import { nativeEvents } from '@wfe/components/events'
 import { primaryColors } from '@wfe/components/theme'
-import { iconEllipsis, iconPlus, iconPencil } from '@wfe/components/icons'
+import { iconEllipsis, iconPlus } from '@wfe/components/icons'
 import './style.css'
 
 type Issue = { id: string; title: string; description: string; tags: string[] }
@@ -89,7 +89,6 @@ const seedIssues = () =>
     seed.map((issue) => [issue.id, { ...issue, tags: [...issue.tags] }]),
   )
 export function BoardExample() {
-  const instructionsId = createUniqueId()
   const columnInstructionsId = createUniqueId()
   const [lanes, setLanes] = createSignal(initial)
   const [issues, setIssues] = createStore<Record<string, Issue>>(seedIssues())
@@ -269,8 +268,8 @@ export function BoardExample() {
       </header>
       <p class="board-example-help">
         Drag a card to move it. Focus a card and press Space to pick it up.
-        Arrow keys choose a destination, Space drops, and Escape cancels. Each
-        card also has a move menu.
+        Arrow keys choose a destination, Space drops, and Escape cancels. Click
+        a card or press Enter on it to edit.
       </p>
       <Show
         when={!loading()}
@@ -299,40 +298,40 @@ export function BoardExample() {
                   disabled={readonly()}
                 >
                   <For each={lane().items}>
-                    {(id) => (
-                      <KanbanItem
-                        title={issueFor(id).title}
-                        dragSurface="card"
-                        decoration={laneId === 'done' ? 'neutral' : 'primary'}
-                        decorationActive={open() && selected()?.id === id}
-                        instructionsId={instructionsId}
-                        id={id}
-                        label={issueFor(id).title}
-                        sortable={sorter}
-                        disabled={readonly()}
-                        data-issue={String(id)}
-                        actions={
-                          <>
-                            <IconButton
-                              tone="neutral"
-                              aria-label={`Edit ${issueFor(id).title}`}
-                              disabled={readonly()}
-                              onClick={(event) =>
-                                edit(issueFor(id), event.currentTarget)
-                              }
-                            >
-                              <Icon glyph={iconPencil} />
-                            </IconButton>
+                    {(id) => {
+                      let menuTrigger!: HTMLButtonElement
+                      return (
+                        <KanbanItem
+                          title={issueFor(id).title}
+                          description={issueFor(id).description}
+                          dragSurface="card"
+                          decoration={laneId === 'done' ? 'neutral' : 'primary'}
+                          decorationActive={open() && selected()?.id === id}
+                          id={id}
+                          label={issueFor(id).title}
+                          sortable={sorter}
+                          disabled={readonly()}
+                          data-issue={String(id)}
+                          onOpen={(card) => edit(issueFor(id), card)}
+                          actions={
                             <DropdownMenu>
                               <DropdownMenu.Trigger
                                 as={IconButton}
-                                tone="neutral"
+                                ref={menuTrigger}
                                 aria-label={`Actions for ${issueFor(id).title}`}
                               >
                                 <Icon glyph={iconEllipsis} />
                               </DropdownMenu.Trigger>
                               <DropdownMenu.Portal>
                                 <DropdownMenu.Content>
+                                  <DropdownMenu.Item
+                                    disabled={readonly()}
+                                    onSelect={() =>
+                                      edit(issueFor(id), menuTrigger)
+                                    }
+                                  >
+                                    Edit
+                                  </DropdownMenu.Item>
                                   <For each={lanes()}>
                                     {(destination) => (
                                       <DropdownMenu.Item
@@ -351,27 +350,27 @@ export function BoardExample() {
                                 </DropdownMenu.Content>
                               </DropdownMenu.Portal>
                             </DropdownMenu>
-                          </>
-                        }
-                      >
-                        <p>{issueFor(id).description}</p>
-                        <Show when={issueFor(id).tags.length > 0}>
-                          <div
-                            class="board-example-tags"
-                            role="list"
-                            aria-label="Categories"
-                          >
-                            <For each={issueFor(id).tags}>
-                              {(tag) => (
-                                <Badge role="listitem" data-value="">
-                                  {tag}
-                                </Badge>
-                              )}
-                            </For>
-                          </div>
-                        </Show>
-                      </KanbanItem>
-                    )}
+                          }
+                          meta={
+                            issueFor(id).tags.length > 0 && (
+                              <div
+                                class="board-example-tags"
+                                role="list"
+                                aria-label="Categories"
+                              >
+                                <For each={issueFor(id).tags}>
+                                  {(tag) => (
+                                    <Badge role="listitem" data-value="">
+                                      {tag}
+                                    </Badge>
+                                  )}
+                                </For>
+                              </div>
+                            )
+                          }
+                        />
+                      )
+                    }}
                   </For>
                   <Show when={lane().items.length === 0}>
                     <EmptyState>No issues</EmptyState>
@@ -382,10 +381,7 @@ export function BoardExample() {
           </For>
         </KanbanBoard>
       </Show>
-      <DragDropFeedback
-        instructionsId={instructionsId}
-        scope={sorter.dragDrop}
-      />
+      <DragDropFeedback scope={sorter.dragDrop} instructions={false} />
       <DragPreview scope={sorter.dragDrop} />
       <DragDropFeedback
         instructionsId={columnInstructionsId}

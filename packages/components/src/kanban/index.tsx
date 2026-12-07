@@ -1,11 +1,23 @@
-import { Show, createEffect, omit } from 'solid-js'
+import {
+  Show,
+  createEffect,
+  createMemo,
+  createUniqueId,
+  omit,
+  onSettled,
+} from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { DecorationColor } from '../theme/appearance'
 import { DropIndicator, DragHandle } from '../dnd/DragDropFeedback'
 import { Card } from '../components/Display'
 import { styledClasses } from '../internal/classes'
-import { nativeEventProps, ownedElementEvents } from '../internal/events'
+import {
+  callHandler,
+  nativeEventProps,
+  ownedElementEvents,
+} from '../internal/events'
 import { createSortableContainer, createSortableItem } from '../sortable'
+import { createSortableItemRegistration } from '../sortable/registrations'
 import type { SortableScope, SortableId } from '../sortable'
 
 export type KanbanBoardProps = JSX.HTMLAttributes<HTMLDivElement>
@@ -179,6 +191,9 @@ export type KanbanItemProps = Omit<
   id: SortableId
   label: string
   title?: JSX.Element
+  description?: JSX.Element
+  meta?: JSX.Element
+  onOpen?: (card: HTMLDivElement) => void
   sortable: SortableScope
   disabled?: boolean
   dragSurface?: 'handle' | 'card'
@@ -190,30 +205,151 @@ export type KanbanItemProps = Omit<
   actions?: JSX.Element
   instructionsId?: string
 }
+
+const interactiveCardContent = `
+  .ui-kanban-item-actions, button, a[href], area[href], input, select, textarea,
+  label, summary, audio[controls], video[controls], [tabindex],
+  [contenteditable]:not([contenteditable="false" i]),
+  [role~="button"], [role~="link"], [role~="switch"], [role~="checkbox"],
+  [role~="menuitem"], [role~="menuitemcheckbox"], [role~="menuitemradio"],
+  [role~="radio"], [role~="tab"], [role~="option"], [role~="combobox"],
+  [role~="listbox"], [role~="slider"], [role~="spinbutton"], [role~="textbox"],
+  [role~="searchbox"], [role~="scrollbar"], [role~="treeitem"]
+`
+
+function isCardControlEvent(event: Event) {
+  for (const entry of event.composedPath()) {
+    if (entry === event.currentTarget) break
+    if (entry instanceof Element && entry.matches(interactiveCardContent))
+      return true
+  }
+  return false
+}
+
+function hasSlotContent(value: JSX.Element) {
+  return value != null && value !== false && value !== ''
+}
+
+function itemInstructions(
+  surface: KanbanItemProps['dragSurface'],
+  openable: boolean,
+) {
+  const open = openable ? 'With the card focused, press Enter to open. ' : ''
+  const pickup =
+    surface === 'card'
+      ? openable
+        ? 'Press Space to pick up.'
+        : 'Press Space or Enter to pick up.'
+      : 'With the move handle focused, press Space or Enter to pick up.'
+  return `${open}${pickup} Use the arrow keys to move. Press Space, Enter, or Tab to drop. Press Escape to cancel.`
+}
+
 /** Shared Card with an optional keyboard-focusable, whole-card drag surface. */
 export function KanbanItem(props: KanbanItemProps) {
-  const registration = createSortableItem(props.sortable, {
-    get id() {
-      return props.id
+  const title = createMemo(() => props.title)
+  const actions = createMemo(() => props.actions)
+  const description = createMemo(() => props.description)
+  const meta = createMemo(() => props.meta)
+  const defaultInstructionsId = createUniqueId()
+  const instructionsId = () =>
+    props.instructionsId ?? (props.disabled ? undefined : defaultInstructionsId)
+  const registration = createSortableItemRegistration(
+    props.sortable,
+    {
+      get id() {
+        return props.id
+      },
+      get label() {
+        return props.label
+      },
+      get disabled() {
+        return props.disabled
+      },
     },
-    get label() {
-      return props.label
-    },
-    get disabled() {
-      return props.disabled
-    },
-  })
+    (event) => !isCardControlEvent(event),
+  )
   createEffect(
     () => props.dragSurface,
     (surface) => {
       if (surface === 'card') registration.handleRef(undefined)
     },
   )
+  let card: HTMLDivElement | undefined
+  let pointerDragged = false
+  createEffect(
+    () => (props.onOpen ? props.sortable.dragDrop : undefined),
+    (dragDrop) =>
+      dragDrop?.subscribe(({ type, operation }) => {
+        if (
+          type === 'start' &&
+          operation.input === 'pointer' &&
+          operation.source.data.id === props.id
+        )
+          pointerDragged = true
+      }),
+  )
+  onSettled(() => {
+    const node = card
+    if (!node) return
+    const pointerdown = () => {
+      pointerDragged = false
+    }
+    // Run the card's handler before the drag sensor receives keys on the card.
+    const keydown = (event: KeyboardEvent) => {
+      if (event.target !== node) return
+      callHandler(
+        event as Parameters<
+          typeof callHandler<HTMLDivElement, KeyboardEvent>
+        >[0],
+        props.onKeyDown,
+      )
+      const open = props.onOpen
+      if (
+        !open ||
+        props.disabled ||
+        event.key !== 'Enter' ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        props.sortable.dragDrop.operation()
+      )
+        return
+      event.preventDefault()
+      if (!event.repeat) open(node)
+    }
+    node.addEventListener('pointerdown', pointerdown, true)
+    node.addEventListener('keydown', keydown, true)
+    return () => {
+      node.removeEventListener('pointerdown', pointerdown, true)
+      node.removeEventListener('keydown', keydown, true)
+    }
+  })
+  const click: JSX.EventHandler<HTMLDivElement, MouseEvent> = (event) => {
+    callHandler(event, props.onClick)
+    const open = props.onOpen
+    const { currentTarget, target } = event
+    if (
+      !open ||
+      props.disabled ||
+      event.defaultPrevented ||
+      (event.detail > 0 && pointerDragged) ||
+      props.sortable.dragDrop.operation() ||
+      !currentTarget.contains(target) ||
+      isCardControlEvent(event)
+    )
+      return
+    open(currentTarget)
+  }
+  const focusable = () => props.dragSurface === 'card' || !!props.onOpen
   const attributes = omit(
     props,
     'id',
     'label',
     'title',
+    'description',
+    'meta',
+    'onOpen',
+    'onClick',
+    'onKeyDown',
     'dragSurface',
     'decoration',
     'decorationHover',
@@ -235,19 +371,27 @@ export function KanbanItem(props: KanbanItemProps) {
       <Card
         {...attributes}
         class={styledClasses('ui-kanban-item', props.class)}
-        ref={[props.ref, registration.ref.bind(registration)]}
+        ref={[
+          props.ref,
+          registration.ref.bind(registration),
+          (node) => {
+            card = node
+          },
+        ]}
+        onClick={click}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget)
+            callHandler(event, props.onKeyDown)
+        }}
         data-dragging={registration.dragging() || undefined}
         data-drag-surface={props.dragSurface ?? 'handle'}
-        role={
-          props.role ?? (props.dragSurface === 'card' ? 'group' : undefined)
-        }
+        data-openable={(props.onOpen && !props.disabled) || undefined}
+        role={props.role ?? (focusable() ? 'group' : undefined)}
         tabindex={
-          props.tabindex ??
-          (props.dragSurface === 'card' && !props.disabled ? 0 : undefined)
+          props.tabindex ?? (focusable() && !props.disabled ? 0 : undefined)
         }
         aria-label={
-          props['aria-label'] ??
-          (props.dragSurface === 'card' ? props.label : undefined)
+          props['aria-label'] ?? (focusable() ? props.label : undefined)
         }
         aria-roledescription={
           props['aria-roledescription'] ??
@@ -257,7 +401,11 @@ export function KanbanItem(props: KanbanItemProps) {
         aria-describedby={
           [
             props['aria-describedby'],
-            props.dragSurface === 'card' ? props.instructionsId : undefined,
+            props.dragSurface === 'card'
+              ? instructionsId()
+              : props.onOpen && !props.disabled
+                ? defaultInstructionsId
+                : undefined,
           ]
             .filter(Boolean)
             .join(' ') || undefined
@@ -272,26 +420,57 @@ export function KanbanItem(props: KanbanItemProps) {
         data-ui-section-always={props.decorationAlways ? '' : undefined}
         data-ui-section-active={props.decorationActive ? '' : undefined}
       >
-        <Show when={props.title}>
-          <h3 class="ui-kanban-item-title" data-ui-text="system">
-            {props.title}
-          </h3>
-        </Show>
-        <Show when={props.dragSurface !== 'card' || props.actions}>
-          <div class="ui-kanban-item-actions">
-            <Show when={props.dragSurface !== 'card'}>
-              <DragHandle
-                drag={registration}
-                label={`Move ${props.label}`}
-                aria-describedby={props.instructionsId}
-                disabled={props.disabled}
-              />
+        <Show
+          when={
+            hasSlotContent(title()) ||
+            props.dragSurface !== 'card' ||
+            hasSlotContent(actions())
+          }
+        >
+          <div class="ui-kanban-item-header">
+            <Show when={hasSlotContent(title())}>
+              <h3 class="ui-kanban-item-title" data-ui-text="system">
+                {title()}
+              </h3>
             </Show>
-            {props.actions}
+            <Show
+              when={props.dragSurface !== 'card' || hasSlotContent(actions())}
+            >
+              <div class="ui-kanban-item-actions">
+                <Show when={props.dragSurface !== 'card'}>
+                  <DragHandle
+                    drag={registration}
+                    label={`Move ${props.label}`}
+                    aria-describedby={instructionsId()}
+                    disabled={props.disabled}
+                  />
+                </Show>
+                {actions()}
+              </div>
+            </Show>
           </div>
         </Show>
+        <Show when={hasSlotContent(description())}>
+          <div class="ui-kanban-item-description">{description()}</div>
+        </Show>
         {props.children}
+        <Show when={hasSlotContent(meta())}>
+          <div class="ui-kanban-item-meta">{meta()}</div>
+        </Show>
       </Card>
+      <Show
+        when={
+          !props.disabled &&
+          (!props.instructionsId ||
+            (props.dragSurface !== 'card' && props.onOpen))
+        }
+      >
+        <span hidden id={defaultInstructionsId}>
+          {props.dragSurface !== 'card' && props.instructionsId
+            ? 'With the card focused, press Enter to open. Focus the move handle to drag.'
+            : itemInstructions(props.dragSurface, !!props.onOpen)}
+        </span>
+      </Show>
     </>
   )
 }

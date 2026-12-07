@@ -11,13 +11,38 @@
 :where([data-ui]) textarea,
 :where([data-ui]) select,
 :where([data-ui]) .ui-code-cell-face,
-:where([data-ui]) .popup-trigger,
+:where([data-ui]) .popup-trigger {
+  border: var(
+      --_ui-table-header-action-border-width,
+      var(
+        --_ui-flat-control-border-width,
+        var(--ui-control-border-width, var(--ui-border-width, 1px))
+      )
+    )
+    solid var(--ui-control-border, #e5e5e5);
+  background-color: var(
+    --_ui-table-header-action-surface,
+    var(
+      --_ui-native-field-hover,
+      var(
+        --ui-field-rest-fill,
+        var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+      )
+    )
+  );
+}
 :where([data-ui]) .ui-check-control,
 :where([data-ui]) .ui-radio-control,
 :where([data-ui]) .ui-switch-control {
-  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-    var(--ui-control-border, #e5e5e5);
-  background-color: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
+  border: var(
+      --_ui-table-header-action-border-width,
+      var(--ui-control-border-width, var(--ui-border-width, 1px))
+    )
+    solid var(--ui-control-border, #e5e5e5);
+  background-color: var(
+    --_ui-table-header-action-surface,
+    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+  );
 }
 :where([data-ui]) input,
 :where([data-ui]) textarea,
@@ -31,9 +56,15 @@
   display: block;
   min-width: 0;
   padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
-  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-    var(--ui-control-border, #e5e5e5);
-  background-color: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
+  border: var(
+      --_ui-flat-control-border-width,
+      var(--ui-control-border-width, var(--ui-border-width, 1px))
+    )
+    solid var(--ui-control-border, #e5e5e5);
+  background-color: var(
+    --ui-field-rest-fill,
+    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+  );
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
   overflow-wrap: anywhere;
 }
@@ -89,6 +120,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+:where([data-ui]) .ui-code-cell-face {
+  --ui-field-rest-fill: var(--ui-field-child-fill);
+}
+
+@media (forced-colors: none) {
+  :where([data-ui])
+    .ui-code-cell[data-ui-control-surface]:has(
+      > .ui-code-cell-face[data-invalid]
+    ) {
+    box-shadow: var(--ui-field-invalid-underline, none);
+  }
+}
+
 :where([data-ui]) .ui-code-separator {
   color: var(--ui-muted-text, #999999);
 }
@@ -119,10 +163,16 @@
 :where([data-ui]) .choice-control > button.choice-toggle {
   flex: none;
   min-inline-size: var(--ui-control-height, 32px);
-  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-    var(--ui-control-border, #e5e5e5);
+  border: var(
+      --_ui-flat-control-border-width,
+      var(--ui-control-border-width, var(--ui-border-width, 1px))
+    )
+    solid var(--ui-control-border, #e5e5e5);
   border-inline-start: 0;
-  background: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
+  background: var(
+    --ui-field-child-fill,
+    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+  );
   color: var(--ui-text, #262626);
 }
 :where([data-ui])
@@ -196,9 +246,15 @@
         var(--_ui-scroll-block-inset)
     )
   );
-  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-    var(--ui-control-border, #e5e5e5);
-  background-color: var(--ui-control-surface, var(--ui-surface, #fcfcfd));
+  border: var(
+      --_ui-flat-control-border-width,
+      var(--ui-control-border-width, var(--ui-border-width, 1px))
+    )
+    solid var(--ui-control-border, #e5e5e5);
+  background-color: var(
+    --ui-field-rest-fill,
+    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+  );
 }
 :where([data-ui]) .ui-control-frame[data-scroll-field]:has(> textarea) {
   --_ui-scroll-field-radius: var(
@@ -282,4 +338,46 @@
   > button:has(~ button) {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
+}
+
+/* A native editor without a frame owns its field paint and error cue. */
+@media (forced-colors: none) {
+  :where([data-ui])
+    :is(
+      input:not(
+        [type='range'],
+        [type='hidden'],
+        [type='checkbox'],
+        [type='radio']
+      ),
+      textarea,
+      select
+    ):where(
+      :not(
+        :is(
+            .ui-control-frame[data-ui-control-surface],
+            .ui-input-affix,
+            .ui-input-group,
+            .filter-input,
+            .choice-control,
+            .ui-file-input
+          )
+          *
+      )
+    ) {
+    &:hover:not(:disabled, [readonly], [aria-disabled='true']) {
+      --_ui-native-field-hover: var(--ui-field-hover-surface);
+    }
+
+    &[aria-invalid='true'] {
+      box-shadow: var(--ui-field-invalid-underline, none);
+    }
+  }
+
+  :where([data-ui-tokens]) .filter-input > :is(input, select) {
+    background-color: var(
+      --ui-field-child-fill,
+      var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    );
+  }
 }

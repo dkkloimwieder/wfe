@@ -153,12 +153,29 @@ vertical edge scrolling. Board scopes keep both axes.
 
 #### Board presentation options
 
-`KanbanItem` keeps its separate drag handle by default. Set `dragSurface="card"`
-to make the card itself a focusable drag surface. It remains a group, not a
-button: nested buttons, links and inputs keep their own pointer and keyboard
-behavior. Space or Enter on the card picks it up. Supply `instructionsId`
-for the shared keyboard instructions. `title` renders a plain heading before
-`actions` and the card body. The application owns editing and action behavior.
+`KanbanItem` puts `title` on the left and `actions` on the right in one header
+row. The title shows up to two lines. The optional `description` slot shows up
+to two lines of small, muted text. Use `children` for custom content.
+
+Pass badges and other details to `meta` for a footer row that wraps. Add
+`data-kanban-footer-end` to the last DOM element to align it to the end of the row.
+Use `ui-kanban-item-id` for a muted identifier with evenly spaced digits.
+
+| Mode                                  | Keys before a drag                                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dragSurface="card"` with `onOpen`    | Focus the card. Press Enter to open it or Space to pick it up.                                                                                             |
+| `dragSurface="card"` without `onOpen` | Focus the card. Press Space or Enter to pick it up.                                                                                                        |
+| `dragSurface="handle"` (default)      | Focus the move handle in the header. Press Space or Enter to pick up the card. If the card has `onOpen`, focus the card itself and press Enter to open it. |
+
+During a drag, use the arrow keys to move the card. Press Space, Enter, or Tab
+to drop it. Press Escape to cancel. To replace the default drag instructions,
+pass the ID of your own instructions as `instructionsId`. Match the text to the
+mode in the table.
+
+Pass `onOpen(card)` to open a record from a click on the card body or Enter on
+the focused card. Use the card element to restore focus after closing the
+record. Controls inside the card keep their own behavior. To cancel opening
+from Enter, call `preventDefault()` in `onKeyDown`.
 
 Cards accept the shared `decoration` color roles (`primary`, `secondary`,
 `neutral`, `true` for primary, or `false` to disable). `decorationHover` and

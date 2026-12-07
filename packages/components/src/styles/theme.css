@@ -27,13 +27,29 @@
 }
 
 :where([data-ui]) a[href]:not(.ui-button) {
-  color: var(--ui-primary, #1971c2);
+  color: var(--_ui-choice-hover-text, var(--ui-primary, #1971c2));
   text-decoration: none;
 }
 
 .ui-theme {
   min-width: 0;
   background: var(--ui-canvas-surface);
+}
+
+/* In forced colors, controls keep their usual boundary. */
+@media (forced-colors: none) {
+  :where([data-ui-tokens]) {
+    --_ui-flat-control-border-width: var(--ui-flat-control-border-width);
+  }
+}
+
+@media (forced-colors: active) {
+  :where([data-ui-tokens]) {
+    --_ui-forced-border-width: var(--ui-border-width, 1px);
+    --_ui-forced-border-color: CanvasText;
+    --_ui-forced-control-border-color: ButtonBorder;
+    --_ui-forced-sidebar-border: var(--_ui-forced-border-width) solid CanvasText;
+  }
 }
 
 /* An optional owner override must not replace a nested Theme's preset defaults.

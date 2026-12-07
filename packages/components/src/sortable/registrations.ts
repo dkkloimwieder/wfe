@@ -1,6 +1,8 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js'
-import { createDraggable } from '../dnd'
-import { createDroppableRegistration } from '../dnd/registrations'
+import {
+  createDraggableRegistration,
+  createDroppableRegistration,
+} from '../dnd/registrations'
 import { defaultCollisionDetection } from '../vendor/dnd-kit/collision/src/index'
 import type { CollisionDetector } from '../vendor/dnd-kit/abstract/src/core/index'
 import { getSortableInternal, sortableKey } from './internal'
@@ -30,31 +32,43 @@ export function createSortableItem(
   scope: SortableScope,
   options: SortableItemOptions,
 ): SortableItemRegistration {
+  return createSortableItemRegistration(scope, options)
+}
+
+export function createSortableItemRegistration(
+  scope: SortableScope,
+  options: SortableItemOptions,
+  allowPointer?: (event: PointerEvent) => boolean,
+): SortableItemRegistration {
   const internal = getSortableInternal(scope)
   let alive = true
   onCleanup(() => {
     alive = false
   })
-  const source = createDraggable(scope.dragDrop, {
-    get id() {
-      return sortableKey('item', options.id)
+  const source = createDraggableRegistration(
+    scope.dragDrop,
+    {
+      get id() {
+        return sortableKey('item', options.id)
+      },
+      get label() {
+        return options.label
+      },
+      get data() {
+        return { kind: 'item' as const, id: options.id }
+      },
+      get disabled() {
+        return options.disabled || !internal.hasItem(options.id)
+      },
+      get activation() {
+        return options.activation
+      },
+      get keyboard() {
+        return options.keyboard
+      },
     },
-    get label() {
-      return options.label
-    },
-    get data() {
-      return { kind: 'item' as const, id: options.id }
-    },
-    get disabled() {
-      return options.disabled || !internal.hasItem(options.id)
-    },
-    get activation() {
-      return options.activation
-    },
-    get keyboard() {
-      return options.keyboard
-    },
-  })
+    { allowPointer },
+  )
   const target = createSortableTarget(scope, options)
   const [element, setElement] = createSignal<HTMLElement>()
   const [handle, setHandle] = createSignal<HTMLElement>()

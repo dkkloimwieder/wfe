@@ -18,6 +18,9 @@
 :where([data-ui]) .ui-command-palette-surface > .ui-command {
   min-block-size: 0;
 }
+:where([data-ui]) .ui-command-palette .ui-command-list {
+  margin-inline: var(--ui-menu-surface-bleed, 0px);
+}
 
 /* The modal keeps viewport positioning and lets its backing extend outside. */
 :where([data-ui])

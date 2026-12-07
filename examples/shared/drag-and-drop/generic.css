@@ -7,7 +7,8 @@
 }
 .drag-example-section {
   background: var(--ui-surface);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
   padding: var(--ui-layout-inset);
   margin: 0;
 }
@@ -33,9 +34,11 @@
   gap: var(--ui-gap);
 }
 .drag-example-target {
+  background: var(--ui-field-rest-fill, transparent);
   min-height: 5rem;
   padding: var(--ui-layout-inset);
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
 }
 .drag-example-list {
   list-style: none;

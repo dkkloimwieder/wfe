@@ -4,9 +4,24 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-    var(--ui-button-border, #e5e5e5);
-  background: var(--ui-surface, #fcfcfd);
+  border: var(
+      --_ui-table-header-action-border-width,
+      var(
+        --_ui-inline-action-border-width,
+        var(
+          --_ui-flat-control-border-width,
+          var(--ui-control-border-width, var(--ui-border-width, 1px))
+        )
+      )
+    )
+    solid var(--ui-button-border, #e5e5e5);
+  background: var(
+    --_ui-table-header-action-surface,
+    var(
+      --_ui-inline-action-surface,
+      var(--ui-inline-action-surface, var(--ui-surface, #fcfcfd))
+    )
+  );
   color: inherit;
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
   padding: var(--ui-control-padding-y, 4px) var(--ui-control-padding-x, 10px);
@@ -31,7 +46,7 @@
   color: var(--ui-button-color, #1971c2);
 }
 :where([data-ui]) .ui-button[data-tone='default'][data-variant='ghost'] {
-  color: var(--ui-button-color, #1971c2);
+  color: var(--_ui-inline-action-text, var(--ui-button-color, #1971c2));
 }
 :where([data-ui]) .ui-button[data-tone='primary'] {
   --_button-color: var(--ui-primary, var(--ui-text, #262626));
@@ -47,8 +62,8 @@
 }
 :where([data-ui]) .ui-button[data-variant='filled'] {
   border-color: var(--_button-color);
-  background: var(--_button-color);
-  color: var(--_button-contrast);
+  background: var(--_ui-table-header-action-surface, var(--_button-color));
+  color: var(--_ui-table-header-action-text, var(--_button-contrast));
 }
 @media (forced-colors: none) {
   :where([data-ui])
@@ -66,8 +81,11 @@
 }
 :where([data-ui]) .ui-button[data-variant='inverted'] {
   border-color: var(--ui-button-inverted-face, var(--_button-contrast));
-  background: var(--ui-button-inverted-face, var(--_button-contrast));
-  color: var(--_button-color);
+  background: var(
+    --_ui-table-header-action-surface,
+    var(--ui-button-inverted-face, var(--_button-contrast))
+  );
+  color: var(--_ui-table-header-action-text, var(--_button-color));
 }
 :where([data-ui])
   .ui-button:is(
@@ -75,7 +93,7 @@
     [data-tone='secondary'],
     [data-tone='accent']
   ):is([data-variant='outline'], [data-variant='ghost']) {
-  color: var(--_button-color);
+  color: var(--_ui-inline-action-text, var(--_button-color));
 }
 :where([data-ui])
   .ui-button:is(
@@ -88,6 +106,65 @@
 :where([data-ui]) .ui-button[data-variant='ghost'] {
   border-color: transparent;
   background: transparent;
+}
+@scope ([data-ui-tokens]) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :where(
+      .ui-icon-button,
+      .header-filter-trigger,
+      .header-filter-close,
+      .table-controls-close,
+      :is(
+          header,
+          thead,
+          [role='toolbar'],
+          .toolbar,
+          .grouping-toolbar,
+          .ui-form-actions
+        )
+        .ui-button:is([data-variant='ghost'], [data-variant='outline'])
+    ):not(
+      :where(
+        .popup-trigger,
+        .ui-affix-trigger,
+        [data-variant='filled'],
+        [data-variant='inverted']
+      )
+    ) {
+      --_ui-inline-action-border-width: var(--ui-inline-action-border-width);
+      --_ui-inline-action-surface: var(--ui-inline-action-surface);
+      --_ui-inline-action-state-shadow: var(--ui-inline-action-state-shadow);
+      --_ui-inline-action-pressed-fill: var(--ui-inline-action-pressed-fill);
+
+      /* Toned text needs more contrast over the hover and pressed overlays. */
+      &:where(
+          :not(
+            :disabled,
+            [data-disabled],
+            [aria-disabled='true'],
+            [data-readonly]
+          )
+        ):is(
+          [data-variant='ghost'][data-tone='default'],
+          [data-tone='primary'],
+          [data-tone='secondary'],
+          [data-tone='accent']
+        ):is(
+          :hover,
+          :active,
+          [aria-expanded='true'],
+          [aria-pressed='true'],
+          [aria-selected='true'],
+          [data-ui-active='true']
+        ) {
+        --_ui-inline-action-text: color-mix(
+          in srgb,
+          var(--_button-color) var(--ui-inline-action-tone-weight),
+          var(--ui-text)
+        );
+      }
+    }
+  }
 }
 @media (forced-colors: active) {
   :where([data-ui])

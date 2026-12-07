@@ -66,6 +66,8 @@ function KanbanSample(props: {
           id="record"
           label="Record"
           title="Record"
+          description="Ready for review."
+          meta={<Badge>Sample</Badge>}
           sortable={sortable}
           dragSurface="card"
           decoration={props.part === 'card' ? props.decoration : false}

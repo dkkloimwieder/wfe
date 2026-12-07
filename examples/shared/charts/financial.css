@@ -16,7 +16,7 @@
 }
 .financial-panel {
   padding: var(--ui-layout-inset, 12px);
-  border: 1px solid var(--ui-border);
+  border: var(--ui-docked-container-border-width, 1px) solid var(--ui-border);
   background: var(--ui-surface);
 }
 .financial-panel h2,
