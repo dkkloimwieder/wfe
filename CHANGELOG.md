@@ -1,9 +1,22 @@
 # Changelog
 
-## Unreleased
+## v0.0.18 (2026-12-07)
 
 - Update development tools and runtime dependencies. Vite and tsdown share one Rolldown version.
 - Rebase the Solid Primitives patches to preserve immediate focus detection and the shared scroll registry.
+- The guides link to package manifests for version numbers. The editing-overhead benchmark finds the built Table engine through the package export.
+- Clean and Sketchy share font sizes and weights with the other presets at every density.
+- `KanbanItem` puts the title and actions menu on one row, with an optional description and `meta` footer. With `onOpen`, you can click the card or focus it and press Enter to open the record. Boards use 8 px at the edges and between columns and cards by default.
+- Clean uses borderless controls and docked surfaces, with one outline per floating container. Hover and selection share a fill across the full row. The main surface is darker.
+- Tags and badges keep a 1 px neutral or tone outline in every preset.
+- Clean table header controls share a borderless style, including the saved view selector and the view actions menu.
+- The [issue tracker mockup](examples/README.md#issue-tracker) keeps sample data in memory and includes a Kanban board, milestones, and documents. The Board puts labeled filters in the left pane.
+- The Issues table defaults to open issues assigned to the current user. The Activity table shows who changed each issue and lists the old and new values.
+- On wide screens, the record detail page puts the body on the left and a narrow column of attributes on the right. The drawer serves only as a quick view. The tracker asks for confirmation before it removes attachments or links.
+- The gallery tracker uses the same detail layout and Activity table.
+- `DateTimePicker` accepts `triggerText` to replace the text field with a button and hide the time zone hint. Users can clear the value inside the popup.
+
+On the final source, `pnpm check` passed. It covered types, lint, format, unit tests, and integrity. Earlier runs passed 7 tracker and 4 gallery Chromium cases, 3 store tests, and 77 focused unit tests. No separate review ran on the last tracker layout round.
 
 ## v0.0.17 (2026-11-30)
 
