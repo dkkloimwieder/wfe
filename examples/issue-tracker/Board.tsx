@@ -18,11 +18,14 @@ import {
   TableWorkspace,
 } from '@wfe/components/table'
 import '../shared/drag-and-drop/style.css'
-import { badgeColor, Refusal, TrackerBadge } from './controls'
+import { badgeColor, TrackerBadge } from './controls'
+import { Refusal } from '../shared/issue-workflow/TextControls'
 import { filterActive, FiltersPane, OrderPicker } from './IssueLists'
 import type { ListProps } from './IssueLists'
 import { openStatuses, personName, statuses, types } from './store'
 import type { Status } from './store'
+import { issueActionGroups } from './issueActions'
+import { ActionChoices, RecordContext } from '../shared/issue-workflow/Workflow'
 
 const pageSize = 50
 
@@ -72,136 +75,129 @@ export function IssueBoard(
       }
     },
   })
+  const groups = (id: string) =>
+    issueActionGroups(props.store, [id], props.onRefusal)
   const board = (
-    <section class="board-example table-scroll">
-      <Refusal message={props.message} />
-      <KanbanBoard aria-label="Issues by status">
-        <For each={openStatuses}>
-          {(status) => {
-            const lane = () => lanes().find((entry) => entry.id === status)!
-            return (
-              <KanbanColumn
-                id={status}
-                sortable={sorter}
-                frameless
-                title={statuses[status].label}
-                count={lane().total}
-                style={{ '--ui-primary': badgeColor('status', status) }}
-                headerDecoration="primary"
-                headerDecorationAlways
-                data-status={status}
-              >
-                <For each={lane().items}>
-                  {(id) => {
-                    const issue = () => props.store.issue(id)!
-                    let menuTrigger!: HTMLButtonElement
-                    return (
-                      <KanbanItem
-                        id={id}
-                        label={issue().title}
-                        title={issue().title}
-                        description={issue()
-                          .description.split(/\r\n?|\n/, 1)[0]
-                          ?.trim()}
-                        sortable={sorter}
-                        dragSurface="card"
-                        decoration="primary"
-                        data-issue={issue().number}
-                        onOpen={(card) => props.onIssue(id, card)}
-                        actions={
-                          <DropdownMenu>
-                            <DropdownMenu.Trigger
-                              as={IconButton}
-                              ref={menuTrigger}
-                              aria-label={`Actions for ${issue().title}`}
-                            >
-                              <Icon glyph={iconEllipsis} />
-                            </DropdownMenu.Trigger>
-                            <DropdownMenu.Portal>
-                              <DropdownMenu.Content>
-                                <DropdownMenu.Item
-                                  onSelect={() =>
-                                    props.onIssue(id, menuTrigger)
-                                  }
-                                >
-                                  Open
-                                </DropdownMenu.Item>
-                                <For
-                                  each={openStatuses.filter(
-                                    (code) => code !== status,
-                                  )}
-                                >
-                                  {(code) => (
-                                    <DropdownMenu.Item
-                                      onSelect={() =>
-                                        sorter.requestMove(id, {
-                                          containerId: code,
-                                          beforeId: null,
-                                        })
-                                      }
-                                    >
-                                      Move to {statuses[code].label}
-                                    </DropdownMenu.Item>
-                                  )}
-                                </For>
-                              </DropdownMenu.Content>
-                            </DropdownMenu.Portal>
-                          </DropdownMenu>
-                        }
-                        meta={
-                          <>
-                            <span class="ui-kanban-item-id">
-                              #{issue().number}
-                            </span>
-                            <Badge>{types[issue().type]}</Badge>
-                            <Show
-                              when={
-                                issue().priority === 'high' ||
-                                issue().priority === 'urgent'
-                              }
-                            >
-                              <TrackerBadge
-                                kind="priority"
-                                code={issue().priority}
-                              />
-                            </Show>
-                            <Show when={personName(issue().assignee)}>
-                              {(name) => (
-                                <div data-kanban-footer-end="">
-                                  <Avatar size="small" name={name()} />
-                                </div>
-                              )}
-                            </Show>
-                          </>
-                        }
-                      />
-                    )
-                  }}
-                </For>
-                <Show when={!lane().items.length}>
-                  <EmptyState>No issues</EmptyState>
-                </Show>
-                <Show when={lane().items.length < lane().total}>
-                  <Button
-                    aria-label={`Load more ${statuses[status].label} issues`}
-                    onClick={() =>
-                      setLimits((previous) => ({
-                        ...previous,
-                        [status]: (previous[status] ?? pageSize) + pageSize,
-                      }))
-                    }
-                  >
-                    Load more
-                  </Button>
-                </Show>
-              </KanbanColumn>
-            )
-          }}
-        </For>
-      </KanbanBoard>
-      <DragDropFeedback scope={sorter.dragDrop} instructions={false} />
-      <DragPreview scope={sorter.dragDrop} />
-    </section>
+    <RecordContext
+      selector="[data-issue-id]"
+      id={(card) => card.getAttribute('data-issue-id') ?? undefined}
+      groups={groups}
+      onOpen={props.onIssue}
+    >
+      <section class="board-example table-scroll">
+        <Refusal message={props.message} />
+        <KanbanBoard aria-label="Issues by status">
+          <For each={openStatuses}>
+            {(status) => {
+              const lane = () => lanes().find((entry) => entry.id === status)!
+              return (
+                <KanbanColumn
+                  id={status}
+                  sortable={sorter}
+                  frameless
+                  title={statuses[status].label}
+                  count={lane().total}
+                  style={{ '--ui-primary': badgeColor('status', status) }}
+                  headerDecoration="primary"
+                  headerDecorationAlways
+                  data-status={status}
+                >
+                  <For each={lane().items}>
+                    {(id) => {
+                      const issue = () => props.store.issue(id)!
+                      let menuTrigger!: HTMLButtonElement
+                      return (
+                        <KanbanItem
+                          id={id}
+                          label={issue().title}
+                          title={issue().title}
+                          description={issue()
+                            .description.split(/\r\n?|\n/, 1)[0]
+                            ?.trim()}
+                          sortable={sorter}
+                          dragSurface="card"
+                          decoration="primary"
+                          data-issue={issue().number}
+                          data-issue-id={id}
+                          onOpen={(card) => props.onIssue(id, card)}
+                          actions={
+                            <DropdownMenu>
+                              <DropdownMenu.Trigger
+                                as={IconButton}
+                                ref={menuTrigger}
+                                aria-label={`Actions for ${issue().title}`}
+                              >
+                                <Icon glyph={iconEllipsis} />
+                              </DropdownMenu.Trigger>
+                              <DropdownMenu.Portal>
+                                <DropdownMenu.Content>
+                                  <DropdownMenu.Item
+                                    onSelect={() =>
+                                      props.onIssue(id, menuTrigger)
+                                    }
+                                  >
+                                    Open
+                                  </DropdownMenu.Item>
+                                  <ActionChoices groups={groups(id)} />
+                                </DropdownMenu.Content>
+                              </DropdownMenu.Portal>
+                            </DropdownMenu>
+                          }
+                          meta={
+                            <>
+                              <span class="ui-kanban-item-id">
+                                #{issue().number}
+                              </span>
+                              <Badge>{types[issue().type]}</Badge>
+                              <Show
+                                when={
+                                  issue().priority === 'high' ||
+                                  issue().priority === 'urgent'
+                                }
+                              >
+                                <TrackerBadge
+                                  kind="priority"
+                                  code={issue().priority}
+                                />
+                              </Show>
+                              <Show when={personName(issue().assignee)}>
+                                {(name) => (
+                                  <div data-kanban-footer-end="">
+                                    <Avatar size="small" name={name()} />
+                                  </div>
+                                )}
+                              </Show>
+                            </>
+                          }
+                        />
+                      )
+                    }}
+                  </For>
+                  <Show when={!lane().items.length}>
+                    <EmptyState>No issues</EmptyState>
+                  </Show>
+                  <Show when={lane().items.length < lane().total}>
+                    <Button
+                      aria-label={`Load more ${statuses[status].label} issues`}
+                      onClick={() =>
+                        setLimits((previous) => ({
+                          ...previous,
+                          [status]: (previous[status] ?? pageSize) + pageSize,
+                        }))
+                      }
+                    >
+                      Load more
+                    </Button>
+                  </Show>
+                </KanbanColumn>
+              )
+            }}
+          </For>
+        </KanbanBoard>
+        <DragDropFeedback scope={sorter.dragDrop} instructions={false} />
+        <DragPreview scope={sorter.dragDrop} />
+      </section>
+    </RecordContext>
   )
   return (
     <TableWorkspace

@@ -1,5 +1,13 @@
 import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
+import {
+  cancelRemove,
+  expectRecordLayout,
+  expectRecordRows,
+  expectSheetCloseFocus,
+  expectValueBorders,
+  expectValueColors,
+} from '../../shared/browser/record-review.mjs'
 import { treeCases } from './tree-cases.mjs'
 import { diagramCases } from './diagram-cases.mjs'
 import { focusContextCases } from '../../shared/charts/focus-context-cases.mjs'
@@ -501,6 +509,193 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       }
     })
   }
+  await record('gallery: issue tracker page, peek and activity', () =>
+    reviewPage(async (target) => {
+      const button = (name, scope = target) =>
+        scope.getByRole('button', { name, exact: true })
+      const link = (name, scope = target) =>
+        scope.getByRole('link', { name, exact: true })
+      const choose = async (scope, label, value) => {
+        await button(label, scope).click()
+        await target.getByRole('menuitem', { name: value, exact: true }).click()
+        await expect(button(label, scope)).toContainText(value)
+      }
+      const menu = (name) => target.getByRole('menuitem', { name, exact: true })
+      const more = async (name, scope = target) => {
+        await button('More', scope).click()
+        await menu(name).click()
+      }
+      const sections = [
+        'Description',
+        'Acceptance criteria',
+        'Attachments',
+        'Comments',
+      ]
+      const dates = ['Created', 'First response', 'SLA due']
+      const rowLink = link('Open TKT-1150')
+      const drawer = target.getByRole('dialog', {
+        name: 'Invoice export stops before download',
+      })
+      const layouts = [
+        [1440, 'right'],
+        [390, 'above'],
+      ]
+
+      for (const preset of reviewPresetIds) {
+        await target.setViewportSize({ width: 1440, height: 900 })
+        await loadPage(
+          target,
+          `${url}?gallery=blocks-issue-tracker&preset=${preset}&scheme=2`,
+        )
+        const queue = target.getByRole('region', { name: 'Ticket queue' })
+        const assignees = queue.locator('tbody [data-column="assignee"] button')
+        await expect(assignees.first()).toContainText('Alex Morgan')
+        await expectValueColors(
+          queue.locator(
+            'tbody button[data-ui-text="value"], tbody button .ui-badge',
+          ),
+        )
+        await expectValueBorders(queue)
+        await rowLink.click()
+        await expectSheetCloseFocus(target, drawer)
+        await expect(drawer.getByRole('tablist')).toHaveCount(0)
+        for (const [width, placement] of layouts) {
+          await target.setViewportSize({ width, height: 900 })
+          await expectRecordLayout(
+            drawer.locator('.record-layout'),
+            sections,
+            dates,
+            placement,
+          )
+          await expectRecordRows(drawer.locator('.record-layout'))
+        }
+        await more('Open page', drawer)
+        await expect(drawer).toHaveCount(0)
+        const layout = target.locator('.record-layout')
+        await expect(
+          target.getByText('TKT-1150 · Invoice export stops before download', {
+            exact: true,
+          }),
+        ).toHaveCount(0)
+
+        for (const [width, placement] of layouts) {
+          await target.setViewportSize({ width, height: 900 })
+          await expectRecordLayout(layout, sections, dates, placement)
+          await expectRecordRows(layout)
+        }
+        await target.setViewportSize({ width: 1440, height: 900 })
+        await button('Back to Tickets').click()
+        await expect(rowLink).toBeVisible()
+      }
+
+      const queue = target.getByRole('region', { name: 'Ticket queue' })
+      const assignees = queue.locator('tbody [data-column="assignee"] button')
+      await target
+        .getByRole('button', { name: /^Change current user:/ })
+        .click()
+      await button('Person Jamie Rivera').click()
+      await expect(assignees.first()).toContainText('Jamie Rivera')
+      await expect(
+        assignees.filter({ hasNotText: 'Jamie Rivera' }),
+      ).toHaveCount(0)
+      await queue.getByRole('button', { name: /^Saved view / }).click()
+      await target
+        .getByRole('option', { name: 'All open', exact: true })
+        .click()
+      const rows = queue.locator('tbody tr[data-row]')
+      const row = rows.filter({ has: rowLink })
+      await choose(row, 'Priority', 'Urgent')
+      await expectValueBorders(row)
+      await rowLink.click()
+      await choose(drawer, 'Status', 'Pending customer')
+      await more('Open page', drawer)
+      await choose(
+        target.getByRole('region', { name: 'Properties' }),
+        'Assignee',
+        'Robin Ellis',
+      )
+      await more('View activity')
+      const history = target.getByRole('region', { name: 'Activity' })
+      await expect(history.locator('tbody [data-column="field"]')).toHaveText([
+        'Assignee',
+        'Status',
+        'Priority',
+        'Created',
+      ])
+      await expect(
+        history.locator('tbody [data-column="person"]').first(),
+      ).toHaveText('Jamie Rivera')
+      await link('Open TKT-1150', history).first().click()
+      await expect(drawer).toBeVisible()
+      await button('Close', drawer).click()
+      await link('Tickets').click()
+      await queue.getByRole('button', { name: /^Saved view / }).click()
+      await target
+        .getByRole('option', { name: 'All open', exact: true })
+        .click()
+      await rows.nth(0).getByRole('checkbox').press('Space')
+      await rows.nth(1).getByRole('checkbox').press('Space')
+      await button('Assign', queue).click()
+      await target
+        .getByRole('menuitem', { name: 'Jamie Rivera', exact: true })
+        .click()
+      await expect(assignees.nth(0)).toContainText('Jamie Rivera')
+      await expect(assignees.nth(1)).toContainText('Jamie Rivera')
+
+      await button('New issue').click()
+      const creation = target.getByRole('dialog', { name: 'New issue' })
+      const title = creation.getByRole('textbox', {
+        name: 'Title',
+        exact: true,
+      })
+      await creation.getByRole('switch', { name: 'Create more' }).press('Space')
+      for (const name of ['One new ticket', 'Two new tickets']) {
+        await title.fill(name)
+        await button('Create issue', creation).click()
+        await expect(creation.locator('p[role="status"]')).toHaveText(
+          `Created ${name}.`,
+        )
+        await expect(title).toBeEmpty()
+      }
+      await button('Cancel', creation).click()
+      await link('Activity').click()
+      await expect(
+        history
+          .locator('tbody [data-column="newValue"]')
+          .filter({ hasText: /new ticket/ }),
+      ).toHaveText(['Two new tickets', 'One new ticket'])
+      await expect(
+        history
+          .locator('tbody [data-column="field"]')
+          .filter({ hasText: 'Assignee' }),
+      ).toHaveCount(3)
+    }),
+  )
+  await record(
+    'gallery: issue tracker Activity link in the Admin application',
+    () =>
+      reviewPage(async (target) => {
+        await loadPage(
+          target,
+          `${url}?gallery=blocks-admin-app&ticket=TKT-1150&ticketView=page#support-tickets`,
+        )
+        const more = target.getByRole('button', { name: 'More', exact: true })
+        await more.click()
+        await target
+          .getByRole('menuitem', { name: 'View activity', exact: true })
+          .click()
+        await expect(target).toHaveURL(
+          /ticketActivity=TKT-1150#support-activity$/,
+        )
+        const activity = target.getByRole('region', {
+          name: 'Activity',
+          exact: true,
+        })
+        await expect(activity.locator('tbody tr[data-row]')).toHaveCount(1)
+        await target.goBack()
+        await expect(more).toBeVisible()
+      }),
+  )
   await record(
     'gallery: blocks short tables keep their title and scroll inside',
     async () => {
@@ -570,24 +765,33 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
                 : 'blocks-issue-tracker'
               await loadPage(
                 target,
-                `${url}?gallery=${tickets}&${settings}${admin ? '#support-tickets' : ''}`,
+                `${url}?gallery=${tickets}&${settings}&ticket=TKT-1150&ticketView=page${admin ? '#support-tickets' : ''}`,
               )
-              await target
-                .getByRole('button', { name: 'Open TKT-1150', exact: true })
-                .click()
-              const sheet = target.getByRole('dialog')
-              await sheet
-                .getByRole('tab', { name: 'Logs', exact: true })
-                .click()
-              await reviewShortTable(sheet, 'Ticket logs', 12, true)
-              await sheet
-                .getByRole('tab', { name: 'Attachments', exact: true })
-                .click()
-              await reviewShortTable(sheet, 'Ticket attachments', 12)
-              const panel = sheet.getByRole('tabpanel', {
+              const editor = target.locator('.record-layout')
+              await editor.getByText('Logs', { exact: true }).click()
+              await reviewShortTable(editor, 'Ticket logs', 12, true)
+              const panel = editor.getByRole('region', {
                 name: 'Attachments',
                 exact: true,
               })
+              const attachments = panel.getByRole('list', {
+                name: 'Ticket attachments',
+              })
+              await expectRecordRows(editor)
+              await attachments
+                .getByRole('button', { name: 'request-log.txt', exact: true })
+                .click()
+              const fileDetails = target.getByRole('dialog', {
+                name: 'request-log.txt',
+              })
+              await expect(
+                fileDetails.getByText('text/plain', { exact: true }),
+              ).toBeVisible()
+              await target.keyboard.press('Escape')
+              await expect(fileDetails).toHaveCount(0)
+              await panel
+                .getByRole('button', { name: 'Add attachment', exact: true })
+                .click()
               await panel.locator('input[type="file"]').setInputFiles(
                 Array.from({ length: 10 }, (_, index) => ({
                   name: `log-${index}.txt`,
@@ -598,7 +802,25 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
               await panel
                 .getByRole('button', { name: 'Add internal attachments' })
                 .click()
-              await reviewShortTable(sheet, 'Ticket attachments', 12, true)
+              await expect(attachments.getByRole('listitem')).toHaveCount(12)
+              await expectRecordRows(editor)
+              const remove = panel.getByRole('button', {
+                name: 'Remove log-0.txt',
+                exact: true,
+              })
+              await remove.locator('xpath=ancestor::li').hover()
+              await expect(remove).toHaveCSS('opacity', '1')
+              const file = attachments.getByRole('button', {
+                name: 'log-0.txt',
+                exact: true,
+              })
+              await cancelRemove(target, remove, file)
+              await remove.click()
+              await target
+                .getByRole('alertdialog')
+                .getByRole('button', { name: 'Remove', exact: true })
+                .click()
+              await expect(remove).toHaveCount(0)
 
               const dashboard = admin ? 'blocks-admin-app' : 'blocks-dashboard'
               await loadPage(target, `${url}?gallery=${dashboard}&${settings}`)

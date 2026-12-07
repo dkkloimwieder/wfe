@@ -202,7 +202,7 @@ const plain = themePresets.filter(
 const cleanPalette: Readonly<
   Record<string, Partial<Pick<PaletteColor, 'light' | 'dark'>>>
 > = {
-  blue: { light: '#186ab6' },
+  blue: { light: '#145b9d' },
   teal: { light: '#087756' },
   green: { light: '#257735' },
   violet: { dark: '#aa8efb' },
@@ -293,6 +293,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-field-rest-fill': 'initial',
         '--ui-field-hover-surface': 'initial',
         '--ui-field-child-fill': 'initial',
+        '--ui-field-error-text': 'initial',
         '--ui-slider-thumb-fill': 'initial',
         '--ui-slider-invalid-thumb-fill': 'initial',
         '--ui-file-drag-outline': 'initial',
@@ -318,6 +319,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         ...dividers(roles.lightDividers),
         '--ui-color-scheme': 'light',
         '--ui-canvas-surface': 'var(--ui-surface-1)',
+        '--ui-main-surface': 'initial',
         '--ui-pane-surface': 'var(--ui-surface-3)',
         '--ui-surface': 'var(--ui-surface-2)',
         '--ui-muted-surface': 'var(--ui-surface)',
@@ -796,6 +798,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         ...paletteTokens('secondary', { ...blue, ...cleanPalette.blue }),
         ...paletteTokens('accent', { ...blue, ...cleanPalette.blue }),
         '--ui-canvas-surface': 'var(--ui-surface-1)',
+        '--ui-main-surface': 'var(--ui-canvas-surface)',
         '--ui-pane-surface': 'var(--ui-surface-2)',
         '--ui-surface': 'var(--ui-surface-2)',
         '--ui-popup-surface': 'var(--ui-surface-2)',
@@ -804,7 +807,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-button-inverted-face':
           'color-mix(in srgb, var(--ui-text) 12%, var(--ui-control-surface))',
         '--ui-text': '#171717',
-        '--ui-muted-text': '#686865',
+        '--ui-muted-text': '#4b4b49',
         // The chart engine applies its own opacity to tick labels.
         '--ui-chart-muted-text': 'var(--ui-text)',
         '--ui-chart-series-2': 'var(--ui-success)',
@@ -831,6 +834,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-field-rest-fill': 'rgb(0 0 0 / 9%)',
         '--ui-field-hover-surface': 'rgb(0 0 0 / 14.46%)',
         '--ui-field-child-fill': 'transparent',
+        '--ui-field-error-text': '#a60020',
         '--ui-slider-thumb-fill': 'var(--ui-control-border)',
         '--ui-slider-invalid-thumb-fill': 'var(--ui-error)',
         '--ui-file-drag-outline':
@@ -869,7 +873,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-sidebar-child-indent':
           'calc(var(--ui-sidebar-control-height, var(--ui-control-height)) / 2 + 2 * var(--ui-gap) + var(--ui-border-width))',
         '--ui-sidebar-focus-offset': '-2px',
-        '--ui-kanban-board-surface': 'var(--ui-surface-4)',
+        '--ui-kanban-board-surface': 'var(--ui-main-surface)',
         '--ui-kanban-card-border-width': '0px',
         '--ui-badge-hover-fill': 'var(--ui-action-hover-fill)',
         '--ui-badge-tint': '8%',
@@ -920,12 +924,13 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         ...surfaces(presetSchemes.clean.dark),
         '--ui-popup-surface': 'var(--ui-surface-3)',
         '--ui-text': '#dedcd7',
-        '--ui-muted-text': '#9e9c97',
+        '--ui-muted-text': '#b7b5b0',
         '--ui-chart-series-3': blue.dark,
         '--_ui-clean-border-color': '#3f3f3f',
         '--ui-action-hover-overlay': 'rgb(255 255 255 / 8%)',
         '--ui-field-rest-fill': 'rgb(255 255 255 / 10%)',
         '--ui-field-hover-surface': 'rgb(255 255 255 / 17.2%)',
+        '--ui-field-error-text': 'initial',
         '--ui-action-pressed-overlay': 'rgb(255 255 255 / 13%)',
         '--ui-badge-success-text': 'var(--ui-success)',
         '--ui-badge-error-text':
@@ -995,6 +1000,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-disabled-border': '#e2e2e0',
         '--ui-highlight': '#f4f4f4',
         '--ui-error': '#000000',
+        '--ui-field-error-text': 'initial',
         '--ui-warning-border': 'var(--ui-border)',
         '--ui-popup-shadow': 'none',
       },

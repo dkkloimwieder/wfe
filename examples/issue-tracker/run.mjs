@@ -12,6 +12,20 @@ import {
   strictDiagnosticPolicy,
 } from '../shared/browser/runner.mjs'
 
+import {
+  cancelRemove,
+  expectRecordLayout,
+  expectRecordRows,
+  expectSheetCloseFocus,
+  expectValueBorders,
+  expectValueColors,
+} from '../shared/browser/record-review.mjs'
+import {
+  choiceControl,
+  selectValue,
+} from '../shared/controls/select-review.mjs'
+import { reviewPresetIds } from '../shared/appearance/theme-preset-cases.ts'
+
 // The coverage inventory registers this live runner for development.
 process.env.NODE_ENV = 'development'
 
@@ -41,7 +55,10 @@ try {
   })
   await server.listen()
   browser = await chromium.launch({ timeout: 8000 })
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: 'dark',
+  })
   page.setDefaultTimeout(3500)
   attachDiagnostics(page, report, strictDiagnosticPolicy)
   await page.exposeBinding('reportTrackerDiagnostic', (_, diagnostic) => {
@@ -65,12 +82,25 @@ try {
     )
   })
 
-  const button = (name) => page.getByRole('button', { name, exact: true })
-  const rows = () => page.locator('main tr[data-row]')
+  const button = (name, scope = page) =>
+    scope.getByRole('button', { name, exact: true })
+  const link = (name, scope = page) =>
+    scope.getByRole('link', { name, exact: true })
   const menu = (name) => page.getByRole('menuitem', { name, exact: true })
+  const rows = () => page.locator('main tr[data-row]')
+  const issue = (title) => rows().filter({ has: link(`Open ${title}`) })
   const preset = async (name) => {
     await page.getByRole('button', { name: /^Saved view / }).click()
     await page.getByRole('option', { name, exact: true }).click()
+  }
+  const choose = async (scope, label, value) => {
+    await button(label, scope).click()
+    await expect(menu(value)).toBeVisible()
+    await expectValueColors(
+      page.getByRole('menuitem').filter({ visible: true }),
+    )
+    await menu(value).click()
+    await expect(button(label, scope)).toContainText(value)
   }
   const check = (name) => {
     assert.deepEqual(report.diagnostics, [], 'Solid development diagnostics')
@@ -79,227 +109,346 @@ try {
     report.cases.push(name)
     console.log(`PASS ${name}`)
   }
-
-  await loadPage(
-    page,
-    `http://127.0.0.1:${server.httpServer.address().port}/`,
-    {
-      report,
-      timeout: 12000,
-      ready: () =>
-        expect(button('Open Inventory operations')).toBeVisible({
-          timeout: 12000,
-        }),
-    },
-  )
+  const url = `http://127.0.0.1:${server.httpServer.address().port}`
+  await loadPage(page, url, {
+    report,
+    timeout: 12000,
+    ready: () =>
+      expect(link('Open Inventory operations')).toBeVisible({ timeout: 12000 }),
+  })
   assert.equal(await page.evaluate(() => window.trackerDiagnosticsActive), true)
+  await expect(rows()).toHaveCount(3)
+  await expect(rows().locator('[data-column="assignee"] button')).toHaveText(
+    Array(3).fill(/Alex Chen/),
+  )
+  await page.getByRole('button', { name: /^Change current user:/ }).click()
+  await page.getByRole('button', { name: /Person Jordan Lee/ }).click()
+  await expect(rows()).toHaveCount(2)
+  await expect(rows().locator('[data-column="assignee"] button')).toHaveText(
+    Array(2).fill(/Jordan Lee/),
+  )
+  await button('Table controls').click()
+  await button('Clear filters').click()
   await expect(rows()).toHaveCount(8)
+  await expect(
+    page.getByRole('switch', { name: 'Include closed' }),
+  ).toBeChecked()
+  await button('Table controls').click()
   await preset('Blocked')
   await expect(rows()).toHaveCount(3)
-  await expect(button('Open Implement adjustment')).toBeVisible()
-  await expect(button('Open Inventory operations')).toHaveCount(0)
-  const search = page.getByRole('searchbox', { name: 'Search issues' })
-  await button('Table controls').click()
-  await search.fill('ISS000005')
-  await expect(rows()).toHaveCount(1)
-  await button('Clear search').click()
-  await expect(search).toHaveValue('')
-  await expect(rows()).toHaveCount(3)
-  await button('Table controls').click()
-  check(
-    'Issues shows the Inventory seed records and the Blocked preset filters them',
-  )
+  await preset('All open')
+  await expect(rows()).toHaveCount(8)
+  check('Issues opens with the current user filter and supports saved views')
 
-  await preset('All')
-  await rows().first().locator('td[data-column="title"]').click()
-  await page.keyboard.press('Shift+ArrowDown')
-  await expect(page.locator('main td[data-cell-selection]')).toHaveCount(2)
-  const copied = await page.evaluate(() => {
-    const clipboardData = new DataTransfer()
-    document.activeElement.dispatchEvent(
-      new ClipboardEvent('copy', {
-        bubbles: true,
-        cancelable: true,
-        clipboardData,
-      }),
-    )
-    return clipboardData.getData('text/plain')
+  await expectValueColors(
+    rows().locator('button[data-ui-text="value"], button .ui-badge'),
+  )
+  await expectValueBorders(page.locator('main'))
+  await choose(issue('Inventory operations'), 'Priority', 'Urgent')
+  await issue('Inventory operations')
+    .locator('[data-column="title"]')
+    .click({ button: 'right' })
+  await menu('Open').click()
+  const peek = page.getByRole('dialog', {
+    name: 'Inventory operations',
+    exact: true,
   })
-  assert.match(copied, /Inventory operations\r?\nOpen inventory/)
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await button('Open Inventory operations').click()
-  const detail = page.getByRole('dialog', { name: 'Inventory operations' })
-  await expect(detail).toBeVisible()
-  await expect(detail.getByRole('tab')).toHaveText([
+  await expect(peek).toBeVisible()
+  await expectSheetCloseFocus(page, peek)
+  await expect(peek.getByRole('tablist')).toHaveCount(0)
+  const sections = [
     'Description',
-    'Acceptance',
-    'Children',
+    'Acceptance criteria',
+    'Sub-issues',
     'Dependencies',
-    'Documents',
-    'Files',
+    'Attachments',
     'Comments',
-  ])
-  await detail.getByRole('tab', { name: 'Acceptance' }).click()
+  ]
+  const dates = [
+    'Scheduled start',
+    'Scheduled end',
+    'Actual start',
+    'Actual end',
+  ]
+  const detail = page.locator('.record-layout')
+  const layouts = [
+    [1440, 'right'],
+    [390, 'above'],
+  ]
+  for (const [width, placement] of layouts) {
+    await page.setViewportSize({ width, height: 900 })
+    await expectRecordLayout(
+      peek.locator('.record-layout'),
+      sections,
+      dates,
+      placement,
+    )
+    await expectRecordRows(peek.locator('.record-layout'))
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const narrowDrawer = await page.addStyleTag({
+    content: '.tracker-sheet { max-inline-size: 40rem }',
+  })
+  await expectRecordLayout(
+    peek.locator('.record-layout'),
+    sections,
+    dates,
+    'above',
+  )
+  await narrowDrawer.evaluate((style) => style.remove())
+  await button('More', peek).click()
+  await menu('Commands').click()
+  const commands = page.getByRole('dialog', { name: 'Issue commands' })
+  await expect(commands).toBeVisible()
+  await commands
+    .getByRole('option', { name: 'Status: Review', exact: true })
+    .click()
+  await expect(button('Status', peek)).toContainText('Review')
+  await button('More', peek).click()
+  await menu('Open page').click()
+  await expect(peek).toHaveCount(0)
+  await expect(page).toHaveURL(/\/issues\/[^/?]+$/)
+  await expect(page.getByText('ISS000001', { exact: true })).toHaveCount(1)
+  for (const [width, placement] of layouts) {
+    await page.setViewportSize({ width, height: 900 })
+    await expectRecordLayout(detail, sections, dates, placement)
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const properties = page.getByRole('region', { name: 'Properties' })
+  await expect(button('Scheduled start', properties)).toHaveText('Not set')
+  await button('Scheduled start', properties).click()
+  await expect(page.getByRole('grid', { name: /.+/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('grid')).toHaveCount(0)
+  await button('App', properties).click()
   await expect(
-    detail.getByRole('heading', { name: 'Issue summary' }),
+    page.getByRole('textbox', { name: 'App', exact: true }),
+  ).toHaveValue('inventory')
+  await page.keyboard.press('Escape')
+  await choose(properties, 'Assignee', 'Sam Rivera')
+  await button('Edit title').click()
+  const titleForm = page.getByRole('form', { name: 'Edit title' })
+  await expect(titleForm.getByRole('textbox', { name: 'Title' })).toBeFocused()
+  await button('Cancel', titleForm).click()
+  const description = page.getByRole('region', {
+    name: 'Description',
+    exact: true,
+  })
+  await expect(description.locator('.ui-markdown-view > p')).toHaveCount(2)
+  await description.locator('.ui-markdown-view > p').first().click()
+  await expect(
+    page.getByRole('form', { name: 'Edit description' }),
   ).toBeVisible()
-  await expect(detail.getByRole('definition').first()).toContainText(
+  await button(
+    'Cancel',
+    page.getByRole('form', { name: 'Edit description' }),
+  ).click()
+  await expect(
+    page.getByRole('region', { name: 'Acceptance criteria' }),
+  ).toBeVisible()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  check('Table, peek and page property changes save immediately')
+
+  await button('Appearance').click()
+  const themePicker = choiceControl(page, { name: 'Theme', exact: true })
+  for (const id of [...reviewPresetIds.slice(1), 'default']) {
+    await selectValue(themePicker, id)
+    await expect(page.locator('.tracker-theme')).toHaveAttribute(
+      'data-ui-preset',
+      id,
+    )
+    await expectRecordLayout(detail, sections, dates, 'right')
+    await expectRecordRows(detail)
+  }
+  await button('Appearance').click()
+  check('Attribute values and badges use the correct borders in every preset')
+
+  await button('More', detail).click()
+  await expect(menu('Open page')).toHaveCount(0)
+  await menu('View activity').click()
+  await expect(page).toHaveURL(/\/activity\?issue=/)
+  await expect(rows()).toHaveCount(4)
+  await expect(rows().locator('[data-column="field"]')).toHaveText([
+    'Assignee',
+    'Status',
+    'Priority',
+    'Created',
+  ])
+  await expect(rows().first().locator('[data-column="oldValue"]')).toHaveText(
     'Alex Chen',
   )
-  await button('Close').click()
-  await expect(detail).toHaveCount(0)
-  check(
-    'Cells select and copy a range, and the record button opens the detail sheet',
+  await expect(rows().first().locator('[data-column="newValue"]')).toHaveText(
+    'Sam Rivera',
   )
-
-  await page.getByRole('link', { name: 'Board', exact: true }).click()
-  const boardWorkspace = page.getByRole('region', { name: 'Issue board' })
-  const boardToggle = boardWorkspace.getByRole('button', {
-    name: 'Table controls',
-  })
-  const boardFilters = boardWorkspace.getByRole('complementary', {
-    name: 'Table controls',
-  })
-  const lanes = boardWorkspace.getByRole('group', { name: 'Issues by status' })
-  await expect(boardFilters).toBeVisible()
-  const paneBox = await boardFilters.boundingBox()
-  const lanesBox = await lanes.boundingBox()
-  assert.ok(paneBox && lanesBox)
-  assert.ok(paneBox.x + paneBox.width <= lanesBox.x)
-  assert.equal(paneBox.y, lanesBox.y)
-  await boardToggle.click()
-  await expect(boardToggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(boardFilters).toBeHidden()
-  await boardToggle.click()
-  await expect(boardToggle).toHaveAttribute('aria-expanded', 'true')
-  await expect(boardFilters).toBeVisible()
-  const filterNames = ['Status', 'Type', 'Priority', 'Assignee', 'App', 'Order']
-  const selects = boardFilters.locator('[data-slot="select-trigger"]')
-  await expect(selects).toHaveCount(filterNames.length)
-  for (const name of filterNames) {
-    const select = selects.and(boardFilters.locator(`[aria-label="${name}"]`))
-    const id = await select.getAttribute('id')
-    assert.ok(id)
-    const label = boardFilters.locator(`label[for="${id}"]`)
-    await expect(label).toHaveText(name)
-    await expect(label).toBeVisible()
-    await expect(label).toBeInViewport({ ratio: 1 })
-  }
-  check(
-    'Board filters open on the left, collapse, and reopen with visible labels',
+  await expect(rows().first().locator('[data-column="person"]')).toHaveText(
+    'Jordan Lee',
   )
-
-  const card = page.locator('[data-status="backlog"] [data-issue="ISS000007"]')
-  await card.focus()
-  await page.keyboard.press('Space')
-  await expect(card).toHaveAttribute('data-dragging', '')
-  await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('Space')
-  await expect(
-    page.getByText(
-      'This status requires a description and acceptance criteria.',
-    ),
-  ).toBeVisible()
-  await expect(card).toBeVisible()
-  await expect(card).not.toHaveAttribute('data-dragging', '')
-  await expect(
-    page.locator('[data-status="ready"] [data-issue="ISS000007"]'),
-  ).toHaveCount(0)
-  check(
-    'Board refuses a move with missing content and returns the card to Backlog',
-  )
-
-  await page.getByRole('link', { name: 'Issues', exact: true }).click()
-  await preset('Ready to start')
-  await expect(rows()).toHaveCount(0)
-  await preset('All')
-  await button('Open Establish schema and seeds').click()
-  await button('Issue actions').click()
-  await menu('Add blocker').click()
-  await page
-    .getByRole('combobox', { name: 'Blocker', exact: true })
-    .fill('Implement adjustment')
-  await page.getByRole('option', { name: /Implement adjustment/ }).click()
-  await button('Add blocker').click()
-  await expect(
-    page.getByText('This dependency would create a cycle.'),
-  ).toBeVisible()
-  const dependencies = page.getByRole('tabpanel', { name: 'Dependencies' })
-  await expect(dependencies.getByText('No dependencies')).toBeVisible()
-  check('Adding the reverse dependency is refused as a cycle')
-
-  await button('Issue actions').click()
-  await menu('Change status').press('ArrowRight')
-  await menu('Done').click()
-  await expect(
-    page.getByRole('dialog').getByText('Done', { exact: true }),
-  ).toBeVisible()
-  await button('Close').click()
-  await preset('Ready to start')
-  await expect(rows()).toHaveCount(1)
-  await expect(button('Open Implement adjustment')).toBeVisible()
-  check('Completing the blocker admits Implement adjustment to Ready to start')
-
-  await button('Open Implement adjustment').click()
-  await page.getByRole('tab', { name: 'Dependencies' }).click()
-  await page.getByRole('button', { name: 'View in Issues' }).first().click()
-  await expect(rows()).toHaveCount(1)
-  await expect(button('Open Establish schema and seeds')).toBeVisible()
-  await button('View actions').click()
-  await menu('Save as').click()
-  await page
-    .getByRole('textbox', { name: 'View name' })
-    .fill('Adjustment blockers')
-  await page
-    .getByRole('dialog', { name: 'Save as' })
-    .getByRole('button', { name: 'Save as' })
+  await rows()
+    .first()
+    .getByRole('link', { name: 'Open Inventory operations' })
     .click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('link', { name: 'Issues', exact: true }).click()
-  await expect(rows()).toHaveCount(7)
-  await preset('Adjustment blockers')
-  await expect(rows()).toHaveCount(1)
-  await expect(button('Open Establish schema and seeds')).toBeVisible()
-  if (!(await search.isVisible())) await button('Table controls').click()
-  const includeClosed = page.getByRole('switch', { name: 'Include closed' })
-  await expect(includeClosed).toBeChecked()
-  await includeClosed.press('Space')
-  await expect(includeClosed).not.toBeChecked()
-  await expect(rows()).toHaveCount(0)
+  await expect(peek).toBeVisible()
+  await button('Close', peek).click()
+  await expect(peek).toHaveCount(0)
+  await link('Issues').click()
+  await preset('All open')
+  await page
+    .getByRole('checkbox', { name: 'Select ISS000002', exact: true })
+    .press('Space')
+  await page
+    .getByRole('checkbox', { name: 'Select ISS000004', exact: true })
+    .press('Space')
+  await button('Assign').click()
+  await menu('Sam Rivera').click()
+  await expect(button('Assignee', issue('Open inventory'))).toContainText(
+    'Sam Rivera',
+  )
+  await expect(
+    button('Assignee', issue('Establish schema and seeds')),
+  ).toContainText('Sam Rivera')
   check(
-    'Saved dependency views restore their filter and let users exclude closed issues',
+    'Activity links to the issue peek and bulk assignment updates both rows',
   )
 
-  await preset('All')
-  await button('Open Inventory operations').click()
-  await detail.getByRole('tab', { name: 'Comments' }).click()
-  await button('Add comment').click()
-  const addImages = detail
-    .getByRole('toolbar', { name: 'Markdown formatting' })
-    .getByRole('button', { name: 'Add images', exact: true })
-  await expect(addImages).toBeEnabled({ timeout: 15000 })
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    addImages.click(),
-  ])
-  await chooser.setFiles({
-    name: 'inventory.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2YVsAAAAASUVORK5CYII=',
-      'base64',
-    ),
-  })
-  await button('Post comment').click()
-  const image = detail.getByRole('img', { name: 'inventory.png' })
-  await expect(image).toBeVisible()
-  await expect.poll(() => image.evaluate((node) => node.naturalWidth)).toBe(1)
-  await detail.getByRole('tab', { name: 'Files' }).click()
+  await button('New issue').click()
+  const creation = page.getByRole('dialog', { name: 'New issue', exact: true })
+  const title = creation.getByRole('textbox', { name: 'Title', exact: true })
+  await creation.getByRole('switch', { name: 'Create more' }).press('Space')
+  for (const name of ['First quick issue', 'Second quick issue']) {
+    await title.fill(name)
+    await button('Create issue', creation).click()
+    await expect(creation.locator('p[role="status"]')).toHaveText(
+      `Created ${name}.`,
+    )
+    await expect(title).toBeEmpty()
+  }
+  await button('Cancel', creation).click()
+  await link('Activity').click()
   await expect(
-    detail.getByRole('link', { name: 'Download inventory.png' }),
-  ).toBeVisible()
+    rows()
+      .locator('[data-column="newValue"]')
+      .filter({ hasText: /quick issue/ }),
+  ).toHaveText(['Second quick issue', 'First quick issue'])
+  await expect(
+    rows().locator('[data-column="field"]').filter({ hasText: 'Assignee' }),
+  ).toHaveCount(3)
+  check('Create more keeps the dialog open and Activity shows both creations')
+
+  await link('Issues').click()
+  await preset('All open')
+  await button('Status', issue('Second quick issue')).click()
+  await menu('Ready').click()
+  await expect(issue('Second quick issue').getByRole('alert')).toContainText(
+    'This status requires a description and acceptance criteria.',
+  )
+  await expect(button('Status', issue('Second quick issue'))).toContainText(
+    'Backlog',
+  )
   check(
-    'Markdown uploads insert an image and save it with the issue attachments',
+    'A refused change leaves the value and shows the store message beside it',
+  )
+  await link('Board').click()
+  const card = page.locator('[data-issue="ISS000001"]')
+  await card.click()
+  await expect(peek).toBeVisible()
+  const dependencies = peek.getByRole('region', {
+    name: 'Dependencies',
+    exact: true,
+  })
+  await button('Add dependency', dependencies).click()
+  await menu('Add blocker').click()
+  await dependencies
+    .getByRole('combobox', { name: 'Blocker' })
+    .fill('Establish schema')
+  await page.getByRole('option', { name: /Establish schema and seeds/ }).click()
+  await button('Add dependency', dependencies).last().click()
+  await button('Blocked by options', dependencies).click()
+  await expect(menu('View in Issues')).toBeVisible()
+  await expect(menu('View on board')).toBeVisible()
+  await page.keyboard.press('Escape')
+  const blocker = dependencies
+    .getByRole('listitem')
+    .filter({ hasText: 'Establish schema and seeds' })
+  await peek.getByRole('heading', { name: 'Dependencies', exact: true }).click()
+  const removeBlocker = button(
+    'Remove dependency for Establish schema and seeds',
+    blocker,
+  )
+  await expect(removeBlocker).toHaveCSS('opacity', '0')
+  await blocker.hover()
+  await expect(removeBlocker).toHaveCSS('opacity', '1')
+  await expectRecordRows(peek.locator('.record-layout'))
+  await cancelRemove(page, removeBlocker, blocker)
+  await removeBlocker.click()
+  await button('Remove', page.getByRole('alertdialog')).click()
+  await expect(blocker).toHaveCount(0)
+
+  await button('Add attachment', peek).click()
+  await menu('Upload').click()
+  await peek.locator('input[type="file"]').setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Board notes'),
+  })
+  await button('Attach files', peek).click()
+  const attachments = peek.getByRole('list', { name: 'Issue attachments' })
+  await expect(link('Open Identity and master data', attachments)).toBeVisible()
+  const download = link('Download notes.txt', attachments)
+  await expect(download).toBeVisible()
+  await download.hover()
+  const remove = button('Remove notes.txt', attachments)
+  await expect(remove).toHaveCSS('opacity', '1')
+  await expectRecordRows(peek.locator('.record-layout'))
+  await cancelRemove(page, remove, download)
+  await remove.click()
+  await button('Remove', page.getByRole('alertdialog')).click()
+  await expect(download).toHaveCount(0)
+  const documentLink = link('Open Identity and master data', attachments)
+  await cancelRemove(
+    page,
+    button('Unlink Identity and master data', attachments),
+    documentLink,
+  )
+  const child = link('Open Adjust inventory', peek)
+  await cancelRemove(
+    page,
+    button('Remove sub-issue Adjust inventory', peek),
+    child,
+  )
+  await child.click()
+  const adjustment = page.getByRole('dialog', {
+    name: 'Adjust inventory',
+    exact: true,
+  })
+  const blockedIssue = link('Open Inventory MVP', adjustment)
+  await cancelRemove(
+    page,
+    button('Remove dependency for Inventory MVP', adjustment),
+    blockedIssue,
+  )
+  await expectRecordRows(adjustment.locator('.record-layout'))
+  await button('Close', adjustment).click()
+  await expect(peek).toBeVisible()
+  await button('Add comment', peek).click()
+  await expect(button('Post comment', peek)).toBeVisible()
+  await button('Close', peek).click()
+  await expect(peek).toHaveCount(0)
+  await link('Documents').click()
+  await link('Open Identity and master data').click()
+  const documentPeek = page.getByRole('dialog', {
+    name: 'Identity and master data',
+    exact: true,
+  })
+  await button('More', documentPeek).click()
+  await menu('Open page').click()
+  await page.setViewportSize({ width: 390, height: 820 })
+  await expectRecordLayout(
+    detail,
+    ['Properties', 'Document body', 'Linked issues'],
+    [],
+  )
+  check(
+    'Board peek adds and removes related records and the document page stays in one column',
   )
 } catch (error) {
   report.failure = errorDetails(error)

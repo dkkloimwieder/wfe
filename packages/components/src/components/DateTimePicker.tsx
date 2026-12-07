@@ -31,7 +31,7 @@ import {
 } from './TimeSelection'
 import { Popover } from './Popover'
 import { usePopperContext } from '../vendor/kobalte/core/src/popper'
-import { Button, Input } from './NativeFields'
+import { Button, IconButton, Input } from './NativeFields'
 import { Icon } from './Icon'
 import { createTimeZone } from '../internal/timeZone'
 import { FieldContext } from '../internal/fieldContext'
@@ -57,6 +57,8 @@ import type { TimeInputFormat, DateTimeDisambiguation } from '../utils/dateTime'
 export type DateTimePickerProps = ControlDecorationProps & {
   messages?: Partial<DateTimePickerMessages>
   label: string
+  /** Replaces the text field with a button that opens the picker. */
+  triggerText?: string
   /** Accessible label for the clock inside the combined popup. */
   timeLabel?: string
   id?: string
@@ -405,6 +407,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
   function apply() {
     const value = popupCandidate()
     if (locked() || !value || !inRange(value)) return
+    commit(value)
+  }
+  function commit(value: string | undefined) {
     const previous = popup?.ownerDocument.activeElement
     const owned = Boolean(previous && popup?.contains(previous))
     formEvents.commit(() => {
@@ -435,7 +440,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
         events(node)
       }}
     >
-      <Show when={!field}>
+      <Show when={!field && props.triggerText === undefined}>
         <label for={id()} class="ui-label">
           {props.label}
         </label>
@@ -448,71 +453,94 @@ export function DateTimePicker(props: DateTimePickerProps) {
         placement={stagePlacement() ?? 'bottom'}
         flip={stagePlacement() === undefined}
       >
-        <ControlSurface class="ui-input-affix" decoration={props.decoration}>
-          <Input
-            id={id()}
-            type="text"
-            value={draft()}
-            placeholder={`${datePattern()} ${timePattern()}`}
-            disabled={disabled() || !zone()}
-            readonly={readonly()}
-            required={props.required}
-            invalid={invalid() || (props.invalid ?? field?.invalid())}
-            data-ui-invalid-input={invalid() ? '' : undefined}
-            data-date-invalid={invalid() ? '' : undefined}
-            aria-describedby={
-              [props['aria-describedby'], invalid() ? errorId : undefined]
-                .filter(Boolean)
-                .join(' ') || undefined
-            }
-            ref={(node) => {
-              input = node
-            }}
-            onValueChange={(value, event) => {
-              if (!formEvents.isNotification(event)) change(value)
-            }}
-            onBlur={restoreOutside}
-            onKeyDown={(event) => {
-              if (event.isComposing) return
-              if (event.key === 'ArrowDown' && event.altKey) {
-                event.preventDefault()
-                changeOpen(true)
-              }
-              if (event.key === 'Escape' && !open()) {
-                event.preventDefault()
-                event.stopPropagation()
-                setDraft(display())
-              }
-            }}
-          />
+        <Show
+          when={props.triggerText !== undefined}
+          fallback={
+            <ControlSurface
+              class="ui-input-affix"
+              decoration={props.decoration}
+            >
+              <Input
+                id={id()}
+                type="text"
+                value={draft()}
+                placeholder={`${datePattern()} ${timePattern()}`}
+                disabled={disabled() || !zone()}
+                readonly={readonly()}
+                required={props.required}
+                invalid={invalid() || (props.invalid ?? field?.invalid())}
+                data-ui-invalid-input={invalid() ? '' : undefined}
+                data-date-invalid={invalid() ? '' : undefined}
+                aria-describedby={
+                  [props['aria-describedby'], invalid() ? errorId : undefined]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                ref={(node) => {
+                  input = node
+                }}
+                onValueChange={(value, event) => {
+                  if (!formEvents.isNotification(event)) change(value)
+                }}
+                onBlur={restoreOutside}
+                onKeyDown={(event) => {
+                  if (event.isComposing) return
+                  if (event.key === 'ArrowDown' && event.altKey) {
+                    event.preventDefault()
+                    changeOpen(true)
+                  }
+                  if (event.key === 'Escape' && !open()) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    setDraft(display())
+                  }
+                }}
+              />
+              <Popover.Trigger
+                type="button"
+                class="ui-date-trigger"
+                data-ui-action="adornment"
+                disabled={locked()}
+                aria-label={messages.openDateTimePicker(props.label)}
+                ref={(node) => {
+                  trigger = node
+                }}
+              >
+                <Icon name="calendar" />
+              </Popover.Trigger>
+              <Button
+                type="button"
+                class="ui-input-clear"
+                data-ui-action="adornment"
+                aria-label={messages.clearDate(props.label)}
+                disabled={locked() || (!draft() && !accepted())}
+                onClick={() => {
+                  if (!locked()) {
+                    input?.focus({ preventScroll: true })
+                    formEvents.commit(() => change(''))
+                  }
+                }}
+              >
+                <Icon name="cross" />
+              </Button>
+            </ControlSurface>
+          }
+        >
           <Popover.Trigger
-            type="button"
-            class="ui-date-trigger"
-            data-ui-action="adornment"
+            id={id()}
+            variant="ghost"
+            data-ui-text="value"
+            aria-label={props.label}
+            aria-description={props.triggerText}
+            aria-describedby={props['aria-describedby']}
             disabled={locked()}
-            aria-label={messages.openDateTimePicker(props.label)}
             ref={(node) => {
               trigger = node
             }}
           >
-            <Icon name="calendar" />
+            {props.triggerText}
           </Popover.Trigger>
-          <Button
-            type="button"
-            class="ui-input-clear"
-            data-ui-action="adornment"
-            aria-label={messages.clearDate(props.label)}
-            disabled={locked() || (!draft() && !accepted())}
-            onClick={() => {
-              if (!locked()) {
-                input?.focus({ preventScroll: true })
-                formEvents.commit(() => change(''))
-              }
-            }}
-          >
-            <Icon name="cross" />
-          </Button>
-        </ControlSurface>
+        </Show>
         <Popover.Portal>
           <Popover.Content
             class="ui-date-popup ui-datetime-popup"
@@ -613,6 +641,17 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 {messages.invalidDateTime}
               </span>
               <div class="ui-form-actions">
+                <Show when={props.triggerText !== undefined && accepted()}>
+                  <IconButton
+                    type="button"
+                    aria-label={messages.clearDate(props.label)}
+                    onClick={() => {
+                      if (!locked()) commit(undefined)
+                    }}
+                  >
+                    <Icon name="cross" />
+                  </IconButton>
+                </Show>
                 <Button type="button" onClick={() => setOpen(false)}>
                   {messages.cancelDateTime}
                 </Button>
@@ -630,9 +669,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
           </Popover.Content>
         </Popover.Portal>
       </Popover>
-      <span class="ui-help ui-datetime-zone">
-        {zone() ?? messages.pendingTimezone}
-      </span>
+      <Show when={props.triggerText === undefined}>
+        <span class="ui-help ui-datetime-zone">
+          {zone() ?? messages.pendingTimezone}
+        </span>
+      </Show>
       <span id={errorId} class="ui-field-error" hidden={!invalid()}>
         {messages.invalidDateTime}
       </span>

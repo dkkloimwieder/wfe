@@ -781,7 +781,7 @@ export function Example() {
 }
 ```
 
-- `DateTimePicker` accepts `aria-describedby?: string`, `dateFormat?: string`, `decoration?: ControlDecoration`, `direction?: "ltr" | "rtl"`, `disabled?: boolean`, `disambiguation?: DateTimeDisambiguation`, `id?: string`, `invalid?: boolean`, `label: string`, `locale?: string`, `max?: string`, `messages?: Partial<DateTimePickerMessages>`, `min?: string`, `name?: string`, `onValidityChange?: ((valid: boolean) => void)`, `onValueChange: (value: string | undefined) => void`, `readonly?: boolean`, `required?: boolean`, `startOfWeek?: number`, `timeFormat?: TimeInputFormat`, `timeLabel?: string`, `timeView?: "clock" | "columns"` (default `"clock"`), `timeZone?: "browser" | (string & {})`, `value?: string`.
+- `DateTimePicker` accepts `aria-describedby?: string`, `dateFormat?: string`, `decoration?: ControlDecoration`, `direction?: "ltr" | "rtl"`, `disabled?: boolean`, `disambiguation?: DateTimeDisambiguation`, `id?: string`, `invalid?: boolean`, `label: string`, `locale?: string`, `max?: string`, `messages?: Partial<DateTimePickerMessages>`, `min?: string`, `name?: string`, `onValidityChange?: ((valid: boolean) => void)`, `onValueChange: (value: string | undefined) => void`, `readonly?: boolean`, `required?: boolean`, `startOfWeek?: number`, `timeFormat?: TimeInputFormat`, `timeLabel?: string`, `timeView?: "clock" | "columns"` (default `"clock"`), `timeZone?: "browser" | (string & {})`, `triggerText?: string`, `value?: string`.
 
 - `setValue` accepts `string | undefined`. `onValueChange` reports the change.
 

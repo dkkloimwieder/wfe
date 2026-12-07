@@ -211,6 +211,7 @@ Caller-supplied virtual row heights remain authoritative.
 Clean uses square corners and fills for fields and docked surfaces. Floating surfaces use a 1 px border.
 Menus, dialogs, and sheets also use a soft shadow.
 Unchecked checkboxes, radios, and switches keep a visible edge.
+Badges and tags are an exception to the borderless rule and use a 1 px neutral or tone border.
 Clean uses system sans-serif text and 34px controls at the default density.
 Clean starts in light mode. Blue is the default primary color in light and dark modes.
 Set `primary` to `neutral` to use the text color as the primary color.

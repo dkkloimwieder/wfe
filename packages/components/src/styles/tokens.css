@@ -48,6 +48,7 @@
   --ui-field-rest-fill: initial;
   --ui-field-hover-surface: initial;
   --ui-field-child-fill: initial;
+  --ui-field-error-text: initial;
   --ui-slider-thumb-fill: initial;
   --ui-slider-invalid-thumb-fill: initial;
   --ui-file-drag-outline: initial;
@@ -78,6 +79,7 @@
   --ui-divider-4: #ced4da;
   --ui-color-scheme: light;
   --ui-canvas-surface: var(--ui-surface-1);
+  --ui-main-surface: initial;
   --ui-pane-surface: var(--ui-surface-3);
   --ui-surface: var(--ui-surface-2);
   --ui-muted-surface: var(--ui-surface);
@@ -622,15 +624,16 @@
   --ui-surface-2: #ffffff;
   --ui-surface-3: #fafafa;
   --ui-surface-4: #efefed;
-  --ui-secondary-light: #186ab6;
+  --ui-secondary-light: #145b9d;
   --ui-secondary-dark: #4dabf7;
   --ui-on-secondary-light: #ffffff;
   --ui-on-secondary-dark: #000000;
-  --ui-accent-light: #186ab6;
+  --ui-accent-light: #145b9d;
   --ui-accent-dark: #4dabf7;
   --ui-on-accent-light: #ffffff;
   --ui-on-accent-dark: #000000;
   --ui-canvas-surface: var(--ui-surface-1);
+  --ui-main-surface: var(--ui-canvas-surface);
   --ui-pane-surface: var(--ui-surface-2);
   --ui-surface: var(--ui-surface-2);
   --ui-popup-surface: var(--ui-surface-2);
@@ -642,10 +645,10 @@
     var(--ui-control-surface)
   );
   --ui-text: #171717;
-  --ui-muted-text: #686865;
+  --ui-muted-text: #4b4b49;
   --ui-chart-muted-text: var(--ui-text);
   --ui-chart-series-2: var(--ui-success);
-  --ui-chart-series-3: #186ab6;
+  --ui-chart-series-3: #145b9d;
   --ui-chart-series-4: var(--ui-error);
   --ui-chart-series-5: var(--ui-warning-text);
   --ui-chart-heatmap-1: color-mix(
@@ -677,6 +680,7 @@
   --ui-field-rest-fill: rgb(0 0 0 / 9%);
   --ui-field-hover-surface: rgb(0 0 0 / 14.46%);
   --ui-field-child-fill: transparent;
+  --ui-field-error-text: #a60020;
   --ui-slider-thumb-fill: var(--ui-control-border);
   --ui-slider-invalid-thumb-fill: var(--ui-error);
   --ui-file-drag-outline: var(--ui-focus-width) solid var(--ui-focus-ring);
@@ -717,7 +721,7 @@
       var(--ui-gap) + var(--ui-border-width)
   );
   --ui-sidebar-focus-offset: -2px;
-  --ui-kanban-board-surface: var(--ui-surface-4);
+  --ui-kanban-board-surface: var(--ui-main-surface);
   --ui-kanban-card-border-width: 0px;
   --ui-badge-hover-fill: var(--ui-action-hover-fill);
   --ui-badge-tint: 8%;
@@ -777,12 +781,13 @@
   --ui-surface-4: #282827;
   --ui-popup-surface: var(--ui-surface-3);
   --ui-text: #dedcd7;
-  --ui-muted-text: #9e9c97;
+  --ui-muted-text: #b7b5b0;
   --ui-chart-series-3: #4dabf7;
   --_ui-clean-border-color: #3f3f3f;
   --ui-action-hover-overlay: rgb(255 255 255 / 8%);
   --ui-field-rest-fill: rgb(255 255 255 / 10%);
   --ui-field-hover-surface: rgb(255 255 255 / 17.2%);
+  --ui-field-error-text: initial;
   --ui-action-pressed-overlay: rgb(255 255 255 / 13%);
   --ui-badge-success-text: var(--ui-success);
   --ui-badge-error-text: color-mix(in srgb, var(--ui-error) 55%, white);
@@ -796,7 +801,7 @@
 
 /* Clean default primary */
 :where([data-ui-tokens][data-ui-preset='clean']:not([data-ui-primary])) {
-  --ui-primary-light: #186ab6;
+  --ui-primary-light: #145b9d;
   --ui-primary-dark: #4dabf7;
   --ui-on-primary-light: #ffffff;
   --ui-on-primary-dark: #000000;
@@ -827,7 +832,7 @@
 
 /* Clean Blue primary */
 :where([data-ui-tokens][data-ui-preset='clean'][data-ui-primary='blue']) {
-  --ui-primary-light: #186ab6;
+  --ui-primary-light: #145b9d;
   --ui-primary-dark: #4dabf7;
   --ui-on-primary-light: #ffffff;
   --ui-on-primary-dark: #000000;
@@ -940,7 +945,7 @@
 
 /* Clean Blue secondary */
 :where([data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='blue']) {
-  --ui-secondary-light: #186ab6;
+  --ui-secondary-light: #145b9d;
   --ui-secondary-dark: #4dabf7;
   --ui-on-secondary-light: #ffffff;
   --ui-on-secondary-dark: #000000;
@@ -1104,7 +1109,7 @@
 
 /* Clean Blue accent */
 :where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='blue']) {
-  --ui-accent-light: #186ab6;
+  --ui-accent-light: #145b9d;
   --ui-accent-dark: #4dabf7;
   --ui-on-accent-light: #ffffff;
   --ui-on-accent-dark: #000000;
@@ -1261,6 +1266,7 @@
   --ui-disabled-border: #e2e2e0;
   --ui-highlight: #f4f4f4;
   --ui-error: #000000;
+  --ui-field-error-text: initial;
   --ui-warning-border: var(--ui-border);
   --ui-popup-shadow: none;
 }

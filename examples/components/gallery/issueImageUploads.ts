@@ -14,7 +14,10 @@ type IssueImage = {
   display?: string
 }
 
-export function createIssueImageUploads(fails: () => boolean) {
+export function createIssueImageUploads(
+  fails: () => boolean,
+  onComplete?: (key: string, file: File) => void,
+) {
   const [images, setImages] = createSignal<ReadonlyMap<string, IssueImage>>(
     new Map(),
   )
@@ -60,6 +63,7 @@ export function createIssueImageUploads(fails: () => boolean) {
               display,
             }),
           )
+          onComplete?.(key, file)
           if (!attempt.complete({ url })) {
             writeDetached((text) => finishMarkdownImageUpload(text, id, url))
           }
@@ -81,12 +85,25 @@ export function createIssueImageUploads(fails: () => boolean) {
 
   return {
     send,
+    remove: (id: string | number) => {
+      const image = images().get(String(id))
+      if (!image?.display) return false
+      URL.revokeObjectURL(image.display)
+      objectUrls.delete(image.display)
+      setImages((current) => {
+        const next = new Map(current)
+        next.delete(String(id))
+        return next
+      })
+      return true
+    },
     items: (key: string) =>
       [...images().values()]
         .filter((image) => image.key === key)
         .map((image) => image.attachment),
     allowImage: (url: string) => Boolean(display(url)),
     imageSource: display,
+    downloadUrl: (id: string | number) => images().get(String(id))?.display,
   }
 }
 

@@ -278,7 +278,7 @@
   color: var(--ui-muted-text, #999999);
 }
 :where([data-ui]) .ui-field-error {
-  color: var(--ui-error, #9d251e);
+  color: var(--ui-field-error-text, var(--ui-error, #9d251e));
 }
 :where([data-ui]) .ui-help,
 :where([data-ui]) .ui-field-error {
@@ -448,6 +448,10 @@
   display: none;
 }
 :where([data-ui]) .ui-dialog-content.ui-sheet {
+  background: var(
+    --ui-main-surface,
+    var(--ui-popup-surface, var(--ui-surface, #fcfcfd))
+  );
   gap: var(--ui-region-gap, var(--ui-gap, 8px));
   padding: var(--ui-region-gap, var(--ui-gap, 8px));
   transform: none;
@@ -611,7 +615,7 @@
 :where([data-ui]) .ui-badge {
   display: inline-flex;
   align-items: center;
-  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border: 1px solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
   padding: 0 var(--ui-badge-padding-x, 4px);
   background: var(--ui-muted-surface, #fcfcfd);
@@ -626,10 +630,6 @@
       var(--_ui-badge-tone) var(--ui-badge-tint),
       var(--ui-muted-surface, #fcfcfd)
     );
-    border-width: var(
-      --ui-inline-action-border-width,
-      var(--ui-border-width, 1px)
-    );
     color: var(--_ui-badge-tone, inherit);
     background-color: var(
       --_ui-badge-surface,
@@ -638,12 +638,15 @@
 
     &[data-tone='success'] {
       --_ui-badge-tone: var(--ui-badge-success-text);
+      border-color: var(--_ui-badge-tone, var(--ui-success, #37734c));
     }
     &[data-tone='warning'] {
       --_ui-badge-tone: var(--ui-badge-warning-text);
+      border-color: var(--_ui-badge-tone, var(--ui-warning-text, #765200));
     }
     &[data-tone='error'] {
       --_ui-badge-tone: var(--ui-badge-error-text);
+      border-color: var(--_ui-badge-tone, var(--ui-error, #9d251e));
     }
     &:hover {
       background-image: var(--ui-badge-hover-fill, none);
@@ -675,27 +678,15 @@
   --_ui-alert-tone: var(--ui-error, #9d251e);
 }
 :where([data-ui])
-  :is(
-    .ui-badge,
-    .ui-inline-alert,
-    .ui-event-calendar-event
-  )[data-tone='success'] {
+  :is(.ui-inline-alert, .ui-event-calendar-event)[data-tone='success'] {
   border-color: var(--ui-success, #37734c);
 }
 :where([data-ui])
-  :is(
-    .ui-badge,
-    .ui-inline-alert,
-    .ui-event-calendar-event
-  )[data-tone='warning'] {
+  :is(.ui-inline-alert, .ui-event-calendar-event)[data-tone='warning'] {
   border-color: var(--ui-warning-border, #a78d4d);
 }
 :where([data-ui])
-  :is(
-    .ui-badge,
-    .ui-inline-alert,
-    .ui-event-calendar-event
-  )[data-tone='error'] {
+  :is(.ui-inline-alert, .ui-event-calendar-event)[data-tone='error'] {
   border-color: var(--ui-error, #9d251e);
 }
 :where([data-ui]) .ui-separator {

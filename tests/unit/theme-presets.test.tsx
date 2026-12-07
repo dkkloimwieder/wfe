@@ -42,6 +42,7 @@ test('generator agent accepts registered presets and ignores unknown choices', (
 test('each older theme scope resets the Clean-only presentation tokens', () => {
   const clean = themeTokens({ preset: 'clean' })
   const cleanOnlyTokens = [
+    '--ui-main-surface',
     '--ui-button-inverted-face',
     '--ui-popup-border',
     '--ui-inline-action-border-width',
@@ -49,6 +50,7 @@ test('each older theme scope resets the Clean-only presentation tokens', () => {
     '--ui-field-rest-fill',
     '--ui-field-hover-surface',
     '--ui-field-child-fill',
+    '--ui-field-error-text',
     '--ui-field-invalid-underline',
     '--ui-column-header-divider-width',
     '--ui-docked-container-border-width',
@@ -71,6 +73,27 @@ test('each older theme scope resets the Clean-only presentation tokens', () => {
       expect(themeTokens({ preset })[token]).toBe('initial')
   }
 })
+
+test.each(['light', 'dark'] as const)(
+  'Clean shares the canvas surface across main panels in %s mode',
+  (mode) => {
+    const options = { preset: 'clean', mode } as const
+    const tokens = resolveThemeTokens(options)
+
+    expect(themeTokens(options)['--ui-main-surface']).toBe(
+      'var(--ui-canvas-surface)',
+    )
+    expect(tokens['--ui-main-surface']).toBe(tokens['--ui-surface-1'])
+    expect(tokens['--ui-kanban-board-surface']).toBe(
+      tokens['--ui-main-surface'],
+    )
+    expect(tokens['--ui-pane-surface']).toBe(tokens['--ui-surface-2'])
+    expect(tokens['--ui-surface']).toBe(tokens['--ui-surface-2'])
+    expect(tokens['--ui-popup-surface']).toBe(
+      tokens[mode === 'light' ? '--ui-surface-2' : '--ui-surface-3'],
+    )
+  },
+)
 
 test('the public Clean defaults type permits callers to omit primary', () => {
   type CleanDefaults = typeof presetDefaults.clean

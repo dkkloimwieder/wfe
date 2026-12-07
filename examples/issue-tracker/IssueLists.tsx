@@ -1,13 +1,6 @@
-import { createMemo, createUniqueId, For, Show, untrack } from 'solid-js'
-import {
-  Avatar,
-  Button,
-  EmptyState,
-  SelectField,
-  SwitchField,
-} from '@wfe/components'
-import type { SelectFieldProps } from '@wfe/components'
-import { createTable, ReadOnlyTable } from '@wfe/components/table'
+import { createMemo, For, Show, untrack } from 'solid-js'
+import { Button, EmptyState, SwitchField } from '@wfe/components'
+import { ReadOnlyTable } from '@wfe/components/table'
 import type {
   NativeColumnDef,
   TableViewList,
@@ -15,13 +8,31 @@ import type {
 } from '@wfe/components/table'
 import { localTableViews } from '../shared/controls/tableViewStorage'
 import {
-  formatDate,
   priorityChoices,
   statusChoices,
   TrackerBadge,
   typeChoices,
 } from './controls'
-import { currentUser, dateFields, people, personName } from './store'
+import { formatDate } from '../shared/issue-workflow/formatDate'
+import {
+  FilterSelect,
+  RecordLink,
+  useTable,
+} from '../shared/issue-workflow/RecordTable'
+import type { RecordAction } from '../shared/issue-workflow/RecordTable'
+import { dateFields } from './store'
+import {
+  assigneeChoices,
+  issueActionGroups,
+  peopleChoices,
+} from './issueActions'
+import {
+  ActionPalette,
+  ChoiceMenu,
+  PropertyPicker,
+  RecordContext,
+} from '../shared/issue-workflow/Workflow'
+import type { Priority, Status } from './store'
 import type {
   Filters,
   IssueRow,
@@ -30,14 +41,17 @@ import type {
   TrackerDocument,
 } from './store'
 
-export type IssueCriteria = Filters & { order?: Order; search?: string }
+export type IssueCriteria = Filters & {
+  order?: Order
+  search?: string
+  userView?: 'assigned' | 'created'
+}
 export type ListProps = {
   store: Tracker
   criteria: IssueCriteria
   onCriteria: (criteria: IssueCriteria) => void
-  onIssue: (id: string, origin?: HTMLElement) => void
+  onIssue: RecordAction
 }
-const peopleChoices = people.map(({ id, name }) => ({ value: id, label: name }))
 const issuePresets = [
   { id: 'ready', name: 'Ready to start', criteria: { ready: true } },
   { id: 'blocked', name: 'Blocked', criteria: { blocked: true } },
@@ -50,12 +64,15 @@ const issuePresets = [
   {
     id: 'mine',
     name: 'Assigned to me',
-    criteria: { assignee: currentUser.id },
+    criteria: { userView: 'assigned', order: 'priority' },
   },
-  { id: 'all', name: 'All', criteria: {} },
+  { id: 'all', name: 'All open', criteria: {} },
+  { id: 'unassigned', name: 'Unassigned', criteria: { unassigned: true } },
+  { id: 'no-milestone', name: 'No milestone', criteria: { noMilestone: true } },
+  { id: 'created', name: 'Created by me', criteria: { userView: 'created' } },
 ]
 const views = localTableViews('issue-tracker-issues', {
-  initialViewId: 'all',
+  initialViewId: 'mine',
   systemViews: issuePresets.map(({ id, name, criteria }) => ({
     id,
     name,
@@ -70,6 +87,12 @@ function readCriteria(value: TableViewValue): IssueCriteria {
   const text = (key: string) =>
     typeof entry[key] === 'string' ? entry[key] : undefined
   return {
+    userView:
+      entry.userView === 'assigned' || entry.userView === 'created'
+        ? entry.userView
+        : undefined,
+    createdBy: text('createdBy'),
+    noMilestone: entry.noMilestone === true,
     status: text('status'),
     type: text('type'),
     priority: text('priority'),
@@ -104,22 +127,6 @@ export function filterActive(criteria: IssueCriteria) {
     ([key, value]) => key !== 'order' && key !== 'search' && Boolean(value),
   )
 }
-function FilterSelect(
-  props: Pick<
-    SelectFieldProps,
-    'label' | 'value' | 'choices' | 'onValueChange'
-  >,
-) {
-  const id = createUniqueId()
-  return (
-    <div class="table-filter">
-      <label for={id} class="ui-label">
-        {props.label}
-      </label>
-      <SelectField {...props} id={id} />
-    </div>
-  )
-}
 export function FiltersPane(
   props: Pick<ListProps, 'store' | 'criteria' | 'onCriteria'> & {
     milestone?: boolean
@@ -140,6 +147,7 @@ export function FiltersPane(
     { key: 'priority', label: 'Priority', choices: () => priorityChoices },
     { key: 'assignee', label: 'Assignee', choices: () => peopleChoices },
     { key: 'app', label: 'App', choices: apps },
+    { key: 'createdBy', label: 'Created by', choices: () => peopleChoices },
   ] as const
   return (
     <>
@@ -148,9 +156,25 @@ export function FiltersPane(
           <Show when={filter.key !== 'type' || !props.milestone}>
             <FilterSelect
               label={filter.label}
-              value={props.criteria[filter.key] ?? ''}
+              value={
+                props.criteria[filter.key] ??
+                ((filter.key === 'assignee' &&
+                  props.criteria.userView === 'assigned') ||
+                (filter.key === 'createdBy' &&
+                  props.criteria.userView === 'created')
+                  ? props.store.currentUser().id
+                  : '')
+              }
               choices={[{ value: '', label: 'Any' }, ...filter.choices()]}
-              onValueChange={(value) => set(filter.key, value || undefined)}
+              onValueChange={(value) => {
+                if (filter.key === 'assignee' || filter.key === 'createdBy')
+                  props.onCriteria({
+                    ...props.criteria,
+                    userView: undefined,
+                    [filter.key]: value || undefined,
+                  })
+                else set(filter.key, value || undefined)
+              }}
             />
           </Show>
         )}
@@ -159,6 +183,16 @@ export function FiltersPane(
         label="Unassigned"
         checked={Boolean(props.criteria.unassigned)}
         onChange={(value) => set('unassigned', value)}
+      />
+      <SwitchField
+        label="Blocked"
+        checked={Boolean(props.criteria.blocked)}
+        onChange={(value) => set('blocked', value)}
+      />
+      <SwitchField
+        label="No milestone"
+        checked={Boolean(props.criteria.noMilestone)}
+        onChange={(value) => set('noMilestone', value)}
       />
       <SwitchField
         label="Include closed"
@@ -242,7 +276,7 @@ const milestoneColumns = [
   ...issueColumns.slice(4),
 ]
 const issueWidths = {
-  number: '7rem',
+  number: '10rem',
   title: '19rem',
   status: '8.5rem',
   type: '7rem',
@@ -263,28 +297,6 @@ const issueWidths = {
   blockerProgress: '13rem',
 }
 const pageSizes = [10, 25, 50]
-export function useTable<T extends { id: string }>(
-  rows: () => readonly T[],
-  columns: readonly NativeColumnDef<T>[],
-  options?: Pick<
-    Parameters<typeof createTable<T>>[0],
-    'state' | 'globalFilterScope' | 'onGlobalFilterChange'
-  >,
-) {
-  const records = createMemo(() => {
-    const list = rows()
-    return {
-      ids: list.map(({ id }) => id),
-      byId: new Map(list.map((row) => [row.id, row])),
-    }
-  })
-  return createTable({
-    ...options,
-    source: { ids: () => records().ids, get: (id) => records().byId.get(id) },
-    columns,
-  })
-}
-
 export function IssueTable(
   props: ListProps & {
     milestone?: boolean
@@ -294,9 +306,16 @@ export function IssueTable(
 ) {
   const rows = createMemo(() =>
     props.store.list(
-      props.milestone
-        ? { ...props.criteria, type: 'milestone' }
-        : props.criteria,
+      {
+        ...props.criteria,
+        ...(props.milestone && { type: 'milestone' }),
+        ...(props.criteria.userView === 'assigned' && {
+          assignee: props.store.currentUser().id,
+        }),
+        ...(props.criteria.userView === 'created' && {
+          createdBy: props.store.currentUser().id,
+        }),
+      },
       props.criteria.order ?? 'manual',
     ),
   )
@@ -343,128 +362,216 @@ export function IssueTable(
     const result = props.store.move(id, neighbor, step < 0 ? 'before' : 'after')
     props.onRefusal(result.ok ? '' : result.message)
   }
+  const selectedIds = () =>
+    table.getRowIds().filter((id) => table.state.rowSelection[id])
+  const groups = (ids: readonly string[]) =>
+    issueActionGroups(props.store, ids, props.onRefusal)
   return (
-    <ReadOnlyTable
-      class="tracker-issues-table"
-      table={table}
-      title={props.milestone ? 'Milestones' : 'Issues'}
-      selection
-      fill
-      toolbarLayout="wrap"
-      minWidth={props.milestone ? '156rem' : '143rem'}
-      columnWidths={issueWidths}
-      cellWrap="normal"
-      controlsPlacement="left"
-      defaultControlsCollapsed
-      refreshEnabled={false}
-      filterMode="live"
-      clientPagination={{
-        pageSizes,
-        get resetKey() {
-          return props.criteria
-        },
-      }}
-      controls={{
-        sorting: false,
-        filtering: false,
-        grouping: false,
-      }}
-      search={{ label: 'Search issues', placeholder: 'Number or title' }}
-      extraFilters={
-        <>
-          <FiltersPane
-            store={props.store}
-            criteria={props.criteria}
-            onCriteria={props.onCriteria}
-            milestone={props.milestone}
-          />
-          <OrderPicker
-            criteria={props.criteria}
-            onCriteria={props.onCriteria}
-          />
-        </>
-      }
-      filtersActive={filterActive(props.criteria)}
-      onClearFilters={() => props.onCriteria({ order: props.criteria.order })}
-      views={
-        props.milestone
-          ? undefined
-          : {
-              ...views,
-              storage: viewStorage,
-              get initialViewId() {
-                return hasDependency() ? undefined : views.initialViewId
-              },
-              extraFilters: {
-                capture: () => readCriteria(props.criteria),
-                normalize: readCriteria,
-                restore: (value) =>
-                  props.onCriteria({
-                    ...readCriteria(value),
-                    search: props.criteria.search,
-                  }),
-              },
-            }
-      }
-      emptyResults={({ filtered, clearFilters }) => (
-        <EmptyState>
-          No issues match these filters.
-          <Show when={filtered}>
-            <Button onClick={clearFilters}>Clear filters</Button>
-          </Show>
-        </EmptyState>
-      )}
-      rowActions={(row) => {
-        if (props.criteria.order === 'priority') return
-        const ids = table.getRowIds()
-        const index = ids.indexOf(row.id)
-        return [
-          {
-            label: 'Move up',
-            disabled: index <= 0,
-            onSelect: () => move(row.id, -1),
+    <RecordContext
+      selector="tr[data-row]"
+      id={(row) => row.getAttribute('data-row') ?? undefined}
+      groups={(id) => groups([id])}
+      onOpen={props.onIssue}
+    >
+      <ReadOnlyTable
+        class="tracker-issues-table"
+        table={table}
+        title={props.milestone ? 'Milestones' : 'Issues'}
+        selection
+        rowSelection={{
+          get selected() {
+            return table.state.rowSelection
           },
-          {
-            label: 'Move down',
-            disabled: index < 0 || index === ids.length - 1,
-            onSelect: () => move(row.id, 1),
-          },
-        ]
-      }}
-      renderCell={(cell) => {
-        const value = () => cell.getValue()
-        const column = cell.column.id
-        if (column === 'number') {
-          return (
-            <Button
-              variant="ghost"
-              aria-label={`Open ${cell.row.original?.title ?? String(value())}`}
-              onClick={(event) =>
-                props.onIssue(cell.row.id, event.currentTarget)
-              }
-            >
-              {String(value())}
-            </Button>
-          )
-        }
-        if (column === 'status' || column === 'type' || column === 'priority')
-          return <TrackerBadge kind={column} code={String(value())} />
-        if (column === 'assignee')
-          return (
-            <Show when={personName(String(value()))} fallback="Unassigned">
-              {(name) => (
-                <span class="example-actions">
-                  <Avatar name={name()} size="small" alt="" />
-                  {name()}
-                </span>
+          onChange: (next) => table.setRowSelection(next),
+          selectAll: 'page',
+        }}
+        messages={{
+          selectRow: (id) => `Select ${props.store.issue(id)?.number ?? id}`,
+        }}
+        bulkActions={
+          <Show when={selectedIds().length}>
+            <For each={groups(selectedIds())}>
+              {(group) => (
+                <ChoiceMenu
+                  label={group.label}
+                  choices={group.choices}
+                  onChange={group.run}
+                >
+                  {group.label}
+                </ChoiceMenu>
               )}
+            </For>
+            <ActionPalette
+              label="Selected issue commands"
+              groups={groups(selectedIds())}
+            />
+          </Show>
+        }
+        fill
+        toolbarLayout="wrap"
+        minWidth={props.milestone ? '156rem' : '143rem'}
+        columnWidths={issueWidths}
+        cellWrap="normal"
+        controlsPlacement="left"
+        defaultControlsCollapsed
+        refreshEnabled={false}
+        filterMode="live"
+        clientPagination={{
+          pageSizes,
+          get resetKey() {
+            return props.criteria
+          },
+        }}
+        controls={{
+          sorting: false,
+          filtering: false,
+          grouping: false,
+        }}
+        search={{ label: 'Search issues', placeholder: 'Number or title' }}
+        extraFilters={
+          <>
+            <FiltersPane
+              store={props.store}
+              criteria={props.criteria}
+              onCriteria={props.onCriteria}
+              milestone={props.milestone}
+            />
+            <OrderPicker
+              criteria={props.criteria}
+              onCriteria={props.onCriteria}
+            />
+          </>
+        }
+        filtersActive={filterActive(
+          props.milestone
+            ? props.criteria
+            : {
+                ...props.criteria,
+                includeClosed: !props.criteria.includeClosed,
+              },
+        )}
+        onClearFilters={() =>
+          props.onCriteria({
+            order: props.criteria.order,
+            includeClosed: !props.milestone,
+          })
+        }
+        views={
+          props.milestone
+            ? undefined
+            : {
+                ...views,
+                storage: viewStorage,
+                get initialViewId() {
+                  return hasDependency()
+                    ? undefined
+                    : props.criteria.userView === 'assigned'
+                      ? views.initialViewId
+                      : undefined
+                },
+                extraFilters: {
+                  capture: () => readCriteria(props.criteria),
+                  normalize: readCriteria,
+                  restore: (value) =>
+                    props.onCriteria({
+                      ...readCriteria(value),
+                      search: props.criteria.search,
+                    }),
+                },
+              }
+        }
+        emptyResults={({ filtered, clearFilters }) => (
+          <EmptyState>
+            No issues match these filters.
+            <Show when={filtered}>
+              <Button onClick={clearFilters}>Clear filters</Button>
             </Show>
-          )
-        if (Object.hasOwn(dateFields, column))
-          return <>{formatDate(String(value()))}</>
-        return <>{value() === '' ? '—' : String(value())}</>
-      }}
-    />
+          </EmptyState>
+        )}
+        rowActions={(row) => {
+          if (props.criteria.order === 'priority') return
+          const ids = table.getRowIds()
+          const index = ids.indexOf(row.id)
+          return [
+            {
+              label: 'Move up',
+              disabled: index <= 0,
+              onSelect: () => move(row.id, -1),
+            },
+            {
+              label: 'Move down',
+              disabled: index < 0 || index === ids.length - 1,
+              onSelect: () => move(row.id, 1),
+            },
+          ]
+        }}
+        renderCell={(cell) => {
+          const value = () => cell.getValue()
+          const column = cell.column.id
+          if (column === 'number')
+            return (
+              <RecordLink
+                path="issues"
+                id={cell.row.id}
+                label={cell.row.original?.title ?? String(value())}
+                text={String(value())}
+                onOpen={props.onIssue}
+              />
+            )
+          if (column === 'type')
+            return <TrackerBadge kind="type" code={String(value())} />
+          if (
+            column === 'status' ||
+            column === 'priority' ||
+            column === 'assignee'
+          ) {
+            const options =
+              column === 'status'
+                ? statusChoices
+                : column === 'priority'
+                  ? priorityChoices
+                  : assigneeChoices
+            const label = column[0]!.toUpperCase() + column.slice(1)
+            return (
+              <div class="record-cell-refusal">
+                <PropertyPicker
+                  label={label}
+                  choices={options}
+                  value={String(value())}
+                  display={
+                    column === 'assignee' ? undefined : (
+                      <TrackerBadge kind={column} code={String(value())} />
+                    )
+                  }
+                  save={(next) => {
+                    const issue = props.store.issue(cell.row.id)
+                    if (!issue)
+                      return {
+                        ok: false,
+                        message: 'The issue could not be found.',
+                      }
+                    const patch =
+                      column === 'status'
+                        ? { status: next as Status }
+                        : column === 'priority'
+                          ? { priority: next as Priority }
+                          : { assignee: next }
+                    return props.store.editIssue(
+                      issue.id,
+                      issue.revision,
+                      patch,
+                    )
+                  }}
+                />
+              </div>
+            )
+          }
+          if (Object.hasOwn(dateFields, column))
+            return <>{formatDate(String(value()))}</>
+          return <>{value() === '' ? '—' : String(value())}</>
+        }}
+      />
+    </RecordContext>
   )
 }
 
@@ -487,7 +594,7 @@ export function DocumentsTable(props: {
   store: Tracker
   archived: boolean
   onArchived: (archived: boolean) => void
-  onDocument: (id: string, origin?: HTMLElement) => void
+  onDocument: RecordAction
 }) {
   const rows = createMemo(() =>
     props.store
@@ -528,15 +635,13 @@ export function DocumentsTable(props: {
       renderCell={(cell) => {
         if (cell.column.id === 'title')
           return (
-            <Button
-              variant="ghost"
-              aria-label={`Open ${String(cell.getValue())}`}
-              onClick={(event) =>
-                props.onDocument(cell.row.id, event.currentTarget)
-              }
-            >
-              {String(cell.getValue())}
-            </Button>
+            <RecordLink
+              path="documents"
+              id={cell.row.id}
+              label={String(cell.getValue())}
+              text={String(cell.getValue())}
+              onOpen={props.onDocument}
+            />
           )
         if (cell.column.id === 'updatedAt')
           return <>{formatDate(String(cell.getValue()))}</>

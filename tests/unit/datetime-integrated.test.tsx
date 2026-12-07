@@ -148,6 +148,54 @@ test('popup cancellation and edits never publish through disabled or readonly co
   expect(changed).not.toHaveBeenCalled()
 })
 
+test('a date value button stages a change and clears the accepted value in the popup', async () => {
+  const [value, setValue] = createSignal<string | undefined>(
+    '2026-03-09T13:15:27.123Z',
+  )
+  const h = render(() => (
+    <form>
+      <DateTimePicker
+        label="Scheduled start"
+        name="start"
+        value={value()}
+        triggerText={value()?.slice(0, 10) ?? 'Not set'}
+        timeZone="UTC"
+        onValueChange={setValue}
+      />
+    </form>
+  ))
+  const form = h.container.querySelector('form')!
+  const trigger = h.getByRole('button', { name: 'Scheduled start' })
+  expect(trigger.textContent).toBe('2026-03-09')
+  expect(h.queryByRole('textbox')).toBeNull()
+  expect(h.queryByRole('dialog')).toBeNull()
+  expect(h.queryByText('UTC')).toBeNull()
+
+  fireEvent.click(trigger)
+  flush()
+  fireEvent.click(
+    await h.findByRole('button', { name: 'Tuesday, March 10, 2026' }),
+  )
+  flush()
+  const apply = h.getByRole('button', { name: 'Apply date and time' })
+  expect(new FormData(form).get('start')).toBe('2026-03-09T13:15:27.123Z')
+  apply.focus()
+  fireEvent.click(apply)
+  flush()
+  expect(trigger.textContent).toBe('2026-03-10')
+  expect(document.activeElement).toBe(trigger)
+
+  fireEvent.click(trigger)
+  flush()
+  const clear = await h.findByRole('button', { name: 'Clear Scheduled start' })
+  clear.focus()
+  fireEvent.click(clear)
+  flush()
+  expect(new FormData(form).get('start')).toBe('')
+  expect(trigger.textContent).toBe('Not set')
+  expect(document.activeElement).toBe(trigger)
+})
+
 test('queued stage positioning runs only while the popup stays open', async () => {
   const h = render(() => (
     <DateTimePicker

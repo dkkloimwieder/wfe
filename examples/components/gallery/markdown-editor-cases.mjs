@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { artifactPath } from '../../../scripts/artifacts.mjs'
 import { loadPage } from '../../shared/browser/runner.mjs'
+import { cancelRemove } from '../../shared/browser/record-review.mjs'
 
 const expectSolidDiagnostics = Boolean(process.env.BENCH_DEVELOPMENT)
 
@@ -403,97 +404,88 @@ export async function markdownEditorCases({ url, record, reviewPage }) {
       const checkDiagnostics = await uploadDiagnostics(page)
       await page.setViewportSize({ width: 390, height: 844 })
       await loadPage(page, `${url}?gallery=blocks-issue-tracker&viewport=phone`)
-      const ticket = page.getByRole('button', {
+      const button = (name, scope = page) =>
+        scope.getByRole('button', { name, exact: true })
+      const ticket = page.getByRole('link', {
         name: 'Open TKT-1150',
         exact: true,
       })
       await ticket.click()
-      const sheet = page.getByRole('dialog', {
+      const drawer = page.getByRole('dialog', {
         name: 'Invoice export stops before download',
       })
-      await sheet
-        .getByRole('heading', { name: 'Description', exact: true })
-        .locator('..')
-        .getByRole('button', { name: 'Edit description', exact: true })
-        .click()
-      const description = sheet.getByRole('textbox', {
+      const preview = drawer.getByRole('region', {
+        name: 'Description',
+        exact: true,
+      })
+      await preview.locator('.ui-markdown-view > p').last().click()
+      const form = drawer.getByRole('form', { name: 'Edit description' })
+      const description = form.getByRole('textbox', {
         name: 'Description',
         exact: true,
       })
       await expect(description).toHaveAttribute('contenteditable', 'true')
       await description.press('Control+End')
-      await page.keyboard.type(' now')
-      await sheet
-        .getByRole('button', { name: 'Save description', exact: true })
+      await page.keyboard.type(' Updated for review.')
+      await button('Save description', form).click()
+      await expect(preview.getByText(/Updated for review\./)).toBeVisible()
+      await button('More', drawer).click()
+      await page
+        .getByRole('menuitem', { name: 'Open page', exact: true })
         .click()
-      const task = sheet.getByRole('checkbox', {
-        name: 'Review the report now',
-        exact: true,
-      })
-      await task.press('Space')
-      await expect(task).toBeChecked()
 
-      await sheet
-        .getByRole('button', { name: 'Write a comment', exact: true })
-        .click()
-      const reply = sheet.getByRole('textbox', {
+      const conversation = page.getByRole('region', { name: 'Comments' })
+      await button('Add comment', conversation).click()
+      const reply = conversation.getByRole('textbox', {
         name: 'Public reply',
         exact: true,
       })
       await expect(reply).toHaveAttribute('contenteditable', 'true')
-      await sheet.getByRole('button', { name: 'Markdown', exact: true }).click()
+      await button('Markdown', conversation).click()
       await reply.fill('**Attached** ')
       await transferImages(reply, 'paste', ['issue-image.png'])
-      const send = sheet.getByRole('button', {
-        name: 'Send reply',
-        exact: true,
-      })
-      await expect(send).toBeDisabled()
+      const send = button('Send reply', conversation)
       await expect(send).toBeEnabled()
       await send.click()
       await expect(
-        sheet.locator('.ui-activity-list strong', { hasText: 'Attached' }),
+        conversation.locator('.ui-activity-list strong', {
+          hasText: 'Attached',
+        }),
       ).toBeVisible()
       await expect(
-        sheet.getByRole('img', { name: 'issue-image.png', exact: true }),
+        conversation.getByRole('img', { name: 'issue-image.png', exact: true }),
       ).toBeVisible()
-
-      await sheet
-        .getByRole('button', { name: 'Edit description', exact: true })
-        .click()
-      await expect(description).toHaveAttribute('contenteditable', 'true')
-      await description.press('Control+Home')
-      await transferImages(description, 'paste', ['kept.png'])
-      await sheet
-        .getByRole('button', { name: 'Close ticket detail', exact: true })
-        .click()
-      const alert = page.getByRole('alertdialog', { name: 'Leave this draft?' })
-      await expect(alert).toBeVisible()
-      await alert
-        .getByRole('button', { name: 'Leave draft', exact: true })
-        .click()
-      await expect(sheet).toHaveCount(0)
-      await expect(ticket).toBeFocused()
-      await ticket.click()
-      await sheet.getByRole('tab', { name: 'Attachments', exact: true }).click()
-      const list = sheet.getByRole('group', {
-        name: 'Issue images',
+      const attachments = page.getByRole('region', {
+        name: 'Attachments',
         exact: true,
       })
-      await expect(list.locator('[data-state="done"]')).toHaveCount(2)
-      await expect(list).toContainText('kept.png')
-      // Sketchy decorates the outside of the control frame. Check the rows
-      // and the panel that contains the full frame.
-      const containment = await list.evaluate((node) => {
-        const rows = node.querySelector('ul')
-        const panel = node.closest('[role="tabpanel"]')
-        return {
-          rows: Boolean(rows && rows.scrollWidth <= rows.clientWidth),
-          panel: Boolean(panel && panel.scrollWidth <= panel.clientWidth),
-        }
+      const images = attachments.getByRole('list', {
+        name: 'Ticket attachments',
+        exact: true,
       })
-      expect(containment).toEqual({ rows: true, panel: true })
-      await uploadScreenshot(sheet, 'issue-tracker-phone.png')
+      await expect(images.locator('[data-state="done"]')).toHaveCount(1)
+      const download = images.getByRole('link', {
+        name: 'issue-image.png',
+        exact: true,
+      })
+      await expect(download).toBeVisible()
+      await cancelRemove(
+        page,
+        button('Remove issue-image.png', images),
+        download,
+      )
+      await button('More', page.locator('.record-layout')).click()
+      await page
+        .getByRole('menuitem', { name: 'View activity', exact: true })
+        .click()
+      const history = page.getByRole('region', { name: 'Activity' })
+      await expect(history.locator('tbody [data-column="field"]')).toHaveText([
+        'Comment',
+        'Attachment',
+        'Description',
+        'Created',
+      ])
+
       await checkDiagnostics()
     }),
   )

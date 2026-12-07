@@ -1,0 +1,215 @@
+.record-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-layout-inset, 1rem);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.record-header,
+.record-section-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap, 0.5rem);
+}
+
+.record-header {
+  align-items: start;
+  justify-content: space-between;
+}
+
+.record-header > div {
+  min-inline-size: 0;
+}
+
+.record-header h2,
+.record-section-heading :is(h3, h4) {
+  margin: 0;
+}
+
+.record-number {
+  color: var(--ui-muted-text);
+  font-size: var(--ui-small-font-size, 0.875em);
+}
+
+.record-text:not(:empty) {
+  cursor: pointer;
+}
+
+.record-properties .ui-summary-list {
+  gap: 0;
+}
+
+.record-properties .ui-summary-list > div {
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.record-properties .ui-datetime-picker {
+  display: block;
+}
+
+.ui-button[data-ui-text='value'][data-variant='ghost']:is(
+    .record-value-trigger,
+    .record-properties .ui-datetime-picker > *
+  ) {
+  display: inline-block;
+  align-content: center;
+  vertical-align: top;
+  box-sizing: border-box;
+  block-size: var(--ui-control-height, 32px);
+  max-inline-size: 100%;
+  border: 0;
+  padding-inline: 0;
+  font-size: var(--ui-small-font-size, 12px);
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.record-issue {
+  --record-gap: var(--ui-layout-inset, 1rem);
+  container: record-issue / inline-size;
+  gap: var(--record-gap);
+}
+
+.tracker-sheet .record-issue {
+  --record-gap: var(--ui-region-gap, var(--ui-gap, 8px));
+}
+
+.record-issue-regions,
+.record-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--record-gap);
+}
+
+.record-issue .record-properties .ui-summary-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: var(--record-gap);
+}
+
+.record-issue .record-properties .ui-summary-list > div {
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.record-issue .record-properties dt {
+  color: var(--ui-muted-text);
+  font-size: var(--ui-small-font-size, 0.875em);
+}
+
+@container record-issue (inline-size >= 42rem) {
+  .record-issue-regions {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+  }
+
+  .record-issue-regions > .record-properties {
+    grid-area: 1 / 2;
+  }
+
+  .record-issue-regions > .record-body {
+    grid-area: 1 / 1;
+  }
+
+  .record-issue .record-properties .ui-summary-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tracker-sheet .record-header {
+  padding-inline-end: calc(var(--ui-control-height, 32px) + var(--ui-gap, 8px));
+}
+
+.tracker-sheet > .record-sheet-close {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--ui-region-gap, var(--ui-gap, 8px));
+  inset-inline-end: var(--ui-region-gap, var(--ui-gap, 8px));
+}
+
+@media (hover: hover) {
+  .record-row-action {
+    opacity: 0;
+  }
+
+  :is(li, .record-editable):is(:hover, :focus-within) .record-row-action {
+    opacity: 1;
+  }
+}
+
+.record-context {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.record-cell-refusal {
+  white-space: normal;
+}
+
+.record-list {
+  display: grid;
+  gap: var(--ui-gap, 0.5rem);
+  margin-block: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.record-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) min(33%, 9rem) min(22%, 7rem)
+    var(--ui-control-height, 32px);
+  align-items: center;
+  gap: var(--ui-gap, 0.5rem);
+  block-size: var(--ui-control-height, 32px);
+  white-space: nowrap;
+}
+
+.record-row-link > :is(.ui-button, span) {
+  display: block;
+  block-size: auto;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.record-row:not(:has(> .record-row-status, > .record-row-assignee))
+  > .record-row-link {
+  grid-column: 1 / 4;
+}
+
+.record-row-assignee {
+  grid-column: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.record-row-status {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap, 0.5rem);
+}
+
+.record-row-status > .ui-badge {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.record-row-actions {
+  grid-column: 4;
+  justify-self: end;
+}
+
+.record-row-actions > .ui-button {
+  inline-size: var(--ui-control-height, 32px);
+  block-size: var(--ui-control-height, 32px);
+}

@@ -16,7 +16,7 @@
   background: var(--ui-pane-surface);
 }
 [data-ui-tokens] .ui-dashboard-main {
-  background: var(--ui-canvas-surface);
+  background: var(--ui-main-surface, var(--ui-canvas-surface));
   background-image: var(--ui-canvas-pattern);
   background-size: var(--ui-canvas-pattern-size);
 }

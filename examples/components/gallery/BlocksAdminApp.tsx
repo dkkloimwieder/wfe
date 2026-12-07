@@ -292,6 +292,7 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
         contentOnly
         visible={active('support')}
         section={section('support')}
+        onActivityLocation={props.appearance.setUrl}
       />
       <DashboardContent
         visible={active('dashboard')}

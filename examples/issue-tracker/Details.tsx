@@ -1,931 +1,879 @@
-import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
-import type { JSX } from '@solidjs/web'
+import { createSignal, For, Show, untrack } from 'solid-js'
 import {
-  AlertDialog,
-  AttachmentList,
-  Avatar,
   Badge,
-  Breadcrumbs,
   Button,
   ButtonLink,
+  DateTimePicker,
   DropdownMenu,
-  EmptyState,
   Field,
   FileInput,
-  FormActions,
   FormGrid,
   Input,
   Label,
-  Sheet,
   SummaryList,
-  Tabs,
 } from '@wfe/components'
+import { ActivityList } from '@wfe/components/layout'
 import {
-  ActivityList,
-  DashboardGrid,
-  DashboardPanel,
-} from '@wfe/components/layout'
-import { ReadOnlyTable } from '@wfe/components/table'
-import type { NativeColumnDef } from '@wfe/components/table'
+  Picker,
+  TrackerBadge,
+  priorityChoices,
+  statusChoices,
+  typeChoices,
+  useDraftImages,
+} from './controls'
+import { formatDate } from '../shared/issue-workflow/formatDate'
+import { RecordLink } from '../shared/issue-workflow/RecordTable'
+import type { RecordAction } from '../shared/issue-workflow/RecordTable'
 import {
   Markdown,
   MarkdownInput,
-  Picker,
   Refusal,
-  TrackerBadge,
-  formatDate,
-  useDraftImages,
-} from './controls'
-import { assigneeChoices, DocumentForm, IssueForm, issueChoice } from './Forms'
-import { useTable } from './IssueLists'
+} from '../shared/issue-workflow/TextControls'
 import {
-  currentUser,
-  dateFields,
-  personName,
-  statusCodes,
-  statuses,
+  assigneeChoices,
+  issueActionGroups,
+  issueChoice,
+  issueLabel,
+  milestoneChoices,
+  milestonesFor,
+  noChoice,
+} from './issueActions'
+import { dateFields, personName, statuses } from './store'
+import type {
+  DateField,
+  Issue,
+  IssueType,
+  Priority,
+  Status,
+  Tracker,
+  TrackerDocument,
 } from './store'
-import type { DateField, Issue, Tracker, TrackerDocument } from './store'
+import {
+  ActionPalette,
+  InlineText,
+  IssueRecordLayout,
+  PropertyPicker,
+  RecordAdd,
+  RecordEdit,
+  RecordHeader,
+  RecordLayout,
+  RecordList,
+  RecordMenu,
+  RecordProperties,
+  RecordRemove,
+  RecordRow,
+  TextProperty,
+} from '../shared/issue-workflow/Workflow'
 
-type OpenIssue = (id: string, origin?: HTMLElement) => void
-type OpenDocument = (id: string, origin?: HTMLElement) => void
+type IssueProps = { store: Tracker; issue: Issue }
+const attributeDateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
 
-export function TrackerSheet(props: {
-  title: string
-  description: string
-  onClose: () => void
-  restoreFocus: () => HTMLElement | undefined
-  editing?: boolean
-  actions?: JSX.Element
-  children: JSX.Element
-}) {
-  const [confirm, setConfirm] = createSignal(false)
-  let closeButton: HTMLButtonElement | undefined
-  function leave() {
-    if (props.editing) setConfirm(true)
-    else props.onClose()
-  }
+function DateProperty(props: IssueProps & { field: DateField }) {
+  const [message, setMessage] = createSignal('')
   return (
     <>
-      <Sheet
-        open
-        onOpenChange={(open) => {
-          if (!open) leave()
+      <DateTimePicker
+        label={dateFields[props.field]}
+        value={props.issue[props.field] || undefined}
+        triggerText={
+          props.issue[props.field]
+            ? attributeDateFormat.format(new Date(props.issue[props.field]))
+            : 'Not set'
+        }
+        timeZone="browser"
+        timeView="clock"
+        onValueChange={(value) => {
+          const result = props.store.editIssue(
+            props.issue.id,
+            props.issue.revision,
+            {
+              [props.field]: value ?? '',
+            },
+          )
+          setMessage(result.ok ? '' : result.message)
         }}
-      >
-        <Sheet.Portal>
-          <Sheet.Overlay />
-          <Sheet.Content
-            class="tracker-sheet"
-            size="wide"
-            initialFocus={() => closeButton}
-            restoreFocus={props.restoreFocus}
-          >
-            <DashboardPanel>
-              <Sheet.Title>{props.title}</Sheet.Title>
-              <Sheet.Description>{props.description}</Sheet.Description>
-              <FormActions>
-                {props.actions}
-                <Sheet.CloseButton
-                  aria-label="Close"
-                  ref={(node) => {
-                    closeButton = node
-                  }}
-                >
-                  Close
-                </Sheet.CloseButton>
-              </FormActions>
-            </DashboardPanel>
-            {props.children}
-          </Sheet.Content>
-        </Sheet.Portal>
-      </Sheet>
-      <AlertDialog open={confirm()}>
-        <AlertDialog.Portal>
-          <AlertDialog.Overlay />
-          <AlertDialog.Content
-            onEscapeKeyDown={(event) => event.preventDefault()}
-          >
-            <AlertDialog.Title>Leave this draft?</AlertDialog.Title>
-            <AlertDialog.Description>
-              Leaving discards the unsaved edits.
-            </AlertDialog.Description>
-            <FormActions>
-              <AlertDialog.Cancel onClick={() => setConfirm(false)}>
-                Keep editing
-              </AlertDialog.Cancel>
-              <AlertDialog.Action
-                onClick={() => {
-                  setConfirm(false)
-                  props.onClose()
-                }}
-              >
-                Leave draft
-              </AlertDialog.Action>
-            </FormActions>
-          </AlertDialog.Content>
-        </AlertDialog.Portal>
-      </AlertDialog>
+      />
+      <Refusal message={message()} />
     </>
   )
 }
 
-const tabs = [
-  'Description',
-  'Acceptance',
-  'Children',
-  'Dependencies',
-  'Documents',
-  'Files',
-  'Comments',
-]
-const pickActions = [
-  'Assign',
-  'Set parent',
-  'Add blocker',
-  'Link document',
-] as const
-type PickAction = (typeof pickActions)[number]
-
-const childColumns: readonly NativeColumnDef<Issue>[] = [
-  { id: 'number', accessorKey: 'number', header: 'Number' },
-  { id: 'title', accessorKey: 'title', header: 'Title' },
-  { id: 'status', accessorKey: 'status', header: 'Status' },
-]
-function ChildTable(props: { store: Tracker; id: string; onIssue: OpenIssue }) {
-  const [expanded, setExpanded] = createSignal<Record<string, boolean>>({})
-  const table = useTable(() => props.store.children(props.id), childColumns)
-  const rowDetails = {
-    expanded: (id: string) => Boolean(expanded()[id]),
-    canExpand: (id: string) => props.store.children(id).length > 0,
-    onExpandedChange: (id: string, next: boolean) =>
-      setExpanded((previous) => ({ ...previous, [id]: next })),
-    render: (id: string) => (
-      <ChildTable store={props.store} id={id} onIssue={props.onIssue} />
-    ),
-  }
+function MilestoneProperty(props: IssueProps) {
+  const choices = () => milestoneChoices(props.store, props.issue.id)
+  const selected = () => milestonesFor(props.store, props.issue.id)
+  const [message, setMessage] = createSignal('')
   return (
-    <ReadOnlyTable
-      class="tracker-child-table"
-      table={table}
-      title="Children"
-      minWidth="25rem"
-      columnWidths={{ number: '7rem', title: '18rem', status: '8.5rem' }}
-      controlsEnabled={false}
-      clientPagination={{ pageSizes: [10, 25, 50] }}
-      footerEnabled
-      rowDetails={rowDetails}
-      emptyResults={() => <EmptyState>No children</EmptyState>}
-      renderCell={(cell) => {
-        if (cell.column.id === 'title')
-          return (
-            <Button
-              variant="ghost"
-              onClick={(event) =>
-                props.onIssue(cell.row.id, event.currentTarget)
+    <>
+      <DropdownMenu>
+        <DropdownMenu.Trigger
+          class="record-value-trigger"
+          variant="ghost"
+          data-ui-text="value"
+          aria-label="Milestone"
+          aria-description={
+            selected().map(issueLabel).join(', ') || 'No milestone'
+          }
+        >
+          {selected().map(issueLabel).join(', ') || 'No milestone'}
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content>
+            <For
+              each={choices()}
+              fallback={
+                <DropdownMenu.Item disabled>No milestones</DropdownMenu.Item>
               }
             >
-              {String(cell.getValue())}
-            </Button>
-          )
-        if (cell.column.id === 'status')
-          return <TrackerBadge kind="status" code={String(cell.getValue())} />
-        return <>{String(cell.getValue())}</>
-      }}
+              {({ value, label }) => (
+                <DropdownMenu.CheckboxItem
+                  checked={selected().some(({ id }) => id === value)}
+                  onChange={(checked) => {
+                    const ids = selected().map(({ id }) => id)
+                    const result = props.store.editIssue(
+                      props.issue.id,
+                      props.issue.revision,
+                      {},
+                      checked
+                        ? [...ids, value]
+                        : ids.filter((id) => id !== value),
+                    )
+                    setMessage(result.ok ? '' : result.message)
+                  }}
+                >
+                  <DropdownMenu.ItemIndicator>
+                    <span aria-hidden="true">✓</span>
+                  </DropdownMenu.ItemIndicator>
+                  {label}
+                </DropdownMenu.CheckboxItem>
+              )}
+            </For>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu>
+      <Refusal message={message()} />
+    </>
+  )
+}
+
+function IssueProperties(props: IssueProps) {
+  const edit = (patch: Parameters<Tracker['editIssue']>[2]) =>
+    props.store.editIssue(props.issue.id, props.issue.revision, patch)
+  return (
+    <SummaryList
+      items={[
+        {
+          label: 'Status',
+          value: (
+            <PropertyPicker
+              label="Status"
+              choices={statusChoices}
+              value={props.issue.status}
+              display={<TrackerBadge kind="status" code={props.issue.status} />}
+              save={(status) => edit({ status: status as Status })}
+            />
+          ),
+        },
+        {
+          label: 'Assignee',
+          value: (
+            <PropertyPicker
+              label="Assignee"
+              choices={assigneeChoices}
+              value={props.issue.assignee}
+              save={(assignee) => edit({ assignee })}
+            />
+          ),
+        },
+        {
+          label: 'Priority',
+          value: (
+            <PropertyPicker
+              label="Priority"
+              choices={priorityChoices}
+              value={props.issue.priority}
+              display={
+                <TrackerBadge kind="priority" code={props.issue.priority} />
+              }
+              save={(priority) => edit({ priority: priority as Priority })}
+            />
+          ),
+        },
+        {
+          label: 'Type',
+          value: (
+            <PropertyPicker
+              label="Type"
+              choices={typeChoices}
+              value={props.issue.type}
+              save={(type) => edit({ type: type as IssueType })}
+            />
+          ),
+        },
+        { label: 'Milestone', value: <MilestoneProperty {...props} /> },
+        {
+          label: 'Parent',
+          value: (
+            <PropertyPicker
+              label="Parent"
+              choices={[
+                noChoice('No parent'),
+                ...props.store
+                  .issues()
+                  .filter(({ id }) => id !== props.issue.id)
+                  .map(issueChoice),
+              ]}
+              value={props.issue.parent}
+              save={(parent) => edit({ parent })}
+            />
+          ),
+        },
+        ...Object.entries(dateFields).map(([key, label]) => ({
+          label,
+          value: <DateProperty {...props} field={key as DateField} />,
+        })),
+        {
+          label: 'App',
+          value: (
+            <TextProperty
+              label="App"
+              value={props.issue.app}
+              save={(app) => edit({ app })}
+            />
+          ),
+        },
+      ]}
     />
   )
 }
-function IssueButton(props: { record: Issue; onIssue: OpenIssue }) {
-  return (
-    <Button
-      variant="ghost"
-      onClick={(event) => props.onIssue(props.record.id, event.currentTarget)}
-    >
-      {props.record.number} · {props.record.title}
-    </Button>
-  )
-}
-function plainClick(event: MouseEvent) {
-  return (
-    !event.defaultPrevented &&
-    event.button === 0 &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey
-  )
-}
 
-function IssueFiles(props: { store: Tracker; id: string }) {
-  const [selected, setSelected] = createSignal<File[]>([])
-  const files = () => props.store.filesFor(props.id)
-  return (
-    <FormGrid>
-      <AttachmentList
-        label="Issue attachments"
-        items={files()}
-        onRemove={(entry) => props.store.detach(String(entry.id))}
-      />
-      <For each={files()}>
-        {(entry) => (
-          <FormGrid>
-            <FormActions>
-              <ButtonLink href={entry.url} download={entry.file.name}>
-                Download {entry.file.name}
-              </ButtonLink>
-            </FormActions>
-            <Show when={props.store.imageSource(entry.path, [props.id])}>
-              <Field>
-                <Label>Markdown for {entry.file.name}</Label>
-                <Input readonly value={`![Attached image](${entry.path})`} />
-              </Field>
-            </Show>
-          </FormGrid>
-        )}
-      </For>
-      <FileInput
-        label="Choose files"
-        files={selected()}
-        onFilesChange={setSelected}
-        multiple
-      />
-      <FormActions>
-        <Button
-          disabled={!selected().length}
-          onClick={() => {
-            for (const file of selected()) props.store.attach(props.id, file)
-            setSelected([])
-          }}
-        >
-          Attach files
-        </Button>
-      </FormActions>
-    </FormGrid>
-  )
-}
-
-function CommentForm(props: {
-  store: Tracker
-  issue: string
-  initial: string
-  onSave: (body: string) => boolean
-  onCancel: () => void
-  add: boolean
-}) {
-  const [body, setBody] = createSignal(untrack(() => props.initial))
-  const [valid, setValid] = createSignal(true)
-  const images = useDraftImages(props.store, () => [props.issue])
-  return (
-    <FormGrid
-      as="form"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (valid() && props.onSave(body())) images.save(props.issue)
-      }}
-      footer={
-        <>
-          <Button type="submit" tone="primary" disabled={!valid()}>
-            {props.add ? 'Post comment' : 'Save comment'}
-          </Button>
-          <Button type="button" onClick={props.onCancel}>
-            Cancel
-          </Button>
-        </>
-      }
-    >
-      <MarkdownInput
-        label="Comment"
-        value={body()}
-        onValueChange={setBody}
-        imageSource={images.imageSource}
-        onImageUpload={images.onImageUpload}
-        onValidityChange={setValid}
-      />
-    </FormGrid>
-  )
-}
-
-export function IssueDetail(props: {
-  store: Tracker
-  issue: Issue
-  onIssue: OpenIssue
-  onDocument: OpenDocument
-  onChild: (issue: Issue) => void
-  onDependencyView: (
-    section: 'issues' | 'board',
-    filter: 'blocks' | 'blockedBy',
-    id: string,
-  ) => void
-  onClose: () => void
-  restoreFocus: () => HTMLElement | undefined
-}) {
-  const [tab, setTab] = createSignal('Description')
-  const [editing, setEditing] = createSignal(false)
-  const [comment, setComment] = createSignal<string>()
-  const [action, setAction] = createSignal<PickAction>()
-  const [value, setValue] = createSignal('')
-  const [message, setMessage] = createSignal('')
+export function IssueDetail(
+  props: IssueProps & {
+    onIssue: RecordAction
+    onDocument: RecordAction
+    onChild: (id: string) => void
+    onDependencyView: (
+      section: 'issues' | 'board',
+      filter: 'blocks' | 'blockedBy',
+      id: string,
+    ) => void
+    onActivity: (id: string) => void
+    onPage?: () => void
+  },
+) {
   const id = () => props.issue.id
+  const [message, setMessage] = createSignal('')
   const imageSource = (path: string) => props.store.imageSource(path, [id()])
-  const childCounts = createMemo(() => {
-    const children = props.store.children(id())
-    return {
-      open: children.filter((child) => !statuses[child.status].closed).length,
-      done: children.filter((child) => statuses[child.status].completed).length,
-      cancelled: children.filter((child) => child.status === 'cancelled')
-        .length,
-    }
-  })
-  const choices = createMemo(() => {
-    switch (action()) {
-      case 'Assign':
-        return assigneeChoices
-      case 'Set parent':
-        return [
-          { value: '', label: 'No parent' },
-          ...props.store.issues().map(issueChoice),
-        ]
-      case 'Add blocker':
-        return props.store.issues().map(issueChoice)
-      case 'Link document':
-        return props.store
-          .documents()
-          .filter((doc) => !doc.archived)
-          .map((doc) => ({ value: doc.id, label: doc.title }))
-      default:
-        return []
-    }
-  })
-  function selectAction(next: PickAction) {
-    setMessage('')
-    setAction(next)
-    setValue(
-      {
-        Assign: props.issue.assignee,
-        'Set parent': props.issue.parent,
-        'Add blocker': '',
-        'Link document': '',
-      }[next],
-    )
-    if (next === 'Add blocker') setTab('Dependencies')
-    if (next === 'Link document') setTab('Documents')
-  }
-  function finish(result: { ok: true } | { ok: false; message: string }) {
-    setMessage(result.ok ? '' : result.message)
-    if (result.ok) setAction(undefined)
-    return result.ok
-  }
   const edit = (patch: Parameters<Tracker['editIssue']>[2]) =>
     props.store.editIssue(id(), props.issue.revision, patch)
-  function saveAction(event: SubmitEvent) {
-    event.preventDefault()
-    switch (action()) {
-      case 'Assign':
-        finish(edit({ assignee: value() }))
-        break
-      case 'Set parent':
-        finish(edit({ parent: value() }))
-        break
-      case 'Add blocker':
-        finish(props.store.addBlocker(value(), id()))
-        break
-      case 'Link document':
-        finish(props.store.linkDocument(id(), value()))
-        break
-    }
-  }
-  function openComment() {
-    setMessage('')
-    setAction(undefined)
-    setTab('Comments')
-    setComment('new')
-  }
-  const dirty = () => editing() || comment() !== undefined
-  function switchTab(next: string) {
-    if (comment() !== undefined) return
-    setMessage('')
-    setTab(next)
-  }
-  const dependencyGroups = [
-    { label: 'Blocked by', filter: 'blocks', read: props.store.blockers },
-    { label: 'Blocks', filter: 'blockedBy', read: props.store.blocked },
-  ] as const
   return (
-    <TrackerSheet
-      title={props.issue.title}
-      description={`${props.issue.number}${props.issue.app ? ' · ' + props.issue.app : ''}`}
-      onClose={props.onClose}
-      restoreFocus={props.restoreFocus}
-      editing={dirty()}
-      actions={
-        <>
-          <TrackerBadge kind="status" code={props.issue.status} />
-          <TrackerBadge kind="type" code={props.issue.type} />
-          <TrackerBadge kind="priority" code={props.issue.priority} />
-          <Show when={!dirty()}>
-            <Button
-              onClick={() => {
-                setAction(undefined)
-                setMessage('')
-                setEditing(true)
-              }}
-            >
-              Edit
-            </Button>
-            <DropdownMenu>
-              <DropdownMenu.Trigger>
-                Issue actions <DropdownMenu.Icon />
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Portal>
-                <DropdownMenu.Content>
-                  <DropdownMenu.Sub>
-                    <DropdownMenu.SubTrigger>
-                      Change status
-                    </DropdownMenu.SubTrigger>
-                    <DropdownMenu.Portal>
-                      <DropdownMenu.SubContent>
-                        <For each={statusCodes}>
-                          {(status) => (
-                            <DropdownMenu.Item
-                              disabled={status === props.issue.status}
-                              onSelect={() => finish(edit({ status }))}
-                            >
-                              {statuses[status].label}
-                            </DropdownMenu.Item>
-                          )}
-                        </For>
-                      </DropdownMenu.SubContent>
-                    </DropdownMenu.Portal>
-                  </DropdownMenu.Sub>
-                  <For each={pickActions}>
-                    {(next) => (
-                      <DropdownMenu.Item onSelect={() => selectAction(next)}>
-                        {next}
-                      </DropdownMenu.Item>
-                    )}
-                  </For>
-                  <DropdownMenu.Item
-                    onSelect={() => finish(edit({ assignee: currentUser.id }))}
-                  >
-                    Assign to me
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item onSelect={openComment}>
-                    Comment
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    onSelect={() => props.onChild(props.issue)}
-                  >
-                    Add child
-                  </DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Portal>
-            </DropdownMenu>
-          </Show>
-        </>
+    <IssueRecordLayout
+      header={
+        <RecordHeader
+          number={props.issue.number}
+          title={
+            <InlineText
+              label="Title"
+              title
+              value={props.issue.title}
+              save={(title) => edit({ title })}
+            />
+          }
+        >
+          <ActionPalette
+            label="Issue commands"
+            groups={issueActionGroups(props.store, [id()], setMessage)}
+            menuItems={[
+              ...(props.onPage
+                ? [{ label: 'Open page', run: props.onPage }]
+                : []),
+              { label: 'View activity', run: () => props.onActivity(id()) },
+            ]}
+          />
+        </RecordHeader>
       }
+      properties={<IssueProperties store={props.store} issue={props.issue} />}
     >
-      <DashboardGrid minPanelWidth="23rem" class="tracker-detail">
-        <DashboardPanel>
-          <Show
-            when={editing()}
-            fallback={
-              <>
-                <Breadcrumbs aria-label="Issue ancestors">
-                  <Breadcrumbs.List>
-                    <For each={props.store.ancestors(id())}>
-                      {(parent) => (
-                        <Breadcrumbs.Item>
-                          <Breadcrumbs.Link
-                            href={`/issues/${parent.id}`}
-                            onClick={(event) => {
-                              if (!plainClick(event)) return
-                              event.preventDefault()
-                              props.onIssue(parent.id)
-                            }}
-                          >
-                            {parent.number} · {parent.title}
-                          </Breadcrumbs.Link>
-                          <Breadcrumbs.Separator />
-                        </Breadcrumbs.Item>
-                      )}
-                    </For>
-                    <Breadcrumbs.Item>
-                      <Breadcrumbs.Current>
-                        {props.issue.number}
-                      </Breadcrumbs.Current>
-                    </Breadcrumbs.Item>
-                  </Breadcrumbs.List>
-                </Breadcrumbs>
-                <Refusal message={message()} />
-                <Show when={action()} keyed>
-                  {(next) => (
-                    <FormGrid
-                      as="form"
-                      onSubmit={saveAction}
-                      footer={
+      <Refusal message={message()} />
+      <InlineText
+        label="Description"
+        markdown
+        value={props.issue.description}
+        imageSource={imageSource}
+        draftImages={() => {
+          const images = useDraftImages(props.store, () => [id()])
+          return { ...images, save: () => images.save(id()) }
+        }}
+        save={(description) => edit({ description })}
+      />
+      <InlineText
+        label="Acceptance criteria"
+        markdown
+        value={props.issue.acceptance}
+        imageSource={imageSource}
+        draftImages={() => {
+          const images = useDraftImages(props.store, () => [id()])
+          return { ...images, save: () => images.save(id()) }
+        }}
+        save={(acceptance) => edit({ acceptance })}
+      />
+      <section aria-label="Sub-issues">
+        <div class="record-section-heading">
+          <h3>Sub-issues</h3>
+          <RecordAdd
+            label="Add sub-issue"
+            onClick={() => props.onChild(id())}
+          />
+        </div>
+        <Show
+          when={
+            statuses[props.issue.status].closed &&
+            props.store
+              .children(id())
+              .some(({ status }) => !statuses[status].closed)
+          }
+        >
+          <Badge tone="warning">
+            This closed issue still has open children.
+          </Badge>
+        </Show>
+        <Show when={props.store.children(id()).length}>
+          <RecordList label="Sub-issues">
+            <For each={props.store.children(id())}>
+              {(child) => (
+                <RecordRow
+                  link={
+                    <RecordLink
+                      path="issues"
+                      id={child.id}
+                      label={child.title}
+                      text={issueLabel(child)}
+                      onOpen={props.onIssue}
+                    />
+                  }
+                  status={<TrackerBadge kind="status" code={child.status} />}
+                  assignee={personName(child.assignee) ?? 'Unassigned'}
+                  remove={
+                    <RecordRemove
+                      label={`Remove sub-issue ${child.title}`}
+                      description="The issue will stay in the tracker without this parent."
+                      onConfirm={() => {
+                        const result = props.store.editIssue(
+                          child.id,
+                          child.revision,
+                          { parent: '' },
+                        )
+                        setMessage(result.ok ? '' : result.message)
+                      }}
+                    />
+                  }
+                />
+              )}
+            </For>
+          </RecordList>
+        </Show>
+      </section>
+      <Dependencies {...props} />
+      <IssueAttachments
+        store={props.store}
+        id={id()}
+        onDocument={props.onDocument}
+      />
+      <Comments store={props.store} id={id()} />
+    </IssueRecordLayout>
+  )
+}
+
+function Dependencies(
+  props: IssueProps &
+    Pick<Parameters<typeof IssueDetail>[0], 'onIssue' | 'onDependencyView'>,
+) {
+  const [direction, setDirection] = createSignal<'incoming' | 'outgoing'>()
+  const [candidate, setCandidate] = createSignal('')
+  const [message, setMessage] = createSignal('')
+  const id = () => props.issue.id
+  const groups = [
+    {
+      label: 'Blocked by',
+      filter: 'blocks',
+      entries: () => props.store.blockers(id()),
+    },
+    {
+      label: 'Blocks',
+      filter: 'blockedBy',
+      entries: () => props.store.blocked(id()),
+    },
+  ] as const
+  function close() {
+    setDirection(undefined)
+    setMessage('')
+    setCandidate('')
+  }
+  return (
+    <section aria-label="Dependencies">
+      <div class="record-section-heading">
+        <h3>Dependencies</h3>
+        <RecordMenu
+          label="Add dependency"
+          icon="add"
+          items={[
+            { label: 'Add blocker', run: () => setDirection('incoming') },
+            { label: 'Add blocked issue', run: () => setDirection('outgoing') },
+          ]}
+        />
+      </div>
+      <For each={groups}>
+        {({ label, filter, entries }) => (
+          <Show when={entries().length}>
+            <section aria-label={label}>
+              <div class="record-section-heading">
+                <h4>{label}</h4>
+                <RecordMenu
+                  label={`${label} options`}
+                  items={[
+                    {
+                      label: 'View in Issues',
+                      run: () => props.onDependencyView('issues', filter, id()),
+                    },
+                    {
+                      label: 'View on board',
+                      run: () => props.onDependencyView('board', filter, id()),
+                    },
+                  ]}
+                />
+              </div>
+              <RecordList label={label}>
+                <For each={entries()}>
+                  {(record) => (
+                    <RecordRow
+                      link={
+                        <RecordLink
+                          path="issues"
+                          id={record.id}
+                          label={record.title}
+                          text={issueLabel(record)}
+                          onOpen={props.onIssue}
+                        />
+                      }
+                      status={
                         <>
-                          <Button
-                            type="submit"
-                            tone="primary"
-                            disabled={
-                              (next === 'Add blocker' ||
-                                next === 'Link document') &&
-                              !value()
+                          <TrackerBadge kind="status" code={record.status} />
+                          <Show
+                            when={
+                              filter === 'blocks' &&
+                              statuses[record.status].completed
                             }
                           >
-                            {next === 'Add blocker' || next === 'Link document'
-                              ? next
-                              : 'Apply'}
-                          </Button>
-                          <Button
-                            type="button"
-                            onClick={() => {
-                              setAction(undefined)
-                              setMessage('')
-                            }}
-                          >
-                            Cancel
-                          </Button>
+                            <Badge tone="success">Satisfied</Badge>
+                          </Show>
                         </>
                       }
-                    >
-                      <Picker
-                        label={
-                          next === 'Add blocker'
-                            ? 'Blocker'
-                            : next === 'Link document'
-                              ? 'Document'
-                              : next === 'Set parent'
-                                ? 'Parent'
-                                : 'Assignee'
-                        }
-                        choices={choices()}
-                        value={value()}
-                        onChange={setValue}
-                      />
-                    </FormGrid>
+                      assignee={personName(record.assignee) ?? 'Unassigned'}
+                      remove={
+                        <RecordRemove
+                          label={`Remove dependency for ${record.title}`}
+                          description="The two issues will stay in the tracker. This removes the dependency between them."
+                          onConfirm={() =>
+                            filter === 'blocks'
+                              ? props.store.removeBlocker(record.id, id())
+                              : props.store.removeBlocker(id(), record.id)
+                          }
+                        />
+                      }
+                    />
                   )}
-                </Show>
-                <Tabs
-                  value={tab()}
-                  onValueChange={switchTab}
-                  panelMount="active"
-                >
-                  <Tabs.List aria-label="Issue detail">
-                    <For each={tabs}>
-                      {(name) => (
-                        <Tabs.Trigger value={name}>{name}</Tabs.Trigger>
-                      )}
-                    </For>
-                  </Tabs.List>
-                  <Tabs.Content value="Description">
-                    <Show
-                      when={props.issue.description}
-                      fallback={<EmptyState>No description</EmptyState>}
-                    >
-                      <Markdown
-                        value={props.issue.description}
-                        imageSource={imageSource}
-                      />
-                    </Show>
-                  </Tabs.Content>
-                  <Tabs.Content value="Acceptance">
-                    <Show
-                      when={props.issue.acceptance}
-                      fallback={<EmptyState>No acceptance criteria</EmptyState>}
-                    >
-                      <Markdown
-                        value={props.issue.acceptance}
-                        imageSource={imageSource}
-                      />
-                    </Show>
-                  </Tabs.Content>
-                  <Tabs.Content value="Children">
-                    <FormGrid>
-                      <div data-ui-text="value">
-                        {childCounts().open} open · {childCounts().done} done ·{' '}
-                        {childCounts().cancelled} cancelled
-                      </div>
-                      <Show
-                        when={
-                          statuses[props.issue.status].closed &&
-                          childCounts().open
-                        }
-                      >
-                        <Badge tone="warning">
-                          This closed issue still has open children.
-                        </Badge>
-                      </Show>
-                      <ChildTable
-                        store={props.store}
-                        id={id()}
-                        onIssue={props.onIssue}
-                      />
-                    </FormGrid>
-                  </Tabs.Content>
-                  <Tabs.Content value="Dependencies">
-                    <FormGrid>
-                      <For each={dependencyGroups}>
-                        {(group) => (
-                          <DashboardPanel
-                            title={group.label}
-                            titleAs="h3"
-                            headerEnd={
-                              <Show when={group.read(id()).length}>
-                                <FormActions>
-                                  <Button
-                                    onClick={() =>
-                                      props.onDependencyView(
-                                        'issues',
-                                        group.filter,
-                                        id(),
-                                      )
-                                    }
-                                  >
-                                    View in Issues
-                                  </Button>
-                                  <Button
-                                    onClick={() =>
-                                      props.onDependencyView(
-                                        'board',
-                                        group.filter,
-                                        id(),
-                                      )
-                                    }
-                                  >
-                                    View on Board
-                                  </Button>
-                                </FormActions>
-                              </Show>
-                            }
-                          >
-                            <For
-                              each={group.read(id())}
-                              fallback={
-                                <EmptyState>No dependencies</EmptyState>
-                              }
-                            >
-                              {(record) => (
-                                <FormActions>
-                                  <IssueButton
-                                    record={record}
-                                    onIssue={props.onIssue}
-                                  />
-                                  <TrackerBadge
-                                    kind="type"
-                                    code={record.type}
-                                  />
-                                  <TrackerBadge
-                                    kind="status"
-                                    code={record.status}
-                                  />
-                                  <Show
-                                    when={
-                                      group.filter === 'blocks' &&
-                                      statuses[record.status].completed
-                                    }
-                                  >
-                                    <Badge tone="success">Satisfied</Badge>
-                                  </Show>
-                                  <Button
-                                    variant="ghost"
-                                    aria-label={`Remove dependency for ${record.title}`}
-                                    onClick={() => {
-                                      if (group.filter === 'blocks')
-                                        props.store.removeBlocker(
-                                          record.id,
-                                          id(),
-                                        )
-                                      else
-                                        props.store.removeBlocker(
-                                          id(),
-                                          record.id,
-                                        )
-                                    }}
-                                  >
-                                    Remove
-                                  </Button>
-                                </FormActions>
-                              )}
-                            </For>
-                          </DashboardPanel>
-                        )}
-                      </For>
-                    </FormGrid>
-                  </Tabs.Content>
-                  <Tabs.Content value="Documents">
-                    <For
-                      each={props.store.documentsFor(id())}
-                      fallback={<EmptyState>No linked documents</EmptyState>}
-                    >
-                      {(doc) => (
-                        <FormActions>
-                          <Button
-                            variant="ghost"
-                            onClick={(event) =>
-                              props.onDocument(doc.id, event.currentTarget)
-                            }
-                          >
-                            {doc.title}
-                          </Button>
-                          <Show when={doc.archived}>
-                            <Badge>Archived</Badge>
-                          </Show>
-                          <Button
-                            variant="ghost"
-                            aria-label={`Unlink ${doc.title}`}
-                            onClick={() =>
-                              props.store.unlinkDocument(id(), doc.id)
-                            }
-                          >
-                            Unlink
-                          </Button>
-                        </FormActions>
-                      )}
-                    </For>
-                  </Tabs.Content>
-                  <Tabs.Content value="Files">
-                    <IssueFiles store={props.store} id={id()} />
-                  </Tabs.Content>
-                  <Tabs.Content value="Comments">
-                    <FormGrid>
-                      <ActivityList
-                        items={props.store.commentsFor(id()).map((entry) => ({
-                          dateTime: entry.createdAt,
-                          actor: personName(entry.createdBy) ?? entry.createdBy,
-                          time: formatDate(entry.createdAt),
-                          text: (
-                            <>
-                              <Markdown
-                                value={entry.body}
-                                imageSource={imageSource}
-                              />
-                              <Show when={entry.revision > 1}>
-                                <p>
-                                  Edited by {personName(entry.updatedBy)} ·{' '}
-                                  {formatDate(entry.updatedAt)}
-                                </p>
-                              </Show>
-                              <Button
-                                variant="ghost"
-                                disabled={dirty()}
-                                onClick={() => {
-                                  setMessage('')
-                                  setComment(entry.id)
-                                }}
-                              >
-                                Edit comment
-                              </Button>
-                            </>
-                          ),
-                        }))}
-                      />
-                      <Show
-                        when={comment()}
-                        keyed
-                        fallback={
-                          <Button onClick={openComment}>Add comment</Button>
-                        }
-                      >
-                        {(key) => {
-                          const previous = untrack(() =>
-                            props.store
-                              .commentsFor(id())
-                              .find((entry) => entry.id === key),
-                          )
-                          return (
-                            <CommentForm
-                              store={props.store}
-                              issue={id()}
-                              add={!previous}
-                              initial={previous?.body ?? ''}
-                              onCancel={() => {
-                                setComment(undefined)
-                                setMessage('')
-                              }}
-                              onSave={(body) => {
-                                const saved = finish(
-                                  props.store.saveComment(id(), body, previous),
-                                )
-                                if (saved) setComment(undefined)
-                                return saved
-                              }}
-                            />
-                          )
-                        }}
-                      </Show>
-                    </FormGrid>
-                  </Tabs.Content>
-                </Tabs>
+                </For>
+              </RecordList>
+            </section>
+          </Show>
+        )}
+      </For>
+      <Show when={direction()}>
+        {(adding) => (
+          <FormGrid
+            as="form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const result =
+                adding() === 'incoming'
+                  ? props.store.addBlocker(candidate(), id())
+                  : props.store.addBlocker(id(), candidate())
+              if (result.ok) close()
+              else setMessage(result.message)
+            }}
+            footer={
+              <>
+                <Button type="submit" disabled={!candidate()}>
+                  Add dependency
+                </Button>
+                <Button type="button" onClick={close}>
+                  Cancel
+                </Button>
               </>
             }
           >
-            <IssueForm
-              store={props.store}
-              record={props.issue}
-              onSaved={() => setEditing(false)}
-              onCancel={() => setEditing(false)}
+            <Picker
+              label={adding() === 'incoming' ? 'Blocker' : 'Blocked issue'}
+              value={candidate()}
+              choices={props.store
+                .issues()
+                .filter((issue) => issue.id !== id())
+                .map(issueChoice)}
+              onChange={setCandidate}
             />
-          </Show>
-        </DashboardPanel>
-        <DashboardPanel title="Issue summary" titleAs="h3">
-          <SummaryList
-            items={[
-              {
-                label: 'Assignee',
-                value: (
-                  <Show
-                    when={personName(props.issue.assignee)}
-                    fallback="Unassigned"
-                  >
-                    {(name) => (
-                      <span class="example-actions">
-                        <Avatar size="small" name={name()} alt="" />
-                        {name()}
-                      </span>
-                    )}
-                  </Show>
-                ),
+            <Refusal message={message()} />
+          </FormGrid>
+        )}
+      </Show>
+    </section>
+  )
+}
+
+function IssueAttachments(props: {
+  store: Tracker
+  id: string
+  onDocument: RecordAction
+}) {
+  const [document, setDocument] = createSignal('')
+  const [message, setMessage] = createSignal('')
+  const [linking, setLinking] = createSignal(false)
+  const [uploading, setUploading] = createSignal(false)
+  const [selected, setSelected] = createSignal<File[]>([])
+  const files = () => props.store.filesFor(props.id)
+  const documents = () => props.store.documentsFor(props.id)
+  return (
+    <section aria-label="Attachments">
+      <div class="record-section-heading">
+        <h3>Attachments</h3>
+        <RecordMenu
+          label="Add attachment"
+          icon="add"
+          items={[
+            {
+              label: 'Link document',
+              run: () => {
+                setUploading(false)
+                setLinking(true)
               },
-              ...Object.entries(dateFields).map(([key, label]) => ({
-                label,
-                value: formatDate(props.issue[key as DateField]),
-              })),
-            ]}
+            },
+            {
+              label: 'Upload',
+              run: () => {
+                setLinking(false)
+                setUploading(true)
+              },
+            },
+          ]}
+        />
+      </div>
+      <Show when={documents().length || files().length}>
+        <RecordList label="Issue attachments">
+          <For each={documents()}>
+            {(doc) => (
+              <RecordRow
+                link={
+                  <RecordLink
+                    path="documents"
+                    id={doc.id}
+                    label={doc.title}
+                    text={doc.title}
+                    onOpen={props.onDocument}
+                  />
+                }
+                status={doc.archived ? <Badge>Archived</Badge> : undefined}
+                remove={
+                  <RecordRemove
+                    label={`Unlink ${doc.title}`}
+                    description="The document will stay in the tracker without this link."
+                    action="Unlink"
+                    onConfirm={() =>
+                      props.store.unlinkDocument(props.id, doc.id)
+                    }
+                  />
+                }
+              />
+            )}
+          </For>
+          <For each={files()}>
+            {(entry) => (
+              <RecordRow
+                link={
+                  <ButtonLink
+                    href={entry.url}
+                    download={entry.file.name}
+                    variant="ghost"
+                    aria-label={`Download ${entry.file.name}`}
+                  >
+                    {entry.file.name}
+                  </ButtonLink>
+                }
+                remove={
+                  <RecordRemove
+                    label={`Remove ${entry.file.name}`}
+                    description="This removes the file from the issue."
+                    onConfirm={() => props.store.detach(entry.id)}
+                  />
+                }
+              />
+            )}
+          </For>
+        </RecordList>
+      </Show>
+      <For each={files()}>
+        {(entry) => (
+          <Show when={props.store.imageSource(entry.path, [props.id])}>
+            <Field>
+              <Label>Markdown for {entry.file.name}</Label>
+              <Input readonly value={`![Attached image](${entry.path})`} />
+            </Field>
+          </Show>
+        )}
+      </For>
+      <Show when={linking()}>
+        <FormGrid
+          as="form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const result = props.store.linkDocument(props.id, document())
+            setMessage(result.ok ? '' : result.message)
+            if (result.ok) {
+              setLinking(false)
+              setDocument('')
+            }
+          }}
+          footer={
+            <>
+              <Button type="submit" disabled={!document()}>
+                Add document
+              </Button>
+              <Button type="button" onClick={() => setLinking(false)}>
+                Cancel
+              </Button>
+            </>
+          }
+        >
+          <Picker
+            label="Document"
+            value={document()}
+            onChange={setDocument}
+            choices={props.store
+              .documents()
+              .filter(({ archived }) => !archived)
+              .map(({ id, title }) => ({ value: id, label: title }))}
           />
-        </DashboardPanel>
-      </DashboardGrid>
-    </TrackerSheet>
+          <Refusal message={message()} />
+        </FormGrid>
+      </Show>
+      <Show when={uploading()}>
+        <FormGrid
+          footer={
+            <>
+              <Button
+                disabled={!selected().length}
+                onClick={() => {
+                  for (const file of selected())
+                    props.store.attach(props.id, file)
+                  setSelected([])
+                  setUploading(false)
+                }}
+              >
+                Attach files
+              </Button>
+              <Button
+                onClick={() => {
+                  setSelected([])
+                  setUploading(false)
+                }}
+              >
+                Cancel
+              </Button>
+            </>
+          }
+        >
+          <FileInput
+            label="Choose files"
+            files={selected()}
+            onFilesChange={setSelected}
+            multiple
+          />
+        </FormGrid>
+      </Show>
+    </section>
+  )
+}
+
+function Comments(props: { store: Tracker; id: string }) {
+  const [target, setTarget] = createSignal<string>()
+  const entries = () => props.store.commentsFor(props.id)
+  const imageSource = (path: string) =>
+    props.store.imageSource(path, [props.id])
+  return (
+    <section aria-label="Comments">
+      <div class="record-section-heading">
+        <h3>Comments</h3>
+        <RecordAdd label="Add comment" onClick={() => setTarget('new')} />
+      </div>
+      <Show when={entries().length}>
+        <ActivityList
+          items={entries().map((entry) => ({
+            dateTime: entry.createdAt,
+            actor: personName(entry.createdBy) ?? entry.createdBy,
+            time: formatDate(entry.createdAt),
+            text: (
+              <>
+                <Markdown value={entry.body} imageSource={imageSource} />
+                <Show when={entry.revision > 1}>
+                  <p>
+                    Edited by {personName(entry.updatedBy)} ·{' '}
+                    {formatDate(entry.updatedAt)}
+                  </p>
+                </Show>
+                <RecordEdit
+                  label="Edit comment"
+                  onClick={() => setTarget(entry.id)}
+                />
+              </>
+            ),
+          }))}
+        />
+      </Show>
+      <Show when={target()} keyed>
+        {(key) => {
+          const previous = untrack(() => entries().find(({ id }) => id === key))
+          const [body, setBody] = createSignal(previous?.body ?? '')
+          const [valid, setValid] = createSignal(true)
+          const [message, setMessage] = createSignal('')
+          const images = useDraftImages(props.store, () => [props.id])
+          return (
+            <FormGrid
+              as="form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (!valid()) return
+                const result = props.store.saveComment(
+                  props.id,
+                  body(),
+                  previous,
+                )
+                if (!result.ok) {
+                  setMessage(result.message)
+                  return
+                }
+                images.save(props.id)
+                setTarget(undefined)
+              }}
+              footer={
+                <>
+                  <Button type="submit" tone="primary" disabled={!valid()}>
+                    {previous ? 'Save comment' : 'Post comment'}
+                  </Button>
+                  <Button type="button" onClick={() => setTarget(undefined)}>
+                    Cancel
+                  </Button>
+                </>
+              }
+            >
+              <MarkdownInput
+                label="Comment"
+                value={body()}
+                onValueChange={setBody}
+                imageSource={images.imageSource}
+                onImageUpload={images.onImageUpload}
+                onValidityChange={setValid}
+              />
+              <Refusal message={message()} />
+            </FormGrid>
+          )
+        }}
+      </Show>
+    </section>
   )
 }
 
 export function DocumentDetail(props: {
   store: Tracker
   document: TrackerDocument
-  onIssue: OpenIssue
-  onClose: () => void
-  restoreFocus: () => HTMLElement | undefined
+  onIssue: RecordAction
+  onPage?: () => void
 }) {
-  const [editing, setEditing] = createSignal(false)
   const linked = () => props.store.issuesFor(props.document.id)
+  const owners = () => [props.document.id, ...linked().map(({ id }) => id)]
+  const save = (patch: Partial<TrackerDocument>) => {
+    const { title, body, archived } = { ...props.document, ...patch }
+    return props.store.saveDocument({ title, body, archived }, props.document)
+  }
   return (
-    <TrackerSheet
-      title={props.document.title}
-      description={`Updated ${formatDate(props.document.updatedAt)}`}
-      editing={editing()}
-      onClose={props.onClose}
-      restoreFocus={props.restoreFocus}
-      actions={
-        <>
-          <Show when={props.document.archived}>
-            <Badge>Archived</Badge>
-          </Show>
-          <Show when={!editing()}>
-            <Button onClick={() => setEditing(true)}>Edit document</Button>
-          </Show>
-        </>
-      }
-    >
-      <DashboardGrid minPanelWidth="23rem" class="tracker-detail">
-        <DashboardPanel>
-          <Show
-            when={editing()}
-            fallback={
-              <Show
-                when={props.document.body}
-                fallback={<EmptyState>No document body</EmptyState>}
-              >
-                <Markdown
-                  value={props.document.body}
-                  imageSource={(path) =>
-                    props.store.imageSource(path, [
-                      props.document.id,
-                      ...linked().map(({ id }) => id),
-                    ])
-                  }
-                />
-              </Show>
-            }
-          >
-            <DocumentForm
-              store={props.store}
-              record={props.document}
-              onSaved={() => setEditing(false)}
-              onCancel={() => setEditing(false)}
+    <RecordLayout>
+      <RecordHeader
+        number="Document"
+        title={
+          <InlineText
+            label="Title"
+            title
+            value={props.document.title}
+            save={(title) => save({ title })}
+          />
+        }
+      >
+        <Show when={props.onPage}>
+          {(open) => (
+            <RecordMenu
+              label="More"
+              items={[{ label: 'Open page', run: open() }]}
             />
-          </Show>
-        </DashboardPanel>
-        <DashboardPanel title="Linked issues" titleAs="h3">
-          <For
-            each={linked()}
-            fallback={<EmptyState>No linked issues</EmptyState>}
-          >
-            {(record) => (
-              <IssueButton record={record} onIssue={props.onIssue} />
+          )}
+        </Show>
+      </RecordHeader>
+      <RecordProperties>
+        <SummaryList
+          items={[
+            {
+              label: 'State',
+              value: (
+                <PropertyPicker
+                  label="State"
+                  value={props.document.archived ? 'archived' : 'active'}
+                  choices={[
+                    { value: 'active', label: 'Active' },
+                    { value: 'archived', label: 'Archived' },
+                  ]}
+                  save={(state) => save({ archived: state === 'archived' })}
+                />
+              ),
+            },
+            { label: 'Updated', value: formatDate(props.document.updatedAt) },
+          ]}
+        />
+      </RecordProperties>
+      <InlineText
+        label="Document body"
+        markdown
+        value={props.document.body}
+        imageSource={(path) => props.store.imageSource(path, owners())}
+        draftImages={() => {
+          const images = useDraftImages(props.store, owners)
+          return { ...images, save: () => images.save(props.document.id) }
+        }}
+        save={(body) => save({ body })}
+      />
+      <Show when={linked().length}>
+        <section aria-label="Linked issues">
+          <h3>Linked issues</h3>
+          <For each={linked()}>
+            {(issue) => (
+              <RecordLink
+                path="issues"
+                id={issue.id}
+                label={issue.title}
+                text={issueLabel(issue)}
+                onOpen={props.onIssue}
+              />
             )}
           </For>
-        </DashboardPanel>
-      </DashboardGrid>
-    </TrackerSheet>
+        </section>
+      </Show>
+    </RecordLayout>
   )
 }

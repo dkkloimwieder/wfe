@@ -17,7 +17,10 @@
     )
     solid var(--ui-border, #e5e5e5);
   box-shadow: var(--ui-panel-shadow, none);
-  background: var(--ui-canvas-surface, var(--ui-surface, #fcfcfd));
+  background: var(
+    --ui-main-surface,
+    var(--ui-canvas-surface, var(--ui-surface, #fcfcfd))
+  );
   height: 100%;
   min-height: 0;
   min-width: 0;
@@ -50,7 +53,7 @@
   box-shadow: none;
 }
 :where([data-ui]) .table-workspace-results {
-  background: var(--ui-surface, #fcfcfd);
+  background: var(--ui-main-surface, var(--ui-surface, #fcfcfd));
 }
 :where([data-ui]) .table-workspace-controls {
   grid-area: controls;

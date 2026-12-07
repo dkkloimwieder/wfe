@@ -6822,6 +6822,7 @@
               "type": "\"browser\" | (string & {})",
               "required": false
             },
+            { "name": "triggerText", "type": "string", "required": false },
             { "name": "value", "type": "string", "required": false }
           ],
           "callbacks": [

@@ -107,6 +107,15 @@
   border-color: transparent;
   background: transparent;
 }
+:where([data-ui])
+  .ui-button[data-ui-text='value'][data-variant='ghost']:not(a[href]) {
+  color: var(--ui-text, #262626);
+  justify-content: flex-start;
+  padding-inline: 0;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 @scope ([data-ui-tokens]) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     :where(
