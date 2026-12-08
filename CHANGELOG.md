@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.19 (2026-12-07)
 
 - Add `DecimalInput` for exact decimal text. It keeps trailing zeros and applies bounds without rounding.
 - Use `control: 'decimal'` in `FormView` to edit decimal text in standalone fields and repeated rows.
@@ -13,6 +13,8 @@
 - Add `ToastProvider` and `useToaster` to show, update, and dismiss notifications from application code.
 - Use `loadMore` in `Table` and `ReadOnlyTable` to request more rows near the end of the list.
 - Add gallery entries for decimal and repeated fields, `ReferenceSelect`, toast notifications, and loading more table rows. The Numbers entry also shows `DecimalInput`.
+
+On the final source, `pnpm check` passed. The full unit suite passed 2,031 tests in 208 files. Six Chromium gallery cases for the new entries passed with no Solid warnings or console errors. The toast and generator bundles grew by 10 to 18 percent, and the size baseline records the new sizes.
 
 ## v0.0.18 (2026-12-07)
 
