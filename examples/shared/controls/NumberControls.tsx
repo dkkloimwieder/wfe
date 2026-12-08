@@ -9,6 +9,7 @@ import {
   Label,
   HelpText,
 } from '@wfe/components'
+import { DecimalInput } from '@wfe/components/decimal-input'
 import { nativeEvents } from '@wfe/components/events'
 import type { GalleryState } from '../appearance/galleryConfig'
 
@@ -142,11 +143,25 @@ function LocalizedAmount(props: {
 
 export function NumberExamples(props: { state?: GalleryState }) {
   const [value, setValue] = createSignal<number | undefined>(0.2)
+  const [decimal, setDecimal] = createSignal<string | undefined>(
+    '9007199254740993.0100',
+  )
   const [accept, setAccept] = createSignal(true)
   const [result, setResult] = createSignal('')
   return (
     <div class="example-stack">
       <NumberControls />
+      <Field
+        disabled={props.state === 'disabled'}
+        readonly={props.state === 'readonly'}
+      >
+        <Label>Exact decimal amount</Label>
+        <DecimalInput
+          name="exactAmount"
+          value={decimal()}
+          onValueChange={setDecimal}
+        />
+      </Field>
       <section class="example-stack" aria-label="Localized numbers">
         <h3>Localized numbers</h3>
         <FormGrid as="form" aria-label="Localized number values" columns={2}>

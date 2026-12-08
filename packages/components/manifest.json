@@ -10,6 +10,7 @@
     "@wfe/components/virtual",
     "@wfe/components/select",
     "@wfe/components/combobox",
+    "@wfe/components/reference-select",
     "@wfe/components/fields",
     "@wfe/components/checkbox",
     "@wfe/components/switch",
@@ -25,6 +26,7 @@
     "@wfe/components/layout",
     "@wfe/components/collapsible",
     "@wfe/components/number-input",
+    "@wfe/components/decimal-input",
     "@wfe/components/tabs",
     "@wfe/components/breadcrumbs",
     "@wfe/components/accordion",
@@ -6866,6 +6868,198 @@
       }
     },
     {
+      "name": "DecimalInput",
+      "importPath": "@wfe/components/decimal-input",
+      "purpose": "Enter a decimal value with exact digits.",
+      "api": [
+        {
+          "name": "DecimalInput",
+          "props": [
+            {
+              "name": "allowEmpty",
+              "type": "boolean",
+              "required": false,
+              "default": true
+            },
+            {
+              "name": "aria-describedby",
+              "type": "string | RemoveAttribute",
+              "required": false
+            },
+            {
+              "name": "aria-label",
+              "type": "string | RemoveAttribute",
+              "required": false
+            },
+            {
+              "name": "aria-labelledby",
+              "type": "string | RemoveAttribute",
+              "required": false
+            },
+            { "name": "children", "type": "Element", "required": false },
+            {
+              "name": "class",
+              "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
+              "required": false
+            },
+            {
+              "name": "decoration",
+              "type": "ControlDecoration",
+              "required": false
+            },
+            { "name": "defaultValue", "type": "undefined", "required": false },
+            { "name": "disabled", "type": "\"\" | boolean", "required": false },
+            {
+              "name": "frameClass",
+              "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
+              "required": false
+            },
+            {
+              "name": "frameStyle",
+              "type": "CSSProperties",
+              "required": false
+            },
+            {
+              "name": "id",
+              "type": "string | RemoveAttribute",
+              "required": false
+            },
+            {
+              "name": "inputmode",
+              "type": "\"decimal\" | \"email\" | \"none\" | \"numeric\" | \"search\" | \"tel\" | \"text\" | \"url\" | RemoveAttribute",
+              "required": false,
+              "default": "decimal"
+            },
+            { "name": "invalid", "type": "boolean", "required": false },
+            { "name": "max", "type": "string", "required": false },
+            {
+              "name": "maxFractionDigits",
+              "type": "number",
+              "required": false
+            },
+            { "name": "min", "type": "string", "required": false },
+            {
+              "name": "name",
+              "type": "string | RemoveAttribute",
+              "required": false
+            },
+            {
+              "name": "onBlur",
+              "type": "FocusEventHandlerUnion<HTMLInputElement, FocusEvent>",
+              "required": false
+            },
+            {
+              "name": "onChange",
+              "type": "ChangeEventHandlerUnion<HTMLInputElement, Event>",
+              "required": false
+            },
+            {
+              "name": "onClick",
+              "type": "EventHandlerUnion<HTMLInputElement, MouseEvent, EventHandler<HTMLInputElement, MouseEvent>>",
+              "required": false
+            },
+            {
+              "name": "onFocus",
+              "type": "FocusEventHandlerUnion<HTMLInputElement, FocusEvent>",
+              "required": false
+            },
+            {
+              "name": "onInput",
+              "type": "InputEventHandlerUnion<HTMLInputElement, InputEvent>",
+              "required": false
+            },
+            {
+              "name": "onValidityChange",
+              "type": "((valid: boolean) => void)",
+              "required": false
+            },
+            {
+              "name": "onValueChange",
+              "type": "(value: string | undefined, event: InputEvent) => void",
+              "required": true
+            },
+            {
+              "name": "placeholder",
+              "type": "string | RemoveAttribute",
+              "required": false
+            },
+            { "name": "readonly", "type": "\"\" | boolean", "required": false },
+            { "name": "required", "type": "\"\" | boolean", "required": false },
+            { "name": "step", "type": "undefined", "required": false },
+            { "name": "type", "type": "undefined", "required": false },
+            { "name": "value", "type": "string", "required": false }
+          ],
+          "callbacks": [
+            {
+              "name": "onBlur",
+              "type": "FocusEventHandlerUnion<HTMLInputElement, FocusEvent>",
+              "required": false
+            },
+            {
+              "name": "onChange",
+              "type": "ChangeEventHandlerUnion<HTMLInputElement, Event>",
+              "required": false
+            },
+            {
+              "name": "onClick",
+              "type": "EventHandlerUnion<HTMLInputElement, MouseEvent, EventHandler<HTMLInputElement, MouseEvent>>",
+              "required": false
+            },
+            {
+              "name": "onFocus",
+              "type": "FocusEventHandlerUnion<HTMLInputElement, FocusEvent>",
+              "required": false
+            },
+            {
+              "name": "onInput",
+              "type": "InputEventHandlerUnion<HTMLInputElement, InputEvent>",
+              "required": false
+            },
+            {
+              "name": "onValidityChange",
+              "type": "((valid: boolean) => void)",
+              "required": false
+            },
+            {
+              "name": "onValueChange",
+              "type": "(value: string | undefined, event: InputEvent) => void",
+              "required": true
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        }
+      ],
+      "aliases": [
+        {
+          "importPath": "@wfe/components",
+          "name": "DecimalInput",
+          "of": "DecimalInput"
+        }
+      ],
+      "example": "import { createSignal } from 'solid-js'\nimport { DecimalInput } from '@wfe/components/decimal-input'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return (\n    <DecimalInput\n      aria-label=\"Amount\"\n      value={value()}\n      onValueChange={setValue}\n    />\n  )\n}",
+      "requiredParts": [],
+      "state": ["data-ui-invalid-input"],
+      "slots": [
+        "decimal-input-root",
+        "decimal-input-frame",
+        "decimal-input-error",
+        "decimal-input-hidden-input"
+      ],
+      "actions": [
+        {
+          "name": "setValue",
+          "argument": "string | undefined",
+          "reports": "onValueChange"
+        }
+      ],
+      "gallery": {
+        "galleryId": "numbers",
+        "label": "Numbers",
+        "href": "examples/shared/controls/NumberControls.tsx"
+      }
+    },
+    {
       "name": "Diagram",
       "importPath": "@wfe/components/diagram",
       "purpose": "Lay out and display nodes and their connections.",
@@ -11821,7 +12015,12 @@
           "reports": "GridBindings.onValueChange"
         }
       ],
-      "gallery": { "label": "Example", "href": "examples/README.md#generator" }
+      "gallery": {
+        "galleryId": "repeated-fields",
+        "label": "Decimal and repeated fields",
+        "href": "examples/components/gallery/RepeatedFieldsExample.tsx"
+      },
+      "notes": "FormView uses `control: 'decimal'` to edit exact decimal text in string fields. Use `control: 'reference'` to pick a record and store its ID in a string field. Supply a `FormReferenceSource` object or function in `bindings.references`. Set `minSearchLength` and `searchDelay` on the source to change the defaults. See [Forms](generator.md#forms).\n\nFormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. See [Repeated groups](generator.md#repeated-groups)."
     },
     {
       "name": "HoverCard",
@@ -14317,6 +14516,167 @@
         "label": "Checkbox, switch and radio",
         "href": "examples/components/BooleanControls.tsx"
       }
+    },
+    {
+      "name": "ReferenceSelect",
+      "importPath": "@wfe/components/reference-select",
+      "purpose": "Choose one record from search results that the application supplies.",
+      "api": [
+        {
+          "name": "ReferenceSelect",
+          "props": [
+            { "name": "aria-describedby", "type": "string", "required": false },
+            { "name": "aria-label", "type": "string", "required": false },
+            { "name": "aria-labelledby", "type": "string", "required": false },
+            {
+              "name": "class",
+              "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
+              "required": false
+            },
+            {
+              "name": "clearLabel",
+              "type": "string",
+              "required": false,
+              "default": "Clear selection"
+            },
+            {
+              "name": "decoration",
+              "type": "ControlDecoration",
+              "required": false
+            },
+            { "name": "disabled", "type": "boolean", "required": false },
+            {
+              "name": "hasMore",
+              "type": "boolean",
+              "required": false,
+              "default": false
+            },
+            { "name": "id", "type": "string", "required": false },
+            { "name": "invalid", "type": "boolean", "required": false },
+            {
+              "name": "messages",
+              "type": "Partial<ReferenceSelectMessages>",
+              "required": false
+            },
+            {
+              "name": "minSearchLength",
+              "type": "number",
+              "required": false,
+              "default": 3
+            },
+            { "name": "name", "type": "string", "required": false },
+            { "name": "onLoadMore", "type": "() => void", "required": true },
+            {
+              "name": "onSearch",
+              "type": "(query: string) => void",
+              "required": true
+            },
+            {
+              "name": "onValueChange",
+              "type": "(value: ReferenceSelectOption | null) => void",
+              "required": true
+            },
+            {
+              "name": "options",
+              "type": "readonly ReferenceSelectOption[]",
+              "required": true
+            },
+            {
+              "name": "pending",
+              "type": "boolean",
+              "required": false,
+              "default": false
+            },
+            {
+              "name": "pendingLabel",
+              "type": "string",
+              "required": false,
+              "default": "Loading…"
+            },
+            { "name": "placeholder", "type": "string", "required": false },
+            { "name": "readonly", "type": "boolean", "required": false },
+            { "name": "required", "type": "boolean", "required": false },
+            {
+              "name": "requiredMessage",
+              "type": "string",
+              "required": false,
+              "default": "Choose an option."
+            },
+            {
+              "name": "searchDelay",
+              "type": "number",
+              "required": false,
+              "default": 150
+            },
+            {
+              "name": "searchHintLabel",
+              "type": "((minimum: number) => string)",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "ReferenceSelectOption | null",
+              "required": false
+            }
+          ],
+          "callbacks": [
+            { "name": "onLoadMore", "type": "() => void", "required": true },
+            {
+              "name": "onSearch",
+              "type": "(query: string) => void",
+              "required": true
+            },
+            {
+              "name": "onValueChange",
+              "type": "(value: ReferenceSelectOption | null) => void",
+              "required": true
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        }
+      ],
+      "aliases": [
+        {
+          "importPath": "@wfe/components",
+          "name": "ReferenceSelect",
+          "of": "ReferenceSelect"
+        }
+      ],
+      "example": "import { Field, HelpText, Label } from '@wfe/components'\nimport {\n  ReferenceSelect,\n  type ReferenceSelectProps,\n} from '@wfe/components/reference-select'\n\nexport function CustomerField(props: ReferenceSelectProps) {\n  return (\n    <Field required>\n      <Label>Customer</Label>\n      <ReferenceSelect {...props} name=\"customerId\" />\n      <HelpText>Search by customer name.</HelpText>\n    </Field>\n  )\n}",
+      "requiredParts": [],
+      "state": [
+        "data-disabled",
+        "data-readonly",
+        "data-required",
+        "data-invalid",
+        "data-ui-invalid-input",
+        "aria-busy"
+      ],
+      "slots": [
+        "reference-select",
+        "reference-select-clear",
+        "reference-select-value",
+        "combobox-input",
+        "combobox-listbox",
+        "combobox-item",
+        "combobox-status"
+      ],
+      "actions": [
+        {
+          "name": "select",
+          "argument": "ReferenceSelectOption | null",
+          "reports": "onValueChange"
+        },
+        { "name": "search", "argument": "string", "reports": "onSearch" },
+        { "name": "loadMore", "argument": "void", "reports": "onLoadMore" }
+      ],
+      "gallery": {
+        "galleryId": "reference-select",
+        "label": "Reference select",
+        "href": "examples/components/gallery/ReferenceSelectExample.tsx"
+      },
+      "notes": "A search needs 3 characters after the control trims whitespace. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select)."
     },
     {
       "name": "Resizable",
@@ -17996,6 +18356,7 @@
               "type": "readonly TableEdge[]",
               "required": false
             },
+            { "name": "loadMore", "type": "TableLoadMore", "required": false },
             {
               "name": "messages",
               "type": "Partial<TableMessages>",
@@ -18205,6 +18566,7 @@
               "type": "TableLeadingColumn<T>",
               "required": false
             },
+            { "name": "loadMore", "type": "TableLoadMore", "required": false },
             {
               "name": "messages",
               "type": "Partial<TableMessages>",
@@ -18284,6 +18646,11 @@
             {
               "name": "savedViews",
               "type": "{ choices: readonly SelectChoice[]; value: string; onChange: (value: string) => void; label?: string | undefined; }",
+              "required": false
+            },
+            {
+              "name": "scrollRef",
+              "type": "((element: HTMLDivElement) => void)",
               "required": false
             },
             {
@@ -19206,6 +19573,11 @@
           "reports": "ReadOnlyTable.onApplyFilters"
         },
         {
+          "name": "loadMoreRows",
+          "argument": "void",
+          "reports": "Table.loadMore.onLoadMore"
+        },
+        {
           "name": "clearFilters",
           "argument": "void",
           "reports": "ReadOnlyTable.onClearFilters"
@@ -19220,7 +19592,8 @@
         "galleryId": "table",
         "label": "Table",
         "href": "examples/shared/controls/Recipes.tsx"
-      }
+      },
+      "notes": "Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)"
     },
     {
       "name": "Tabs",
@@ -20086,7 +20459,7 @@
     {
       "name": "Toast",
       "importPath": "@wfe/components/toast",
-      "purpose": "Show a temporary notification.",
+      "purpose": "Show notifications from JSX or application code.",
       "api": [
         {
           "name": "Toast",
@@ -20610,7 +20983,28 @@
               "controlled": []
             }
           ]
-        }
+        },
+        {
+          "name": "ToastProvider",
+          "props": [
+            { "name": "children", "type": "Element", "required": false },
+            {
+              "name": "maxVisible",
+              "type": "number",
+              "required": false,
+              "default": 3
+            },
+            {
+              "name": "messages",
+              "type": "Partial<ToastMessages>",
+              "required": false
+            }
+          ],
+          "callbacks": [],
+          "controlled": [],
+          "parts": []
+        },
+        { "name": "useToaster", "type": "() => Toaster" }
       ],
       "aliases": [
         { "importPath": "@wfe/components", "name": "Toast", "of": "Toast" },
@@ -20626,6 +21020,11 @@
         },
         {
           "importPath": "@wfe/components",
+          "name": "ToastProvider",
+          "of": "ToastProvider"
+        },
+        {
+          "importPath": "@wfe/components",
           "name": "ToastRegion",
           "of": "Toast.Region"
         },
@@ -20665,7 +21064,7 @@
           "of": "Toast.CloseButton"
         }
       ],
-      "example": "import { Toast } from '@wfe/components/toast'\n\nexport function Example() {\n  return (\n    <Toast.Region>\n      <Toast defaultOpen>\n        <Toast.Title>Saved</Toast.Title>\n        <Toast.CloseButton />\n      </Toast>\n    </Toast.Region>\n  )\n}",
+      "example": "import { Button } from '@wfe/components'\nimport { ToastProvider, useToaster } from '@wfe/components/toast'\n\nfunction NotifyButton() {\n  const toaster = useToaster()\n  return (\n    <Button onClick={() => toaster.show({ title: 'Saved', tone: 'success' })}>\n      Show notification\n    </Button>\n  )\n}\n\nexport function Example() {\n  return (\n    <ToastProvider>\n      <NotifyButton />\n    </ToastProvider>\n  )\n}",
       "requiredParts": [],
       "state": ["data-variant", "data-tone"],
       "slots": [
@@ -20680,10 +21079,11 @@
         { "name": "close", "argument": "void", "reports": "onOpenChange" }
       ],
       "gallery": {
-        "galleryId": "display",
-        "label": "Display and status",
-        "href": "examples/components/DisplayControls.tsx"
-      }
+        "galleryId": "toast-provider",
+        "label": "Toast notifications",
+        "href": "examples/components/gallery/ToastProviderExample.tsx"
+      },
+      "notes": "Mount `ToastProvider` once and call `useToaster` in a child component. `show` returns a `ToastId`. Pass that ID to `update` or `dismiss`. [Toast behavior](display.md#toast-notifications)"
     },
     {
       "name": "Toggle",
@@ -21486,7 +21886,7 @@
         },
         {
           "name": "createTableVirtualizer",
-          "type": "<Key extends string | number>(options: TableVirtualizerOptions<Key>) => { mode: \"fixed\" | \"measured\"; getEnd: () => number; getKeys: SourceAccessor<Key[]>; getItems: SourceAccessor<VirtualItem[]>; getItem: (key: Key) => VirtualItem | undefined; getTotalSize: () => number; getStart: () => number; observeRow: (element: () => HTMLElement | undefined, key: Key) => void; scrollToKey: (key: Key) => boolean; scrollToIndex: (index: number) => void; instance: Virtualizer<HTMLElement, HTMLElement>; }"
+          "type": "<Key extends string | number>(options: TableVirtualizerOptions<Key>) => { mode: \"fixed\" | \"measured\"; getEnd: () => number; getKeys: SourceAccessor<Key[]>; getVisibleRange: () => { startIndex: number; endIndex: number; count: number; } | undefined; getItems: SourceAccessor<VirtualItem[]>; getItem: (key: Key) => VirtualItem | undefined; getTotalSize: () => number; getStart: () => number; observeRow: (element: () => HTMLElement | undefined, key: Key) => void; scrollToKey: (key: Key) => boolean; scrollToIndex: (index: number) => void; instance: Virtualizer<HTMLElement, HTMLElement>; }"
         }
       ],
       "aliases": [],

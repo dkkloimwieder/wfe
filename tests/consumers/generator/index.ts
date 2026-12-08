@@ -10,6 +10,7 @@ import type {
   ColumnPresentation,
   CustomCellProps,
   CustomFieldProps,
+  DecimalControlDescription,
   DeleteDescription,
   DeleteView,
   DeleteViewBindings,
@@ -22,6 +23,7 @@ import type {
   FormFieldDescription,
   FormGroupDescription,
   FormLayoutDescription,
+  FormReferenceSource,
   FormView,
   FormViewBindings,
   GeneratorControlMessageProps,
@@ -66,6 +68,7 @@ export type ExportedTypes = Assert<
     ColumnPresentation: ColumnPresentation
     CustomCellProps: CustomCellProps<unknown, unknown>
     CustomFieldProps: CustomFieldProps<{ id: string; value: string }, 'value'>
+    DecimalControlDescription: DecimalControlDescription
     DeleteDescription: DeleteDescription
     DeleteView: typeof DeleteView
     DeleteViewBindings: DeleteViewBindings<string>
@@ -84,6 +87,7 @@ export type ExportedTypes = Assert<
     FormFieldDescription: FormFieldDescription<{ id: string; value: string }>
     FormGroupDescription: FormGroupDescription
     FormLayoutDescription: FormLayoutDescription
+    FormReferenceSource: FormReferenceSource
     FormView: typeof FormView
     FormViewBindings: FormViewBindings<
       { id: string; value: string },

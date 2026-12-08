@@ -15,6 +15,7 @@ import { nativeEvents } from '../utils/nativeEvents'
 import { TableSort } from './TableSort'
 import { tableSelectionEvents } from './tableSelectionEvents'
 import type { TableSelection } from './createTableSelection'
+import type { createTableVirtualizer } from '../virtual/createVirtualizer'
 import type { JSX } from '@solidjs/web'
 import type { NativeCell, NativeColumn, NativeTable } from './engine'
 
@@ -40,6 +41,16 @@ export type TableEdge = {
   group: () => JSX.Element
 }
 
+export type TableLoadMore = {
+  /** The window used by VirtualRows in renderBody. */
+  window: Pick<ReturnType<typeof createTableVirtualizer>, 'getVisibleRange'>
+  hasMore: boolean
+  pending?: boolean
+  /** Change when the application accepts a new set of results. */
+  resultKey?: string | number
+  onLoadMore: () => void
+}
+
 /** Shared presentation. Applications own data, processing and editing policy. */
 export function Table<T, M>(props: {
   messages?: Partial<TableMessages>
@@ -55,6 +66,7 @@ export function Table<T, M>(props: {
   ariaSort?: (column: NativeColumn<T, M>) => JSX.AriaAttributes['aria-sort']
   renderRow?: (id: string, grouped: boolean) => JSX.Element
   renderBody?: () => JSX.Element
+  loadMore?: TableLoadMore
   renderCell?: (cell: NativeCell<T, M>) => JSX.Element
   formatValue?: (value: unknown, column: NativeColumn<T, M>) => JSX.Element
   formatSummary?: (value: unknown, column: NativeColumn<T, M>) => JSX.Element
@@ -103,8 +115,39 @@ export function Table<T, M>(props: {
     },
   )
   createEffect(
-    () => selection()?.range,
+    () => selection()?.bounds,
     () => untrack(() => binding?.paint()),
+  )
+  let requestedEnd:
+    | { resultKey: TableLoadMore['resultKey']; count: number; lastId: string }
+    | undefined
+  createEffect(
+    () => {
+      const load = props.loadMore
+      if (!load?.hasMore || load.pending) return
+      const range = load.window.getVisibleRange()
+      if (!range || range.count - range.endIndex - 1 > 5) return
+      const ids = table.getSourceIds()
+      const lastId = ids.at(-1)
+      if (lastId === undefined) return
+      return {
+        end: { resultKey: load.resultKey, count: ids.length, lastId },
+        onLoadMore: load.onLoadMore,
+      }
+    },
+    (request) => {
+      if (!request) return
+      const { end, onLoadMore } = request
+      if (
+        requestedEnd &&
+        Object.is(end.resultKey, requestedEnd.resultKey) &&
+        end.count === requestedEnd.count &&
+        end.lastId === requestedEnd.lastId
+      )
+        return
+      requestedEnd = end
+      untrack(onLoadMore)
+    },
   )
   const headerEnd = createMemo(() => props.headerEnd)
   const grouped = () => props.grouped ?? table.state.grouping.length > 0
@@ -309,6 +352,24 @@ export function Table<T, M>(props: {
           }
         >
           {(renderBody) => renderBody()}
+        </Show>
+        <Show when={props.loadMore?.pending}>
+          <tbody>
+            <tr>
+              <td
+                colspan={Math.max(
+                  1,
+                  table.getVisibleColumns().length +
+                    (leading()?.length ?? 0) +
+                    (props.trailing ? 1 : 0),
+                )}
+              >
+                <span role="status" data-ui-text="system">
+                  {messages.loadingMoreRows}
+                </span>
+              </td>
+            </tr>
+          </tbody>
         </Show>
       </table>
     </>

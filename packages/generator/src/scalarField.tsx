@@ -16,6 +16,8 @@ import {
   Switch,
   Textarea,
 } from '@wfe/components'
+import { DecimalInput } from '@wfe/components/decimal-input'
+import { ReferenceSelect } from '@wfe/components/reference-select'
 import type { Accessor, Component } from 'solid-js'
 import type { FormScalar } from '@wfe/form'
 import type {
@@ -24,7 +26,9 @@ import type {
   DateTimeControlDescription,
   TimeControlDescription,
   NumberControlDescription,
+  DecimalControlDescription,
   FormChoice,
+  FormReferenceSource,
   FieldPresentation,
 } from './types'
 import { descriptionLabel, requireValue, validatePresentation } from './shared'
@@ -37,6 +41,7 @@ export type RuntimeScalarField = FieldPresentation & { field: string } & (
           | 'textarea'
           | 'password'
           | 'select'
+          | 'reference'
           | 'checkbox'
           | 'switch'
           | 'custom'
@@ -44,7 +49,9 @@ export type RuntimeScalarField = FieldPresentation & { field: string } & (
     | DateControlDescription
     | DateTimeControlDescription
     | TimeControlDescription
-    | (NumberControlDescription & { empty?: 'reject' | 'null' | 'undefined' })
+    | ((NumberControlDescription | DecimalControlDescription) & {
+        empty?: 'reject' | 'null' | 'undefined'
+      })
   )
 export type RuntimeCustomField = Component<
   CustomFieldProps<Record<string, FormScalar>, string>
@@ -54,10 +61,21 @@ export type ScalarFieldAdapter = {
   error: Accessor<string | undefined>
   setValue: (value: FormScalar, observe?: ObserveValue<FormScalar>) => void
   choices: Accessor<readonly FormChoice<FormScalar>[] | undefined>
+  reference: Accessor<FormReferenceSource | undefined>
   custom: Accessor<RuntimeCustomField | undefined>
+  row?: Accessor<Readonly<Record<string, FormScalar>>>
   disabled: Accessor<boolean>
   readOnly: Accessor<boolean>
+  rowReadOnly?: Accessor<boolean>
 }
+function numericFieldError(field: {
+  control: 'number' | 'decimal'
+  field: string
+}) {
+  const kind = field.control === 'number' ? 'numeric' : 'decimal'
+  return `incompatible ${kind} field "${field.field}"`
+}
+
 export function validateScalarDescription(field: RuntimeScalarField) {
   descriptionLabel(field.label, field.field)
   validatePresentation(field, `field "${field.field}"`)
@@ -71,18 +89,29 @@ export function validateScalarDescription(field: RuntimeScalarField) {
       'datetime',
       'time',
       'number',
+      'decimal',
       'select',
+      'reference',
       'checkbox',
       'switch',
       'custom',
     ].includes(control),
     `unsupported control "${control}"`,
   )
-  if (control === 'number')
+  if (control === 'number' || control === 'decimal')
     requireValue(
       field.empty === undefined ||
         ['reject', 'null', 'undefined'].includes(field.empty),
-      `incompatible numeric field "${field.field}"`,
+      numericFieldError(field),
+    )
+  if (control === 'decimal')
+    requireValue(
+      (field.min === undefined || typeof field.min === 'string') &&
+        (field.max === undefined || typeof field.max === 'string') &&
+        (field.maxFractionDigits === undefined ||
+          (Number.isSafeInteger(field.maxFractionDigits) &&
+            field.maxFractionDigits >= 0)),
+      numericFieldError(field),
     )
 }
 export function validateScalarField(
@@ -99,19 +128,27 @@ export function validateScalarField(
     return
   }
   const current = adapter.value()
-  if (control === 'number') {
+  if (control === 'number' || control === 'decimal') {
     const empty = field.empty ?? 'reject'
+    const matches =
+      control === 'number'
+        ? typeof current === 'number' && Number.isFinite(current)
+        : typeof current === 'string'
     requireValue(
-      ['reject', 'null', 'undefined'].includes(empty) &&
-        ((typeof current === 'number' && Number.isFinite(current)) ||
-          (empty === 'null' && current === null) ||
-          (empty === 'undefined' && current === undefined)),
-      `incompatible numeric field "${field.field}"`,
+      matches ||
+        (empty === 'null' && current === null) ||
+        (empty === 'undefined' && current === undefined),
+      numericFieldError(field),
     )
   } else if (control === 'select') {
     requireValue(
       adapter.choices() !== undefined && typeof current === 'string',
       `missing choices or incompatible select field "${field.field}"`,
+    )
+  } else if (control === 'reference') {
+    requireValue(
+      typeof current === 'string',
+      `incompatible reference field "${field.field}"`,
     )
   } else
     requireValue(
@@ -177,16 +214,42 @@ export function ScalarField(
     )
     return value
   }
+  const decimalDescription = () => {
+    const value = checkedField()
+    requireValue(
+      value.control === 'decimal',
+      'Decimal controls require a decimal description',
+    )
+    return value
+  }
+  const decimalValue = () => {
+    checkedField()
+    return (props.adapter.value() as string | null | undefined) ?? undefined
+  }
+  const numericEmptyPolicy = () => {
+    const value = checkedField()
+    return value.control === 'number' || value.control === 'decimal'
+      ? value.empty
+      : undefined
+  }
+  const allowNumericEmpty = () => {
+    const policy = numericEmptyPolicy()
+    return policy === 'null' || policy === 'undefined'
+  }
   const label = () => descriptionLabel(checkedField().label, key)
   const booleanControl = control === 'checkbox' || control === 'switch'
   const id = untrack(() => props.id)
   const disabled = () => props.adapter.disabled()
-  const readOnly = () => props.adapter.readOnly()
+  const rowReadOnly = () => props.adapter.rowReadOnly?.() ?? false
+  const readOnly = () => props.adapter.readOnly() || rowReadOnly()
   const formatted = () =>
     readOnly() &&
     control !== 'custom' &&
     control !== 'password' &&
-    checkedField().format !== undefined
+    (control === 'decimal' ||
+      control === 'reference' ||
+      checkedField().format !== undefined ||
+      rowReadOnly())
   const separateLabel = () => !booleanControl || formatted()
   let alive = true
   onCleanup(() => {
@@ -196,6 +259,14 @@ export function ScalarField(
     if (!alive || disabled() || readOnly()) return
     if (humanSet) humanSet(value)
     else props.adapter.setValue(value)
+  }
+  const setNumericValue = (value: number | string | undefined) => {
+    if (value !== undefined) set(value)
+    else {
+      const policy = numericEmptyPolicy()
+      if (policy === 'null') set(null)
+      else if (policy === 'undefined') set(undefined)
+    }
   }
   const choices = () => {
     const current = props.adapter.choices() ?? []
@@ -209,6 +280,39 @@ export function ScalarField(
     )
     return current as readonly FormChoice<string>[]
   }
+  const selectedChoice =
+    control === 'select'
+      ? createMemo<FormChoice<string> | undefined>((previous) => {
+          if (!props.adapter.row) return undefined
+          const value = String(props.adapter.value())
+          return (
+            choices().find((choice) => choice.value === value) ??
+            (previous?.value === value ? previous : { value, label: value })
+          )
+        })
+      : undefined
+  const referenceSource =
+    control === 'reference'
+      ? createMemo(() => {
+          const source = props.adapter.reference()
+          requireValue(
+            source &&
+              Array.isArray(source.options) &&
+              typeof source.onSearch === 'function' &&
+              typeof source.onLoadMore === 'function',
+            `missing or invalid reference source for field "${key}"`,
+          )
+          return source
+        })
+      : undefined
+  const selectedReference =
+    referenceSource &&
+    createMemo(() => {
+      const { selected } = referenceSource()
+      const value = props.adapter.value() as string
+      if (value === '') return null
+      return selected?.value === value ? selected : { value, label: value }
+    })
   const humanSet = untrack(() => props.agent)?.scalar(checkedField, {
     value: () => props.adapter.value(),
     error: () => props.adapter.error(),
@@ -217,6 +321,27 @@ export function ScalarField(
     choices,
     request: (value, observe) => props.adapter.setValue(value, observe),
   })
+  const CustomControl = Custom
+    ? () => {
+        const element = (
+          <Custom
+            id={id}
+            field={key}
+            value={props.adapter.value()}
+            row={props.adapter.row?.()}
+            onValueChange={set}
+            disabled={disabled()}
+            readOnly={readOnly()}
+          />
+        )
+        // Keep custom fields with several roots in one compact grid cell.
+        return untrack(() => props.adapter.row) ? (
+          <div class="ui-form-repeat-custom">{element}</div>
+        ) : (
+          element
+        )
+      }
+    : undefined
   return (
     <Field
       controlId={id}
@@ -253,16 +378,17 @@ export function ScalarField(
               }
               min={numberDescription().min}
               max={numberDescription().max}
-              allowEmpty={
-                numberDescription().empty === 'null' ||
-                numberDescription().empty === 'undefined'
-              }
-              onValueChange={(value) => {
-                if (value !== undefined) set(value)
-                else if (numberDescription().empty === 'null') set(null)
-                else if (numberDescription().empty === 'undefined')
-                  set(undefined)
-              }}
+              allowEmpty={allowNumericEmpty()}
+              onValueChange={setNumericValue}
+            />
+          ) : control === 'decimal' ? (
+            <DecimalInput
+              value={decimalValue()}
+              min={decimalDescription().min}
+              max={decimalDescription().max}
+              maxFractionDigits={decimalDescription().maxFractionDigits}
+              allowEmpty={allowNumericEmpty()}
+              onValueChange={setNumericValue}
             />
           ) : control === 'date' ? (
             <DatePicker
@@ -309,6 +435,7 @@ export function ScalarField(
               label={label()}
               choices={choices()}
               value={String(props.adapter.value())}
+              placeholder={selectedChoice?.()?.label}
               onValueChange={(value) => {
                 if (
                   choices().some(
@@ -317,6 +444,18 @@ export function ScalarField(
                 )
                   set(value)
               }}
+            />
+          ) : referenceSource ? (
+            <ReferenceSelect
+              options={referenceSource().options}
+              value={selectedReference?.()}
+              pending={referenceSource().pending}
+              hasMore={referenceSource().hasMore}
+              minSearchLength={referenceSource().minSearchLength}
+              searchDelay={referenceSource().searchDelay}
+              onSearch={(query) => referenceSource().onSearch(query)}
+              onLoadMore={() => referenceSource().onLoadMore()}
+              onValueChange={(option) => set(option?.value ?? '')}
             />
           ) : control === 'checkbox' ? (
             <Checkbox
@@ -362,22 +501,19 @@ export function ScalarField(
               </Show>
               <Switch.ErrorMessage>{props.adapter.error()}</Switch.ErrorMessage>
             </Switch>
-          ) : Custom ? (
-            <Custom
-              id={id}
-              field={key}
-              value={props.adapter.value()}
-              onValueChange={set}
-              disabled={disabled()}
-              readOnly={readOnly()}
-            />
+          ) : CustomControl ? (
+            <CustomControl />
           ) : null
         }
       >
         <FieldValue
           messages={props.controlMessages?.valueDisplay}
-          value={props.adapter.value()}
-          format={checkedField().format}
+          value={
+            referenceSource
+              ? selectedReference?.()?.label
+              : props.adapter.value()
+          }
+          format={referenceSource ? undefined : checkedField().format}
           locale={checkedField().formatOptions?.locale}
           dateFormat={checkedField().formatOptions?.dateFormat}
           timeFormat={checkedField().formatOptions?.timeFormat}

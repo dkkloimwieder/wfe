@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Add `DecimalInput` for exact decimal text. It keeps trailing zeros and applies bounds without rounding.
+- Use `control: 'decimal'` in `FormView` to edit decimal text in standalone fields and repeated rows.
+- Make `createRow` optional for fixed lists. Use `removeEnabled` to hide Remove row for specific rows and `maxRows` to limit additions.
+- Use `readOnly` and `disabled` to set field state for each repeated row.
+- Supply choices from the current row. Custom fields in repeated rows receive that row through `CustomFieldProps.row`.
+- Use `layout: 'compact'` to show each repeated row on one line. Fields stack in narrow containers.
+- Add `ReferenceSelect` for record search. By default, it requires three characters and waits 150 ms after typing stops. It loads more results on scroll and shows when a request is pending.
+- Use `control: 'reference'` in `FormView` to select a record in standalone fields and repeated rows.
+- Add `ToastProvider` and `useToaster` to show, update, and dismiss notifications from application code.
+- Use `loadMore` in `Table` and `ReadOnlyTable` to request more rows near the end of the list.
+- Add gallery entries for decimal and repeated fields, `ReferenceSelect`, toast notifications, and loading more table rows. The Numbers entry also shows `DecimalInput`.
+
 ## v0.0.18 (2026-12-07)
 
 - Update development tools and runtime dependencies. Vite and tsdown share one Rolldown version.

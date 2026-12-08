@@ -1,9 +1,10 @@
 {
   "importPath": "@wfe/components/toast",
-  "purpose": "Show a temporary notification.",
-  "members": ["Toast"],
-  "example": "import { Toast } from '@wfe/components/toast'\n\nexport function Example() {\n  return (\n    <Toast.Region>\n      <Toast defaultOpen>\n        <Toast.Title>Saved</Toast.Title>\n        <Toast.CloseButton />\n      </Toast>\n    </Toast.Region>\n  )\n}",
-  "gallery": "display",
+  "purpose": "Show notifications from JSX or application code.",
+  "members": ["Toast", "ToastProvider", "useToaster"],
+  "example": "import { Button } from '@wfe/components'\nimport { ToastProvider, useToaster } from '@wfe/components/toast'\n\nfunction NotifyButton() {\n  const toaster = useToaster()\n  return (\n    <Button onClick={() => toaster.show({ title: 'Saved', tone: 'success' })}>\n      Show notification\n    </Button>\n  )\n}\n\nexport function Example() {\n  return (\n    <ToastProvider>\n      <NotifyButton />\n    </ToastProvider>\n  )\n}",
+  "gallery": "toast-provider",
+  "notes": "Mount `ToastProvider` once and call `useToaster` in a child component. `show` returns a `ToastId`. Pass that ID to `update` or `dismiss`. [Toast behavior](display.md#toast-notifications)",
   "requiredParts": [],
   "state": ["data-variant", "data-tone"],
   "slots": [
@@ -30,6 +31,9 @@
       "defaultOpen": true,
       "duration": 5000,
       "priority": "polite"
+    },
+    "ToastProvider": {
+      "maxVisible": 3
     }
   }
 }

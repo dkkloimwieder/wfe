@@ -4,6 +4,39 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 export async function matchingCases({ page, url, record }) {
   await record(
+    'gallery: reference search loads and appends matching options',
+    async () => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await loadPage(page, `${url}?gallery=reference-select`)
+      const input = page.getByRole('combobox', { name: 'Record', exact: true })
+      const list = page.getByRole('listbox')
+      await input.fill(' No ')
+      await expect(page.getByRole('status')).toHaveText(
+        'Type 3 or more characters',
+      )
+      await expect(list.getByRole('option')).toHaveCount(0)
+      await input.fill('North')
+      await expect(list).toHaveAttribute('aria-busy', 'true')
+      await expect(list).not.toHaveAttribute('aria-busy', 'true')
+      await expect(
+        list.getByRole('option', { name: 'North record 1', exact: true }),
+      ).toBeVisible()
+      await expect(list.getByRole('option', { name: /South/ })).toHaveCount(0)
+
+      const scrollToEnd = () =>
+        list.evaluate((node) => (node.scrollTop = node.scrollHeight))
+      await scrollToEnd()
+      await expect(list).toHaveAttribute('aria-busy', 'true')
+      await expect(list).not.toHaveAttribute('aria-busy', 'true')
+      await scrollToEnd()
+      await list
+        .getByRole('option', { name: 'North record 59', exact: true })
+        .click()
+      await expect(input).toHaveValue('North record 59')
+    },
+  )
+
+  await record(
     'matching: contains, prefix and ranked fuzzy options follow typed input',
     async () => {
       await loadPage(page, `${url}?gallery=choices`)

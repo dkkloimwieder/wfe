@@ -58,6 +58,13 @@
       "node": "./dist/server/components/Combobox.js",
       "default": "./dist/components/Combobox.js"
     },
+    "./reference-select": {
+      "types": "./dist/components/ReferenceSelect.d.ts",
+      "wfe-source": "./src/components/ReferenceSelect.tsx",
+      "solid": "./dist/components/ReferenceSelect.jsx",
+      "node": "./dist/server/components/ReferenceSelect.js",
+      "default": "./dist/components/ReferenceSelect.js"
+    },
     "./fields": {
       "types": "./dist/components/NativeFields.d.ts",
       "wfe-source": "./src/components/NativeFields.tsx",
@@ -162,6 +169,13 @@
       "solid": "./dist/components/NumberInput.jsx",
       "node": "./dist/server/components/NumberInput.js",
       "default": "./dist/components/NumberInput.js"
+    },
+    "./decimal-input": {
+      "types": "./dist/components/DecimalInput.d.ts",
+      "wfe-source": "./src/components/DecimalInput.tsx",
+      "solid": "./dist/components/DecimalInput.jsx",
+      "node": "./dist/server/components/DecimalInput.js",
+      "default": "./dist/components/DecimalInput.js"
     },
     "./tabs": {
       "types": "./dist/components/Tabs.d.ts",

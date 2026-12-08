@@ -16,6 +16,10 @@ import type {
 } from '@wfe/components'
 import type { DashboardShellProps } from '@wfe/components/layout'
 import type {
+  ReferenceSelectOption,
+  ReferenceSelectProps,
+} from '@wfe/components/reference-select'
+import type {
   NativeColumn,
   NativeRow,
   NativeTable,
@@ -82,10 +86,18 @@ export type NumberControlDescription = {
   min?: number
   max?: number
 }
-type NumericControl<V> = [Exclude<V, null | undefined>] extends [number]
-  ? number extends Exclude<V, null | undefined>
-    ? NumberControlDescription &
-        ([V] extends [number]
+export type DecimalControlDescription = {
+  control: 'decimal'
+  min?: string
+  max?: string
+  maxFractionDigits?: number
+}
+type NumericControl<V, Value, Description> = [
+  Exclude<V, null | undefined>,
+] extends [Value]
+  ? Value extends Exclude<V, null | undefined>
+    ? Description &
+        ([V] extends [Value]
           ? { empty?: 'reject' }
           : | (undefined extends V ? { empty: 'undefined' } : never)
             | (null extends V ? { empty: 'null' } : never))
@@ -93,12 +105,14 @@ type NumericControl<V> = [Exclude<V, null | undefined>] extends [number]
   : never
 
 type BuiltInControl<V> =
-  | NumericControl<V>
+  | NumericControl<V, number, NumberControlDescription>
+  | NumericControl<V, string, DecimalControlDescription>
   | ([V] extends [string]
       ? | { control: 'select' }
         | (string extends V
             ? | { control: 'text' | 'textarea' }
               | { control: 'password' }
+              | { control: 'reference' }
               | DateControlDescription
               | TimeControlDescription
               | DateTimeControlDescription
@@ -134,6 +148,8 @@ export type RepeatedFieldDescription<Row extends object> = Readonly<{
   label?: string
   help?: string
   secret?: boolean
+  /** Show one line per row in wide containers. The default is stacked. */
+  layout?: 'stacked' | 'compact'
   columns?: FormColumns
   span?: FormSpan
   fields: readonly ScalarFieldDescription<Row>[]
@@ -173,6 +189,24 @@ export type FormChoice<V> = Readonly<{
   label: string
   disabled?: boolean
 }>
+export type FormReferenceSource = Readonly<
+  Pick<
+    ReferenceSelectProps,
+    | 'onSearch'
+    | 'onLoadMore'
+    | 'options'
+    | 'pending'
+    | 'hasMore'
+    | 'minSearchLength'
+    | 'searchDelay'
+  > & {
+    /** The option for the accepted record ID, even outside the current page. */
+    selected?: ReferenceSelectOption | null
+  }
+>
+export type ReferenceBinding<Args extends unknown[] = []> =
+  FormReferenceSource | ((...args: Args) => FormReferenceSource)
+
 export type CustomFieldProps<T, K extends keyof T> = Readonly<{
   id: string
   field: K
@@ -180,6 +214,8 @@ export type CustomFieldProps<T, K extends keyof T> = Readonly<{
   onValueChange: (requested: T[K]) => void
   disabled: boolean
   readOnly: boolean
+  /** The accepted row inside a repeated group. */
+  row?: Readonly<T>
 }>
 
 type FieldsOf<D> = D extends { fields: readonly (infer F)[] } ? F : never
@@ -190,20 +226,35 @@ type FieldsUsing<T, D, Control extends string> =
       : never
     : never
 
-type ChoiceBindings<T, D> = [FieldsUsing<T, D, 'select'>] extends [never]
+type ChoiceBindings<T, D, Args extends unknown[] = []> = [
+  FieldsUsing<T, D, 'select'>,
+] extends [never]
   ? { choices?: never }
   : {
       choices: Readonly<{
-        [K in FieldsUsing<T, D, 'select'>]: Accessor<
-          readonly FormChoice<T[K]>[]
-        >
+        [K in FieldsUsing<T, D, 'select'>]: (
+          ...args: Args
+        ) => readonly FormChoice<T[K]>[]
       }>
     }
-type CustomFieldBindings<T, D> = [FieldsUsing<T, D, 'custom'>] extends [never]
+type ReferenceBindings<T, D, Args extends unknown[] = []> = [
+  FieldsUsing<T, D, 'reference'>,
+] extends [never]
+  ? { references?: never }
+  : {
+      references: Readonly<{
+        [K in FieldsUsing<T, D, 'reference'>]: ReferenceBinding<Args>
+      }>
+    }
+type CustomFieldBindings<T, D, Props = unknown> = [
+  FieldsUsing<T, D, 'custom'>,
+] extends [never]
   ? { fields?: never }
   : {
       fields: Readonly<{
-        [K in FieldsUsing<T, D, 'custom'>]: Component<CustomFieldProps<T, K>>
+        [K in FieldsUsing<T, D, 'custom'>]: Component<
+          CustomFieldProps<T, K> & Props
+        >
       }>
     }
 
@@ -213,10 +264,15 @@ type RepeatedRow<
 > = T[K] extends readonly (infer Row extends object)[] ? Row : never
 export type RepeatedFieldBinding<Row extends object, D> = Readonly<{
   rowKey: (row: Readonly<Row>) => string
-  createRow: () => Row
+  createRow?: () => Row
+  removeEnabled?: (row: Readonly<Row>) => boolean
+  maxRows?: number
+  readOnly?: (field: FieldKey<Row>, row: Readonly<Row>) => boolean
+  disabled?: (field: FieldKey<Row>, row: Readonly<Row>) => boolean
 }> &
-  ChoiceBindings<Row, D> &
-  CustomFieldBindings<Row, D>
+  ChoiceBindings<Row, D, [row: Readonly<Row>]> &
+  ReferenceBindings<Row, D, [row: Readonly<Row>]> &
+  CustomFieldBindings<Row, D, { readonly row: Readonly<Row> }>
 type RepeatedBindings<T, D> = [FieldsUsing<T, D, 'repeat'>] extends [never]
   ? { repeated?: never }
   : {
@@ -242,6 +298,7 @@ export type FormViewBindings<
 }> &
   ActionBindings<D> &
   ChoiceBindings<T, D> &
+  ReferenceBindings<T, D> &
   CustomFieldBindings<T, D> &
   RepeatedBindings<T, D>
 

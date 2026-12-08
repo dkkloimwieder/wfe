@@ -202,13 +202,22 @@ export function createTableVirtualizer<Key extends string | number>(
   const configured = createMemo(() => {
     const next = configuration()
     if (next === previous) return undefined
-    const changed = next.keys !== previous.keys
+    const nextKeys = next.keys
+    const previousKeys = previous.keys
+    const changed = nextKeys !== previousKeys
+    const appended =
+      nextKeys &&
+      previousKeys &&
+      nextKeys.length > previousKeys.length &&
+      previousKeys.every((key, index) => key === nextKeys[index])
     const versionChanged = next.version !== previous.version
     let anchor: typeof pendingAnchor
     if (
       mounted &&
       !pendingAnchor &&
-      (changed || versionChanged || next.scrollMargin !== previous.scrollMargin)
+      ((changed && !appended) ||
+        versionChanged ||
+        next.scrollMargin !== previous.scrollMargin)
     ) {
       const offset = instance.scrollOffset ?? 0
       const domOffset = instance.scrollElement?.scrollTop ?? offset
@@ -237,20 +246,10 @@ export function createTableVirtualizer<Key extends string | number>(
     } finally {
       applyingConfiguration = false
     }
-    if (changed && next.keys && instance.itemSizeCache.size) {
-      const { keys: nextKeys } = next
-      const previousKeys = previous.keys
-      // An append retains every measured row. Check before allocating a set
-      // for the full log or table.
-      const appended =
-        previousKeys &&
-        nextKeys.length > previousKeys.length &&
-        previousKeys.every((key, index) => key === nextKeys[index])
-      if (!appended) {
-        const current = new Set(nextKeys)
-        for (const key of instance.itemSizeCache.keys())
-          if (!current.has(key as Key)) instance.itemSizeCache.delete(key)
-      }
+    if (changed && !appended && nextKeys && instance.itemSizeCache.size) {
+      const current = new Set(nextKeys)
+      for (const key of instance.itemSizeCache.keys())
+        if (!current.has(key as Key)) instance.itemSizeCache.delete(key)
     }
     previous = next
     return { anchor }
@@ -327,6 +326,11 @@ export function createTableVirtualizer<Key extends string | number>(
       (items().at(-1)?.end ?? options.scrollMargin ?? 0) -
       (options.scrollMargin ?? 0),
     getKeys: visibleKeys,
+    /** Viewport indexes before overscan adds extra rendered rows. */
+    getVisibleRange: () => {
+      if (!items().length || !instance.range) return undefined
+      return { ...instance.range, count: instance.options.count }
+    },
     getItems: items,
     getItem: (key: Key) => lookup().get(key),
     getTotalSize: () => window().total,
@@ -353,7 +357,7 @@ export function createTableVirtualizer<Key extends string | number>(
     scrollToKey: (key: Key) => {
       const index =
         options.mode === 'measured'
-          ? options.keys.indexOf(key)
+          ? (untrack(measuredIndexes).get(key) ?? -1)
           : (options.getIndexForKey?.(key) ?? lookup().get(key)?.index ?? -1)
       if (index >= 0) {
         cancelAnchor()
@@ -368,6 +372,8 @@ export function createTableVirtualizer<Key extends string | number>(
     /** Exposed for geometry diagnostics, never used to store Table records. */
     instance,
   } satisfies VirtualWindow<Key> & {
+    getVisibleRange: () =>
+      { startIndex: number; endIndex: number; count: number } | undefined
     getItems: () => Array<VirtualItem>
     getItem: (key: Key) => VirtualItem | undefined
     observeRow: (element: () => HTMLElement | undefined, key: Key) => void

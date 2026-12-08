@@ -105,7 +105,7 @@ Use `TableDescription` and `TableViewBindings<Row, Meta, D>` for one table.
 Use `LayoutDescription<ViewId>` and `LayoutViewBindings<D>` for a dashboard composition.
 `D` is the type of the particular description.
 The [compile examples](../tests/contracts/generator-contract.ts) cover two unrelated record shapes and layouts.
-Missing actions, choices, custom renderers, and referenced views produce type errors.
+Missing bindings for actions, choices, reference sources, custom renderers, and views produce type errors.
 The tests also reject incompatible field controls, choice values, aliases, and layout references.
 
 #### Forms
@@ -129,8 +129,32 @@ A literal boolean requires a custom control because a toggle requests both value
 Select bindings supply current typed choices through accessors.
 An accessor is a function that reads the current value.
 Numeric fields use the shared [numeric input](inputs.md#numeric-inputs) through `control: 'number'`.
-Optional and nullable numbers declare their empty policy explicitly. Other unsupported scalar types use custom field components.
-This limit avoids adding a second numeric draft or conversion policy.
+
+Use `control: 'decimal'` on a string field to keep exact decimal digits.
+Set `min` and `max` as decimal text. Set `maxFractionDigits` to limit the digits after the period.
+Use a custom field for decimal edits if the field type lists fixed string values. [Decimal input](inputs.md#decimal-input)
+
+Set an explicit empty policy for a number or decimal field that accepts `undefined` or `null`.
+If the field allows `undefined`, use `empty: 'undefined'`. If the field allows `null`, use `empty: 'null'`.
+If the field requires a string or number, the policy defaults to `empty: 'reject'`.
+Invalid drafts block FormView submission before application validation.
+
+Decimal controls work in repeated rows. Read-only decimal fields show the accepted value through `FieldValue`.
+
+Use `control: 'reference'` on a field of type `string` to choose a record from server results.
+Use nonempty record IDs. The form stores an empty string when the user clears the selection.
+A required reference field must have a selection before FormView calls application validation.
+
+Set `bindings.references[field]` to a `FormReferenceSource` object or an accessor that returns one.
+Supply `options`, `onSearch(query)`, and `onLoadMore()`.
+Set `pending` during a request. Set `hasMore` when another page exists.
+Set `minSearchLength` on the source to change the default of 3 characters.
+Set `searchDelay` on the source to change the default wait of 150 milliseconds.
+Supply the accepted option in `selected` even when it falls outside the current results.
+If `selected` does not match the accepted ID, the field shows the ID.
+A read-only field shows the selected label through `FieldValue`.
+The application owns requests and decides which results to accept. [Reference select](inputs.md#reference-select)
+
 Custom field props preserve the field's value type and request changes through the existing contract.
 The surrounding field supplies labels, help, errors, and accessibility associations.
 Custom controls must honor the supplied DOM identity and existing Field context.
@@ -322,7 +346,8 @@ Date-only values retain their calendar day. Datetime values use the configured z
 The `browser` zone resolves after hydration through the existing timezone helper.
 
 TableView formats ordinary cells. A custom cell renderer takes precedence over the declared format.
-FormView formats a built-in field when its application binding marks that field read-only.
+FormView applies formats to read-only built-in fields that display raw values.
+Reference fields display the selected label.
 Editable fields retain their controls, draft handling, and raw values.
 A custom field component retains ownership of its presentation.
 Input date patterns remain on the date control description. Display patterns belong to `formatOptions`.
@@ -363,12 +388,38 @@ Repeated fields accept optional labels, help, spans, and one to three columns pe
 Labels default to field keys, including the group field.
 Nested repeated groups are outside this contract.
 
-Supply `bindings.repeated[field]` with `rowKey` and `createRow`.
+Set `layout: 'compact'` on the repeat description to put each row on one line in a wide container.
+FormView shows the field labels once as column headings. Each control keeps its own label for screen readers.
+Remove row appears at the end of the line when available. Add row appears below the list when available.
+Field and row errors appear below the controls.
+
+Below a container width of `36rem`, FormView uses the stacked layout with each field's label visible.
+The stacked layout is the default. It uses `columns` and field spans.
+
+Supply `bindings.repeated[field]` with `rowKey`.
 The key function supplies a nonempty unique string for each accepted row.
-The factory runs only when the user requests Add row.
-Use stable application keys. Changing a row's key replaces its controls and drafts.
-Nested select choices and custom components belong to that repeated binding.
-Their types follow the scalar row fields.
+Use stable keys. Changing a row's key replaces its controls and drafts.
+
+Supply `createRow` to show Add row. FormView calls it when the user adds a row.
+Set `maxRows` to disable Add row when the accepted list reaches that length.
+Use `removeEnabled(row)` to choose which rows show Remove row.
+If it returns `false`, FormView hides the action for that row.
+
+Use `readOnly(field, row)` and `disabled(field, row)` to set state for individual fields.
+FormView reads both functions with the current accepted row.
+Read-only fields use the shared FieldValue output.
+Reference fields show the selected label. Other fields use their declared format, if present.
+Custom fields and password controls keep their own display.
+Other fields in the row keep their controls, drafts, and focus.
+
+Supply `choices[field](row)` for a select field inside a row.
+The function receives the current accepted row and can also take no arguments.
+If the selected value leaves the choice list, the field keeps showing it until the application changes the value.
+Custom fields in a repeated group receive the current accepted record as `CustomFieldProps.row`.
+
+Set `bindings.repeated[group].references[field]` to a source object or a function that returns one.
+FormView passes the current accepted row to the function.
+Use that row in the search and paging callbacks to request results for the row.
 
 Add, remove, and scalar edits request a new list through the existing `form.setValue` path.
 The application accepts or rejects that request through its existing value callback.
@@ -382,10 +433,13 @@ Use `errors.fields[field]` for a group message and `errors.rows[field][rowKey]` 
 A row's `fields` map supplies scalar errors. Its `row` property supplies the row message.
 Native fieldsets name groups and rows. Existing Field controls associate labels, help, and scalar errors.
 Row fieldsets also reference their row message.
-Nested numeric and date drafts use the existing form-level guard before the single submit operation.
+The form guard blocks submission for invalid numeric and date drafts or missing required references.
 Accepted additions focus the new row when focus remains on Add row.
-Accepted removal returns focus to Add row when focus remains on the removed action.
+After an accepted removal, FormView restores focus if the removed action had focus and the user stayed in place.
+If Add row is present, it receives focus even at the limit. Otherwise, focus goes to the group.
 Rejected changes retain the accepted controls and focus.
+
+Open `?gallery=repeated-fields` to pick a customer, edit exact decimals, or try fixed and capped lists.
 
 #### Record details
 

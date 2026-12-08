@@ -36,6 +36,7 @@ import { galleryActionCases } from './action-cases.mjs'
 import { galleryTimeCases } from './time-cases.mjs'
 import { galleryFormCases } from './form-cases.mjs'
 import { galleryLoadingCases } from './loading-cases.mjs'
+import { tableLoadMoreCases } from './table-load-more-cases.mjs'
 import {
   choiceControl,
   selectValue,
@@ -89,12 +90,14 @@ const catalog = [
   ['icons', 'Icons'],
   ['input-decoration', 'Input decoration'],
   ['form-actions', 'Form actions'],
+  ['repeated-fields', 'Decimal and repeated fields'],
   ['column-controls', 'Column controls and row actions'],
   ['subtables', 'Sub-tables'],
   ['everything', 'Everything form'],
   ['fields', 'Fields'],
   ['buttons', 'Buttons'],
   ['choices', 'Select and combobox'],
+  ['reference-select', 'Reference select'],
   ['booleans', 'Checkbox, switch and radio'],
   ['numbers', 'Numbers'],
   ['locale-direction', 'Locale and direction'],
@@ -110,10 +113,12 @@ const catalog = [
   ['overlays', 'Popover, menu and tooltip'],
   ['dialogs', 'Dialogs and confirmations'],
   ['display', 'Display and status'],
+  ['toast-provider', 'Toast notifications'],
   ['avatar', 'Avatar'],
   ['hover-card', 'Hover card'],
   ['table', 'Table'],
   ['pagination', 'Pagination and header actions'],
+  ['table-load-more', 'Load more rows on scroll'],
 ]
 
 const applicationBlocks = new Set([
@@ -395,6 +400,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await appearanceCases({ page, url, record })
   await galleryLoadingCases({ page, url, record })
   await galleryFormCases({ page, url, record })
+  await tableLoadMoreCases({ page, url, record })
   await galleryTimeCases({ page, url, record, reviewPage })
   await galleryCommandCases({ page, url, record })
   await galleryCommandLinkCases({ url, record, reviewPage })

@@ -303,6 +303,12 @@ export const entries = [
     states: ['normal'],
   },
   {
+    id: 'repeated-fields',
+    label: 'Decimal and repeated fields',
+    group: 'Forms',
+    states: ['normal'],
+  },
+  {
     id: 'column-controls',
     label: 'Column controls and row actions',
     group: 'Tables',
@@ -335,6 +341,12 @@ export const entries = [
     states: ['normal', 'disabled'],
   },
   { id: 'choices', label: 'Select and combobox', group: 'Forms', states },
+  {
+    id: 'reference-select',
+    label: 'Reference select',
+    group: 'Forms',
+    states: ['normal'],
+  },
   {
     id: 'booleans',
     label: 'Checkbox, switch and radio',
@@ -424,6 +436,12 @@ export const entries = [
     states: ['normal'],
   },
   {
+    id: 'toast-provider',
+    label: 'Toast notifications',
+    group: 'Components',
+    states: ['normal'],
+  },
+  {
     id: 'avatar',
     label: 'Avatar',
     group: 'Components',
@@ -469,6 +487,12 @@ export const entries = [
   {
     id: 'pagination',
     label: 'Pagination and header actions',
+    group: 'Tables',
+    states: ['normal'],
+  },
+  {
+    id: 'table-load-more',
+    label: 'Load more rows on scroll',
     group: 'Tables',
     states: ['normal'],
   },

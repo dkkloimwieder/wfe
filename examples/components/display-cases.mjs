@@ -1,5 +1,6 @@
 import { loadPage, withCleanup } from '../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
+import { expect } from '@playwright/test'
 export async function displayCases({ createPage, url, record }) {
   const page = await createPage()
   const settle = () =>
@@ -14,6 +15,34 @@ export async function displayCases({ createPage, url, record }) {
     await settle()
   }
   await withCleanup(async () => {
+    await record(
+      'gallery: toast provider shows each tone and updates and dismisses a toast',
+      async () => {
+        await loadPage(page, `${url}?gallery=toast-provider`)
+        const region = page.getByRole('region', { name: 'Notifications' })
+        const toast = (tone) =>
+          region.locator(`[data-slot="toast-root"][data-tone="${tone}"]`)
+        for (const [tone, title] of [
+          ['neutral', 'Export started'],
+          ['success', 'Record saved'],
+          ['warning', 'Storage almost full'],
+          ['danger', 'Export failed'],
+        ]) {
+          await page.getByRole('button', { name: `Show ${tone} toast` }).click()
+          await expect(
+            toast(tone).getByRole('heading', { name: title }),
+          ).toBeVisible()
+        }
+        await page.getByRole('button', { name: 'Update latest toast' }).click()
+        await expect(toast('danger')).toContainText(
+          'The application updated this notification.',
+        )
+        await page.getByRole('button', { name: 'Dismiss latest toast' }).click()
+        await expect(toast('danger')).toHaveCount(0)
+        await expect(toast('warning')).toBeVisible()
+      },
+    )
+
     const open = async (query = '') => {
       await loadPage(page, `${url}?display=1${query}`, {
         ready: () => page.waitForFunction(() => Boolean(window.displayFixture)),

@@ -108,6 +108,7 @@ The root exports styled controls, display components, Table, and density helpers
 Control subpaths include `select`, `combobox`, `fields`, `checkbox`, `switch`, and `radio-group`.
 Overlay subpaths include `dialog`, `alert-dialog`, `sheet`, `popover`, `dropdown-menu`, and `tooltip`.
 The `display` and `toast` subpaths expose status and notification components.
+Mount `ToastProvider` to show notifications from application code. [Toast notifications](display.md#toast-notifications)
 The `table` subpath exports Table presentation, column controls, and the native engine.
 The `virtual` subpath exports the shared virtual binding and renderer.
 The `events` subpath exports owned native event binding.
@@ -284,8 +285,11 @@ Generated action and submit labels default to their operation IDs.
 These presentation fallbacks preserve accepted values, callbacks, control identities, and existing table header aliases.
 
 Generated fields and columns accept shared formats with separate display configuration.
-FormView applies formats to read-only built-in fields. Editable controls retain their input configuration and raw values.
+FormView applies formats to read-only built-in fields that display raw values.
+Reference fields display the selected label.
+Editable controls retain their input configuration and raw values.
 Custom fields and cell renderers retain their presentation.
+
 FieldValue supplies a shared read-only output with field associations.
 The short-hash format shows eight Unicode codepoints and exposes the full string through its title and accessible label.
 

@@ -530,7 +530,7 @@ Keep each accepted range object immutable and return a new object to accept a re
 Without `value`, commands update the local selection immediately and also report through `onChange`.
 The public controller provides `select`, `move`, `selectRow`, `selectColumn`, `selectAll`, `clear`, and `copyText`.
 
-A row or column order change clears the range.
+A row or column order change clears the range unless rows are added at the end.
 Filtering, hiding columns, and collapsing groups also clear it when the supplied ID sequences change.
 Equivalent ID sequences, width changes, and record value changes preserve the range.
 If a controlled application rejects clearing, the component still hides the obsolete range and prevents copying it.
@@ -695,6 +695,30 @@ Both components share headers, cells, group rows, and row details. ReadOnlyTable
 Use a stable `renderCell` callback for stateful record content. Read `cell.getValue()` inside reactive JSX. Column movement retains mounted cell owners. Hiding a column or removing a row disposes its cells.
 
 Use `renderBody` with `VirtualRows` and `TableRow` for application-owned virtual rendering. The replacement body supplies rows, groups, and details. Use the existing `.table-scroll` element as the scroller.
+
+#### Load more rows on scroll
+
+Pass `loadMore` to `Table` or `ReadOnlyTable` to request another batch of rows.
+Use the same window from `createTableVirtualizer` for `loadMore.window` and `VirtualRows`.
+Set up the window for the rows already loaded.
+For `ReadOnlyTable`, use `scrollRef` to pass the results scroller to the virtualizer.
+Use either `loadMore` or pagination. If pagination is active, it takes precedence.
+
+If five or fewer rows remain below the visible range, the table calls `loadMore.onLoadMore`.
+The table makes one request for each loaded end while `hasMore` is true and `pending` is false.
+A different source row count, last source row ID, or `resultKey` gives the table a new end.
+The table can request more on mount if the loaded rows fit in the viewport.
+The application loads the first batch when the table starts empty.
+
+Set `pending` while the application loads rows. The table shows a status row, which uses `messages.loadingMoreRows`.
+Append the next batch with stable row IDs. The table keeps its scroll position, selection, and active cell.
+Set `hasMore` to false when the application reaches the end.
+
+For server filters, start the new query in `onApplyFilters` and set `pending` during the request.
+When the application accepts the first batch for that query, replace the rows and change `resultKey`.
+The application owns requests, stale responses, and retries.
+
+Open `?gallery=table-load-more` to scroll through pages in `Table` and `ReadOnlyTable`.
 
 ### Application ownership
 

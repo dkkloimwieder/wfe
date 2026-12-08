@@ -106,6 +106,8 @@ export function ReadOnlyTable<T, M>(
     pagination?: TablePaginationProps
     /** Local paging uses the standard body. Explicit pagination takes precedence. */
     clientPagination?: TableClientPagination
+    /** Connect a virtualizer to the results viewport. */
+    scrollRef?: (element: HTMLDivElement) => void
     /** True enables cell selection over the displayed rows and data columns. */
     selection?: TableSelection | true
     rowDetails?: TableRowDetails
@@ -197,6 +199,7 @@ export function ReadOnlyTable<T, M>(
     | 'cellWrap'
     | 'headerEnd'
     | 'renderBody'
+    | 'loadMore'
   >,
 ) {
   const messages = resolveTableMessages(() => props.messages)
@@ -491,6 +494,7 @@ export function ReadOnlyTable<T, M>(
   const pagination = () =>
     props.pagination ??
     (clientConfiguration() ? clientPaging.pagination : undefined)
+  const loadMore = () => (pagination() ? undefined : props.loadMore)
   const visibleRowIds = createMemo(
     () => {
       if (!grouped()) return clientPaging.rows() ?? table.getRowIds()
@@ -516,6 +520,7 @@ export function ReadOnlyTable<T, M>(
   const selection = () =>
     props.selection === true ? localSelection() : props.selection
   let scrollElement: HTMLDivElement | undefined
+  const scrollRef = untrack(() => props.scrollRef)
   createRenderEffect(clientPaging.rows, (ids) => {
     if (ids && scrollElement) scrollElement.scrollTop = 0
   })
@@ -1129,6 +1134,7 @@ export function ReadOnlyTable<T, M>(
         tabindex={selection() ? -1 : 0}
         ref={(node) => {
           scrollElement = node
+          scrollRef?.(node)
         }}
         role="region"
         aria-label={messages.results(props.title ?? messages.readOnlyRecords)}
@@ -1153,6 +1159,7 @@ export function ReadOnlyTable<T, M>(
           cellWrap={props.cellWrap}
           headerEnd={props.headerEnd}
           renderBody={props.renderBody}
+          loadMore={loadMore()}
           rowIds={clientPaging.rows()}
           displayKeys={clientPaging.displayKeys()}
           columnAlignment={alignment()}
@@ -1203,7 +1210,7 @@ export function ReadOnlyTable<T, M>(
             </>
           )}
         />
-        <Show when={!table.getFilteredRowIds().length}>
+        <Show when={!table.getFilteredRowIds().length && !loadMore()?.pending}>
           <Show
             when={props.emptyResults}
             fallback={

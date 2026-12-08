@@ -20,8 +20,10 @@ import { DecorationGeometryExample } from './DecorationGeometryExample'
 import { InputDecorationExample } from './InputDecorationExample'
 import { ColumnControlsApp } from '../../shared/controls/ColumnControlsApp'
 import { FormActionsExample } from './FormActionsExample'
+import { RepeatedFieldsExample } from './RepeatedFieldsExample'
 import { ContextControls } from '../../shared/controls/ContextControls'
 import { PaginationExample } from './PaginationExample'
+import { TableLoadMoreExample } from './TableLoadMoreExample'
 import { EntryExample } from './EntryExample'
 import { DashboardLayoutExample } from './DashboardLayoutExample'
 import { SubTables } from '../../shared/controls/SubTables'
@@ -51,9 +53,11 @@ import {
   resizableLifecycle,
 } from '../../shared/controls/ResizableControls'
 import { MatchingChoices } from './MatchingChoices'
+import { ReferenceSelectExample } from './ReferenceSelectExample'
 import { BooleanControls } from '../BooleanControls'
 import { OverlayControls } from '../OverlayControls'
 import { DisplayControls } from '../DisplayControls'
+import { ToastProviderExample } from './ToastProviderExample'
 import {
   Fields,
   Buttons,
@@ -89,6 +93,7 @@ const views = {
   'decoration-geometry': DecorationGeometryExample,
   'input-decoration': InputDecorationExample,
   'form-actions': FormActionsExample,
+  'repeated-fields': RepeatedFieldsExample,
   'column-controls': () => (
     <div class="gallery-table">
       <ColumnControlsApp />
@@ -96,6 +101,7 @@ const views = {
   ),
   contexts: ContextControls,
   pagination: PaginationExample,
+  'table-load-more': TableLoadMoreExample,
   entry: EntryExample,
   'dashboard-layout': DashboardLayoutExample,
   everything: EverythingForm,
@@ -118,9 +124,11 @@ const views = {
   accordion: AccordionControls,
   resizable: ResizableControls,
   choices: MatchingChoices,
+  'reference-select': ReferenceSelectExample,
   booleans: BooleanControls,
   overlays: OverlayControls,
   display: DisplayControls,
+  'toast-provider': ToastProviderExample,
   meter: MeterExample,
   'summary-list': SummaryListExample,
   'locale-direction': LocaleExample,

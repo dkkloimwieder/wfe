@@ -5,6 +5,7 @@ These components present values and status. They share styling and accessibility
 Contents
 
 - [Status tiles](#status-tiles)
+- [Toast notifications](#toast-notifications)
 - [Status and display messages](#status-and-display-messages)
 - [Tooltips](#tooltips)
 - [Avatars](#avatars)
@@ -90,6 +91,28 @@ Supply the value, state, and optional detail. Own thresholds, requests, polling,
 
 Open `?gallery=dashboard-layout` for tiles in a responsive row.
 
+## Toast notifications
+
+A toast is a notification that leaves the rest of the page usable.
+
+Import `ToastProvider` and `useToaster` from `@wfe/components/toast` or `@wfe/components`. Mount one `ToastProvider` around the part of the app that sends notifications. Call `useToaster()` in a child component. Call its methods from client event handlers or pass them to other client code. [Toast example](components.md#toast)
+
+| Method                | Behavior                                                   |
+| --------------------- | ---------------------------------------------------------- |
+| `show(notification)`  | Adds a toast and returns its ID.                           |
+| `update(id, changes)` | Changes the supplied fields on a visible or waiting toast. |
+| `dismiss(id)`         | Removes a visible or waiting toast.                        |
+
+Supply a text `title`. You can add a `description` and choose `neutral`, `success`, `warning`, or `danger` for `tone`. The default tone is `neutral`. An optional `action` contains a button `label` and an `onClick` callback. The action leaves the toast open unless the callback dismisses it.
+
+The provider shows up to `maxVisible` toasts. The default limit is three. Toasts wait in the order that you add them. The timer starts when the toast appears and defaults to 5,000 milliseconds. Set `duration` to choose a different time. Set `persistent: true` to keep the toast open until dismissal.
+
+Hover or focus pauses the timer for that toast. Changes to its duration or persistent setting reset its timer. Press Escape while focus is inside a toast to dismiss it. The stack appears and disappears without animation.
+
+A live region prompts screen readers to announce text changes. The provider uses one to announce the title and description of each visible toast.
+
+Pass `messages` to change the region label and close button text. The application supplies the title, description, and action label. Use `Toast` and its parts when your application controls each notification through JSX.
+
 ## Status and display messages
 
 Display message overrides replace owned labels and status text.
@@ -125,7 +148,7 @@ export function ActiveStatus() {
 
 These exports are available from `@wfe/components`. AlertDialog also exports its contract from `@wfe/components/alert-dialog`.
 
-Toast.Region supplies messages to its contained Toast roots. A root can override those messages for its own notification. Toast.CloseButton can override them again. Explicit `aria-label` and button children take precedence. Notification titles, descriptions, and other caller content are unchanged. Live-region priority, dismissal, keyboard handling, and timer behavior remain the same.
+`ToastProvider` passes its messages to the shared `Toast.Region`. `Toast.Region` supplies messages to the toasts inside it. Each `Toast` can override those messages. `Toast.CloseButton` can override them again. Explicit `aria-label` and button children take precedence.
 
 AlertDialog supplies its cancel message to AlertDialog.Cancel. The trigger and outside pointer input leave an open alert dialog in place. Escape targets Cancel, or the close button when Cancel is absent. It activates the target only if the button is enabled. The cancel part also accepts a partial messages override. Explicit cancel children and `aria-label` keep their existing precedence. The application supplies the alert title, description, and action text. Generic Dialog.CloseButton has no default label to translate.
 
@@ -142,6 +165,7 @@ Supply message overrides and application content. Choose formatting locale and t
 ### Gallery
 
 Open `?gallery=display` for display controls and notifications. Open `?gallery=dialogs` for AlertDialog.
+Open `?gallery=toast-provider` to show notifications in four tones and update or dismiss the latest one.
 
 ## Tooltips
 

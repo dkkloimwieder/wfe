@@ -35,25 +35,38 @@ function quote(value: string) {
 /** UI selection only. Applications supply order, available data and copy text. */
 export function createTableSelection(options: TableSelectionOptions) {
   let previous:
-    | { rows: ReturnType<typeof axis>; columns: ReturnType<typeof axis> }
+    | {
+        rows: ReturnType<typeof axis>
+        columns: ReturnType<typeof axis>
+        order: symbol
+      }
     | undefined
   const axes = createMemo(() => {
     const rows = options.rows(),
       columns = options.columns()
-    if (
-      previous &&
-      sameIds(rows, previous.rows.ids) &&
-      sameIds(columns, previous.columns.ids)
-    )
-      return previous
-    return (previous = { rows: axis(rows), columns: axis(columns) })
+    if (previous && sameIds(columns, previous.columns.ids)) {
+      const priorRows = previous.rows.ids
+      if (
+        rows.length >= priorRows.length &&
+        priorRows.every((id, index) => id === rows[index])
+      ) {
+        if (rows.length === priorRows.length) return previous
+        return (previous = { ...previous, rows: axis(rows) })
+      }
+    }
+    return (previous = {
+      rows: axis(rows),
+      columns: axis(columns),
+      order: Symbol(),
+    })
   })
   const [revision, setRevision] = createSignal(0)
-  let local = { value: options.defaultValue, axes: untrack(axes) }
+  const order = () => axes().order
+  let local = { value: options.defaultValue, order: untrack(order) }
   const controlledValue = createMemo(() => options.value?.())
   const controlledState = createMemo(() => ({
     value: controlledValue(),
-    axes: untrack(axes),
+    order: untrack(order),
   }))
   function accepted() {
     if (options.value) return controlledState()
@@ -65,7 +78,7 @@ export function createTableSelection(options: TableSelectionOptions) {
     const range = state.value
     if (!range) return
     const order = axes()
-    if (order !== state.axes) return
+    if (order.order !== state.order) return
     const ar = order.rows.index.get(range.anchor.row),
       fr = order.rows.index.get(range.focus.row)
     const ac = order.columns.index.get(range.anchor.column),
@@ -88,15 +101,15 @@ export function createTableSelection(options: TableSelectionOptions) {
   }
   function change(range: TableSelectionRange | undefined) {
     if (!options.value) {
-      local = { value: range, axes: untrack(axes) }
+      local = { value: range, order: untrack(order) }
       setRevision((value) => value + 1)
     }
     untrack(() => options.onChange?.(range))
   }
   createEffect(
-    () => ({ accepted: accepted(), axes: axes() }),
+    () => ({ accepted: accepted(), order: order() }),
     (state) => {
-      if (state.accepted.value && state.accepted.axes !== state.axes)
+      if (state.accepted.value && state.accepted.order !== state.order)
         change(undefined)
     },
   )

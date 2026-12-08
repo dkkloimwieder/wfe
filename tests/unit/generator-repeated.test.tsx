@@ -5,7 +5,11 @@ import { createForm } from '@wfe/form'
 import type { FormErrors, FormSnapshot } from '@wfe/form'
 import { Input } from '@wfe/components'
 import { FormView } from '@wfe/generator'
-import type { FormDescription, CustomFieldProps } from '@wfe/generator'
+import type {
+  FormDescription,
+  CustomFieldProps,
+  RepeatedFieldBinding,
+} from '@wfe/generator'
 
 interface Row {
   key: string
@@ -40,7 +44,16 @@ const settle = async () => {
   await Promise.resolve()
   flush()
 }
-function mount() {
+type RowOptions = Omit<
+  RepeatedFieldBinding<Row, never>,
+  'rowKey' | 'createRow'
+> & {
+  fixed?: boolean
+  layout?: 'stacked' | 'compact'
+  nameFormat?: 'short-hash'
+}
+
+function mount({ fixed, layout, nameFormat, ...rowOptions }: RowOptions = {}) {
   const [values, setValues] = createSignal<Readonly<Values>>(initial)
   const [disabled, setDisabled] = createSignal(false)
   const [readOnly, setReadOnly] = createSignal(false)
@@ -62,7 +75,7 @@ function mount() {
   }))
   let form!: ReturnType<typeof createForm<Values>>
   const children = [
-    { field: 'name', control: 'text', help: 'Row name' },
+    { field: 'name', control: 'text', help: 'Row name', format: nameFormat },
     { field: 'quantity', control: 'number', empty: 'null' },
     { field: 'active', control: 'checkbox' },
   ] as const
@@ -85,6 +98,7 @@ function mount() {
                 {
                   field: 'entries',
                   control: 'repeat',
+                  layout,
                   columns: 2,
                   help: 'Repeated values',
                   fields: reversedFields() ? [...children].reverse() : children,
@@ -98,7 +112,11 @@ function mount() {
             disabled,
             readOnly,
             repeated: {
-              entries: { rowKey: (row) => row.key, createRow: factory },
+              entries: {
+                rowKey: (row) => row.key,
+                createRow: fixed ? undefined : factory,
+                ...rowOptions,
+              },
             },
           }}
         />
@@ -130,7 +148,8 @@ function mount() {
 }
 test('repeated records reuse named scalar controls and row fieldsets without initial requests', () => {
   const h = mount()
-  expect(h.getByRole('group', { name: 'entries' })).toBeTruthy()
+  const group = h.getByRole('group', { name: 'entries' })
+  expect(group.querySelector('.ui-form-repeat-header')).toBeNull()
   expect(
     within(h.row('a')).getByRole('textbox', { name: 'name' }),
   ).toHaveProperty('value', 'First')
@@ -142,6 +161,61 @@ test('repeated records reuse named scalar controls and row fieldsets without ini
   )
   expect(h.factory).not.toHaveBeenCalled()
   expect(h.change).not.toHaveBeenCalled()
+})
+test('compact rows share headers and keep named controls and row actions', async () => {
+  const h = mount({
+    layout: 'compact',
+    maxRows: 2,
+    removeEnabled: (row) => row.key === 'b',
+    disabled: (field, row) => field === 'active' && row.key === 'a',
+  })
+  const group = h.getByRole('group', { name: 'entries' })
+  const headers = group.querySelectorAll('.ui-form-repeat-header')
+  expect(headers).toHaveLength(1)
+  const header = headers[0]!
+  expect(header.getAttribute('aria-hidden')).toBe('true')
+  const headings = () => Array.from(header.children, (cell) => cell.textContent)
+  expect(headings()).toEqual(['name', 'quantity', 'active'])
+  const first = within(h.row('a'))
+  const name = first.getByRole('textbox', { name: 'name' })
+  expect(first.getByRole('checkbox', { name: 'active' })).toHaveProperty(
+    'disabled',
+    true,
+  )
+  expect(first.queryByRole('button', { name: /Remove entries row/ })).toBeNull()
+  const remove = within(h.row('b')).getByRole('button', {
+    name: /Remove entries row/,
+  })
+  const add = h.getByRole('button', { name: 'Add row' })
+  expect(h.row('b').nextElementSibling?.contains(add)).toBe(true)
+  expect(add.getAttribute('aria-disabled')).toBe('true')
+  h.setReversedFields(true)
+  await settle()
+  expect(headings()).toEqual(['active', 'quantity', 'name'])
+  expect(first.getByRole('textbox', { name: 'name' })).toBe(name)
+  fireEvent.click(remove)
+  await settle()
+  expect(add.getAttribute('aria-disabled')).toBeNull()
+})
+test('compact rows retain field and row error associations', async () => {
+  const h = mount({ layout: 'compact', fixed: true })
+  h.errors({
+    rows: {
+      entries: { a: { fields: { active: 'Required' }, row: 'Review row' } },
+    },
+  })
+  expect(await h.form.submit()).toEqual({ status: 'invalid' })
+  await settle()
+  const row = h.row('a')
+  const active = within(row).getByRole('checkbox', { name: 'active' })
+  const descriptions = active.getAttribute('aria-describedby')?.split(' ')
+  expect(
+    descriptions?.map((id) => document.getElementById(id)?.textContent),
+  ).toContain('Required')
+  expect(
+    document.getElementById(row.getAttribute('aria-describedby')!)?.textContent,
+  ).toBe('Review row')
+  expect(h.queryByRole('button', { name: 'Add row' })).toBeNull()
 })
 test('add, row edit and remove use the existing accepted-value request path', async () => {
   const h = mount()
@@ -311,6 +385,93 @@ test('adding focuses an accepted new row and removing it restores the add action
   await settle()
   expect(document.activeElement).toBe(add)
 })
+test('fixed lists hide Add row and restore group focus after an allowed removal', async () => {
+  const h = mount({ fixed: true, removeEnabled: (row) => row.active })
+  const group = h.getByRole('group', { name: 'entries' })
+  expect(h.queryByRole('button', { name: 'Add row' })).toBeNull()
+  expect(
+    within(h.row('b')).queryByRole('button', { name: /Remove entries row/ }),
+  ).toBeNull()
+  const remove = within(h.row('a')).getByRole('button', {
+    name: /Remove entries row/,
+  })
+  remove.focus()
+  fireEvent.click(remove)
+  await settle()
+  expect(h.values().entries).toEqual([initial.entries[1]])
+  expect(document.activeElement).toBe(group)
+})
+
+test('Add row uses the accepted count and becomes available after removal', async () => {
+  const h = mount({ maxRows: 1 })
+  const add = h.getByRole('button', { name: 'Add row' })
+  expect(add.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(add)
+  expect(h.factory).not.toHaveBeenCalled()
+  const firstRemove = within(h.row('a')).getByRole('button', {
+    name: /Remove entries row/,
+  })
+  firstRemove.focus()
+  fireEvent.click(firstRemove)
+  await settle()
+  expect(add.getAttribute('aria-disabled')).toBe('true')
+  expect(document.activeElement).toBe(add)
+  fireEvent.click(
+    within(h.row('b')).getByRole('button', { name: /Remove entries row/ }),
+  )
+  await settle()
+  expect(add.getAttribute('aria-disabled')).toBeNull()
+  expect(document.activeElement).toBe(add)
+  fireEvent.click(add)
+  await settle()
+  expect(h.factory).toHaveBeenCalledTimes(1)
+  expect(add.getAttribute('aria-disabled')).toBe('true')
+})
+
+test('row field state updates without replacing a sibling draft or moving focus', async () => {
+  const readOnlyName = '0123456789'
+  const h = mount({
+    nameFormat: 'short-hash',
+    readOnly: (field, row) => field === 'name' && row.name === readOnlyName,
+    disabled: (field, row) => field === 'active' && row.name === readOnlyName,
+  })
+  const first = within(h.row('a'))
+  const quantity = first.getByRole<HTMLInputElement>('textbox', {
+    name: 'quantity',
+  })
+  const active = first.getByRole<HTMLInputElement>('checkbox', {
+    name: 'active',
+  })
+  quantity.focus()
+  fireEvent.input(quantity, { target: { value: '-' } })
+  h.setValues({
+    ...initial,
+    entries: [
+      { ...initial.entries[0]!, name: readOnlyName },
+      initial.entries[1]!,
+    ],
+  })
+  await settle()
+  expect(first.queryByRole('textbox', { name: 'name' })).toBeNull()
+  expect(first.getByRole('status', { name: 'name' }).textContent).toBe(
+    '01234567',
+  )
+  expect(active.disabled).toBe(true)
+  expect(
+    within(h.row('b')).getByRole('checkbox', { name: 'active' }),
+  ).toHaveProperty('disabled', false)
+  expect(first.getByRole('textbox', { name: 'quantity' })).toBe(quantity)
+  expect(quantity.value).toBe('-')
+  expect(document.activeElement).toBe(quantity)
+  h.setValues(initial)
+  await settle()
+  expect(first.getByRole('textbox', { name: 'name' })).toHaveProperty(
+    'value',
+    'First',
+  )
+  expect(active.disabled).toBe(false)
+})
+
 test('form submission keeps raw repeated values and calls the application once', async () => {
   const h = mount()
   fireEvent.submit(h.container.querySelector('form')!)
@@ -356,10 +517,11 @@ test('special application keys produce unique associated control IDs', async () 
   for (const input of names) expect(input.labels?.[0]?.htmlFor).toBe(input.id)
   expect(h.queryByRole('alert')).toBeNull()
 })
-test('nested choices and custom fields use their repeated binding and current row key', async () => {
+test('row-aware choices and custom props follow accepted rows without replacing controls', async () => {
   interface ChoiceRow {
     key: string
     mode: 'alpha' | 'beta'
+    preset: 'normal'
     amount: number
   }
   interface ChoiceValues {
@@ -367,17 +529,19 @@ test('nested choices and custom fields use their repeated binding and current ro
   }
   const [values, setValues] = createSignal<Readonly<ChoiceValues>>({
     entries: [
-      { key: 'a', mode: 'alpha', amount: 1 },
-      { key: 'b', mode: 'beta', amount: 2 },
+      { key: 'a', mode: 'alpha', preset: 'normal', amount: 1 },
+      { key: 'b', mode: 'beta', preset: 'normal', amount: 2 },
     ],
   })
   const retained: Array<(amount: number) => void> = []
+  const readChoices = vi.fn()
   const Custom = (props: CustomFieldProps<ChoiceRow, 'amount'>) => {
     retained.push(props.onValueChange)
     return (
       <Input
         id={props.id}
         value={String(props.value)}
+        data-row-amount={props.row?.amount}
         onValueChange={(value) => props.onValueChange(Number(value))}
       />
     )
@@ -401,6 +565,7 @@ test('nested choices and custom fields use their repeated binding and current ro
                 control: 'repeat',
                 fields: [
                   { field: 'mode', control: 'select' },
+                  { field: 'preset', control: 'select' },
                   { field: 'amount', control: 'custom' },
                 ],
               },
@@ -412,17 +577,15 @@ test('nested choices and custom fields use their repeated binding and current ro
           repeated: {
             entries: {
               rowKey: (row) => row.key,
-              createRow: () => ({
-                key: 'new',
-                mode: 'alpha' as const,
-                amount: 0,
-              }),
               choices: {
-                mode: () =>
-                  [
-                    { value: 'alpha', label: 'Alpha' },
-                    { value: 'beta', label: 'Beta' },
-                  ] as const,
+                mode: (row) => {
+                  readChoices(row)
+                  const beta = { value: 'beta', label: 'Beta' } as const
+                  return row.amount < 5
+                    ? [{ value: 'alpha', label: 'Alpha' }, beta]
+                    : [beta]
+                },
+                preset: () => [{ value: 'normal', label: 'Normal' }] as const,
               },
               fields: { amount: Custom },
             },
@@ -435,23 +598,39 @@ test('nested choices and custom fields use their repeated binding and current ro
   const first = h.container.querySelector<HTMLElement>(
     '[data-generator-row="a"]',
   )!
-  const input = within(first).getByRole('textbox', { name: 'amount' })
-  expect(
-    within(first).getByRole('button', { name: /^mode/ }).textContent,
-  ).toContain('Alpha')
+  const row = within(first)
+  const input = row.getByRole('textbox', { name: 'amount' })
+  const mode = row.getByRole('button', { name: /^mode/ })
+  expect(mode.textContent).toContain('Alpha')
+  expect(row.getByRole('button', { name: /^preset/ }).textContent).toContain(
+    'Normal',
+  )
+  expect(input.getAttribute('data-row-amount')).toBe('1')
   setValues({ entries: [...values().entries].reverse() })
   await settle()
+  input.focus()
   fireEvent.input(input, { target: { value: '7' } })
   await settle()
   expect(values().entries.map((row) => [row.key, row.amount])).toEqual([
     ['b', 2],
     ['a', 7],
   ])
-  setValues({ entries: [values().entries[0]!] })
+  expect(values().entries[1]?.mode).toBe('alpha')
+  expect(readChoices).toHaveBeenCalledWith(values().entries[1])
+  expect(row.getByRole('button', { name: /^mode/ })).toBe(mode)
+  expect(mode.textContent).toContain('Alpha')
+  expect(row.getByRole('textbox', { name: 'amount' })).toBe(input)
+  expect(input.getAttribute('data-row-amount')).toBe('7')
+  expect(document.activeElement).toBe(input)
+  const [second, updated] = values().entries
+  setValues({ entries: [second!, { ...updated!, mode: 'beta' }] })
+  await settle()
+  expect(mode.textContent).toContain('Beta')
+  setValues({ entries: [second!] })
   await settle()
   retained[0]!(9)
   await settle()
-  expect(values().entries).toEqual([{ key: 'b', mode: 'beta', amount: 2 }])
+  expect(values().entries).toEqual([second])
 })
 
 test.each(['hidden', 'inert', 'aria-hidden', 'style'])(

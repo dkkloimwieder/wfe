@@ -317,6 +317,8 @@ export function Input(props: InputProps) {
       switch (node.getAttribute('data-slot')) {
         case 'number-input-root':
           return 'NumberInput'
+        case 'decimal-input-root':
+          return 'DecimalInput'
         case 'date-picker-input':
           return 'DatePicker'
         case 'time-picker-input':
@@ -328,13 +330,19 @@ export function Input(props: InputProps) {
     { name: true },
   )
   const state = textControl<HTMLInputElement>(props)
+  const frameSlot = () => {
+    switch (Reflect.get(props, 'data-slot')) {
+      case 'number-input-root':
+        return 'number-input-frame'
+      case 'decimal-input-root':
+        return 'decimal-input-frame'
+      default:
+        return 'input-frame'
+    }
+  }
   return renderAfterRegistration(() => (
     <ControlFrame
-      data-slot={
-        Reflect.get(props, 'data-slot') === 'number-input-root'
-          ? 'number-input-frame'
-          : 'input-frame'
-      }
+      data-slot={frameSlot()}
       decoration={props.decoration}
       frameClass={props.frameClass}
       frameStyle={props.frameStyle}

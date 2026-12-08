@@ -25,6 +25,7 @@
   ],
   "example": "import { createTable, ReadOnlyTable } from '@wfe/components/table'\n\nexport function Example() {\n  const table = createTable({\n    source: { ids: () => ['ada'] as const, get: () => ({ name: 'Ada' }) },\n    columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],\n  })\n  return (\n    <ReadOnlyTable table={table} title=\"Records\" />\n  )\n}",
   "gallery": "table",
+  "notes": "Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)",
   "defaults": {
     "TableWorkspace": {
       "defaultControlsPlacement": "left",
@@ -39,6 +40,11 @@
       "name": "applyFilters",
       "argument": "void",
       "reports": "ReadOnlyTable.onApplyFilters"
+    },
+    {
+      "name": "loadMoreRows",
+      "argument": "void",
+      "reports": "Table.loadMore.onLoadMore"
     },
     {
       "name": "clearFilters",

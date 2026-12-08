@@ -1,0 +1,27 @@
+{
+  "importPath": "@wfe/components/decimal-input",
+  "purpose": "Enter a decimal value with exact digits.",
+  "members": ["DecimalInput"],
+  "example": "import { createSignal } from 'solid-js'\nimport { DecimalInput } from '@wfe/components/decimal-input'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return <DecimalInput aria-label=\"Amount\" value={value()} onValueChange={setValue} />\n}",
+  "gallery": "numbers",
+  "state": ["data-ui-invalid-input"],
+  "slots": [
+    "decimal-input-root",
+    "decimal-input-frame",
+    "decimal-input-error",
+    "decimal-input-hidden-input"
+  ],
+  "actions": [
+    {
+      "name": "setValue",
+      "argument": "string | undefined",
+      "reports": "onValueChange"
+    }
+  ],
+  "defaults": {
+    "DecimalInput": {
+      "inputmode": "decimal",
+      "allowEmpty": true
+    }
+  }
+}

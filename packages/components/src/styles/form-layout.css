@@ -76,3 +76,126 @@
   flex-wrap: wrap;
   gap: var(--ui-gap, 8px);
 }
+
+:where([data-ui]).ui-form-repeat {
+  container: ui-form-repeat / inline-size;
+}
+:where([data-ui]).ui-form-repeat:has(.ui-form-repeat-remove) {
+  --_ui-repeat-remove-track: [remove] minmax(0, 8rem);
+}
+:where([data-ui]) .ui-form-repeat-header {
+  display: none;
+}
+:where([data-ui]) .ui-form-repeat-custom {
+  display: contents;
+}
+
+@container ui-form-repeat (inline-size >= 36rem) {
+  :where([data-ui]) .ui-form-repeat .ui-form-repeat-row.ui-field-group {
+    padding: 0;
+    border: 0;
+  }
+  :where([data-ui]) .ui-form-repeat-row > .ui-field-group-title {
+    display: none;
+  }
+  :where([data-ui]) .ui-form-repeat-row > .ui-form-layout {
+    container: none;
+  }
+  :where([data-ui]) .ui-form-repeat-header {
+    display: grid;
+    align-items: end;
+  }
+  :where([data-ui])
+    :is(
+      .ui-form-repeat-header,
+      .ui-form-repeat-row > .ui-form-layout > .ui-form-grid
+    ) {
+    grid-template-columns:
+      repeat(var(--_ui-repeat-field-count), minmax(0, 1fr))
+      var(--_ui-repeat-remove-track,);
+    column-gap: var(--ui-field-gap, var(--ui-gap, 8px));
+    overflow-wrap: anywhere;
+  }
+  :where([data-ui]) .ui-form-repeat-row > .ui-form-layout > .ui-form-grid {
+    /* Each field shares the control, help, and error tracks for its row. */
+    grid-template-rows:
+      [control] auto
+      [picker-help] auto
+      [field-help] auto
+      [control-error] auto
+      [field-error] auto
+      [row-error] auto;
+    row-gap: 0;
+
+    & > .ui-field[data-generator-field] {
+      grid-column: auto;
+      grid-row: control / row-error;
+      grid-template-rows: subgrid;
+      align-self: stretch;
+      row-gap: 0;
+
+      &
+        > :not(
+          .ui-label,
+          .ui-help,
+          .ui-field-error,
+          .ui-toggle,
+          .ui-date-picker
+        ),
+      & > .ui-toggle > :is(.ui-check-control, .ui-switch-control),
+      & > .ui-date-picker > .ui-input-affix {
+        grid-row: control;
+        align-self: center;
+        min-inline-size: 0;
+      }
+      & > .ui-form-repeat-custom {
+        display: block;
+      }
+      & > :is(.ui-toggle, .ui-date-picker) {
+        grid-row: 1 / -1;
+        grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 0;
+      }
+      & > .ui-label,
+      & > .ui-toggle > .ui-label {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      & > :is(.ui-help, .ui-field-error),
+      & > :is(.ui-toggle, .ui-date-picker) > :is(.ui-help, .ui-field-error) {
+        grid-column: 1;
+        margin-block-start: var(--ui-gap, 8px);
+      }
+      & > .ui-date-picker > .ui-help {
+        grid-row: picker-help;
+      }
+      & > .ui-help,
+      & > .ui-toggle > .ui-help {
+        grid-row: field-help;
+      }
+      & > .ui-field-error,
+      & > .ui-toggle > .ui-field-error {
+        grid-row: field-error;
+      }
+      & > .ui-field-error[data-slot],
+      & > .ui-date-picker > .ui-field-error {
+        grid-row: control-error;
+      }
+    }
+    & > .ui-form-repeat-remove {
+      grid-column: remove;
+      grid-row: control;
+      align-self: center;
+      justify-content: end;
+    }
+    & > .ui-field-error {
+      grid-row: row-error;
+      margin-block-start: var(--ui-gap, 8px);
+    }
+  }
+}

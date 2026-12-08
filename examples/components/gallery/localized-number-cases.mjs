@@ -3,6 +3,19 @@ import { expect } from '@playwright/test'
 import { loadPage } from '../../shared/browser/runner.mjs'
 
 export async function localizedNumberCases({ url, record, reviewPage }) {
+  await record('gallery: DecimalInput keeps exact digits after editing', () =>
+    reviewPage(async (page) => {
+      await loadPage(page, `${url}?gallery=numbers`)
+      const input = page.getByRole('textbox', { name: 'Exact decimal amount' })
+      await expect(input).toHaveValue('9007199254740993.0100')
+      await input.fill('9007199254740995.0200')
+      await input.blur()
+      await expect(input).toHaveValue('9007199254740995.0200')
+      await expect(
+        page.locator('input[type="hidden"][name="exactAmount"]'),
+      ).toHaveValue('9007199254740995.0200')
+    }),
+  )
   for (const preset of reviewPresetIds) {
     await record(
       `gallery: localized NumberInput and steppers in ${preset}`,

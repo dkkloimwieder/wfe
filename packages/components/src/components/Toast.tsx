@@ -8,8 +8,10 @@ import {
   ownedElementEvents,
 } from '../internal/events'
 import {
+  For,
   Show,
   createContext,
+  createMemo,
   createSignal,
   merge,
   omit,
@@ -36,6 +38,7 @@ const ToastMessagesContext =
 const ToastContext = createContext<ReturnType<typeof createToastState> | null>(
   null,
 )
+const ToastAnnouncesContext = createContext(true)
 export type ToastRootProps = JSX.HTMLAttributes<HTMLDivElement> &
   ToastOptions & {
     priority?: 'polite' | 'assertive'
@@ -68,6 +71,7 @@ function ToastSurface(
   },
 ) {
   const state = props.state
+  const announces = useContext(ToastAnnouncesContext)
   if (!isServer) onCleanup(() => props.setNode(undefined))
   const handlers = {
     onPointerEnter(
@@ -128,9 +132,9 @@ function ToastSurface(
     <div
       data-slot="toast-root"
       {...attributes}
-      role="status"
-      aria-live={props.priority ?? 'polite'}
-      aria-atomic="true"
+      role={announces ? 'status' : undefined}
+      aria-live={announces ? (props.priority ?? 'polite') : undefined}
+      aria-atomic={announces ? 'true' : undefined}
       data-ui=""
       class={styledClasses('ui-toast', props.class)}
       ref={[props.setNode, props.ref, events]}
@@ -215,4 +219,152 @@ export const Toast = /* @__PURE__ */ Object.assign(ToastRoot, {
   Description: ToastDescription,
   CloseButton: ToastCloseButton,
 })
+
+export type ToastId = number
+export type ToastTone = 'neutral' | 'success' | 'warning' | 'danger'
+
+export type ToastAction = {
+  label: string
+  onClick: (event: MouseEvent) => void
+}
+
+export type ToastNotification = {
+  title: string
+  description?: string
+  tone?: ToastTone
+  action?: ToastAction
+  duration?: number
+  persistent?: boolean
+}
+
+export type Toaster = {
+  show: (notification: ToastNotification) => ToastId
+  update: (id: ToastId, changes: Partial<ToastNotification>) => void
+  dismiss: (id: ToastId) => void
+}
+
+export type ToastProviderProps = {
+  children?: JSX.Element
+  maxVisible?: number
+  messages?: Partial<ToastMessages>
+}
+
+type ToastEntry = ToastNotification & { id: ToastId }
+
+const ToasterContext = createContext<Toaster>()
+const defaultMaxVisible = 3
+
+export function useToaster(): Toaster {
+  return useContext(ToasterContext)
+}
+
+export function ToastProvider(props: ToastProviderProps) {
+  const [entries, setEntries] = createSignal<readonly ToastEntry[]>([], {
+    ownedWrite: true,
+  })
+  let lastId = 0
+  let active = !isServer
+  if (!isServer) {
+    onCleanup(() => {
+      active = false
+      setEntries([])
+    })
+  }
+
+  const toaster: Toaster = {
+    show(notification) {
+      const id = ++lastId
+      if (active) setEntries((current) => [...current, { ...notification, id }])
+      return id
+    },
+    update(id, changes) {
+      if (active)
+        setEntries((current) =>
+          current.map((entry) =>
+            entry.id === id
+              ? {
+                  ...entry,
+                  ...changes,
+                  id,
+                  title: changes.title ?? entry.title,
+                }
+              : entry,
+          ),
+        )
+    },
+    dismiss(id) {
+      if (active)
+        setEntries((current) => current.filter((entry) => entry.id !== id))
+    },
+  }
+
+  const visible = createMemo(() => {
+    const limit = props.maxVisible ?? defaultMaxVisible
+    const count = Number.isFinite(limit)
+      ? Math.max(1, Math.floor(limit))
+      : defaultMaxVisible
+    return entries().slice(0, count)
+  })
+
+  return (
+    <ToasterContext value={toaster}>
+      {props.children}
+      <Toast.Region messages={props.messages}>
+        <div
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+          aria-atomic="false"
+          aria-relevant="additions text"
+        >
+          <For each={visible()} keyed={(entry) => entry.id}>
+            {(entry) => (
+              <div aria-atomic="true">
+                {entry().title}
+                {entry().description ? ` ${entry().description}` : ''}
+              </div>
+            )}
+          </For>
+        </div>
+        <ToastAnnouncesContext value={false}>
+          <For each={visible()} keyed={(entry) => entry.id}>
+            {(entry) => (
+              <ToastItem
+                entry={entry()}
+                dismiss={() => toaster.dismiss(entry().id)}
+              />
+            )}
+          </For>
+        </ToastAnnouncesContext>
+      </Toast.Region>
+    </ToasterContext>
+  )
+}
+
+function ToastItem(props: { entry: ToastEntry; dismiss: () => void }) {
+  const duration = createMemo(() => props.entry.duration)
+  const persistent = createMemo(() => props.entry.persistent)
+  return (
+    <Toast
+      data-tone={props.entry.tone ?? 'neutral'}
+      duration={duration()}
+      persistent={persistent()}
+      onDismiss={props.dismiss}
+    >
+      <Toast.Title>{props.entry.title}</Toast.Title>
+      <Show when={props.entry.description}>
+        <Toast.Description>{props.entry.description}</Toast.Description>
+      </Show>
+      <div class="ui-toast-actions">
+        <Show when={props.entry.action}>
+          <Button onClick={(event) => props.entry.action?.onClick(event)}>
+            {props.entry.action?.label}
+          </Button>
+        </Show>
+        <Toast.CloseButton />
+      </div>
+    </Toast>
+  )
+}
+
 export type { ToastDismissReason } from '../internal/controls/toast'

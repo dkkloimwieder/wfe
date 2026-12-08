@@ -72,6 +72,7 @@ import type {
   TableHeaderFilterProps,
   TableHeaderName,
   TableLeadingColumn,
+  TableLoadMore,
   tableMessages,
   TableMessages,
   TablePageSize,
@@ -178,6 +179,7 @@ export type ExportedTypes = Assert<
     TableHeaderFilterProps: TableHeaderFilterProps
     TableHeaderName: typeof TableHeaderName
     TableLeadingColumn: TableLeadingColumn<unknown>
+    TableLoadMore: TableLoadMore
     tableMessages: typeof tableMessages
     TableMessages: TableMessages
     TablePageSize: TablePageSize

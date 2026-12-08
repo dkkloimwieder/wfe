@@ -25,6 +25,7 @@ const fillExamples = new Set<GalleryId>([
   'pagination',
   'subtables',
   'table',
+  'table-load-more',
 ])
 
 export function GalleryExample(props: {
@@ -80,9 +81,11 @@ export function GalleryExample(props: {
           entry.id === 'entry' ||
           entry.id === 'dashboard-layout' ||
           entry.id === 'everything' ||
+          entry.id === 'repeated-fields' ||
           entry.id === 'table' ||
           entry.id === 'column-controls' ||
           entry.id === 'pagination' ||
+          entry.id === 'table-load-more' ||
           entry.id === 'subtables'
             ? 'gallery-example-unframed'
             : 'gallery-example-panel'

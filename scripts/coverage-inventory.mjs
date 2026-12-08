@@ -162,7 +162,7 @@ export const documents = [
   ...[
     ['docs/adoption.md', 3],
     ['docs/charts.md', 2],
-    ['docs/components.md', 79],
+    ['docs/components.md', 81],
     ['packages/components/skills/wfe/references/intents.md', 17],
     ['packages/components/skills/wfe/references/recipes.md', 2],
     ['docs/contracts.md', 3],

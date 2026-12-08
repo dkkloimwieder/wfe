@@ -7,6 +7,7 @@ export type {
   TableColumnAlignments,
   TableColumnWidths,
   TableCellWrap,
+  TableLoadMore,
 } from './Table'
 export { ReadOnlyTable } from './ReadOnlyTable'
 export {

@@ -772,7 +772,8 @@
   height: 6px;
   accent-color: var(--ui-primary, #1971c2);
 }
-:where([data-ui]) .ui-toast-region {
+:where([data-ui]) .ui-toast-region,
+:where([data-ui]).ui-toast-region {
   position: fixed;
   right: 8px;
   bottom: 8px;
@@ -793,6 +794,11 @@
 }
 :where([data-ui]) .ui-toast-title {
   font-weight: var(--ui-toast-title-weight, var(--ui-heading-weight, 500));
+}
+:where([data-ui]) .ui-toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-gap, 8px);
 }
 @keyframes ui-display-spin {
   to {

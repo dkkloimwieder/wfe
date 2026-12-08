@@ -6,7 +6,11 @@ import { For, Show, createMemo, onCleanup, untrack } from 'solid-js'
 import { Button, FieldError, FieldGroup, FormActions } from '@wfe/components'
 import type { Accessor } from 'solid-js'
 import type { FormScalar, FormRowErrors } from '@wfe/form'
-import type { FormChoice, RepeatedFieldDescription } from './types'
+import type {
+  FormChoice,
+  ReferenceBinding,
+  RepeatedFieldDescription,
+} from './types'
 import { ScalarField, validateScalarDescription } from './scalarField'
 import type { RuntimeScalarField, RuntimeCustomField } from './scalarField'
 import type { AgentFieldBinding, ObserveValue } from './agent/binding'
@@ -25,10 +29,15 @@ export type RuntimeRepeatedField = Omit<
 > & { fields: readonly RuntimeScalarField[] }
 export type RuntimeRepeatedBinding = {
   rowKey: (row: RuntimeRow) => string
-  createRow: () => RuntimeRow
+  createRow?: () => RuntimeRow
+  removeEnabled?: (row: RuntimeRow) => boolean
+  maxRows?: number
+  readOnly?: (field: string, row: RuntimeRow) => boolean
+  disabled?: (field: string, row: RuntimeRow) => boolean
   choices?: Readonly<
-    Record<string, Accessor<readonly FormChoice<FormScalar>[]>>
+    Record<string, (row: RuntimeRow) => readonly FormChoice<FormScalar>[]>
   >
+  references?: Readonly<Record<string, ReferenceBinding<[row: RuntimeRow]>>>
   fields?: Readonly<Record<string, RuntimeCustomField>>
 }
 export type RepeatedFieldAdapter = {
@@ -47,6 +56,12 @@ export type RepeatedFieldAdapter = {
 }
 export function validateRepeatedDescription(field: RuntimeRepeatedField) {
   descriptionLabel(field.label, field.field)
+  requireValue(
+    field.layout === undefined ||
+      field.layout === 'stacked' ||
+      field.layout === 'compact',
+    `unsupported repeated layout "${field.field}"`,
+  )
   requireValue(
     field.columns === undefined || isFormColumnCount(field.columns),
     `unsupported repeated column count "${field.field}"`,
@@ -87,7 +102,8 @@ export function RepeatedField(
     requireValue(
       value &&
         typeof value.rowKey === 'function' &&
-        typeof value.createRow === 'function',
+        (value.createRow === undefined ||
+          typeof value.createRow === 'function'),
       `missing repeated binding "${identity}"`,
     )
     return value
@@ -111,6 +127,11 @@ export function RepeatedField(
           Object.hasOwn(binding().choices ?? {}, child.field) &&
             typeof binding().choices?.[child.field] === 'function',
           `missing choices for field "${child.field}"`,
+        )
+      if (child.control === 'reference')
+        requireValue(
+          ownProperty(binding().references, child.field),
+          `missing reference source for field "${child.field}"`,
         )
     }
     return field
@@ -139,6 +160,13 @@ export function RepeatedField(
   const model = createMemo(() => items(props.adapter.rows()))
   const label = () => descriptionLabel(description().label, identity)
   const locked = () => props.adapter.disabled() || props.adapter.readOnly()
+  const canRemove = (row: RuntimeRow) =>
+    binding().removeEnabled?.(row) !== false
+  const atLimit = (count: number) => count >= (binding().maxRows ?? Infinity)
+  const rowReadOnly = (field: string, row: RuntimeRow) =>
+    Boolean(binding().readOnly?.(field, row))
+  const rowDisabled = (field: string, row: RuntimeRow) =>
+    Boolean(binding().disabled?.(field, row))
   const agent = untrack(() => props.agent)
   const recordCount = agent?.repeated(description, {
     count: () => props.adapter.rows().length,
@@ -168,7 +196,8 @@ export function RepeatedField(
       return
     }
     const current = untrack(model)
-    if (!current.some((item) => item.key === key)) {
+    const row = current.find((item) => item.key === key)?.row
+    if (!row || rowReadOnly(field, row) || rowDisabled(field, row)) {
       observe?.complete()
       return
     }
@@ -181,11 +210,16 @@ export function RepeatedField(
     props.adapter.request(
       replace(current),
       observe && {
-        before: (accepted) =>
-          alive &&
-          !locked() &&
-          items(accepted).some((item) => item.key === key) &&
-          (observe.before?.(rowValue(accepted)) ?? true),
+        before: (accepted) => {
+          if (!alive || locked()) return false
+          const row = items(accepted).find((item) => item.key === key)?.row
+          return (
+            !!row &&
+            !rowReadOnly(field, row) &&
+            !rowDisabled(field, row) &&
+            (observe.before?.(row[field]) ?? true)
+          )
+        },
         update: (accepted) => replace(items(accepted)),
         complete: (values) =>
           observe.complete(
@@ -222,7 +256,9 @@ export function RepeatedField(
   function add() {
     if (!alive || locked()) return
     const current = untrack(model)
-    const row = binding().createRow()
+    const factory = binding()
+    if (!factory.createRow || atLimit(current.length)) return
+    const row = factory.createRow()
     if (!alive || locked()) return
     const next = items([...current.map((item) => item.row), row])
     const key = next.at(-1)!.key
@@ -250,7 +286,8 @@ export function RepeatedField(
   function remove(key: string, button: HTMLButtonElement) {
     if (!alive || locked()) return
     const current = untrack(model)
-    if (!current.some((item) => item.key === key)) return
+    const row = current.find((item) => item.key === key)?.row
+    if (!row || !canRemove(row)) return
     const request = ++focusRequest
     const focused =
       typeof document !== 'undefined' && document.activeElement === button
@@ -267,18 +304,29 @@ export function RepeatedField(
           locked() ||
           model().some((item) => item.key === key) ||
           (document.activeElement !== document.body &&
-            document.activeElement !== button) ||
-          !eligible(addButton)
+            document.activeElement !== button)
         )
           return
-        addButton.focus({ preventScroll: true })
+        const target = eligible(addButton)
+          ? addButton
+          : document.getElementById(props.id)
+        if (eligible(target)) target.focus({ preventScroll: true })
       }),
     )
   }
   const groupErrorId = () => `${props.id}-error`
+  const compact = () => description().layout === 'compact'
+  const fieldCount = () => description().fields.length
   return (
     <FieldGroup
       id={props.id}
+      class={compact() ? 'ui-form-repeat' : undefined}
+      style={
+        compact()
+          ? { '--_ui-repeat-field-count': Math.max(1, fieldCount()) }
+          : undefined
+      }
+      tabindex={-1}
       title={label()}
       help={description().help}
       span={description().span}
@@ -287,6 +335,17 @@ export function RepeatedField(
       aria-invalid={props.adapter.error() ? 'true' : undefined}
       aria-describedby={props.adapter.error() ? groupErrorId() : undefined}
     >
+      <Show when={compact() && fieldCount() > 0 && model().length > 0}>
+        <div class="ui-form-repeat-header" aria-hidden="true">
+          <For each={description().fields} keyed={(field) => field.field}>
+            {(field) => (
+              <span class="ui-label" data-ui-text="system">
+                {descriptionLabel(field().label, field().field)}
+              </span>
+            )}
+          </For>
+        </div>
+      </Show>
       <For each={model()} keyed={(item) => item.key}>
         {(item, index) => {
           const key = untrack(() => item().key)
@@ -297,6 +356,7 @@ export function RepeatedField(
           return (
             <FieldGroup
               id={rowId(key)}
+              class={compact() ? 'ui-form-repeat-row' : undefined}
               title={messages.repeatedRowTitle(label(), index() + 1)}
               columns={description().columns}
               data-generator-row={key}
@@ -328,11 +388,27 @@ export function RepeatedField(
                       setValue: (value, observe) =>
                         replaceRow(key, field().field, value, observe),
                       choices: () =>
-                        ownProperty(binding().choices, field().field)?.(),
+                        ownProperty(
+                          binding().choices,
+                          field().field,
+                        )?.(item().row),
+                      reference: () => {
+                        const source = ownProperty(
+                          binding().references,
+                          field().field,
+                        )
+                        return typeof source === 'function'
+                          ? source(item().row)
+                          : source
+                      },
                       custom: () =>
                         ownProperty(binding().fields, field().field),
-                      disabled: props.adapter.disabled,
+                      row: () => item().row,
+                      disabled: () =>
+                        props.adapter.disabled() ||
+                        rowDisabled(field().field, item().row),
                       readOnly: props.adapter.readOnly,
+                      rowReadOnly: () => rowReadOnly(field().field, item().row),
                     }}
                   />
                 )}
@@ -342,15 +418,20 @@ export function RepeatedField(
                   {errors()?.row}
                 </FieldError>
               </Show>
-              <FormActions data-form-span="full">
-                <Button
-                  aria-label={messages.removeRowLabel(label(), index() + 1)}
-                  disabled={locked()}
-                  onClick={(event) => remove(key, event.currentTarget)}
+              <Show when={canRemove(item().row)}>
+                <FormActions
+                  class={compact() ? 'ui-form-repeat-remove' : undefined}
+                  data-form-span="full"
                 >
-                  {messages.removeRow}
-                </Button>
-              </FormActions>
+                  <Button
+                    aria-label={messages.removeRowLabel(label(), index() + 1)}
+                    disabled={locked()}
+                    onClick={(event) => remove(key, event.currentTarget)}
+                  >
+                    {messages.removeRow}
+                  </Button>
+                </FormActions>
+              </Show>
             </FieldGroup>
           )
         }}
@@ -358,17 +439,20 @@ export function RepeatedField(
       <Show when={props.adapter.error()}>
         <FieldError id={groupErrorId()}>{props.adapter.error()}</FieldError>
       </Show>
-      <FormActions>
-        <Button
-          ref={(node) => {
-            addButton = node
-          }}
-          disabled={locked()}
-          onClick={add}
-        >
-          {messages.addRow}
-        </Button>
-      </FormActions>
+      <Show when={binding().createRow !== undefined}>
+        <FormActions>
+          <Button
+            ref={(node) => {
+              addButton = node
+            }}
+            disabled={locked()}
+            aria-disabled={atLimit(model().length) ? 'true' : undefined}
+            onClick={add}
+          >
+            {messages.addRow}
+          </Button>
+        </FormActions>
+      </Show>
     </FieldGroup>
   )
 }

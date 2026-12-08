@@ -23,6 +23,12 @@ export type { IconName, IconProps } from './components/Icon'
 export type { IconDefinition } from './icons/types'
 export { Select, SelectField } from './components/Select'
 export { Combobox } from './components/Combobox'
+export { ReferenceSelect } from './components/ReferenceSelect'
+export type {
+  ReferenceSelectMessages,
+  ReferenceSelectOption,
+  ReferenceSelectProps,
+} from './components/ReferenceSelect'
 export * from './components/NativeFields'
 export { Checkbox } from './components/Checkbox'
 export { CheckboxField, SwitchField } from './components/BooleanFields'
@@ -101,6 +107,8 @@ export type {
   NumberInputProps,
   NumberInputFormat,
 } from './components/NumberInput'
+export { DecimalInput } from './components/DecimalInput'
+export type { DecimalInputProps } from './components/DecimalInput'
 export { OneTimeCodeInput } from './components/OneTimeCodeInput'
 export type { OneTimeCodeInputProps } from './components/OneTimeCodeInput'
 

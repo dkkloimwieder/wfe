@@ -143,6 +143,8 @@ import type {
   dateTimePickerMessages,
   DateTimePickerMessages,
   DateTimePickerProps,
+  DecimalInput,
+  DecimalInputProps,
   DecorationGeometry,
   defaultDecorationGeometry,
   Dialog,
@@ -332,6 +334,10 @@ import type {
   ReadOnlyTable,
   ReadOnlyTableViewsOptions,
   readTableView,
+  ReferenceSelect,
+  ReferenceSelectMessages,
+  ReferenceSelectOption,
+  ReferenceSelectProps,
   Resizable,
   ResizableProps,
   ResizeHandle,
@@ -444,6 +450,7 @@ import type {
   TableHeaderFilterProps,
   TableHeaderName,
   TableLeadingColumn,
+  TableLoadMore,
   tableMessages,
   TableMessages,
   TablePageSize,
@@ -504,17 +511,24 @@ import type {
   TimePickerMessages,
   TimePickerProps,
   Toast,
+  ToastAction,
   ToastCloseButton,
   ToastCloseButtonProps,
   ToastDescription,
   ToastDismissReason,
+  Toaster,
+  ToastId,
   toastMessages,
   ToastMessages,
+  ToastNotification,
+  ToastProvider,
+  ToastProviderProps,
   ToastRegion,
   ToastRegionProps,
   ToastRoot,
   ToastRootProps,
   ToastTitle,
+  ToastTone,
   Toggle,
   ToggleGroup,
   ToggleGroupItem,
@@ -532,6 +546,7 @@ import type {
   uiScope,
   Updater,
   useLocale,
+  useToaster,
   VALUE_FORMATS,
   ValueDisplay,
   valueDisplayMessages,
@@ -688,6 +703,8 @@ export type ExportedTypes = Assert<
     dateTimePickerMessages: typeof dateTimePickerMessages
     DateTimePickerMessages: DateTimePickerMessages
     DateTimePickerProps: DateTimePickerProps
+    DecimalInput: typeof DecimalInput
+    DecimalInputProps: DecimalInputProps
     DecorationGeometry: DecorationGeometry
     defaultDecorationGeometry: typeof defaultDecorationGeometry
     Dialog: typeof Dialog
@@ -877,6 +894,10 @@ export type ExportedTypes = Assert<
     ReadOnlyTable: typeof ReadOnlyTable
     ReadOnlyTableViewsOptions: ReadOnlyTableViewsOptions
     readTableView: typeof readTableView
+    ReferenceSelect: typeof ReferenceSelect
+    ReferenceSelectMessages: ReferenceSelectMessages
+    ReferenceSelectOption: ReferenceSelectOption
+    ReferenceSelectProps: ReferenceSelectProps
     Resizable: typeof Resizable
     ResizableProps: ResizableProps
     ResizeHandle: typeof ResizeHandle
@@ -989,6 +1010,7 @@ export type ExportedTypes = Assert<
     TableHeaderFilterProps: TableHeaderFilterProps
     TableHeaderName: typeof TableHeaderName
     TableLeadingColumn: TableLeadingColumn<unknown>
+    TableLoadMore: TableLoadMore
     tableMessages: typeof tableMessages
     TableMessages: TableMessages
     TablePageSize: TablePageSize
@@ -1049,17 +1071,24 @@ export type ExportedTypes = Assert<
     TimePickerMessages: TimePickerMessages
     TimePickerProps: TimePickerProps
     Toast: typeof Toast
+    ToastAction: ToastAction
     ToastCloseButton: typeof ToastCloseButton
     ToastCloseButtonProps: ToastCloseButtonProps
     ToastDescription: typeof ToastDescription
     ToastDismissReason: ToastDismissReason
+    Toaster: Toaster
+    ToastId: ToastId
     toastMessages: typeof toastMessages
     ToastMessages: ToastMessages
+    ToastNotification: ToastNotification
+    ToastProvider: typeof ToastProvider
+    ToastProviderProps: ToastProviderProps
     ToastRegion: typeof ToastRegion
     ToastRegionProps: ToastRegionProps
     ToastRoot: typeof ToastRoot
     ToastRootProps: ToastRootProps
     ToastTitle: typeof ToastTitle
+    ToastTone: ToastTone
     Toggle: typeof Toggle
     ToggleGroup: typeof ToggleGroup
     ToggleGroupItem: ToggleGroupItem
@@ -1077,6 +1106,7 @@ export type ExportedTypes = Assert<
     uiScope: typeof uiScope
     Updater: Updater<unknown>
     useLocale: typeof useLocale
+    useToaster: typeof useToaster
     VALUE_FORMATS: typeof VALUE_FORMATS
     ValueDisplay: typeof ValueDisplay
     valueDisplayMessages: typeof valueDisplayMessages

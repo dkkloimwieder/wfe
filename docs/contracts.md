@@ -330,6 +330,7 @@ A callback on a compound root can carry a value rather than a DOM event.
 | `Input`, `Textarea`                          | `onValueChange`                      | String, then `InputEvent`. Empty text is `''`.                                                          |
 | `NativeSelect`                               | `onValueChange`                      | String, then `Event`. Native DOM handlers remain separate.                                              |
 | `NumberInput`                                | `onValueChange`                      | Number or `undefined`, then `InputEvent`.                                                               |
+| `DecimalInput`                               | `onValueChange`                      | Decimal text or `undefined`, then `InputEvent`.                                                         |
 | `SelectField`                                | `onValueChange`                      | String without an event argument. Empty selection is `''`.                                              |
 | `DatePicker`, `TimePicker`, `DateTimePicker` | `onValueChange`                      | String or `undefined`, without an event argument. Empty values use `undefined`.                         |
 | `Select`, `Combobox` roots                   | `onValueChange`, legacy `onChange`   | Selected option or `null` for single selection, option array for multiple selection. No event argument. |
@@ -338,7 +339,7 @@ A callback on a compound root can carry a value rather than a DOM event.
 | `FileInput`                                  | `onFilesChange`                      | File array without an event argument. Empty selection is `[]`.                                          |
 | `Tabs`                                       | `onValueChange`                      | Selected string without an event argument.                                                              |
 
-`NumberInput` requests `undefined` for empty input unless `allowEmpty` is `false`.
+`NumberInput` and `DecimalInput` request `undefined` for empty input unless `allowEmpty` is `false`.
 
 `DateTimePicker` displays one combined date and time input.
 Complete valid typed input requests an instant immediately.

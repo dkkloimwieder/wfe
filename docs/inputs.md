@@ -14,6 +14,7 @@ Contents
 - [Sliders and ranges](#sliders-and-ranges)
 - [Toggles and groups](#toggles-and-groups)
 - [Combobox matching](#combobox-matching)
+- [Reference select](#reference-select)
 - [One-time codes](#one-time-codes)
 
 ## Numeric inputs
@@ -144,6 +145,32 @@ Supply the accepted number or `undefined`. Choose bounds and empty-value policy.
 ### Gallery
 
 Open `?gallery=numbers` for localized numbers, format examples, and accepted and rejected steps.
+
+## Decimal input
+
+`DecimalInput` stores decimal values as text. It keeps every digit without rounding.
+Import `DecimalInput` and `DecimalInputProps` from `@wfe/components/decimal-input` or the package root.
+
+Type digits with an optional minus sign and one period. For example, enter `-12.50` or `.5`.
+The input rejects exponents, plus signs, group separators, spaces between digits, `NaN`, and `Infinity`.
+Set `min` and `max` as decimal text. The input compares every digit.
+Set `maxFractionDigits` to limit the digits after the period, including trailing zeros.
+Use `InputGroup` to show a unit beside the input.
+
+The input keeps a draft, the text that the user is editing.
+A complete edit requests a value through `onValueChange(value, event)` and keeps its spelling while focused.
+The request uses `0.5` for `.5` and removes extra leading zeros. It keeps trailing zeros.
+When focus leaves, the input shows the accepted spelling with these same rules.
+An unfinished draft such as `1.` requests `1` when focus leaves if the value fits the limits.
+Invalid drafts stay visible. Press Escape to restore the accepted value. A new accepted value replaces the draft.
+
+Empty text requests `undefined` by default. Set `allowEmpty={false}` to treat empty text as invalid.
+Invalid text sets native custom validity and `data-ui-invalid-input`.
+`onValidityChange` reports the initial state and later changes. Disabled and read-only controls report `true`.
+
+The input inherits labels, help, errors, disabled state, read-only state, and native required validation from `Field`.
+It uses a decimal keyboard hint. If you supply `name`, a hidden input submits the accepted text in a native form.
+Open `?gallery=numbers` to try an exact decimal amount. [FormView](generator.md#forms)
 
 ## Locale and direction
 
@@ -901,6 +928,28 @@ Supply options, accepted selection, and input state as needed. Own external sear
 ### Gallery
 
 Open `?gallery=choices` for Contains, Starts with, and Fuzzy recipes.
+
+## Reference select
+
+Use `ReferenceSelect` to choose one record from search results that your application supplies. Import it from `@wfe/components/reference-select` or `@wfe/components`.
+
+Pass the current results in `options`. Give each option a unique string `value` and a `label`. Pass the full selected option in `value`, even if it is outside the current results. Accept selection requests through `onValueChange`. The clear button sends `null`.
+
+Supply the initial options for users to browse before they type. The control counts characters after it trims whitespace from both ends. The default minimum is 3 characters. Set `minSearchLength` to change it.
+
+If the text is too short, the control skips the search, cancels any queued search, and shows a hint in place of the options. Set `searchHintLabel` or `messages.searchHint` to customize the hint. Both functions receive the minimum. If you supply both, the control uses `searchHintLabel`.
+
+When the text meets the minimum, the control waits 150 milliseconds after the last edit before it passes the typed text to `onSearch`. Set `searchDelay` to change the wait in milliseconds. If the user closes the list during the wait, the control cancels the search. Replace the results when a new search returns.
+
+When the user reopens the list, the control shows the supplied options. With `minSearchLength` set to `0`, the control also requests results for an empty query when the user reopens the list after a search.
+
+Set `hasMore` when another page is available. When the end of the list is visible, the control calls `onLoadMore`. Append the next page to the current results. Set `pending` during either request to pause paging. While the hint shows, the control hides the loading row and pauses paging. Your application handles request failures and decides which responses to accept.
+
+The same keyboard controls work as in `Combobox`. Use `Field`, `Label`, `HelpText`, and `FieldError` to provide a label and feedback. Set `name` to submit the selected string in a hidden input. The browser requires a selected option when the field is required.
+
+See the [ReferenceSelect example and properties](components.md#referenceselect).
+Open `?gallery=reference-select` to search records and load more results as you scroll.
+For a generated form, use `control: 'reference'`. See [Generated forms](generator.md#forms).
 
 ## One-time codes
 

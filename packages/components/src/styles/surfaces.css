@@ -11,6 +11,15 @@
 :where([data-ui]) .ui-toast {
   --_ui-surface-border: var(--ui-border, #e5e5e5);
 }
+:where([data-ui]) .ui-toast[data-tone='success'] {
+  --_ui-surface-border: var(--ui-success, #37734c);
+}
+:where([data-ui]) .ui-toast[data-tone='warning'] {
+  --_ui-surface-border: var(--ui-warning-border, #a78d4d);
+}
+:where([data-ui]) .ui-toast[data-tone='danger'] {
+  --_ui-surface-border: var(--ui-error, #9d251e);
+}
 :where([data-ui]) .popup-content,
 :where([data-ui]) .header-filter-popup,
 :where([data-ui]) .column-move-menu,

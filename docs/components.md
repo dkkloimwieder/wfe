@@ -41,6 +41,7 @@ To open an entry in a running gallery, append `?gallery=<id>` to the gallery URL
 | [DatePicker](#datepicker)                 | `@wfe/components/calendar`            | Enter or choose a date.                                                          |
 | [DateRangePicker](#daterangepicker)       | `@wfe/components/calendar`            | Choose the start and end dates of a range.                                       |
 | [DateTimePicker](#datetimepicker)         | `@wfe/components`                     | Enter a date and time as one value.                                              |
+| [DecimalInput](#decimalinput)             | `@wfe/components/decimal-input`       | Enter a decimal value with exact digits.                                         |
 | [Diagram](#diagram)                       | `@wfe/components/diagram`             | Lay out and display nodes and their connections.                                 |
 | [Dialog](#dialog)                         | `@wfe/components/dialog`              | Show related content or actions in a dialog.                                     |
 | [Display](#display)                       | `@wfe/components/display`             | Present status, loading, progress, and empty states.                             |
@@ -69,6 +70,7 @@ To open an entry in a running gallery, append `?gallery=<id>` to the gallery URL
 | [OneTimeCodeInput](#onetimecodeinput)     | `@wfe/components/one-time-code-input` | Enter a short, fixed-length code through one native form field.                  |
 | [Popover](#popover)                       | `@wfe/components/popover`             | Show related content near a trigger.                                             |
 | [RadioGroup](#radiogroup)                 | `@wfe/components/radio-group`         | Choose one option from a group of radio buttons.                                 |
+| [ReferenceSelect](#referenceselect)       | `@wfe/components/reference-select`    | Choose one record from search results that the application supplies.             |
 | [Resizable](#resizable)                   | `@wfe/components/resizable`           | Adjust the size of adjacent panels.                                              |
 | [ScreenView](#screenview)                 | `@wfe/generator/screen`               | Validate a JSON screen and mount it with application bindings.                   |
 | [Select](#select)                         | `@wfe/components/select`              | Choose options from a list that opens from a trigger.                            |
@@ -90,7 +92,7 @@ To open an entry in a running gallery, append `?gallery=<id>` to the gallery URL
 | [Theme](#theme)                           | `@wfe/components/theme`               | Apply a theme to a page or a section.                                            |
 | [TimeClock](#timeclock)                   | `@wfe/components`                     | Choose a time on a clock face.                                                   |
 | [TimePicker](#timepicker)                 | `@wfe/components`                     | Enter or choose a time.                                                          |
-| [Toast](#toast)                           | `@wfe/components/toast`               | Show a temporary notification.                                                   |
+| [Toast](#toast)                           | `@wfe/components/toast`               | Show notifications from JSX or application code.                                 |
 | [Toggle](#toggle)                         | `@wfe/components/toggle`              | Switch a button between pressed and unpressed states.                            |
 | [ToggleGroup](#togglegroup)               | `@wfe/components/toggle`              | Choose one or more options with toggle buttons.                                  |
 | [Tooltip](#tooltip)                       | `@wfe/components/tooltip`             | Show a short explanation when the user focuses or points at an element.          |
@@ -785,6 +787,35 @@ export function Example() {
 
 - `setValue` accepts `string | undefined`. `onValueChange` reports the change.
 
+## DecimalInput
+
+`@wfe/components/decimal-input`. Gallery ID `numbers`. [Numbers preview source](../examples/shared/controls/NumberControls.tsx)
+
+Slots include `decimal-input-root`, `decimal-input-frame`, `decimal-input-error`, `decimal-input-hidden-input`.
+State attributes include `data-ui-invalid-input`.
+
+```tsx
+import { createSignal } from 'solid-js'
+import { DecimalInput } from '@wfe/components/decimal-input'
+
+export function Example() {
+  const [value, setValue] = createSignal<string>()
+  return (
+    <DecimalInput
+      aria-label="Amount"
+      value={value()}
+      onValueChange={setValue}
+    />
+  )
+}
+```
+
+- `DecimalInput` accepts `allowEmpty?: boolean` (default `true`), `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `decoration?: ControlDecoration`, `defaultValue?: undefined`, `disabled?: "" | boolean`, `frameClass?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `frameStyle?: CSSProperties`, `id?: string | RemoveAttribute`, `inputmode?: "decimal" | "email" | "none" | "numeric" | "search" | "tel" | "text" | "url" | RemoveAttribute` (default `"decimal"`), `invalid?: boolean`, `max?: string`, `maxFractionDigits?: number`, `min?: string`, `name?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLInputElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLInputElement, Event>`, `onClick?: EventHandlerUnion<HTMLInputElement, MouseEvent, EventHandler<HTMLInputElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLInputElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLInputElement, InputEvent>`, `onValidityChange?: ((valid: boolean) => void)`, `onValueChange: (value: string | undefined, event: InputEvent) => void`, `placeholder?: string | RemoveAttribute`, `readonly?: "" | boolean`, `required?: "" | boolean`, `step?: undefined`, `type?: undefined`, `value?: string`.
+
+Aliases include `@wfe/components#DecimalInput`.
+
+- `setValue` accepts `string | undefined`. `onValueChange` reports the change.
+
 ## Diagram
 
 `@wfe/components/diagram`. Gallery ID `workflow`. [Workflow diagrams preview source](../examples/shared/diagrams/DiagramExamples.tsx)
@@ -1207,7 +1238,11 @@ Aliases include `@wfe/components#Gantt`.
 
 ## Generator
 
-`@wfe/generator`. [Example](../examples/README.md#generator)
+`@wfe/generator`. Gallery ID `repeated-fields`. [Decimal and repeated fields preview source](../examples/components/gallery/RepeatedFieldsExample.tsx)
+
+FormView uses `control: 'decimal'` to edit exact decimal text in string fields. Use `control: 'reference'` to pick a record and store its ID in a string field. Supply a `FormReferenceSource` object or function in `bindings.references`. Set `minSearchLength` and `searchDelay` on the source to change the defaults. See [Forms](generator.md#forms).
+
+FormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. See [Repeated groups](generator.md#repeated-groups).
 
 ```tsx
 import { DetailView } from '@wfe/generator'
@@ -1606,6 +1641,41 @@ export function Example() {
 Aliases include `@wfe/components#RadioGroup`, `@wfe/components/radio-group#RadioGroupRoot`, `@wfe/components/radio-group#RadioGroupItem`, `@wfe/components/radio-group#RadioGroupItemInput`, `@wfe/components/radio-group#RadioGroupItemControl`, `@wfe/components/radio-group#RadioGroupItemIndicator`, `@wfe/components/radio-group#RadioGroupLabel`, `@wfe/components/radio-group#RadioGroupItemLabel`, `@wfe/components/radio-group#RadioGroupDescription`, `@wfe/components/radio-group#RadioGroupItemDescription`, `@wfe/components/radio-group#RadioGroupErrorMessage`.
 
 - `setValue` accepts `string`. `onValueChange` reports the change.
+
+## ReferenceSelect
+
+`@wfe/components/reference-select`. Gallery ID `reference-select`. [Reference select preview source](../examples/components/gallery/ReferenceSelectExample.tsx)
+
+A search needs 3 characters after the control trims whitespace. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select).
+
+Slots include `reference-select`, `reference-select-clear`, `reference-select-value`, `combobox-input`, `combobox-listbox`, `combobox-item`, `combobox-status`.
+State attributes include `data-disabled`, `data-readonly`, `data-required`, `data-invalid`, `data-ui-invalid-input`, `aria-busy`.
+
+```tsx
+import { Field, HelpText, Label } from '@wfe/components'
+import {
+  ReferenceSelect,
+  type ReferenceSelectProps,
+} from '@wfe/components/reference-select'
+
+export function CustomerField(props: ReferenceSelectProps) {
+  return (
+    <Field required>
+      <Label>Customer</Label>
+      <ReferenceSelect {...props} name="customerId" />
+      <HelpText>Search by customer name.</HelpText>
+    </Field>
+  )
+}
+```
+
+- `ReferenceSelect` accepts `aria-describedby?: string`, `aria-label?: string`, `aria-labelledby?: string`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `clearLabel?: string` (default `"Clear selection"`), `decoration?: ControlDecoration`, `disabled?: boolean`, `hasMore?: boolean` (default `false`), `id?: string`, `invalid?: boolean`, `messages?: Partial<ReferenceSelectMessages>`, `minSearchLength?: number` (default `3`), `name?: string`, `onLoadMore: () => void`, `onSearch: (query: string) => void`, `onValueChange: (value: ReferenceSelectOption | null) => void`, `options: readonly ReferenceSelectOption[]`, `pending?: boolean` (default `false`), `pendingLabel?: string` (default `"Loading…"`), `placeholder?: string`, `readonly?: boolean`, `required?: boolean`, `requiredMessage?: string` (default `"Choose an option."`), `searchDelay?: number` (default `150`), `searchHintLabel?: ((minimum: number) => string)`, `value?: ReferenceSelectOption | null`.
+
+Aliases include `@wfe/components#ReferenceSelect`.
+
+- `select` accepts `ReferenceSelectOption | null`. `onValueChange` reports the change.
+- `search` accepts `string`. `onSearch` reports the change.
+- `loadMore` accepts `void`. `onLoadMore` reports the change.
 
 ## Resizable
 
@@ -2083,6 +2153,8 @@ export const workerHelpers = { precache, skipWaitingMessage }
 
 `@wfe/components/table`. Gallery ID `table`. [Table preview source](../examples/shared/controls/Recipes.tsx)
 
+Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)
+
 ```tsx
 import { createTable, ReadOnlyTable } from '@wfe/components/table'
 
@@ -2095,8 +2167,8 @@ export function Example() {
 }
 ```
 
-- `Table` accepts `accessibleLabel?: string`, `ariaSort?: ((column: NativeColumn<T, M>) => "ascending" | "descending" | "none" | "other" | RemoveAttribute)`, `canToggleGroup?: (() => boolean)`, `caption?: string`, `cellWrap?: TableCellWrap`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `displayKeys?: readonly string[]`, `elementRef?: ((element: HTMLTableElement) => void)`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `groupLabel?: ((id: string) => string)`, `grouped?: boolean`, `header?: ((column: NativeColumn<T, M>) => Element)`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leading?: TableEdge`, `leadingColumns?: readonly TableEdge[]`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onGroupCell?: (() => void)`, `onGroupCleanup?: (() => void)`, `onGroupMount?: (() => void)`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRow?: ((id: string, grouped: boolean) => Element)`, `rowIds?: readonly string[]`, `selection?: { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `summaryHeader?: ((column: NativeColumn<T, M>) => Element)`, `table: NativeTable<T, M>`, `trailing?: TableEdge`, `width?: number`.
-- `ReadOnlyTable` accepts `actions?: Element`, `bulkActions?: Element`, `cellWrap?: TableCellWrap`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `clientPagination?: TableClientPagination`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `configuration?: Element`, `controls?: { sorting?: boolean | undefined; filtering?: boolean | undefined; search?: boolean | undefined; grouping?: boolean | undefined; columnReordering?: boolean | undefined; columnVisibility?: boolean | undefined; alignment?: boolean | undefined; }`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsPlacement?: TableControlsPlacement`, `controlsResizable?: boolean`, `controlsSize?: number`, `datePickerMessages?: Partial<DatePickerMessages>`, `defaultControlsCollapsed?: boolean`, `defaultControlsPlacement?: TableControlsPlacement`, `defaultControlsSize?: number`, `emptyResults?: ((state: TableEmptyResults) => Element)`, `extraFilters?: Element`, `fill?: boolean`, `filter?: ((column: NativeColumn<T, M>) => TableColumnFilterConfig | undefined)`, `filterKind?: ((column: NativeColumn<T, M>) => "boolean" | "date-range" | "text")`, `filterMode?: "live" | "staged"`, `filterable?: ((column: NativeColumn<T, M>) => boolean)`, `filtersActive?: boolean`, `footerEnabled?: boolean`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatting?: Element`, `groupable?: ((id: string) => boolean)`, `headerEnabled?: boolean`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leadingColumn?: TableLeadingColumn<T>`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onApplyFilters?: ((criteria: TableFilterCriteria) => void)`, `onClearFilters?: (() => void)`, `onColumnAlignmentChange?: ((id: string, alignment: TableColumnAlignment) => void)`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `pagination?: TablePaginationProps`, `refreshEnabled?: boolean`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRowActions?: ((row: NativeRow<T>) => Element)`, `rowActions?: ((row: NativeRow<T>, context: TableRowActionContext) => readonly TableRowAction[] | undefined)`, `rowDetails?: TableRowDetails`, `rowSelection?: TableRowSelection`, `savedViews?: { choices: readonly SelectChoice[]; value: string; onChange: (value: string) => void; label?: string | undefined; }`, `search?: { label?: string | undefined; placeholder?: string | undefined; }`, `selection?: true | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `sortable?: ((column: NativeColumn<T, M>) => boolean)`, `table: NativeTable<T, M>`, `title?: string`, `titleVisible?: boolean`, `toolbarActions?: Element`, `toolbarLayout?: "wrap"`, `views?: ReadOnlyTableViewsOptions`, `width?: number`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
+- `Table` accepts `accessibleLabel?: string`, `ariaSort?: ((column: NativeColumn<T, M>) => "ascending" | "descending" | "none" | "other" | RemoveAttribute)`, `canToggleGroup?: (() => boolean)`, `caption?: string`, `cellWrap?: TableCellWrap`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `displayKeys?: readonly string[]`, `elementRef?: ((element: HTMLTableElement) => void)`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `groupLabel?: ((id: string) => string)`, `grouped?: boolean`, `header?: ((column: NativeColumn<T, M>) => Element)`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leading?: TableEdge`, `leadingColumns?: readonly TableEdge[]`, `loadMore?: TableLoadMore`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onGroupCell?: (() => void)`, `onGroupCleanup?: (() => void)`, `onGroupMount?: (() => void)`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRow?: ((id: string, grouped: boolean) => Element)`, `rowIds?: readonly string[]`, `selection?: { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `summaryHeader?: ((column: NativeColumn<T, M>) => Element)`, `table: NativeTable<T, M>`, `trailing?: TableEdge`, `width?: number`.
+- `ReadOnlyTable` accepts `actions?: Element`, `bulkActions?: Element`, `cellWrap?: TableCellWrap`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `clientPagination?: TableClientPagination`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `configuration?: Element`, `controls?: { sorting?: boolean | undefined; filtering?: boolean | undefined; search?: boolean | undefined; grouping?: boolean | undefined; columnReordering?: boolean | undefined; columnVisibility?: boolean | undefined; alignment?: boolean | undefined; }`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsPlacement?: TableControlsPlacement`, `controlsResizable?: boolean`, `controlsSize?: number`, `datePickerMessages?: Partial<DatePickerMessages>`, `defaultControlsCollapsed?: boolean`, `defaultControlsPlacement?: TableControlsPlacement`, `defaultControlsSize?: number`, `emptyResults?: ((state: TableEmptyResults) => Element)`, `extraFilters?: Element`, `fill?: boolean`, `filter?: ((column: NativeColumn<T, M>) => TableColumnFilterConfig | undefined)`, `filterKind?: ((column: NativeColumn<T, M>) => "boolean" | "date-range" | "text")`, `filterMode?: "live" | "staged"`, `filterable?: ((column: NativeColumn<T, M>) => boolean)`, `filtersActive?: boolean`, `footerEnabled?: boolean`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatting?: Element`, `groupable?: ((id: string) => boolean)`, `headerEnabled?: boolean`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leadingColumn?: TableLeadingColumn<T>`, `loadMore?: TableLoadMore`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onApplyFilters?: ((criteria: TableFilterCriteria) => void)`, `onClearFilters?: (() => void)`, `onColumnAlignmentChange?: ((id: string, alignment: TableColumnAlignment) => void)`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `pagination?: TablePaginationProps`, `refreshEnabled?: boolean`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRowActions?: ((row: NativeRow<T>) => Element)`, `rowActions?: ((row: NativeRow<T>, context: TableRowActionContext) => readonly TableRowAction[] | undefined)`, `rowDetails?: TableRowDetails`, `rowSelection?: TableRowSelection`, `savedViews?: { choices: readonly SelectChoice[]; value: string; onChange: (value: string) => void; label?: string | undefined; }`, `scrollRef?: ((element: HTMLDivElement) => void)`, `search?: { label?: string | undefined; placeholder?: string | undefined; }`, `selection?: true | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `sortable?: ((column: NativeColumn<T, M>) => boolean)`, `table: NativeTable<T, M>`, `title?: string`, `titleVisible?: boolean`, `toolbarActions?: Element`, `toolbarLayout?: "wrap"`, `views?: ReadOnlyTableViewsOptions`, `width?: number`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
 - `TableWorkspace` accepts `children: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `closeLabel?: string`, `controls: Element`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsHeader?: Element`, `controlsLabel?: string`, `controlsPlacement?: TableControlsPlacement`, `controlsRef?: ((handle: TableControlsHandle) => void)`, `controlsResizable?: boolean`, `controlsSize?: number`, `defaultControlsCollapsed?: boolean` (default `false`), `defaultControlsPlacement?: TableControlsPlacement` (default `"left"`), `defaultControlsSize?: number`, `fill?: boolean`, `footer?: Element`, `footerActions?: Element`, `footerEnabled?: boolean`, `headerEnabled?: boolean`, `label?: string`, `messages?: Partial<TableMessages>`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `resultsHeader?: Element`, `style?: CSSProperties`, `toggleLabel?: string`, `toolbarLayout?: "wrap"`, `views?: TableWorkspaceViewsOptions`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
 - `TableChoiceEditor` accepts `choices: readonly Choice[]`, `describedBy?: string`, `disabled: boolean`, `editorId?: string`, `invalid: boolean`, `label: string`, `onFocus?: (() => void)`, `onValueChange: (value: string) => void`, `ownerId?: string`, `placeholder?: string`, `value: string`.
 - `TableColumnFilter` accepts `clearLabel?: string`, `config: C`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `label: string`, `messages?: Partial<TableMessages>`, `onEscape?: (() => void)`, `onValueChange: (value: FilterValueForKind<NoInfer<C["kind"]>> | undefined) => void`, `value: FilterValueForKind<NoInfer<C["kind"]>> | undefined`.
@@ -2119,6 +2191,7 @@ export function Example() {
 Aliases include `@wfe/components#ReadOnlyTable`, `@wfe/components#Table`, `@wfe/components#TableChoiceEditor`, `@wfe/components#TableColumnFilter`, `@wfe/components#TableColumnMove`, `@wfe/components#TableColumnResize`, `@wfe/components#TableControlSection`, `@wfe/components#TableDateFilter`, `@wfe/components#TableDetailRow`, `@wfe/components#TableDetailToggle`, `@wfe/components#TableFilter`, `@wfe/components#TableFormatting`, `@wfe/components#TableGrouping`, `@wfe/components#TableHeaderFilter`, `@wfe/components#TableHeaderName`, `@wfe/components#TablePagination`, `@wfe/components#TableRow`, `@wfe/components#TableSort`, `@wfe/components#TableWorkspace`.
 
 - `applyFilters` accepts `void`. `ReadOnlyTable.onApplyFilters` reports the change.
+- `loadMoreRows` accepts `void`. `Table.loadMore.onLoadMore` reports the change.
 - `clearFilters` accepts `void`. `ReadOnlyTable.onClearFilters` reports the change.
 - `alignColumn` accepts `{ id: string; alignment: TableColumnAlignment }`. `ReadOnlyTable.onColumnAlignmentChange` reports the change.
 
@@ -2248,22 +2321,31 @@ export function Example() {
 
 ## Toast
 
-`@wfe/components/toast`. Gallery ID `display`. [Display and status preview source](../examples/components/DisplayControls.tsx)
+`@wfe/components/toast`. Gallery ID `toast-provider`. [Toast notifications preview source](../examples/components/gallery/ToastProviderExample.tsx)
+
+Mount `ToastProvider` once and call `useToaster` in a child component. `show` returns a `ToastId`. Pass that ID to `update` or `dismiss`. [Toast behavior](display.md#toast-notifications)
 
 Slots include `toast-root`, `toast-region`, `toast-title`, `toast-description`, `toast-close-button`.
 State attributes include `data-variant`, `data-tone`.
 
 ```tsx
-import { Toast } from '@wfe/components/toast'
+import { Button } from '@wfe/components'
+import { ToastProvider, useToaster } from '@wfe/components/toast'
+
+function NotifyButton() {
+  const toaster = useToaster()
+  return (
+    <Button onClick={() => toaster.show({ title: 'Saved', tone: 'success' })}>
+      Show notification
+    </Button>
+  )
+}
 
 export function Example() {
   return (
-    <Toast.Region>
-      <Toast defaultOpen>
-        <Toast.Title>Saved</Toast.Title>
-        <Toast.CloseButton />
-      </Toast>
-    </Toast.Region>
+    <ToastProvider>
+      <NotifyButton />
+    </ToastProvider>
   )
 }
 ```
@@ -2273,8 +2355,10 @@ export function Example() {
 - `Toast.Title` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `id?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLHeadingElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLHeadingElement, Event>`, `onClick?: EventHandlerUnion<HTMLHeadingElement, MouseEvent, EventHandler<HTMLHeadingElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLHeadingElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLHeadingElement, InputEvent>`.
 - `Toast.Description` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `id?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLParagraphElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLParagraphElement, Event>`, `onClick?: EventHandlerUnion<HTMLParagraphElement, MouseEvent, EventHandler<HTMLParagraphElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLParagraphElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLParagraphElement, InputEvent>`.
 - `Toast.CloseButton` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `disabled?: "" | boolean`, `id?: string | RemoveAttribute`, `messages?: Partial<ToastMessages>`, `name?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLButtonElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLButtonElement, Event>`, `onClick?: EventHandlerUnion<HTMLButtonElement, MouseEvent, EventHandler<HTMLButtonElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLButtonElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLButtonElement, InputEvent>`, `tone?: "accent" | "neutral" | "primary" | "secondary"`, `type?: "button" | "menu" | "reset" | "submit" | RemoveAttribute`, `value?: string | RemoveAttribute`, `variant?: "filled" | "ghost" | "inverted" | "outline"`.
+- `ToastProvider` accepts `children?: Element`, `maxVisible?: number` (default `3`), `messages?: Partial<ToastMessages>`.
+- `useToaster` has type `() => Toaster`.
 
-Aliases include `@wfe/components#Toast`, `@wfe/components#ToastCloseButton`, `@wfe/components#ToastDescription`, `@wfe/components#ToastRegion`, `@wfe/components#ToastRoot`, `@wfe/components#ToastTitle`, `@wfe/components/toast#ToastRoot`, `@wfe/components/toast#ToastRegion`, `@wfe/components/toast#ToastTitle`, `@wfe/components/toast#ToastDescription`, `@wfe/components/toast#ToastCloseButton`.
+Aliases include `@wfe/components#Toast`, `@wfe/components#ToastCloseButton`, `@wfe/components#ToastDescription`, `@wfe/components#ToastProvider`, `@wfe/components#ToastRegion`, `@wfe/components#ToastRoot`, `@wfe/components#ToastTitle`, `@wfe/components/toast#ToastRoot`, `@wfe/components/toast#ToastRegion`, `@wfe/components/toast#ToastTitle`, `@wfe/components/toast#ToastDescription`, `@wfe/components/toast#ToastCloseButton`.
 
 - `dismiss` accepts `void`. `onDismiss` reports the change.
 - `close` accepts `void`. `onOpenChange` reports the change.
@@ -2459,4 +2543,4 @@ export function Example() {
 ```
 
 - `VirtualRows` accepts `bodyClass?: string`, `columns?: (() => number)`, `layout: "block" | "table"`, `renderRow: (key: Key) => Element`, `width?: number`, `window: VirtualWindow<Key>`, `windowClass?: string`.
-- `createTableVirtualizer` has type `<Key extends string | number>(options: TableVirtualizerOptions<Key>) => { mode: "fixed" | "measured"; getEnd: () => number; getKeys: SourceAccessor<Key[]>; getItems: SourceAccessor<VirtualItem[]>; getItem: (key: Key) => VirtualItem | undefined; getTotalSize: () => number; getStart: () => number; observeRow: (element: () => HTMLElement | undefined, key: Key) => void; scrollToKey: (key: Key) => boolean; scrollToIndex: (index: number) => void; instance: Virtualizer<HTMLElement, HTMLElement>; }`.
+- `createTableVirtualizer` has type `<Key extends string | number>(options: TableVirtualizerOptions<Key>) => { mode: "fixed" | "measured"; getEnd: () => number; getKeys: SourceAccessor<Key[]>; getVisibleRange: () => { startIndex: number; endIndex: number; count: number; } | undefined; getItems: SourceAccessor<VirtualItem[]>; getItem: (key: Key) => VirtualItem | undefined; getTotalSize: () => number; getStart: () => number; observeRow: (element: () => HTMLElement | undefined, key: Key) => void; scrollToKey: (key: Key) => boolean; scrollToIndex: (index: number) => void; instance: Virtualizer<HTMLElement, HTMLElement>; }`.

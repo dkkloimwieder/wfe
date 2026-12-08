@@ -92,6 +92,7 @@ body[data-gallery-page] {
 }
 .gallery-stage:is(
   [data-example='table'],
+  [data-example='table-load-more'],
   [data-example='subtables'],
   [data-example='pagination'],
   [data-example='column-controls']

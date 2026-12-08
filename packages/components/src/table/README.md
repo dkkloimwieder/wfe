@@ -7,3 +7,5 @@ See [Shared Table presentation](../../../../docs/tables.md#shared-table-presenta
 ## Controlled pagination
 
 Read the [pagination contract](../../../../docs/tables.md#pagination-and-saved-views). The [read-only example](../../../../examples/README.md#table-read-only) shows controlled pages.
+
+Use [load more on scroll](../../../../docs/tables.md#load-more-rows-on-scroll) to append rows with the shared virtual renderer.

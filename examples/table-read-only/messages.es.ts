@@ -64,6 +64,7 @@ export const spanishTableMessages = {
   details: 'Detalles',
   noMatches: 'Ningún registro coincide con la búsqueda o los filtros.',
   noRecords: 'Todavía no hay registros.',
+  loadingMoreRows: 'Cargando más filas…',
   alignLeft: 'Izquierda',
   alignCenter: 'Centro',
   alignRight: 'Derecha',

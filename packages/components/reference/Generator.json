@@ -11,7 +11,8 @@
     "generatorMessages"
   ],
   "example": "import { DetailView } from '@wfe/generator'\n\nexport function Example() {\n  const description = { id: 'record', title: 'Record', fields: [{ field: 'name', label: 'Name' }] } as const\n  const bindings = { record: () => ({ name: 'Ada' }) }\n  return (\n    <DetailView description={description} bindings={bindings} />\n  )\n}",
-  "exampleLink": "../examples/README.md#generator",
+  "gallery": "repeated-fields",
+  "notes": "FormView uses `control: 'decimal'` to edit exact decimal text in string fields. Use `control: 'reference'` to pick a record and store its ID in a string field. Supply a `FormReferenceSource` object or function in `bindings.references`. Set `minSearchLength` and `searchDelay` on the source to change the defaults. See [Forms](generator.md#forms).\n\nFormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. See [Repeated groups](generator.md#repeated-groups).",
   "actions": [
     {
       "name": "submit",

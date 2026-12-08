@@ -60,6 +60,7 @@ export interface TableMessages {
   details: string
   noMatches: string
   noRecords: string
+  loadingMoreRows?: string
   alignLeft: string
   alignCenter: string
   alignRight: string
@@ -233,6 +234,7 @@ export const tableMessages: Readonly<Required<TableMessages>> = {
   details: 'Details',
   noMatches: 'No records match your search or filters.',
   noRecords: 'No records yet.',
+  loadingMoreRows: 'Loading more rows…',
   alignLeft: 'Left',
   alignCenter: 'Center',
   alignRight: 'Right',

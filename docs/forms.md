@@ -192,6 +192,12 @@ Those existing components own label and error associations.
 The application renders form errors, pending state, failure messages, and action buttons.
 No backend schema, transport, permission rule, or persistence enters the contract.
 
+Use `ReferenceSelect` in a manually composed form to pick a record from server results.
+Its named hidden input submits the record key. If the field is required, the browser requires a selection. See [Reference select](inputs.md#reference-select).
+
+Use `control: 'reference'` for a record picker in FormView.
+The form contract stores the record ID. See [Generated forms](generator.md#forms).
+
 #### Shell integration
 
 A shell page can render FormView or a manually composed form.
@@ -296,7 +302,8 @@ export function createEntryForm() {
 ```
 
 Generated forms render a repeated list with `control: 'repeat'` and scalar child descriptions.
-The application supplies the key function and row factory through `bindings.repeated`.
+Set `layout: 'compact'` on the repeat description to show one line per row in a wide container.
+The application supplies the key function and any row factory through `bindings.repeated`.
 Add, remove, and edit requests still use the same form contract.
 See the [repeated group contract](generator.md#repeated-groups) for keys, choices, errors, and focus behavior.
 

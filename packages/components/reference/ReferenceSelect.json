@@ -1,0 +1,45 @@
+{
+  "importPath": "@wfe/components/reference-select",
+  "purpose": "Choose one record from search results that the application supplies.",
+  "members": ["ReferenceSelect"],
+  "gallery": "reference-select",
+  "notes": "A search needs 3 characters after the control trims whitespace. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select).",
+  "example": "import { Field, HelpText, Label } from '@wfe/components'\nimport { ReferenceSelect, type ReferenceSelectProps } from '@wfe/components/reference-select'\n\nexport function CustomerField(props: ReferenceSelectProps) {\n  return <Field required><Label>Customer</Label><ReferenceSelect {...props} name=\"customerId\" /><HelpText>Search by customer name.</HelpText></Field>\n}",
+  "state": [
+    "data-disabled",
+    "data-readonly",
+    "data-required",
+    "data-invalid",
+    "data-ui-invalid-input",
+    "aria-busy"
+  ],
+  "slots": [
+    "reference-select",
+    "reference-select-clear",
+    "reference-select-value",
+    "combobox-input",
+    "combobox-listbox",
+    "combobox-item",
+    "combobox-status"
+  ],
+  "actions": [
+    {
+      "name": "select",
+      "argument": "ReferenceSelectOption | null",
+      "reports": "onValueChange"
+    },
+    { "name": "search", "argument": "string", "reports": "onSearch" },
+    { "name": "loadMore", "argument": "void", "reports": "onLoadMore" }
+  ],
+  "defaults": {
+    "ReferenceSelect": {
+      "minSearchLength": 3,
+      "searchDelay": 150,
+      "pending": false,
+      "hasMore": false,
+      "pendingLabel": "Loading…",
+      "clearLabel": "Clear selection",
+      "requiredMessage": "Choose an option."
+    }
+  }
+}

@@ -25,6 +25,7 @@ import type {
   FormDescription,
   FormFieldDescription,
   FormViewProps,
+  ReferenceBinding,
   ViewStatus,
 } from './types'
 import {
@@ -49,6 +50,7 @@ type RuntimeBindings<T extends object & FormShape<T>> = {
   choices?: Partial<
     Record<keyof T, Accessor<readonly FormChoice<FormScalar>[]>>
   >
+  references?: Partial<Record<keyof T, ReferenceBinding>>
   fields?: Partial<Record<keyof T, Component<CustomFieldProps<T, keyof T>>>>
   repeated?: Partial<Record<keyof T, RuntimeRepeatedBinding>>
   actions?: Actions
@@ -269,6 +271,10 @@ export function GeneratedFormView<
           choices: () => {
             const choices = ownProperty(bindings().choices, key)
             return typeof choices === 'function' ? choices() : undefined
+          },
+          reference: () => {
+            const source = ownProperty(bindings().references, key)
+            return typeof source === 'function' ? source() : source
           },
           disabled,
           readOnly,

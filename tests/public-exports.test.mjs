@@ -8,7 +8,7 @@ import * as markdown from '@wfe/components/markdown'
 
 test('JSX packages keep ordered exports and separate module graphs', async () => {
   for (const [name, count] of [
-    ['components', 52], // The Markdown editor adds a separate opt-in entry.
+    ['components', 54], // Includes the opt-in decimal-input and reference-select entries.
     ['generator', 4], // The agent bridge and JSON screens use opt-in imports.
     ['shell', 1],
   ]) {
