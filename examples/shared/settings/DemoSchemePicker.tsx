@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js'
-import { Button } from '@wfe/components'
+import { Button } from '@wfe/components/fields'
 import { schemes } from '@wfe/components/theme'
 import type { SurfaceScheme } from '@wfe/components/theme'
 

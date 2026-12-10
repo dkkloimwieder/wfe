@@ -3,7 +3,7 @@ import type {
   TableViewList,
   TableViewStorage,
   TableViewsOptions,
-} from '@wfe/components/table'
+} from '@wfe/components/table/views'
 import type { SettingsStore } from '../settings/SettingsStore'
 import { demoSettings } from '../settings/demoSettings'
 

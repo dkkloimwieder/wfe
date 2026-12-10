@@ -22,7 +22,7 @@ import { DisclosureIndicator } from './DisclosureIndicator'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import * as Core from '../internal/controls/combobox'
 import { callHandler } from '../internal/events'
-import { omit, untrack } from 'solid-js'
+import { createSignal, omit, onSettled, Show, untrack } from 'solid-js'
 import { ChoiceScope, createChoiceScope, useChoiceScope } from './choiceScope'
 import type { Component } from 'solid-js'
 import type { JSX, ValidComponent } from '@solidjs/web'
@@ -207,7 +207,16 @@ export function ComboboxItemIndicator<T extends ValidComponent = 'div'>(
 export type ComboboxPortalProps = Core.ComboboxPortalProps
 export function ComboboxPortal(props: ComboboxPortalProps) {
   const scope = useChoiceScope()
-  return <Core.Portal {...props} mount={props.mount ?? scope.mount()} />
+  const [settled, setSettled] = createSignal(false)
+  onSettled(() => {
+    setSettled(true)
+  })
+  // An initially open popup needs the anchor's attached ancestors.
+  return (
+    <Show when={settled() || props.mount !== undefined}>
+      <Core.Portal {...props} mount={props.mount ?? scope.mount()} />
+    </Show>
+  )
 }
 
 export type ComboboxListboxProps<

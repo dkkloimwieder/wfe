@@ -1,4 +1,5 @@
-import { resolveTableMessages, type TableMessages } from './messages'
+import { paginationMessages, resolveTableMessageGroup } from './messageDefaults'
+import type { TableMessages } from './messages'
 import { Show } from 'solid-js'
 import { IconButton } from '../components/NativeFields'
 import { DisclosureIndicator } from '../components/DisclosureIndicator'
@@ -35,7 +36,10 @@ export type TablePaginationProps = {
 
 /** Navigation requests never change rows or calculate pages. */
 export function TablePagination(props: TablePaginationProps) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    paginationMessages,
+    () => props.messages,
+  )
   const choices = () => {
     const size = props.pageSize
     if (!size) return []

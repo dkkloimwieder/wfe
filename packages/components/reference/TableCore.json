@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components/table/core",
+  "purpose": "Display records with the table features that the application registers.",
+  "members": ["DisplayTable", "DisplayRow", "createTableCore"],
+  "example": "import { createTableCore, DisplayTable } from '@wfe/components/table/core'\n\nexport function Example() {\n  const table = createTableCore({\n    source: { ids: () => ['ada'], get: () => ({ name: 'Ada' }) },\n    columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],\n  })\n  return <DisplayTable table={table} caption=\"Records\" />\n}",
+  "gallery": "display-table",
+  "notes": "Register `grouping()` to show group rows and column summaries. Register `views()` to save the summary choices. [Group aggregates](tables.md#group-aggregates)"
+}

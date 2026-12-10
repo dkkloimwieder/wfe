@@ -1,11 +1,15 @@
-import { createMemo } from 'solid-js'
+import { createMemo, getOwner, mapArray } from 'solid-js'
 import { holdRowProcessing } from './processing'
 import { compareNativeValues } from './sorting'
+import { columnAggregateChoice, nativeAggregations } from './aggregations'
 import type {
+  NativeAggregationFn,
+  NativeColumnAggregation,
   NativeColumnDef,
   NativeDisplayItem,
   NativeGroup,
   NativeGroupPathEntry,
+  NativeGroupAggregations,
   NativeGroupValue,
   NativeStateSetters,
   NativeTableOptions,
@@ -27,6 +31,16 @@ function groupValue(value: unknown): NativeGroupValue {
   throw new Error(
     'Grouping requires a scalar value. Set getGroupingValue for object values',
   )
+}
+
+function compareGroupValues(a: unknown, b: unknown) {
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  if (typeof a === 'bigint' && typeof b === 'bigint')
+    return a < b ? -1 : Number(a > b)
+  if (typeof a === 'boolean' && typeof b === 'boolean')
+    return Number(a) - Number(b)
+  if (typeof a === 'string' && typeof b === 'string') return a.localeCompare(b)
+  return (typeof a).localeCompare(typeof b)
 }
 
 function groupKey(path: ReadonlyArray<NativeGroupPathEntry>) {
@@ -65,9 +79,23 @@ export function getNativeDisplayItem(key: string): NativeDisplayItem {
 }
 
 export function createNativeGrouping<T, TMeta>(
-  options: NativeTableOptions<T, TMeta>,
-  state: Readonly<NativeTableState>,
-  setters: NativeStateSetters,
+  options: Pick<
+    NativeTableOptions<T, TMeta>,
+    | 'manualAggregating'
+    | 'manualGrouping'
+    | 'manualProcessing'
+    | 'manualSorting'
+    | 'rowProcessingPaused'
+    | 'getTotalValue'
+    | 'getGroupAggregateValue'
+  >,
+  state: Readonly<
+    Pick<
+      NativeTableState,
+      'groupExpanded' | 'groupSorting' | 'grouping' | 'groupAggregations'
+    >
+  >,
+  setters: Pick<NativeStateSetters, 'setGroupExpanded'>,
   ids: () => ReadonlyArray<string>,
   filteredIds: () => ReadonlyArray<string>,
   sortedIds: () => ReadonlyArray<string>,
@@ -141,6 +169,7 @@ export function createNativeGrouping<T, TMeta>(
   }
   function aggregate(
     column: NativeColumnDef<T, TMeta>,
+    compute: NativeAggregationFn,
     members: () => Iterable<string>,
     count: number,
     sourceOrder = false,
@@ -166,7 +195,7 @@ export function createNativeGrouping<T, TMeta>(
       const record = selected === undefined ? undefined : getRecord(selected)
       return record === undefined ? undefined : access(record, column)
     }
-    return column.aggregationFn?.(values(), {
+    return compute(values(), {
       count,
       getFirstValue: () => boundary(false),
       getLastValue: () => boundary(true),
@@ -180,10 +209,15 @@ export function createNativeGrouping<T, TMeta>(
   ) {
     const entry = node.path.find((part) => part.columnId === columnId)
     if (entry && !aggregateOnly) return entry.value
-    if (options.manualProcessing || options.manualAggregating) return undefined
     const column = definitions().get(columnId)
-    return column
-      ? aggregate(column, () => leaves(node, groups), node.count)
+    if (!column) return
+    const choice = columnAggregateChoice(column, state.groupAggregations)
+    if (choice === 'none') return
+    if (options.manualProcessing || options.manualAggregating)
+      return options.getGroupAggregateValue?.(node.key, columnId, choice)
+    const compute = choice ? nativeAggregations[choice] : column.aggregationFn
+    return compute
+      ? aggregate(column, compute, () => leaves(node, groups), node.count)
       : undefined
   }
   // Membership tracks only grouping fields. Aggregate edits do not rebuild it.
@@ -193,7 +227,11 @@ export function createNativeGrouping<T, TMeta>(
     const order = state.groupSorting.find((item) => item.depth === depth)
     const column = order && definitions().get(order.id)
     if (!order || !column) return keys
-    if (!column.sortFn) throw new Error(`Missing sort function: ${column.id}`)
+    const sortable = {
+      id: column.id,
+      sortMissing: column.sortMissing,
+      sortFn: column.sortFn ?? compareGroupValues,
+    }
     const model = tree()
     const keyed = keys.map((key, index) => ({
       key,
@@ -207,7 +245,7 @@ export function createNativeGrouping<T, TMeta>(
     }))
     keyed.sort(
       (a, b) =>
-        compareNativeValues(column, a.value, b.value, order.desc ? -1 : 1) ||
+        compareNativeValues(sortable, a.value, b.value, order.desc ? -1 : 1) ||
         a.index - b.index,
     )
     return keyed.map((item) => item.key)
@@ -351,10 +389,56 @@ export function createNativeGrouping<T, TMeta>(
       const input = scope === 'source' ? ids() : filteredIds()
       return aggregate(
         column,
+        column.aggregationFn,
         () => input,
         input.length,
         scope === 'source',
       ) as V | undefined
     },
   }
+}
+
+export function createTableGroupView<
+  C extends {
+    id: string
+    columnDef?: {
+      id: string
+      aggregation?: NativeColumnAggregation
+      aggregationFn?: unknown
+      aggregationEquals?: (previous: unknown, next: unknown) => boolean
+    }
+  },
+>(
+  group: NativeGroup,
+  columns: () => readonly C[],
+  choices: () => Readonly<NativeGroupAggregations>,
+) {
+  if (!getOwner())
+    throw new Error('Create the group view inside its rendered Solid owner')
+  const cells = mapArray(columns, (column) => {
+    const value = createMemo(
+      () => {
+        const definition = column.columnDef
+        const choice =
+          definition && columnAggregateChoice(definition, choices())
+        return (choice ? choice !== 'none' : definition?.aggregationFn)
+          ? group.getAggregateValue(column.id)
+          : group.getValue(column.id)
+      },
+      {
+        name: 'createGroupView.value',
+        lazy: true,
+        equals: (previous, next) =>
+          column.columnDef?.aggregationEquals?.(previous, next) ??
+          Object.is(previous, next),
+      },
+    )
+    return {
+      id: JSON.stringify([group.key, column.id]),
+      group,
+      column,
+      getValue: <V>() => value() as V | undefined,
+    }
+  })
+  return Object.assign(group, { getVisibleCells: cells })
 }

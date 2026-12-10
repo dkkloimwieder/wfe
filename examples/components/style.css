@@ -1,6 +1,6 @@
 /* Keep the shared component styles at their original cascade position. */
 @import './gallery/gallery.css';
-@import './gallery/blocks.css';
+@import '../shared/appearance/blocks.css';
 @import '@wfe/components/styles.css';
 
 .standalone-controls {

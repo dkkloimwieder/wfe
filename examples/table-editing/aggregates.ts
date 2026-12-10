@@ -1,7 +1,23 @@
 import { scalarText } from '../shared/scalarText'
 import type { nativeAggregations } from '@wfe/components/table'
 
-export type Summary = 'none' | keyof typeof nativeAggregations
+export const summaryNames = [
+  'none',
+  'count',
+  'filled',
+  'empty',
+  'distinct',
+  'first',
+  'last',
+  'sum',
+  'min',
+  'max',
+  'mean',
+  'median',
+  'range',
+  'span',
+] as const satisfies readonly ('none' | keyof typeof nativeAggregations)[]
+export type Summary = (typeof summaryNames)[number]
 export type ValueKind = 'text' | 'number' | 'date'
 export type SummaryChoice = { value: Summary; label: string }
 const common: Array<SummaryChoice> = [

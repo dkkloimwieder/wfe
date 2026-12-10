@@ -16,6 +16,7 @@ test('action decorations release their pointer listener and observer with the ap
   ))
   const root = view.container.querySelector('.ui-theme')!
   const button = view.getByRole('button', { name: 'Action' })
+  expect(root.hasAttribute('data-ui-decoration')).toBe(true)
   await new Promise<void>((resolve) => queueMicrotask(resolve))
   expect(button.style.getPropertyValue('--ui-action-angle')).not.toBe('')
   const random = vi.spyOn(Math, 'random').mockReturnValue(0.8)

@@ -19,7 +19,6 @@
 :where([data-ui]) :where(.ui-popup-title),
 :where([data-ui]) :where(.ui-toast-title),
 :where([data-ui]) :where(.grouping-level-label),
-:where([data-ui]) :where(.group-count),
 :where([data-ui]) :where(.ui-section-count),
 :where([data-ui]) :where(.table-workspace-summary),
 :where([data-ui]) :where(.result-count) {
@@ -32,7 +31,6 @@
 :where([data-ui]) :where(option),
 :where([data-ui]) :where(.popup-trigger),
 :where([data-ui]) :where(.popup-option),
-:where([data-ui]) :where([data-group-toggle]),
 :where([data-ui]) :where(.cell-value),
 :where([data-ui]) :where([data-value]),
 :where([data-ui]) :where(.ui-radio-item .ui-label),
@@ -46,8 +44,6 @@
   text-transform: none;
 }
 
-:where([data-ui]) :where(.grouping-controls select),
-:where([data-ui]) :where(.grouping-controls option),
 :where([data-ui]) :where(.popup-trigger [data-placeholder-shown]),
 :where([data-ui]) :where([data-ui-text='system']),
 :where([data-ui]) :where([data-ui-text='system'] > option),
@@ -60,6 +56,16 @@
   color: var(--ui-muted-text, #999999);
   opacity: 1;
   text-transform: var(--ui-system-text-transform, uppercase);
+}
+
+/* Table controls use the field's text case for placeholders as well as values. */
+:where([data-ui])
+  :where(.table-workspace-controls, .table-filter-editor, .column-filters)
+  :is(input, textarea)::placeholder,
+:where([data-ui])
+  :where(.table-workspace-controls, .table-filter-editor, .column-filters)
+  :where(.popup-trigger [data-placeholder-shown]) {
+  text-transform: inherit;
 }
 
 :where([data-ui]) :where([data-ui-text='value']),

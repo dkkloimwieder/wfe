@@ -1,7 +1,8 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanup, render, fireEvent } from '@solidjs/testing-library'
 import { createRoot, createSignal, flush, onCleanup, For } from 'solid-js'
 import {
+  ReadOnlyTable,
   Table,
   TableRow,
   createTable,
@@ -12,8 +13,111 @@ import type {
   TableSelectionRange,
 } from '@wfe/components/table'
 
-afterEach(cleanup)
+beforeEach(() =>
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  })),
+)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 const cell = (row: string, column: string) => ({ row, column })
+
+test.each([
+  { mode: 'default', props: {}, enabled: true },
+  { mode: 'disabled', props: { selection: false } as const, enabled: false },
+])('ReadOnlyTable drag and copy with $mode selection', ({ props, enabled }) => {
+  const rows = {
+    a: { name: 'First', amount: 0, hidden: 'secret' },
+    b: { name: 'Second', amount: null, hidden: 'secret' },
+    c: { name: 'Next page', amount: 3, hidden: 'secret' },
+  }
+  const h = render(() => {
+    const table = createTable({
+      source: {
+        ids: () => Object.keys(rows),
+        get: (id) => rows[id as keyof typeof rows],
+      },
+      columns: [
+        { id: 'name', accessorKey: 'name' },
+        { id: 'amount', accessorKey: 'amount' },
+        { id: 'hidden', accessorKey: 'hidden' },
+      ],
+      initialState: { columnVisibility: { hidden: false } },
+    })
+    return (
+      <ReadOnlyTable
+        table={table}
+        title="Records"
+        clientPagination={{ pageSizes: [2] }}
+        {...props}
+      />
+    )
+  })
+  flush()
+  const node = h.getByRole('table')
+  const viewport = h.getByRole('region', { name: 'Records results' })
+  const first = h.getByRole('cell', { name: 'First' })
+  const last = node.querySelector('tr[data-row="b"] td[data-column="amount"]')!
+  viewport.setPointerCapture = vi.fn()
+  viewport.hasPointerCapture = () => false
+  const rectangle = vi
+    .spyOn(viewport, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(0, 0, 400, 400))
+  const hitTest = Object.getOwnPropertyDescriptor(document, 'elementFromPoint')
+  Object.defineProperty(document, 'elementFromPoint', {
+    value: () => last,
+    configurable: true,
+  })
+  const pointer = {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    isPrimary: true,
+    pointerType: 'mouse',
+    button: 0,
+    clientY: 100,
+  }
+  try {
+    const down = new PointerEvent('pointerdown', { ...pointer, clientX: 100 })
+    first.dispatchEvent(down)
+    viewport.dispatchEvent(
+      new PointerEvent('pointermove', { ...pointer, clientX: 300 }),
+    )
+    viewport.dispatchEvent(
+      new PointerEvent('pointerup', { ...pointer, clientX: 300 }),
+    )
+    flush()
+
+    expect(down.defaultPrevented).toBe(enabled)
+    expect(node.hasAttribute('data-table-selection')).toBe(enabled)
+    expect(node.querySelectorAll('[data-cell-selection]')).toHaveLength(
+      enabled ? 4 : 0,
+    )
+    if (enabled) {
+      expect(last.getAttribute('data-selection-edges')).toBe('bottom right')
+      expect(document.activeElement).toBe(node)
+    }
+    expect(node.tabIndex).toBe(enabled ? 0 : -1)
+    expect(viewport.tabIndex).toBe(enabled ? -1 : 0)
+    const clipboard = { setData: vi.fn() }
+    const copy = new Event('copy', { bubbles: true, cancelable: true })
+    Object.defineProperty(copy, 'clipboardData', { value: clipboard })
+    node.dispatchEvent(copy)
+    expect(copy.defaultPrevented).toBe(enabled)
+    expect(clipboard.setData.mock.calls).toEqual(
+      enabled ? [['text/plain', 'First\t0\nSecond\t']] : [],
+    )
+  } finally {
+    rectangle.mockRestore()
+    if (hitTest) Object.defineProperty(document, 'elementFromPoint', hitTest)
+    else Reflect.deleteProperty(document, 'elementFromPoint')
+  }
+})
+
 test('reverse ranges, whole axes and quoted copy use logical order without value reads while selecting', () => {
   const h = createRoot((dispose) => {
     const getText = vi.fn(({ row, column }) =>

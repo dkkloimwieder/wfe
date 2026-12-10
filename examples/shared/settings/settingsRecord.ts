@@ -1,5 +1,5 @@
-import { readTableView } from '@wfe/components/table'
-import type { TableView, TableViewList } from '@wfe/components/table'
+import { readTableView } from '@wfe/components/table/views'
+import type { TableView, TableViewList } from '@wfe/components/table/views'
 import { themePresets } from '@wfe/components/theme'
 import type { ThemePreset } from '@wfe/components/theme'
 import type { Settings, SettingsKey } from './SettingsStore'

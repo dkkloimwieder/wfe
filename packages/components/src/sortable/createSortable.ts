@@ -5,6 +5,7 @@ import { moveSortableItem } from './move'
 import { createSortableFocus } from './focus'
 import type { SortableDestination, SortableId, SortableMove } from './move'
 import { setSortableInternal, sortableKey } from './internal'
+import { createSortableItem } from './registrations'
 import type { SortableData, SortableOptions, SortableScope } from './types'
 
 /** Controlled sorting: only the caller changes accepted membership and order. */
@@ -228,6 +229,7 @@ export function createSortable(options: SortableOptions): SortableScope {
   }
   setSortableInternal(scope, {
     elements,
+    createItem: createSortableItem,
     registerFocus: focus.register,
     hasItem: (id) =>
       state().containers.some((container) => container.items.includes(id)),

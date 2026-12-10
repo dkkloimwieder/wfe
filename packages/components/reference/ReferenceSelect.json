@@ -1,9 +1,9 @@
 {
   "importPath": "@wfe/components/reference-select",
-  "purpose": "Choose one record from search results that the application supplies.",
+  "purpose": "Choose records from search results that the application supplies.",
   "members": ["ReferenceSelect"],
   "gallery": "reference-select",
-  "notes": "A search needs 3 characters after the control trims whitespace. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select).",
+  "notes": "Set `multiple` to choose several records. Pass an array of options as `value`. The control shows a removable chip for each record, and Backspace in an empty search removes the last one. If you supply `name`, the form submits one value per selected record under that name. A search needs 3 characters after the control trims whitespace. The popup shows up to 10 rows before the list scrolls. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select).",
   "example": "import { Field, HelpText, Label } from '@wfe/components'\nimport { ReferenceSelect, type ReferenceSelectProps } from '@wfe/components/reference-select'\n\nexport function CustomerField(props: ReferenceSelectProps) {\n  return <Field required><Label>Customer</Label><ReferenceSelect {...props} name=\"customerId\" /><HelpText>Search by customer name.</HelpText></Field>\n}",
   "state": [
     "data-disabled",
@@ -25,7 +25,7 @@
   "actions": [
     {
       "name": "select",
-      "argument": "ReferenceSelectOption | null",
+      "argument": "ReferenceSelectOption | null in single mode, ReferenceSelectOption[] in multiple mode",
       "reports": "onValueChange"
     },
     { "name": "search", "argument": "string", "reports": "onSearch" },
@@ -34,6 +34,7 @@
   "defaults": {
     "ReferenceSelect": {
       "minSearchLength": 3,
+      "defaultOpen": false,
       "searchDelay": 150,
       "pending": false,
       "hasMore": false,

@@ -817,7 +817,7 @@
     },
     "core/src/dropdown-menu/index.tsx": {
       "upstreamSha256": "c73cf4708304350d8fefba2a84020bb2a9dfa53f2db4c0ce45201a4d9ed4b5bd",
-      "localSha256": "69378f19f67bd593dfbeaf231837d658a8f91c7645468ee93fbe2f901b18aa0f"
+      "localSha256": "535dba90a6e0f228e273a205d82b1737eb77bb6126ad24dce805d4876404e397"
     },
     "core/src/tooltip/tooltip-context.tsx": {
       "upstreamSha256": "b6750ab422f0bf64b179a56aefcb7fde50a361f7736cdaca7ef6b804cae15bc6",

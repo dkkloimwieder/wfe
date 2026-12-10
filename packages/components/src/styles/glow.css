@@ -250,8 +250,6 @@
   :scope
     :is(
       .ui-icon-button:where(:not([data-variant='filled'])),
-      .table-refresh,
-      .table-controls-toggle,
       [data-ui-action='header'],
       .table-workspace-title-face,
       button.ui-disclosure-trigger:not(.popup-trigger, .choice-toggle),
@@ -270,7 +268,6 @@
     :scope
       :is(
         .ui-icon-button,
-        .table-refresh,
         .table-row-menu-trigger,
         .header-rename,
         .header-filter-trigger,
@@ -293,7 +290,7 @@
           :hover,
           :focus-visible,
           :active,
-          [aria-expanded='true'],
+          [aria-expanded='true']:where(:not(.table-controls-toggle)),
           [aria-pressed='true'],
           [aria-selected='true'],
           [aria-current='page'],

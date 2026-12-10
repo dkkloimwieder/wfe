@@ -19,6 +19,7 @@ import {
 } from '@wfe/components/table'
 import type {
   NativeColumnDef,
+  TableColumnFilterValue,
   TableColumnAlignments,
 } from '@wfe/components/table'
 import { scalarText } from '../scalarText'
@@ -57,6 +58,16 @@ const columns: readonly NativeColumnDef<Item>[] = [
     id: 'quantity',
     header: 'In stock',
     accessorKey: 'quantity',
+    aggregation: { type: 'number' },
+    filterFn: (value, filter) => {
+      const bounds = filter as TableColumnFilterValue
+      return (
+        bounds.operator === 'between' &&
+        typeof value === 'number' &&
+        (bounds.min === undefined || value >= bounds.min) &&
+        (bounds.max === undefined || value <= bounds.max)
+      )
+    },
     sortFn: (left, right) => Number(left) - Number(right),
   },
 ]
@@ -73,7 +84,7 @@ const inventoryViews = localTableViews('inventory', {
     {
       id: 'inventory-top',
       name: 'Top controls',
-      state: { version: 1, controls: { placement: 'top', collapsed: false } },
+      state: { version: 1, controls: { placement: 'top' } },
     },
   ],
 })
@@ -139,7 +150,6 @@ function InventoryWorkspace(props: {
         table={table}
         title="Inventory workspace"
         titleVisible={false}
-        selection
         fill
         toolbarLayout="wrap"
         minWidth="38rem"
@@ -149,7 +159,6 @@ function InventoryWorkspace(props: {
           setAlignment((previous) => ({ ...previous, [id]: value }))
         }
         cellWrap={wrap() ? 'anywhere' : 'normal'}
-        defaultControlsCollapsed={!props.viewsDemo}
         controls={{
           grouping: props.viewsDemo === true,
           columnVisibility: !fixedColumns(),
@@ -158,6 +167,9 @@ function InventoryWorkspace(props: {
         }}
         sortable={(column) => Boolean(column.columnDef?.sortFn)}
         filterable={(column) => Boolean(column.columnDef?.filterFn)}
+        filter={(column) =>
+          column.id === 'quantity' ? { kind: 'number-range' } : undefined
+        }
         filterMode="live"
         search={{
           label: 'Search inventory',

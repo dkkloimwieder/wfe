@@ -24,6 +24,39 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+test('keeps multiple off-page values and removes them by keyboard and pointer', async () => {
+  const [values, setValues] = createSignal([ada])
+  const h = render(() => (
+    <form>
+      <ReferenceSelect
+        multiple
+        aria-label="Customers"
+        name="customer"
+        options={[grace, lin]}
+        value={values()}
+        onValueChange={setValues}
+        onSearch={vi.fn()}
+        onLoadMore={vi.fn()}
+      />
+    </form>
+  ))
+  const input = h.getByRole('combobox', { name: 'Customers' })
+  const form = h.container.querySelector('form')!
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  flush()
+  const option = await h.findByRole('option', { name: 'Grace' })
+  fireEvent.click(option)
+  flush()
+  expect(new FormData(form).getAll('customer')).toEqual(['1', '2'])
+  fireEvent.click(h.getByRole('button', { name: 'Remove Ada' }))
+  flush()
+  expect(new FormData(form).getAll('customer')).toEqual(['2'])
+  expect(document.activeElement).toBe(input)
+  fireEvent.keyDown(input, { key: 'Backspace' })
+  flush()
+  expect(new FormData(form).getAll('customer')).toEqual([])
+})
+
 test('requires three characters and waits 150 ms after the last search edit', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const search = vi.fn<(query: string) => void>()

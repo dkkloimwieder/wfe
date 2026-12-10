@@ -1909,6 +1909,10 @@
     "zoom-out": "28e7849b55bb9b34cb24be83b4e8ef58f2ae164fc451fbd60e026bfb507d2921"
   },
   "controlIcons": [
+    "chevron-down",
+    "chevron-up",
+    "clock",
+    "ellipsis",
     "form",
     "grip-horizontal",
     "grip-vertical",
@@ -1916,7 +1920,7 @@
     "menu",
     "panels-top-left"
   ],
-  "generatedSha256": "512f6bcc2ecdbabbd6d33d919441dbae260e42b43b969e16ca3a042580f53abf",
+  "generatedSha256": "288f6295e2c0b31940f2a23315bf0b6b24d1e42242411f9b5215261da5b58fc7",
   "generatorSha256": "3dc48954bbca7abc1fd3d5fa3654b91e9505fae7def8f084758fce59d877c161",
-  "generatedControlsSha256": "628d102a3ad2388f39a2083a065e14de70e566b3eaa5fbf88032a0fae002be52"
+  "generatedControlsSha256": "008bef640dfb2bfecd39c010f3834f53640d06eb9554e87d3ab0c7f15cf62b86"
 }

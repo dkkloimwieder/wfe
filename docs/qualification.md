@@ -23,13 +23,19 @@ Run `pnpm build` to rebuild all six packages in dependency order. JSX packages e
 ### Package sizes
 
 Run `node scripts/report-sizes.mjs` after `pnpm build`.
-The report lists raw, minified, and gzip bytes for each built export and its local dependencies.
-It measures built files before an application removes unused code.
-Each export total includes the files it shares with other exports. The shared-file table lists each of those files once.
-The report adds the gzip size of each minified file. Imports from other packages stay outside that total.
+The report lists raw, minified, and gzip bytes for each public entry and export condition.
+Rolldown bundles each JavaScript target separately. The bundle uses all exports from that target and removes unused code from its dependencies.
+The bundle excludes Solid, Solid Primitives, and the package's peer dependencies. It includes other dependencies that the target uses.
+The `solid` target keeps JSX, while `node` and `default` use the built JavaScript.
+The report adds the gzip bytes of each minified chunk, including chunks loaded on demand.
+
+The `types` rows measure local declaration files and use the gzip size of each minified file.
+CSS rows measure the bundled stylesheet and its local assets. JSON rows measure the asset as published and after removing whitespace.
+
 `pnpm test:consumers` runs the report with `--check`.
 The size gate fails if an export's gzip total grows by more than 10 percent and more than 1,000 bytes.
-If you accept a size change, run `node scripts/report-sizes.mjs --update` after the build to update `tests/size-baseline.json`.
+If you accept a size change, run `node scripts/report-sizes.mjs --update` after the build.
+This command records the current sizes in `tests/size-baseline.json`.
 
 ## Run the commit gate
 

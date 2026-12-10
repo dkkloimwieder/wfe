@@ -71,7 +71,7 @@ await withArtifactRun(
       )
       assert.ok(
         !modules.some((path) =>
-          /table-core|@tanstack\/store|virtual-core|zod\/|createEditing|solid-form|node_modules\/@kobalte\//.test(
+          /table-core|@tanstack\/store|node_modules\/virtual-core\/|zod\/|createEditing|solid-form|node_modules\/@kobalte\//.test(
             path,
           ),
         ),
@@ -109,16 +109,33 @@ await withArtifactRun(
           .evaluateAll((nodes) => nodes.map((node) => node.dataset.row))
       const apply = () =>
         page.getByRole('button', { name: 'Refresh results', exact: true })
-      async function applyAndReadRows() {
-        const button = page.locator('.table-filter-actions button')
-        if (await button.isEnabled()) await button.click()
+      const controlsToggle = () =>
+        page.getByRole('button', { name: 'Table controls', exact: true })
+      async function openControls() {
+        await expect(controlsToggle()).toHaveAttribute('aria-expanded', 'false')
+        await controlsToggle().click()
+      }
+      const columnFilters = page.getByRole('region', { name: 'Column filters' })
+      const filterEditorTrigger = (label) =>
+        columnFilters
+          .getByLabel(label, { exact: true })
+          .and(columnFilters.locator('[data-table-filter-editor]'))
+      async function openFilterEditor(label) {
+        const trigger = filterEditorTrigger(label)
+        if ((await trigger.getAttribute('aria-expanded')) !== 'true')
+          await trigger.click()
+        const id = await trigger.getAttribute('data-table-filter-editor')
+        await expect(page.locator(`[id=${JSON.stringify(id)}]`)).toBeVisible()
+      }
+      async function applyAndReadRows(editorLabel) {
+        if (await apply().isEnabled()) await apply().click()
+        if (editorLabel) await openFilterEditor(editorLabel)
         return rows()
       }
       const choiceTrigger = (label) =>
-        page
-          .locator('.table-workspace-controls')
+        columnFilters
           .getByRole('button', { name: new RegExp('^' + label + '(?:\\s|$)') })
-          .and(page.locator(':not([data-ui-text="system"])'))
+          .and(columnFilters.locator('[data-slot="select-trigger"]'))
       async function pick(label, value) {
         await choiceTrigger(label).click()
         await page
@@ -144,6 +161,7 @@ await withArtifactRun(
           window.dashboardFixture.start()
           window.dashboardFixture.replaceRows(2)
         })
+        await openControls()
         await inBrowserCase(name, run)
         report.cases.push({ name, status: 'passed' })
         console.log(`PASS ${name}`)
@@ -225,8 +243,9 @@ await withArtifactRun(
       })
       await test('One Apply action commits pending column filters and search, while clears and invalid dates stay pending', async () => {
         await page.evaluate(() => window.dashboardFixture.replaceRows(8))
-        const active = page.getByRole('checkbox', {
-          name: 'Active',
+        const active = choiceTrigger('Active')
+        const clearActive = columnFilters.getByRole('button', {
+          name: 'Clear Active filter',
           exact: true,
         })
         const date = page.getByRole('textbox', {
@@ -238,7 +257,8 @@ await withArtifactRun(
           exact: true,
         })
         await expect(apply()).toBeEnabled()
-        await active.press('Space')
+        await selectValue(active, 'true')
+        await openFilterEditor('Created')
         await date.fill('2026-01-03')
         await search.fill('West')
         assert.equal((await rows()).length, 8)
@@ -246,25 +266,27 @@ await withArtifactRun(
           '8/8 records',
         )
         await expect(
-          page.getByText('Unapplied changes', { exact: true }),
-        ).toBeVisible()
+          page
+            .locator('.table-workspace-header')
+            .getByText('Unapplied changes', { exact: true }),
+        ).toHaveCount(0)
         await expect(page.getByText('0 active', { exact: true })).toBeVisible()
         await apply().click()
         assert.deepEqual(await rows(), ['record-3', 'record-5', 'record-7'])
         await expect(apply()).toBeEnabled()
         await expect(page.getByText('3 active', { exact: true })).toBeVisible()
         await page
-          .getByRole('button', { name: 'Clear Created start', exact: true })
+          .getByRole('button', { name: 'Clear Created filter', exact: true })
           .click()
         await page
           .getByRole('button', { name: 'Clear search', exact: true })
           .click()
-        await active.press('Space')
-        await active.press('Space')
+        await clearActive.click()
         assert.deepEqual(await rows(), ['record-3', 'record-5', 'record-7'])
         await apply().press('Enter')
         assert.equal((await rows()).length, 8)
-        await active.press('Space')
+        await selectValue(active, 'true')
+        await openFilterEditor('Created')
         await date.fill('2026-02-30')
         await apply().click()
         await expect(date).toBeFocused()
@@ -277,31 +299,28 @@ await withArtifactRun(
           'record-5',
           'record-7',
         ])
-        await active.press('Space')
+        await selectValue(active, 'false')
         await page.evaluate(() => window.dashboardFixture.replaceRows(2))
-        await expect(active).toHaveAttribute('aria-checked', 'false')
+        await expectValue(active, 'false')
         assert.deepEqual(await rows(), ['record-1'])
         await apply().click()
         assert.deepEqual(await rows(), ['record-2'])
       })
-      await test('Boolean filters preserve false and clear to either even with empty results', async () => {
-        const filter = page.getByRole('checkbox', {
-          name: 'Active',
-          exact: true,
-        })
-        const clear = page.getByRole('button', {
+      await test('Boolean filters preserve false and clear to Any even with empty results', async () => {
+        const filter = choiceTrigger('Active')
+        const clear = columnFilters.getByRole('button', {
           name: 'Clear Active filter',
           exact: true,
         })
-        await expect(filter).toHaveAttribute('aria-checked', 'mixed')
-        await filter.press('Space')
+        await expect(filter).toHaveText('Any')
+        await selectValue(filter, 'true')
         assert.deepEqual(await applyAndReadRows(), ['record-1'])
         await expect(
           page
             .locator('tr[data-row] td[data-column="active"]')
             .getByRole('img', { name: 'Yes', exact: true }),
         ).toHaveCount(1)
-        await page.locator('.table-boolean-filter .ui-check-control').click()
+        await selectValue(filter, 'false')
         assert.deepEqual(await applyAndReadRows(), ['record-2'])
         await expect(
           page
@@ -313,20 +332,19 @@ await withArtifactRun(
           true,
         )
         await page.evaluate(() => window.dashboardFixture.replaceRows(0))
-        await expect(filter).toHaveAttribute('aria-checked', 'false')
+        await expectValue(filter, 'false')
         await page.evaluate(() => window.dashboardFixture.replaceRows(2))
         assert.deepEqual(await applyAndReadRows(), ['record-2'])
-        await filter.press('Space')
+        await clear.click()
         assert.equal((await applyAndReadRows()).length, 2)
         await page.evaluate(() =>
           window.dashboardFixture.setFilter('active', false),
         )
-        await filter.press('Space')
-        await expect(filter).toHaveAttribute('aria-checked', 'mixed')
+        await clear.click()
+        await expect(filter).toHaveText('Any')
         await expect(filter).toBeFocused()
         assert.equal((await applyAndReadRows()).length, 2)
         await expect(clear).toHaveCount(0)
-        await expect(page.locator('.table-boolean-filter label')).toHaveCount(0)
 
         assert.equal(
           await page.getByText('0 active', { exact: true }).isVisible(),
@@ -341,15 +359,18 @@ await withArtifactRun(
       })
       await test('Column formatting changes symbols, dates and numbers without changing filter or sort values', async () => {
         await page.evaluate(() => window.dashboardFixture.replaceRows(8))
-        const active = choiceControl(page, {
+        const formatting = page.locator('.table-control-section').filter({
+          has: page.getByText('Formatting', { exact: true }),
+        })
+        const active = choiceControl(formatting, {
           name: 'Active',
           exact: true,
         })
-        const date = choiceControl(page, {
+        const date = choiceControl(formatting, {
           name: 'Created',
           exact: true,
         })
-        const amount = choiceControl(page, {
+        const amount = choiceControl(formatting, {
           name: 'Amount',
           exact: true,
         })
@@ -449,6 +470,7 @@ await withArtifactRun(
         await expectValue(amount, 'number-grouped')
       })
       await test('Date boundaries work independently and include both endpoint dates', async () => {
+        await openFilterEditor('Created')
         const start = page.getByLabel('Created start', { exact: true })
         const end = page.getByLabel('Created end', { exact: true })
         const clearStart = page.getByRole('button', {
@@ -464,20 +486,20 @@ await withArtifactRun(
 
         await start.fill('2026-01-02')
 
-        assert.deepEqual(await applyAndReadRows(), ['record-2'])
+        assert.deepEqual(await applyAndReadRows('Created'), ['record-2'])
         await end.fill('2026-01-02')
-        assert.deepEqual(await applyAndReadRows(), ['record-2'])
+        assert.deepEqual(await applyAndReadRows('Created'), ['record-2'])
         assert.equal(
           await page.getByText('1 active', { exact: true }).isVisible(),
           true,
         )
         await clearStart.click()
         await expect(start).toBeFocused()
-        assert.equal((await applyAndReadRows()).length, 2)
+        assert.equal((await applyAndReadRows('Created')).length, 2)
         await end.fill('2026-01-01')
-        assert.deepEqual(await applyAndReadRows(), ['record-1'])
+        assert.deepEqual(await applyAndReadRows('Created'), ['record-1'])
         await start.fill('2026-01-02')
-        assert.deepEqual(await applyAndReadRows(), [])
+        assert.deepEqual(await applyAndReadRows('Created'), [])
         assert.equal(
           await page
             .getByText('No records match your search or filters.', {
@@ -488,24 +510,24 @@ await withArtifactRun(
         )
         await clearEnd.click()
         await expect(end).toBeFocused()
-        assert.deepEqual(await applyAndReadRows(), ['record-2'])
+        assert.deepEqual(await applyAndReadRows('Created'), ['record-2'])
         await page.evaluate(() => window.dashboardFixture.replaceRows(0))
         assert.equal(await controlValue(start), '2026-01-02')
         await page.evaluate(() => window.dashboardFixture.replaceRows(2))
-        assert.deepEqual(await applyAndReadRows(), ['record-2'])
+        assert.deepEqual(await applyAndReadRows('Created'), ['record-2'])
         await page.evaluate(() =>
           window.dashboardFixture.setFilter('active', true),
         )
-        assert.deepEqual(await applyAndReadRows(), [])
+        assert.deepEqual(await applyAndReadRows('Created'), [])
         await page.evaluate(() =>
           window.dashboardFixture.setFilter('active', false),
         )
-        assert.deepEqual(await applyAndReadRows(), ['record-2'])
+        assert.deepEqual(await applyAndReadRows('Created'), ['record-2'])
         await page.evaluate(() =>
           window.dashboardFixture.setFilter('active', undefined),
         )
         await clearStart.click()
-        assert.equal((await applyAndReadRows()).length, 2)
+        assert.equal((await applyAndReadRows('Created')).length, 2)
         assert.equal(
           await page.getByText('0 active', { exact: true }).isVisible(),
           true,
@@ -532,29 +554,34 @@ await withArtifactRun(
         await page
           .getByRole('button', { name: 'Eight records', exact: true })
           .click()
+        await openFilterEditor('Name')
         const text = page.getByRole('textbox', { name: 'Name', exact: true })
         const match = choiceControl(page, {
           name: 'Name match',
           exact: true,
         })
         await text.fill('RECORD 1')
-        assert.deepEqual(await applyAndReadRows(), ['record-1'])
+        assert.deepEqual(await applyAndReadRows('Name'), ['record-1'])
         for (const mode of ['equals', 'starts-with']) {
           await selectValue(match, mode)
-          assert.deepEqual(await applyAndReadRows(), ['record-1'])
+          assert.deepEqual(await applyAndReadRows('Name'), ['record-1'])
         }
         await selectValue(match, 'not-contains')
-        assert.equal((await applyAndReadRows()).length, 7)
+        assert.equal((await applyAndReadRows('Name')).length, 7)
         await text.press('Escape')
         await expect(text).toBeFocused()
-        assert.equal((await applyAndReadRows()).length, 8)
+        assert.equal((await applyAndReadRows('Name')).length, 8)
         assert.equal(await controlValue(match), 'contains')
       })
-      await test('Single choices and exclusions retain record casing and clear to Any', async () => {
+      await test('Single choices retain record casing and clear to Any', async () => {
         await page
           .getByRole('button', { name: 'Eight records', exact: true })
           .click()
         const trigger = choiceTrigger('Region')
+        await expect(choiceControl(page, { name: 'Region match' })).toHaveCount(
+          0,
+        )
+        await expect(trigger).toHaveText('Any')
         await pick('Region', 'West')
         assert.deepEqual(await applyAndReadRows(), [
           'record-1',
@@ -562,17 +589,6 @@ await withArtifactRun(
           'record-5',
           'record-7',
         ])
-        await selectValue(
-          choiceControl(page, { name: 'Region match', exact: true }),
-          'not-in',
-        )
-        assert.deepEqual(await applyAndReadRows(), [
-          'record-2',
-          'record-4',
-          'record-6',
-          'record-8',
-        ])
-
         await page
           .getByRole('button', { name: 'Clear Region filter', exact: true })
           .click()
@@ -585,24 +601,17 @@ await withArtifactRun(
         await expect(trigger).toHaveText('East')
         assert.equal((await applyAndReadRows()).length, 4)
       })
-      await test('Multiple choices match any selection and support exclusion and an empty selection', async () => {
+      await test('Multiple choices match any selection and clear when empty', async () => {
         await page
           .getByRole('button', { name: 'Eight records', exact: true })
           .click()
+        await expect(choiceControl(page, { name: 'Status match' })).toHaveCount(
+          0,
+        )
         await pickMany('Status', ['Open', 'Closed'])
         assert.equal((await applyAndReadRows()).length, 6)
         await pickMany('Status', ['Closed'])
         assert.equal((await applyAndReadRows()).length, 4)
-        await selectValue(
-          choiceControl(page, { name: 'Status match', exact: true }),
-          'not-in',
-        )
-        assert.deepEqual(await applyAndReadRows(), [
-          'record-2',
-          'record-3',
-          'record-6',
-          'record-7',
-        ])
         await pickMany('Status', ['Open'])
         assert.equal((await applyAndReadRows()).length, 8)
         await expect(choiceTrigger('Status')).toHaveText('Any')
@@ -615,6 +624,7 @@ await withArtifactRun(
         await page
           .getByRole('button', { name: 'Eight records', exact: true })
           .click()
+        await openFilterEditor('Amount')
         const min = page.getByRole('textbox', {
           name: 'Amount minimum',
           exact: true,
@@ -628,16 +638,19 @@ await withArtifactRun(
           exact: true,
         })
         await min.fill('0')
-        assert.deepEqual(await applyAndReadRows(), [
+        assert.deepEqual(await applyAndReadRows('Amount'), [
           'record-1',
           'record-2',
           'record-5',
           'record-6',
         ])
         await max.fill('0')
-        assert.deepEqual(await applyAndReadRows(), ['record-1', 'record-5'])
+        assert.deepEqual(await applyAndReadRows('Amount'), [
+          'record-1',
+          'record-5',
+        ])
         await min.fill('')
-        assert.deepEqual(await applyAndReadRows(), [
+        assert.deepEqual(await applyAndReadRows('Amount'), [
           'record-1',
           'record-4',
           'record-5',
@@ -645,51 +658,62 @@ await withArtifactRun(
         ])
         await min.fill('-3.25')
         await max.fill('12.5')
-        assert.equal((await applyAndReadRows()).length, 6)
+        assert.equal((await applyAndReadRows('Amount')).length, 6)
         await min.fill('')
         await min.press('-')
         await expect(min).toHaveAttribute('aria-invalid', 'true')
-        assert.equal((await applyAndReadRows()).length, 6)
+        assert.equal((await applyAndReadRows('Amount')).length, 6)
         await min.press('Escape')
         await expectValue(min, '')
         await expect(min).not.toHaveAttribute('aria-invalid', 'true')
         await min.fill('20')
-        assert.deepEqual(await applyAndReadRows(), [])
+        assert.deepEqual(await applyAndReadRows('Amount'), [])
         await selectValue(mode, 'empty')
-        assert.deepEqual(await applyAndReadRows(), ['record-3', 'record-7'])
+        assert.deepEqual(await applyAndReadRows('Amount'), [
+          'record-3',
+          'record-7',
+        ])
         await selectValue(mode, 'not-empty')
-        assert.equal((await applyAndReadRows()).length, 6)
+        assert.equal((await applyAndReadRows('Amount')).length, 6)
         await page
+          .locator('.table-filter-editor')
           .getByRole('button', { name: 'Clear Amount filter', exact: true })
           .click()
         await expectValue(min, '')
         await expectValue(max, '')
-        assert.equal((await applyAndReadRows()).length, 8)
+        assert.equal((await applyAndReadRows('Amount')).length, 8)
       })
       await test('Nullable text distinguishes empty records from ordinary text and negative matching', async () => {
         await page
           .getByRole('button', { name: 'Eight records', exact: true })
           .click()
+        await openFilterEditor('Notes')
         const mode = choiceControl(page, {
           name: 'Notes match',
           exact: true,
         })
         await selectValue(mode, 'empty')
-        assert.deepEqual(await applyAndReadRows(), [
+        assert.deepEqual(await applyAndReadRows('Notes'), [
           'record-1',
           'record-3',
           'record-5',
           'record-7',
         ])
         await selectValue(mode, 'not-empty')
-        assert.equal((await applyAndReadRows()).length, 4)
+        assert.equal((await applyAndReadRows('Notes')).length, 4)
         await selectValue(mode, 'equals')
         await page
           .getByRole('textbox', { name: 'Notes', exact: true })
           .fill('Ready to review')
-        assert.deepEqual(await applyAndReadRows(), ['record-2', 'record-6'])
+        assert.deepEqual(await applyAndReadRows('Notes'), [
+          'record-2',
+          'record-6',
+        ])
         await selectValue(mode, 'not-contains')
-        assert.deepEqual(await applyAndReadRows(), ['record-4', 'record-8'])
+        assert.deepEqual(await applyAndReadRows('Notes'), [
+          'record-4',
+          'record-8',
+        ])
       })
       await test('Selected tags retain multiple choices until explicit application', async () => {
         await page
@@ -713,24 +737,38 @@ await withArtifactRun(
         await expect(trigger).toBeFocused()
         assert.equal((await applyAndReadRows()).length, 6)
       })
-      await test('Tags support Any, All, exclusion, and empty values', async () => {
+      await test('Tag choices match any selection and accept legacy criteria', async () => {
         await page
           .getByRole('button', { name: 'Eight records', exact: true })
           .click()
         await pickMany('Tags', ['Priority', 'External'])
         assert.equal((await applyAndReadRows()).length, 6)
-        const mode = choiceControl(page, {
-          name: 'Tags match',
-          exact: true,
-        })
-        await selectValue(mode, 'all')
-        assert.deepEqual(await applyAndReadRows(), ['record-4', 'record-8'])
-        await selectValue(mode, 'not-in')
-        assert.deepEqual(await applyAndReadRows(), [])
-        await selectValue(mode, 'empty')
-        assert.deepEqual(await applyAndReadRows(), ['record-3', 'record-7'])
-        await selectValue(mode, 'not-empty')
-        assert.equal((await applyAndReadRows()).length, 6)
+        await expect(choiceControl(page, { name: 'Tags match' })).toHaveCount(0)
+        for (const [criterion, expected] of [
+          [
+            { operator: 'all', values: ['Priority', 'External'] },
+            ['record-4', 'record-8'],
+          ],
+          [{ operator: 'not-in', values: ['Priority', 'External'] }, []],
+          [{ operator: 'empty' }, ['record-3', 'record-7']],
+          [
+            { operator: 'not-empty' },
+            [
+              'record-1',
+              'record-2',
+              'record-4',
+              'record-5',
+              'record-6',
+              'record-8',
+            ],
+          ],
+        ]) {
+          await page.evaluate(
+            (value) => window.dashboardFixture.setFilter('tags', value),
+            criterion,
+          )
+          assert.deepEqual(await rows(), expected)
+        }
         await page
           .getByRole('button', { name: 'Clear Tags filter', exact: true })
           .click()
@@ -751,6 +789,7 @@ await withArtifactRun(
             values: ['West'],
           })
         })
+        await openFilterEditor('Amount')
         await expectValue(
           page.getByRole('textbox', {
             name: 'Amount minimum',
@@ -767,6 +806,7 @@ await withArtifactRun(
         await page.evaluate(() =>
           window.dashboardFixture.setFilter('active', true),
         )
+        await openFilterEditor('Name')
         await page
           .getByRole('textbox', { name: 'Name', exact: true })
           .fill('Record 5')
@@ -783,6 +823,7 @@ await withArtifactRun(
         await page.evaluate(() =>
           window.dashboardFixture.setFilter('amount', undefined),
         )
+        await openFilterEditor('Amount')
         await expect(
           page.getByRole('textbox', {
             name: 'Amount minimum',
@@ -900,6 +941,7 @@ await withArtifactRun(
           await body.evaluate((node) => {
             node.scrollTop = 0
           })
+          await openFilterEditor('Name')
           await page
             .getByRole('textbox', { name: 'Name', exact: true })
             .fill('Record 1')
@@ -910,6 +952,7 @@ await withArtifactRun(
           await expect(apply()).toBeFocused()
           assert.deepEqual(await rows(), ['record-1'])
           await page.evaluate(() => window.dashboardFixture.start())
+          await openControls()
         }
       })
       await test('Expanded filters and grouping never consume the results height', async () => {
@@ -993,8 +1036,8 @@ await withArtifactRun(
         await expect(pane).toBeHidden()
         await page.evaluate(() => window.dashboardFixture.start())
         await detached.evaluate((node) => node.click())
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-        await expect(pane).toBeVisible()
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+        await expect(pane).toBeHidden()
         await detached.dispose()
       })
       await test('The controls drawer preserves nodes and state and restores visible keyboard focus', async () => {
@@ -1137,7 +1180,8 @@ await withArtifactRun(
             .count(),
           0,
         )
-        assert.equal(await page.getByRole('complementary').count(), 1)
+        await expect(controlsToggle()).toHaveAttribute('aria-expanded', 'false')
+        await expect(page.locator('.table-workspace-controls')).toBeHidden()
         const main = await page
           .getByRole('main', { name: 'Records workspace' })
           .boundingBox()
@@ -1161,11 +1205,13 @@ await withArtifactRun(
         const surface = page.locator('.table-scroll')
         const original = await surface.elementHandle()
         const table = await page.locator('table').elementHandle()
+        await openFilterEditor('Name')
         const draft = page.getByRole('textbox', { name: 'Name', exact: true })
         await draft.fill('Record 1')
         const initialRows = await rows()
         const retained = async () => {
           assert.deepEqual(await rows(), initialRows)
+          await openFilterEditor('Name')
           await expectValue(draft, 'Record 1')
           assert.equal(
             await surface.evaluate((node, saved) => node === saved, original),
@@ -1218,6 +1264,7 @@ await withArtifactRun(
           name: 'Table controls',
           exact: true,
         })
+        await openFilterEditor('Name')
         const draft = page.getByRole('textbox', { name: 'Name', exact: true })
         await draft.fill('Record 1')
         await expect(page.locator('.table-controls-toggle')).toHaveCount(1)
@@ -1264,6 +1311,7 @@ await withArtifactRun(
           .boundingBox()
         assert.equal(rightResults.x + rightResults.width, rightPane.x)
         assert.equal((await surface.boundingBox()).width, original.width)
+        await openFilterEditor('Name')
         await expectValue(draft, 'Record 1')
         await toggle.click()
         await page
@@ -1279,6 +1327,13 @@ await withArtifactRun(
         assert.ok(top.height > original.height * 0.5)
         const paneBox = await pane.boundingBox()
         assert.ok(paneBox.height <= frame.height * 0.4)
+        const body = pane.locator('.table-workspace-controls-body')
+        const contentLeft = await body.evaluate(
+          (node) =>
+            node.getBoundingClientRect().left +
+            node.clientLeft +
+            parseFloat(getComputedStyle(node).paddingLeft),
+        )
         const sectionBoxes = await page
           .locator('.table-control-section')
           .evaluateAll((nodes) =>
@@ -1292,7 +1347,7 @@ await withArtifactRun(
               }
             }),
           )
-        assert.equal(sectionBoxes[0].x, paneBox.x)
+        assert.equal(sectionBoxes[0].x, contentLeft)
         assert.ok(
           sectionBoxes.some(
             (box, index) => box.y === sectionBoxes[index + 1]?.y,
@@ -1334,7 +1389,6 @@ await withArtifactRun(
           )
         assert.equal(filterBoxes[0].y, filterBoxes[1].y)
         assert.ok(filterBoxes[1].x > filterBoxes[0].x)
-        const body = pane.locator('.table-workspace-controls-body')
         await body.evaluate((node) => {
           node.scrollTop = node.scrollHeight
         })
@@ -1343,8 +1397,10 @@ await withArtifactRun(
         await body.evaluate((node) => {
           node.scrollTop = 0
         })
+        await openFilterEditor('Name')
         await expectValue(draft, 'Record 1')
         assert.deepEqual(await rows(), initialRows)
+        await filterEditorTrigger('Name').click()
         const expandedHeight = (await pane.boundingBox()).height
         await pane.locator('.table-control-section').evaluateAll((nodes) =>
           nodes.forEach((node) => {
@@ -1367,7 +1423,7 @@ await withArtifactRun(
         await expect(page.getByRole('listbox')).toBeHidden()
         await expect(toggle).toBeFocused()
         await toggle.click()
-        await draft.focus()
+        await filterEditorTrigger('Name').focus()
         await page.evaluate(() =>
           window.dashboardFixture.setControlsCollapsed(true),
         )
@@ -1392,6 +1448,7 @@ await withArtifactRun(
           ),
           true,
         )
+        await openFilterEditor('Name')
         await expectValue(draft, 'Record 1')
         await apply().click()
         assert.deepEqual(await rows(), ['record-1'])
@@ -1450,6 +1507,7 @@ await withArtifactRun(
           exact: true,
         })
         const table = await page.locator('table').elementHandle()
+        await openFilterEditor('Name')
         const draft = page.getByRole('textbox', { name: 'Name', exact: true })
         await draft.fill('Record 1')
         const draftNode = await draft.elementHandle()
@@ -1585,9 +1643,11 @@ await withArtifactRun(
             width === 390 ? 'false' : 'true',
           )
           if (!(await pane.isVisible())) await toggle.click()
+          await openFilterEditor('Name')
           await page
             .getByRole('textbox', { name: 'Name', exact: true })
             .fill(width === 1440 ? 'Record 1' : 'Record 2')
+          await openFilterEditor('Created')
           await start.fill('invalid')
           await start.press('Tab')
           await expect(start).toHaveAttribute('aria-invalid', 'true')
@@ -1757,8 +1817,15 @@ await withArtifactRun(
         await withCleanup(async () => {
           await loadPage(zoomed, server.url + '/')
           await zoomed.waitForFunction(() => Boolean(window.dashboardFixture))
+          const controls = zoomed.getByRole('button', {
+            name: 'Table controls',
+            exact: true,
+          })
+          await expect(controls).toHaveAttribute('aria-expanded', 'false')
+          await controls.click()
           const before = await zoomed.locator('.table-scroll').boundingBox()
-          for (const id of ['name', 'region', 'active']) {
+          const groupedIds = ['name', 'region', 'active']
+          for (const id of groupedIds) {
             await selectValue(
               choiceControl(zoomed, { name: 'Add grouping', exact: true }),
               id,
@@ -1772,8 +1839,31 @@ await withArtifactRun(
           assert.ok(before.height > 280)
           assert.equal(await zoomed.getByRole('navigation').count(), 0)
           assert.equal(await zoomed.locator('form').count(), 0)
-          assert.equal(await zoomed.locator('thead th').count(), 8)
-          for (const header of await zoomed.locator('thead th').all())
+          const headers = zoomed.locator('thead th')
+          const dataHeaders = headers.and(
+            zoomed.locator('[data-column-header]'),
+          )
+          await expect(headers).toHaveCount(8 + groupedIds.length)
+          assert.deepEqual(
+            await headers.evaluateAll(
+              (nodes, count) =>
+                nodes.slice(0, count).map((node) => node.dataset.groupColumn),
+              groupedIds.length,
+            ),
+            groupedIds,
+          )
+          const groupTitles = zoomed.locator(
+            'thead th[data-group-column] .column-title',
+          )
+          await expect
+            .poll(() =>
+              groupTitles.evaluateAll((nodes) =>
+                nodes.every((node) => node.scrollWidth <= node.clientWidth),
+              ),
+            )
+            .toBe(true)
+          await expect(dataHeaders).toHaveCount(8)
+          for (const header of await dataHeaders.all())
             assert.ok((await header.boundingBox()).width > 130)
           assert.equal(
             await zoomed.evaluate(
@@ -1784,12 +1874,11 @@ await withArtifactRun(
             true,
           )
           await zoomed.setViewportSize({ width: 390, height: 568 })
+          await expect(controls).toHaveAttribute('aria-expanded', 'false')
           const narrow = await zoomed.locator('.table-scroll').boundingBox()
           assert.ok(narrow.width > 350)
           assert.ok(narrow.height > 320)
-          await zoomed
-            .getByRole('button', { name: 'Table controls', exact: true })
-            .click()
+          await controls.click()
           assert.deepEqual(
             await zoomed.locator('.table-scroll').boundingBox(),
             narrow,

@@ -5,6 +5,7 @@ import type {
   LocaleProvider,
   LocaleProviderProps,
   LocaleSettings,
+  resolveMessages,
   TextDirection,
   useLocale,
 } from '@wfe/components/locale'
@@ -16,6 +17,7 @@ export type ExportedTypes = Assert<
     LocaleProvider: typeof LocaleProvider
     LocaleProviderProps: LocaleProviderProps
     LocaleSettings: LocaleSettings
+    resolveMessages: typeof resolveMessages
     TextDirection: TextDirection
     useLocale: typeof useLocale
   }>

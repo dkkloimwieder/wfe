@@ -23,6 +23,7 @@ import { FormActionsExample } from './FormActionsExample'
 import { RepeatedFieldsExample } from './RepeatedFieldsExample'
 import { ContextControls } from '../../shared/controls/ContextControls'
 import { PaginationExample } from './PaginationExample'
+import { DisplayTableExample } from './DisplayTableExample'
 import { TableLoadMoreExample } from './TableLoadMoreExample'
 import { EntryExample } from './EntryExample'
 import { DashboardLayoutExample } from './DashboardLayoutExample'
@@ -110,6 +111,7 @@ const views = {
   dates: Dates,
   dialogs: () => <Dialogs sheetOptions />,
   table: TableExample,
+  'display-table': DisplayTableExample,
   subtables: SubTables,
   files: FileControls,
   attachments: AttachmentListExample,

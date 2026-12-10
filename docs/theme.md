@@ -115,8 +115,9 @@ See [the public consumer example](../examples/shared/appearance/ThemeConsumer.ts
 
 #### Input decoration
 
-Inputs show a dotted backing on hover and focus. Radios are square, and switches are rectangular.
-The backing uses the same random geometry and opacity controls as buttons.
+Inputs show a dotted backing on hover. Keyboard focus shows an outline.
+Radios are square, and switches are rectangular.
+The dotted ring follows the field edges at every size.
 It adds no focus stops and leaves native validation and form submission unchanged.
 Disabled and read-only controls omit the backing. Forced-color mode retains the standard focus outline.
 
@@ -152,7 +153,7 @@ Section colors do not change input colors. Both remain independently configurabl
 
 #### Decoration geometry
 
-`Theme.decorationGeometry` controls rotation and perspective taper across buttons, inputs, navigation links, entry panels, and form sections.
+`Theme.decorationGeometry` controls rotation and perspective taper for buttons, navigation links, entry panels, and form sections.
 `rotation`, `taperX`, and `taperY` set the base angle limits in degrees before randomization and size reduction.
 Base rotation defaults to 4.75 degrees. Both taper axes default to 1.75 degrees.
 Each accepts 0 through 8. Set one to 0 to disable only that axis.

@@ -224,7 +224,6 @@ export function NestedMessagesReview(props: {
           controlMessages={app.messages()}
           bindings={{
             table: app.table,
-            controlsCollapsed: false,
             filter: (column) =>
               column.id === 'date' ? { kind: 'date-range' } : undefined,
           }}

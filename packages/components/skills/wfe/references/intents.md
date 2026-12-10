@@ -271,7 +271,7 @@ import {
   DashboardShell,
   DashboardGrid,
   DashboardPanel,
-} from '@wfe/components/layout'
+} from '@wfe/components/dashboard'
 
 export function Example() {
   return (

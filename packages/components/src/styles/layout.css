@@ -23,7 +23,9 @@
   align-items: center;
   gap: var(--ui-gap, 8px);
   min-width: 0;
-  padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
+  font-size: var(--ui-font-size, 12px);
+  font-weight: var(--ui-button-font-weight, 500);
+  --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
   border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
 }
 :where([data-ui]) :is(.ui-dashboard-navigation, .ui-dashboard-context) {
@@ -37,10 +39,10 @@
   overflow: auto;
   /* Side regions follow the table filter pane. One token sets the space at the
      region edge and between its panels. */
-  padding: var(--ui-region-gap, var(--ui-gap, 8px));
-  padding-inline: var(
+  --_ui-scroll-padding: var(--ui-region-gap, var(--ui-gap, 8px));
+  --_ui-scroll-padding-inline: var(
     --ui-menu-inline-inset,
-    var(--ui-region-gap, var(--ui-gap, 8px))
+    var(--_ui-scroll-padding)
   );
   border-inline-end: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
@@ -58,7 +60,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
+  --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
 }
 :where(.ui-dashboard[data-ui][data-scroll='content']) > .ui-dashboard-main {
   --ui-table-frame-width: 0px;
@@ -73,7 +75,14 @@
 :where([data-ui]) .ui-dashboard-title {
   min-inline-size: 0;
   margin: 0;
+  font: inherit;
   overflow-wrap: anywhere;
+}
+:where([data-ui])
+  .ui-dashboard-header
+  :is(button, .ui-button):not(:where(.ui-popover *, .popup-content *)) {
+  font-size: inherit;
+  font-weight: inherit;
 }
 :where([data-ui]) .ui-dashboard-title:focus-visible {
   outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring);
@@ -84,6 +93,8 @@
   flex-direction: column;
   gap: var(--ui-gap, 8px);
   min-width: 0;
+}
+:where([data-ui]) .ui-dashboard-panel:not(:where([data-fill])) {
   padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
 }
 :where([data-ui]) .ui-dashboard-panel > :is(h1, h2, h3, p) {
@@ -93,6 +104,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
 }
 :where([data-ui])
   :is(
@@ -281,7 +293,7 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: var(--ui-region-gap, var(--ui-gap, 8px));
+  --_ui-scroll-padding: var(--ui-region-gap, var(--ui-gap, 8px));
   border-inline-end: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
 }
@@ -299,7 +311,7 @@
   min-block-size: var(--ui-control-height, 32px);
   max-block-size: 20dvh;
   overflow: auto;
-  padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
+  --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
   border-top: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
 }
@@ -544,7 +556,8 @@
   :is(.ui-dashboard-navigation, .ui-dashboard-context):has(
     > .ui-collapsible:not(.ui-sidebar-group-panel)
   ) {
-  padding: 0;
+  --_ui-scroll-padding: 0px;
+  --_ui-scroll-padding-inline: var(--_ui-scroll-padding);
 }
 /* Panels in side regions are compact, as the filter sections are. */
 :where([data-ui])
@@ -562,8 +575,11 @@
   --_ui-sidebar-gap: var(--ui-control-padding-y, 4px);
   --_ui-dashboard-drawer-display: flex;
   flex-direction: column;
-  padding: var(--_ui-sidebar-gap);
-  padding-inline: var(--ui-menu-inline-inset, var(--_ui-sidebar-gap));
+  --_ui-scroll-padding: var(--_ui-sidebar-gap);
+  --_ui-scroll-padding-inline: var(
+    --ui-menu-inline-inset,
+    var(--_ui-scroll-padding)
+  );
   /* Sketchy decoration can extend beyond the section's border. */
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -718,7 +734,7 @@
   inline-size: 100%;
   block-size: 100dvh;
   overflow: auto;
-  padding: calc(2 * var(--ui-content-padding, 16px));
+  --_ui-scroll-padding: calc(2 * var(--ui-content-padding, 16px));
   background: var(--ui-canvas-surface, var(--ui-surface, #fcfcfd));
   background-image: var(--ui-canvas-pattern);
   background-size: var(--ui-canvas-pattern-size);

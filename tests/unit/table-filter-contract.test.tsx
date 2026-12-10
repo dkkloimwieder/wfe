@@ -8,8 +8,10 @@ import {
   createTable,
   createTableFilterDraft,
   fromLegacyTableFilterValue,
+  matchesReferenceFilter,
   toLegacyTableFilterValue,
 } from '@wfe/components/table'
+import { tableViewFilterValue } from '../../packages/components/src/table/readOnlyTableViewState'
 import type {
   TableColumnFilterConfig,
   TableFilterValue,
@@ -27,6 +29,57 @@ beforeEach(() =>
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+})
+
+test('matches any saved reference ID and restores only the selected labels', async () => {
+  const search = vi.fn(() => Promise.resolve({ options: [] }))
+  const lookupLabels = vi.fn((ids: readonly string[]) =>
+    Promise.resolve(ids.map((value) => ({ value, label: `Rack ${value}` }))),
+  )
+  const config = { kind: 'reference', search, lookupLabels } as const
+  const restored = tableViewFilterValue(['01', '03'], {
+    kind: 'reference',
+    config,
+  })
+  const rows = { a: '01', b: '02', c: '03', d: '01' }
+  let filtered!: () => readonly string[]
+  const h = render(() => {
+    const table = createTable({
+      source: {
+        ids: () => Object.keys(rows),
+        get: (id) => rows[id as keyof typeof rows],
+      },
+      columns: [
+        {
+          id: 'location',
+          accessorFn: (row) => `Rack ${row}`,
+          filterAccessorFn: (row) => row,
+          filterFn: matchesReferenceFilter,
+        },
+      ],
+      initialState: {
+        columnFilters: [{ id: 'location', value: restored }],
+      },
+    })
+    filtered = table.getFilteredRowIds
+    return (
+      <TableColumnFilter
+        label="Location"
+        config={config}
+        value={table.state.columnFilters[0]?.value as readonly string[]}
+        onValueChange={() => {}}
+      />
+    )
+  })
+  expect(untrack(filtered)).toEqual(['a', 'c', 'd'])
+  expect(h.getByRole('combobox', { name: 'Location' })).toBeTruthy()
+  await h.findByRole('button', { name: 'Remove Rack 01' })
+  expect(h.getByRole('button', { name: 'Remove Rack 03' })).toBeTruthy()
+  expect(lookupLabels).toHaveBeenCalledExactlyOnceWith(
+    ['01', '03'],
+    expect.any(AbortSignal),
+  )
+  expect(search).not.toHaveBeenCalled()
 })
 
 function mount(
@@ -161,9 +214,17 @@ for (const placement of ['header', 'panel'] as const) {
     expect(h.changes.at(-1)).toBeUndefined()
   })
 
-  test(`${placement} date range keeps date-only boundaries and clears independently`, () => {
+  test(`${placement} date range keeps date-only boundaries and clears independently`, async () => {
     const h = mount(placement, { kind: 'date-range' })
-    fireEvent.input(h.getByLabelText('Value start'), {
+    if (placement === 'header') {
+      const isOpen = stubHeaderPopover(h.container)
+      h.getByRole('button', { name: 'Filter Value' }).click()
+      expect(isOpen()).toBe(true)
+    }
+    const start = await h.findByLabelText('Value start')
+    if (placement === 'header')
+      await waitFor(() => expect(document.activeElement).toBe(start))
+    fireEvent.input(start, {
       target: { value: '2026-01-01' },
     })
     flush()
@@ -198,6 +259,7 @@ for (const placement of ['header', 'panel'] as const) {
         criterion,
       )
       expect(h.container.textContent).toContain('Alpha')
+      expect(h.queryByRole('button', { name: /^Value match/ })).toBeNull()
       h.draft.apply({ refresh: true })
       flush()
       expect(h.applied).toHaveBeenCalledExactlyOnceWith({
@@ -229,11 +291,12 @@ for (const placement of ['header', 'panel'] as const) {
   })
 }
 
-test('the controlled choice filter reuses the owner of its value read', () => {
+test('editing a legacy choice criterion matches any selected option', () => {
+  const change = vi.fn()
   const owners = new Set<ReturnType<typeof getOwner>>()
   const h = render(() => {
     const [value, setValue] = createSignal<TableColumnFilterValue>({
-      operator: 'in',
+      operator: 'not-in',
       values: ['open'],
     })
     return (
@@ -248,6 +311,7 @@ test('the controlled choice filter reuses the owner of its value read', () => {
         }}
         value={readValue()}
         onValueChange={(next) => {
+          change(next)
           if (next) setValue(next)
         }}
       />
@@ -260,14 +324,45 @@ test('the controlled choice filter reuses the owner of its value read', () => {
   })
   flush()
   const trigger = h.getByRole('button', { name: /^Status Open$/ })
+  const initialOwners = new Set(owners)
+  expect([...initialOwners].some((owner) => owner !== null)).toBe(true)
   fireEvent.keyDown(trigger, { key: 'ArrowDown' })
   flush()
   fireEvent.click(h.getByRole('option', { name: 'Closed' }))
   flush()
   expect(trigger.textContent).toContain('Open, Closed')
-  // The date-range and operator memos own the reads. Select's client-only
-  // diagnostic must not allocate another owner when it reads the value.
-  expect(owners.size).toBe(2)
+  expect(change).toHaveBeenCalledExactlyOnceWith({
+    operator: 'in',
+    values: ['open', 'closed'],
+  })
+  // The Select's client diagnostics reuse the owners that read the value.
+  expect([...owners].filter((owner) => !initialOwners.has(owner))).toEqual([])
+})
+
+test('the legacy choice filter shares its empty face and menu message', () => {
+  const h = render(() => {
+    const [value, setValue] = createSignal('')
+    return (
+      <TableFilter
+        label="Status"
+        choices={[{ value: 'open', label: 'Open' }]}
+        value={value()}
+        onValueChange={setValue}
+        messages={{ anyValue: 'Cualquiera' }}
+      />
+    )
+  })
+  const trigger = h.getByRole('button', { name: 'Status Cualquiera' })
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+  flush()
+  fireEvent.click(h.getByRole('option', { name: 'Open' }))
+  flush()
+  expect(trigger.textContent).toBe('Open')
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+  flush()
+  fireEvent.click(h.getByRole('option', { name: 'Cualquiera' }))
+  flush()
+  expect(trigger.textContent).toBe('Cualquiera')
 })
 
 test('the controlled boolean filter reuses the owners of its value read', () => {
@@ -288,13 +383,15 @@ test('the controlled boolean filter reuses the owners of its value read', () => 
     )
   })
   const input = h.getByRole<HTMLInputElement>('checkbox', { name: 'Active' })
+  const initialOwners = new Set(owners)
+  expect([...initialOwners].some((owner) => owner !== null)).toBe(true)
   fireEvent.click(input)
   flush()
   expect(input.indeterminate).toBe(true)
   fireEvent.click(input)
   flush()
   expect(input.checked).toBe(true)
-  expect(owners.size).toBe(3)
+  expect(owners).toEqual(initialOwners)
 })
 
 test('the keyed choice filter keeps its configuration reads in existing owners', () => {
@@ -362,13 +459,8 @@ test('legacy simple controls retain string callbacks in both placements', () => 
   }
 })
 
-test('header filter stays open during nested choice focus recovery', async () => {
-  const h = mount('header', {
-    kind: 'select',
-    choices: [{ value: 'a', label: 'Alpha' }],
-  })
-  const trigger = h.getByRole('button', { name: /^Filter Value$/ })
-  const popup = h.container.querySelector<HTMLElement>(
+function stubHeaderPopover(container: HTMLElement) {
+  const popup = container.querySelector<HTMLElement>(
     '[data-header-filter-popup]',
   )!
   const matches = popup.matches.bind(popup)
@@ -390,10 +482,20 @@ test('header filter stays open during nested choice focus recovery', async () =>
     showPopover: { value: () => toggle(true) },
     hidePopover: { value: () => toggle(false) },
   })
+  return () => open
+}
+
+test('header filter stays open during nested choice focus recovery', async () => {
+  const h = mount('header', {
+    kind: 'select',
+    choices: [{ value: 'a', label: 'Alpha' }],
+  })
+  const trigger = h.getByRole('button', { name: /^Filter Value$/ })
+  const isOpen = stubHeaderPopover(h.container)
   trigger.focus()
   fireEvent.click(trigger)
   flush()
-  expect(open).toBe(true)
+  expect(isOpen()).toBe(true)
 
   const choice = h.getByRole('button', { name: /^Value Any$/ })
   fireEvent.pointerDown(choice, { pointerType: 'mouse', button: 0 })
@@ -404,7 +506,7 @@ test('header filter stays open during nested choice focus recovery', async () =>
   option.blur()
   flush()
   await Promise.resolve()
-  expect(open).toBe(true)
+  expect(isOpen()).toBe(true)
   expect(h.changes).toEqual([{ operator: 'in', values: ['a'] }])
   await waitFor(() => expect(document.activeElement).toBe(choice))
 
@@ -412,7 +514,7 @@ test('header filter stays open during nested choice focus recovery', async () =>
   h.container.append(outside)
   outside.focus()
   await Promise.resolve()
-  expect(open).toBe(false)
+  expect(isOpen()).toBe(false)
 })
 
 test('explicit legacy adapters preserve false and zero text and reject lossy conversions', () => {
@@ -592,7 +694,7 @@ for (const placement of ['header', 'panel'] as const) {
 }
 
 for (const placement of ['header', 'panel'] as const) {
-  test(`${placement} forwards reactive messages to canonical date criteria`, () => {
+  test(`${placement} forwards reactive messages to canonical date criteria`, async () => {
     const [messages, setMessages] = createSignal({
       dateStart: (label: string) => `Inicio ${label}`,
       dateEnd: (label: string) => `Fin ${label}`,
@@ -615,7 +717,11 @@ for (const placement of ['header', 'panel'] as const) {
         <TableColumnFilter {...props} />
       ),
     )
-    const input = h.getByLabelText('Inicio Date')
+    if (placement === 'header') {
+      stubHeaderPopover(h.container)
+      h.getByRole('button', { name: 'Filtrar Date' }).click()
+    }
+    const input = await h.findByLabelText('Inicio Date')
     setMessages({
       dateStart: (label) => `Start ${label}`,
       dateEnd: (label) => `End ${label}`,

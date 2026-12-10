@@ -23,7 +23,42 @@ export function createTableClientPagination<T, M>(
   table: NativeTable<T, M>,
   configuration: () => TableClientPagination | undefined,
   grouped: () => boolean,
-  messages: Readonly<Required<TableMessages>>,
+  messages: Readonly<Required<Pick<TableMessages, 'pageStatus'>>>,
+) {
+  const page = createClientPageState(
+    table.getRowIds,
+    configuration,
+    () => [
+      table.state.globalFilter,
+      table.state.columnFilters.map(({ id, value }) => [id, value]),
+      table.state.sorting.map(({ id, desc }) => [id, desc]),
+      table.state.grouping.slice(),
+    ],
+    messages,
+  )
+  page.observe()
+  const { rows } = page
+  const displayKeys = createMemo(() => {
+    const ids = rows()
+    if (!ids || !grouped()) return
+    const included = new Set(ids)
+    // Keep the headings for records on this page, including collapsed groups.
+    return table.getDisplayKeys().filter((key) => {
+      const item = table.getDisplayItem(key)
+      if (item.kind === 'row') return included.has(item.id)
+      for (const id of table.getGroup(key).getLeafRowIds())
+        if (included.has(id)) return true
+      return false
+    })
+  })
+  return { ...page, displayKeys }
+}
+
+export function createClientPageState(
+  ids: () => readonly string[],
+  configuration: () => TableClientPagination | undefined,
+  criteria: () => readonly unknown[],
+  messages: Readonly<Required<Pick<TableMessages, 'pageStatus'>>>,
 ) {
   const [localPage, setLocalPage] = createSignal(0)
   const [localSize, setLocalSize] = createSignal<number>()
@@ -43,10 +78,10 @@ export function createTableClientPagination<T, M>(
     const requested = options.pageSize ?? localSize()
     return sizes.find((value) => value === requested) ?? sizes[0]!
   })
-  const pageCount = createMemo(() =>
-    enabled()
-      ? Math.max(1, Math.ceil(table.getRowIds().length / (size() ?? 1)))
-      : 1,
+  const pageCount = createMemo(
+    () =>
+      enabled() ? Math.max(1, Math.ceil(ids().length / (size() ?? 1))) : 1,
+    { lazy: true },
   )
   const page = () => {
     const requested = requestedPage()
@@ -62,46 +97,33 @@ export function createTableClientPagination<T, M>(
   }
   const reset = () => changePage(0)
   const resetCriteria = createMemo(
-    () =>
-      enabled() && [
-        resetKey(),
-        table.state.globalFilter,
-        table.state.columnFilters.map(({ id, value }) => [id, value]),
-        table.state.sorting.map(({ id, desc }) => [id, desc]),
-        table.state.grouping.slice(),
-        size(),
-      ],
+    () => enabled() && [resetKey(), ...criteria(), size()],
   )
-  createEffect(
-    () => ({ criteria: resetCriteria(), page: enabled() ? page() : undefined }),
-    ({ criteria, page: next }, previous) => {
-      if (next === undefined) return
-      untrack(() =>
-        changePage(
-          previous?.criteria && criteria !== previous.criteria ? 0 : next,
-        ),
-      )
+  function observe() {
+    createEffect(
+      () => ({
+        criteria: resetCriteria(),
+        page: enabled() ? page() : undefined,
+      }),
+      ({ criteria, page: next }, previous) => {
+        if (next === undefined) return
+        untrack(() =>
+          changePage(
+            previous?.criteria && criteria !== previous.criteria ? 0 : next,
+          ),
+        )
+      },
+    )
+  }
+  const rows = createMemo(
+    () => {
+      const count = size()
+      if (count === undefined) return
+      const start = page() * count
+      return ids().slice(start, start + count)
     },
+    { lazy: true },
   )
-  const rows = createMemo(() => {
-    const count = size()
-    if (count === undefined) return
-    const start = page() * count
-    return table.getRowIds().slice(start, start + count)
-  })
-  const displayKeys = createMemo(() => {
-    const ids = rows()
-    if (!ids || !grouped()) return
-    const included = new Set(ids)
-    // Keep the headings for records on this page, including collapsed groups.
-    return table.getDisplayKeys().filter((key) => {
-      const item = table.getDisplayItem(key)
-      if (item.kind === 'row') return included.has(item.id)
-      for (const id of table.getGroup(key).getLeafRowIds())
-        if (included.has(id)) return true
-      return false
-    })
-  })
   const pageSize: NonNullable<TablePaginationProps['pageSize']> = {
     get value() {
       return size()!
@@ -125,7 +147,7 @@ export function createTableClientPagination<T, M>(
       return page() + 1 < pageCount()
     },
     get totalRows() {
-      return table.getRowIds().length
+      return ids().length
     },
     get status() {
       return messages.pageStatus(page() + 1, pageCount())
@@ -136,5 +158,5 @@ export function createTableClientPagination<T, M>(
       return enabled() ? pageSize : undefined
     },
   }
-  return { rows, displayKeys, pagination, reset }
+  return { rows, pagination, reset, observe }
 }

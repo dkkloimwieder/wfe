@@ -66,6 +66,9 @@ export async function galleryActionCases({ page, url, record }) {
       const host = page.locator('.gallery-example-host')
       const table = host.locator('table')
       await expect(table).toBeVisible()
+      await host
+        .getByRole('button', { name: 'Table controls', exact: true })
+        .click()
       await expect(
         table.getByRole('button', { name: 'Sort by Actions' }),
       ).toHaveCount(0)

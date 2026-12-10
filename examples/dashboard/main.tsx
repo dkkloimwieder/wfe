@@ -288,7 +288,7 @@ function TablePage() {
   const [placement, setPlacement] = createSignal<'left' | 'top' | 'right'>(
     'left',
   )
-  const [collapsed, setCollapsed] = createSignal(false)
+  const [collapsed, setCollapsed] = createSignal(true)
   collapseControls = setCollapsed
   const [layers, setLayers] = createSignal<SurfaceLayers>(defaultLayers)
   const [dividers, setDividers] = createSignal<TableDividers>(defaultDividers)

@@ -10,10 +10,19 @@ export function sortableKey(
 }
 interface SortableInternal {
   elements: Map<SortableId, HTMLElement>
+  createItem: typeof import('./registrations').createSortableItem
   registerFocus(id: SortableId, node: HTMLElement): () => void
   hasItem(id: SortableId): boolean
   hasContainer(id: SortableId): boolean
   accepts(item: SortableId, target: SortableData): boolean
+}
+
+/** Register a reader of an existing sortable scope without importing its engine. */
+export function createScopedSortableItem(
+  scope: SortableScope,
+  options: Parameters<SortableInternal['createItem']>[1],
+) {
+  return getSortableInternal(scope).createItem(scope, options)
 }
 const internals = new WeakMap<SortableScope, SortableInternal>()
 export function setSortableInternal(

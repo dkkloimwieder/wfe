@@ -11,15 +11,20 @@ import type {
   createTableSelection,
   fromLegacyTableFilterValue,
   LegacyTableFilterKind,
+  matchesReferenceFilter,
   moveColumn,
+  NativeAggregate,
+  NativeAggregateChoice,
   NativeAggregationFn,
   nativeAggregations,
   NativeCell,
   NativeCellContext,
   NativeColumn,
+  NativeColumnAggregation,
   NativeColumnDef,
   NativeDisplayItem,
   NativeGroup,
+  NativeGroupAggregations,
   NativeGroupCell,
   NativeGroupPathEntry,
   NativeGroupValue,
@@ -78,6 +83,7 @@ import type {
   TablePageSize,
   TablePagination,
   TablePaginationProps,
+  TableReferenceFilterConfig,
   TableRow,
   TableRowAction,
   TableRowActionContext,
@@ -118,15 +124,20 @@ export type ExportedTypes = Assert<
     createTableSelection: typeof createTableSelection
     fromLegacyTableFilterValue: typeof fromLegacyTableFilterValue
     LegacyTableFilterKind: LegacyTableFilterKind
+    matchesReferenceFilter: typeof matchesReferenceFilter
     moveColumn: typeof moveColumn
+    NativeAggregate: NativeAggregate
+    NativeAggregateChoice: NativeAggregateChoice
     NativeAggregationFn: NativeAggregationFn
     nativeAggregations: typeof nativeAggregations
     NativeCell: NativeCell<unknown>
     NativeCellContext: NativeCellContext<unknown>
     NativeColumn: NativeColumn<unknown>
+    NativeColumnAggregation: NativeColumnAggregation
     NativeColumnDef: NativeColumnDef<unknown>
     NativeDisplayItem: NativeDisplayItem
     NativeGroup: NativeGroup
+    NativeGroupAggregations: NativeGroupAggregations
     NativeGroupCell: NativeGroupCell<unknown>
     NativeGroupPathEntry: NativeGroupPathEntry
     NativeGroupValue: NativeGroupValue
@@ -185,6 +196,7 @@ export type ExportedTypes = Assert<
     TablePageSize: TablePageSize
     TablePagination: typeof TablePagination
     TablePaginationProps: TablePaginationProps
+    TableReferenceFilterConfig: TableReferenceFilterConfig
     TableRow: typeof TableRow
     TableRowAction: TableRowAction
     TableRowActionContext: TableRowActionContext

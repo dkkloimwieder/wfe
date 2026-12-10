@@ -91,7 +91,12 @@ try {
   const issue = (title) => rows().filter({ has: link(`Open ${title}`) })
   const preset = async (name) => {
     await page.getByRole('button', { name: /^Saved view / }).click()
-    await page.getByRole('option', { name, exact: true }).click()
+    await page
+      .getByRole('option', {
+        name: `${name.toUpperCase()} System view`,
+        exact: true,
+      })
+      .click()
   }
   const choose = async (scope, label, value) => {
     await button(label, scope).click()

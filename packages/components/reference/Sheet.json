@@ -1,5 +1,6 @@
 {
   "importPath": "@wfe/components/sheet",
+  "sharedPartPaths": ["@wfe/components/dialog"],
   "purpose": "Show dialog content in a panel at the edge of the page.",
   "members": ["Sheet"],
   "example": "import { Sheet } from '@wfe/components/sheet'\n\nexport function Example() {\n  return (\n    <Sheet>\n      <Sheet.Trigger>Open details</Sheet.Trigger>\n      <Sheet.Portal>\n        <Sheet.Overlay />\n        <Sheet.Content>\n          <Sheet.Title>Details</Sheet.Title>\n          <Sheet.CloseButton>Close</Sheet.CloseButton>\n        </Sheet.Content>\n      </Sheet.Portal>\n    </Sheet>\n  )\n}",

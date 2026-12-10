@@ -81,6 +81,23 @@ export function createContainerLayout(
   for (const [, query] of queries) query.addEventListener('change', measure)
   win.addEventListener('resize', resize)
   return {
+    initialize() {
+      if (!alive || !node.isConnected) return
+      if (containerObservation && queries.some(([, query]) => !query.matches)) {
+        const box = win.getComputedStyle(node)
+        if (!box.inlineSize.endsWith('px')) return
+        let width = Number.parseFloat(box.inlineSize)
+        if (box.boxSizing === 'content-box')
+          width +=
+            Number.parseFloat(box.paddingInlineStart) +
+            Number.parseFloat(box.paddingInlineEnd) +
+            Number.parseFloat(box.borderInlineStartWidth) +
+            Number.parseFloat(box.borderInlineEndWidth)
+        if (!Number.isFinite(width) || width <= 0) return
+        observedWidth = width
+      }
+      measure()
+    },
     measure,
     observe: (entries: readonly ResizeObserverEntry[]) => {
       const entry = entries.find((entry) => entry.target === node)

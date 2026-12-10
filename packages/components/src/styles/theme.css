@@ -16,6 +16,10 @@
   box-sizing: border-box;
 }
 
+:where([data-ui-tokens]) {
+  --_ui-scroll-decoration-clearance: 0px;
+}
+
 :where([data-ui]) button,
 :where([data-ui]) :where(.ui-button),
 :where([data-ui]) input,

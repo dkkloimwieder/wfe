@@ -101,9 +101,6 @@
   flex: 1;
   text-align: var(--ui-column-alignment);
 }
-:where([data-ui]) [data-column-alignment] .group-heading {
-  justify-content: var(--ui-column-justify);
-}
 :where([data-ui])
   .table-scroll
   > table:where(.ui-table)
@@ -220,13 +217,6 @@
   > .table-workspace-header-actions {
   order: -1;
   max-inline-size: 100%;
-}
-:where([data-ui])
-  .table-workspace[data-toolbar-layout='wrap']
-  > .table-workspace-header
-  > .table-workspace-header-actions
-  > .table-filter-actions {
-  flex-wrap: wrap;
 }
 :where([data-ui]) .table-results-empty {
   padding: var(--ui-gap);
@@ -362,15 +352,11 @@
   padding: 0 6px;
   font-weight: var(--ui-heading-weight, 500);
 }
-:where([data-ui]) .grouping-toolbar,
-:where([data-ui]) .group-heading {
+:where([data-ui]) .grouping-toolbar {
   display: flex;
-  align-items: center;
+  align-items: end;
   flex-wrap: wrap;
   gap: var(--ui-gap, 8px);
-}
-:where([data-ui]) .grouping-toolbar {
-  align-items: end;
 }
 :where([data-ui]) .grouping-controls label {
   display: grid;
@@ -430,16 +416,61 @@
   background: var(--ui-highlight, #f5f5f5);
   padding: var(--ui-table-cell-padding-y, 1px) var(--ui-cell-padding-x, 8px);
 }
-:where([data-ui]) .group-heading button {
-  text-align: left;
-  font-weight: var(--ui-heading-weight, 500);
+:where([data-ui]) .group-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap, 8px);
+  font-size: var(--ui-small-font-size, 12px);
+  font-weight: var(--ui-font-weight, 400);
+  white-space: nowrap;
 }
-:where([data-ui]) .group-count,
+:where([data-ui]) .group-heading .sub-table-toggle {
+  --_ui-table-disclosure-inline-size: auto;
+  min-inline-size: min(100%, var(--ui-disclosure-width));
+  gap: var(--ui-gap, 8px);
+  justify-content: flex-start;
+  text-align: start;
+  font-size: inherit;
+  font-weight: inherit;
+}
+:where([data-ui]) .group-heading .ui-icon-text-slot {
+  flex: none;
+}
+:where([data-ui]) .group-heading :is(.group-value, .group-count) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where([data-ui]) .group-heading .group-count {
+  flex: none;
+  margin-inline-start: auto;
+  text-align: right;
+  max-inline-size: max(
+    0px,
+    calc(100% - var(--ui-disclosure-width) - 2 * var(--ui-gap, 8px))
+  );
+}
+:where([data-ui])
+  .ui-table
+  > :is(thead, tbody)
+  > tr
+  > [data-group-column]
+  > :is(.column-heading, .group-heading) {
+  contain: inline-size;
+}
+:where([data-ui])
+  .ui-table[data-measure-group-columns]
+  > :is(thead, tbody)
+  > tr
+  > [data-group-column]
+  > :is(.column-heading, .group-heading) {
+  contain: none;
+  inline-size: max-content;
+}
 :where([data-ui]) .group-summary {
   font-size: var(--ui-small-font-size, 12px);
   font-weight: var(--ui-font-weight, 400);
-}
-:where([data-ui]) .group-summary {
   overflow-wrap: anywhere;
 }
 :where([data-ui]) .group-summary-headers > th {
@@ -472,7 +503,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  inline-size: var(--_ui-table-disclosure-inline-size, 100%);
   min-width: 0;
   height: var(--ui-subtable-toggle-size, var(--ui-table-control-height, 26px));
   min-block-size: 0;
@@ -670,12 +701,6 @@
 }
 :where([data-ui]) .table-formatting {
   display: grid;
-  gap: var(--ui-gap, 8px);
-}
-
-:where([data-ui]) .table-filter-actions {
-  display: flex;
-  align-items: center;
   gap: var(--ui-gap, 8px);
 }
 

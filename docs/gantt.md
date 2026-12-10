@@ -215,7 +215,10 @@ Tap or click a single empty date or slot to open the selection bar. If you suppl
 
 ### Accept moves and resizes
 
-Pass `onChange` to enable editing. The calendar loads its drag code when editing starts. Import it from `@wfe/components/event-calendar`, because the package root does not export it. If you build a calendar into one IIFE or UMD file, set `output.codeSplitting` to `false` in Rolldown. Set `readOnly` on the calendar or a record to keep that record in read-only mode. Set `resizable={false}` on a record to permit moves only.
+Import EventCalendar from `@wfe/components/event-calendar`.
+Pass `onChange` to enable editing.
+Set `readOnly` on the calendar or a record to prevent edits.
+Set `resizable={false}` on a record to permit moves only.
 
 The `EventCalendarEdit` request contains the ID, the previous record, the proposed span, the edit kind, and the input method. The input method is `pointer` or `keyboard`. If `canEdit` returns `false`, the calendar declines that candidate.
 

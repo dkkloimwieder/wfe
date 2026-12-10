@@ -2,6 +2,7 @@ import { defineConfig } from 'tsdown'
 import solid from '@solidjs/vite-plugin'
 const shared = {
   entry: [
+    './src/form.ts',
     './src/index.ts',
     './src/chart/index.ts',
     './src/agent/index.tsx',

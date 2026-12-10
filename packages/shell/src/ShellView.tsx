@@ -284,6 +284,8 @@ export function ShellView<const D extends ShellDescription>(
       footer={props.footer}
       footerLabel={props.footerLabel}
       navigationLabel={props.navigationLabel ?? messages.navigationLabel}
+      navigationCollapsed={props.navigationCollapsed}
+      onNavigationCollapsedChange={props.onNavigationCollapsedChange}
       toggleLabel={props.toggleLabel ?? messages.toggleLabel}
       closeLabel={props.closeLabel ?? messages.closeLabel}
       mainLabel={props.mainLabel ?? state().route.label}

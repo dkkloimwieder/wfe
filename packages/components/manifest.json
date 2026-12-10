@@ -6,6 +6,27 @@
     "@wfe/components/manifest.json",
     "@wfe/components/density",
     "@wfe/components/table",
+    "@wfe/components/table/core",
+    "@wfe/components/table/sort",
+    "@wfe/components/table/controls-pane",
+    "@wfe/components/table/column-filters",
+    "@wfe/components/table/search",
+    "@wfe/components/table/grouping",
+    "@wfe/components/table/column-visibility",
+    "@wfe/components/table/column-order",
+    "@wfe/components/table/resize",
+    "@wfe/components/table/formatting",
+    "@wfe/components/table/client-pagination",
+    "@wfe/components/table/load-more",
+    "@wfe/components/table/views",
+    "@wfe/components/table/export",
+    "@wfe/components/table/toolbar-commands",
+    "@wfe/components/table/row-controls",
+    "@wfe/components/table/details",
+    "@wfe/components/table/editing",
+    "@wfe/components/table/row-selection",
+    "@wfe/components/table/cell-selection",
+    "@wfe/components/table/virtual-body",
     "@wfe/components/events",
     "@wfe/components/virtual",
     "@wfe/components/select",
@@ -57,12 +78,22 @@
     "@wfe/components/calendar",
     "@wfe/components/diagram",
     "@wfe/components/tree",
+    "@wfe/components/icon",
+    "@wfe/components/form-layout",
+    "@wfe/components/summary-list",
+    "@wfe/components/date-time-picker",
+    "@wfe/components/time-picker",
+    "@wfe/components/value-format",
+    "@wfe/components/dashboard",
+    "@wfe/components/sidebar-group",
+    "@wfe/components/sidebar-link",
     "@wfe/form",
     "@wfe/generator",
     "@wfe/generator/chart",
     "@wfe/generator/agent",
     "@wfe/generator/screen",
     "@wfe/generator/screen.schema.json",
+    "@wfe/generator/form",
     "@wfe/shell",
     "@wfe/sync",
     "@wfe/sync/worker",
@@ -4568,7 +4599,8 @@
         "galleryId": "choices",
         "label": "Select and combobox",
         "href": "examples/components/gallery/MatchingChoices.tsx"
-      }
+      },
+      "notes": "The popup shows up to 10 rows before the list scrolls."
     },
     {
       "name": "Command",
@@ -6032,6 +6064,36 @@
           "importPath": "@wfe/components/dropdown-menu",
           "name": "DropdownMenuPortal",
           "of": "ContextMenu.Portal"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuArrow",
+          "of": "ContextMenu.Arrow"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuGroup",
+          "of": "ContextMenu.Group"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuItemIndicator",
+          "of": "ContextMenu.ItemIndicator"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuItemLabel",
+          "of": "ContextMenu.ItemLabel"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuRadioGroup",
+          "of": "ContextMenu.RadioGroup"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuSub",
+          "of": "ContextMenu.Sub"
         }
       ],
       "example": "import { ContextMenu } from '@wfe/components/context-menu'\n\nexport function Example() {\n  return (\n    <ContextMenu>\n      <ContextMenu.Trigger>Actions</ContextMenu.Trigger>\n      <ContextMenu.Portal>\n        <ContextMenu.Content>\n          <ContextMenu.Item onSelect={() => {}}>Inspect</ContextMenu.Item>\n        </ContextMenu.Content>\n      </ContextMenu.Portal>\n    </ContextMenu>\n  )\n}",
@@ -6510,9 +6572,29 @@
           "importPath": "@wfe/components",
           "name": "TileRow",
           "of": "DashboardGrid"
+        },
+        {
+          "importPath": "@wfe/components/dashboard",
+          "name": "DashboardHeaderActions",
+          "of": "DashboardHeaderActions"
+        },
+        {
+          "importPath": "@wfe/components/dashboard",
+          "name": "DashboardShell",
+          "of": "DashboardShell"
+        },
+        {
+          "importPath": "@wfe/components/dashboard",
+          "name": "DashboardPanel",
+          "of": "DashboardPanel"
+        },
+        {
+          "importPath": "@wfe/components/dashboard",
+          "name": "DashboardGrid",
+          "of": "DashboardGrid"
         }
       ],
-      "example": "import {\n  DashboardShell,\n  DashboardGrid,\n  DashboardPanel,\n} from '@wfe/components/layout'\n\nexport function Example() {\n  return (\n    <DashboardShell title=\"Workspace\">\n      <DashboardGrid>\n        <DashboardPanel title=\"Records\">Latest records</DashboardPanel>\n      </DashboardGrid>\n    </DashboardShell>\n  )\n}",
+      "example": "import {\n  DashboardShell,\n  DashboardGrid,\n  DashboardPanel,\n} from '@wfe/components/dashboard'\n\nexport function Example() {\n  return (\n    <DashboardShell title=\"Workspace\">\n      <DashboardGrid>\n        <DashboardPanel title=\"Records\">Latest records</DashboardPanel>\n      </DashboardGrid>\n    </DashboardShell>\n  )\n}",
       "requiredParts": [],
       "state": ["data-scroll"],
       "slots": [],
@@ -6758,7 +6840,7 @@
     },
     {
       "name": "DateTimePicker",
-      "importPath": "@wfe/components",
+      "importPath": "@wfe/components/date-time-picker",
       "purpose": "Enter a date and time as one value.",
       "api": [
         {
@@ -6843,8 +6925,14 @@
           "parts": []
         }
       ],
-      "aliases": [],
-      "example": "import { createSignal } from 'solid-js'\nimport { DateTimePicker } from '@wfe/components'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return (\n    <DateTimePicker\n      label=\"Starts at\"\n      value={value()}\n      onValueChange={setValue}\n    />\n  )\n}",
+      "aliases": [
+        {
+          "importPath": "@wfe/components",
+          "name": "DateTimePicker",
+          "of": "DateTimePicker"
+        }
+      ],
+      "example": "import { createSignal } from 'solid-js'\nimport { DateTimePicker } from '@wfe/components/date-time-picker'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return (\n    <DateTimePicker\n      label=\"Starts at\"\n      value={value()}\n      onValueChange={setValue}\n    />\n  )\n}",
       "requiredParts": [],
       "state": [
         "data-expanded",
@@ -9814,6 +9902,36 @@
         },
         {
           "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuArrow",
+          "of": "DropdownMenu.Arrow"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuGroup",
+          "of": "DropdownMenu.Group"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuItemIndicator",
+          "of": "DropdownMenu.ItemIndicator"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuItemLabel",
+          "of": "DropdownMenu.ItemLabel"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuRadioGroup",
+          "of": "DropdownMenu.RadioGroup"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
+          "name": "DropdownMenuSub",
+          "of": "DropdownMenu.Sub"
+        },
+        {
+          "importPath": "@wfe/components/dropdown-menu",
           "name": "DropdownMenuContent",
           "of": "DropdownMenu.Content"
         }
@@ -11356,7 +11474,7 @@
     },
     {
       "name": "FormLayout",
-      "importPath": "@wfe/components",
+      "importPath": "@wfe/components/form-layout",
       "purpose": "Arrange form fields and actions.",
       "api": [
         {
@@ -11654,8 +11772,24 @@
           "parts": []
         }
       ],
-      "aliases": [],
-      "example": "import { FormGrid, FieldGroup, FormActions } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <>\n      <FormGrid>\n        <FieldGroup title=\"Contact\">Contact fields</FieldGroup>\n      </FormGrid>\n      <FormActions>\n        <button type=\"submit\">Save</button>\n      </FormActions>\n    </>\n  )\n}",
+      "aliases": [
+        {
+          "importPath": "@wfe/components",
+          "name": "FieldGroup",
+          "of": "FieldGroup"
+        },
+        {
+          "importPath": "@wfe/components",
+          "name": "FormActions",
+          "of": "FormActions"
+        },
+        {
+          "importPath": "@wfe/components",
+          "name": "FormGrid",
+          "of": "FormGrid"
+        }
+      ],
+      "example": "import { FormGrid, FieldGroup, FormActions } from '@wfe/components/form-layout'\n\nexport function Example() {\n  return (\n    <>\n      <FormGrid>\n        <FieldGroup title=\"Contact\">Contact fields</FieldGroup>\n      </FormGrid>\n      <FormActions>\n        <button type=\"submit\">Save</button>\n      </FormActions>\n    </>\n  )\n}",
       "requiredParts": [],
       "state": [],
       "slots": [],
@@ -12088,7 +12222,7 @@
     },
     {
       "name": "Icon",
-      "importPath": "@wfe/components",
+      "importPath": "@wfe/components/icon",
       "purpose": "Show an icon with optional accessible text.",
       "api": [
         {
@@ -12111,8 +12245,10 @@
           "parts": []
         }
       ],
-      "aliases": [],
-      "example": "import { Icon } from '@wfe/components'\n\nexport function Example() {\n  return <Icon name=\"check\" />\n}",
+      "aliases": [
+        { "importPath": "@wfe/components", "name": "Icon", "of": "Icon" }
+      ],
+      "example": "import { Icon } from '@wfe/components/icon'\n\nexport function Example() {\n  return <Icon name=\"check\" />\n}",
       "requiredParts": [],
       "state": [],
       "slots": [],
@@ -14520,7 +14656,7 @@
     {
       "name": "ReferenceSelect",
       "importPath": "@wfe/components/reference-select",
-      "purpose": "Choose one record from search results that the application supplies.",
+      "purpose": "Choose records from search results that the application supplies.",
       "api": [
         {
           "name": "ReferenceSelect",
@@ -14544,6 +14680,12 @@
               "type": "ControlDecoration",
               "required": false
             },
+            {
+              "name": "defaultOpen",
+              "type": "boolean",
+              "required": false,
+              "default": false
+            },
             { "name": "disabled", "type": "boolean", "required": false },
             {
               "name": "hasMore",
@@ -14564,8 +14706,14 @@
               "required": false,
               "default": 3
             },
+            { "name": "multiple", "type": "true | false", "required": false },
             { "name": "name", "type": "string", "required": false },
             { "name": "onLoadMore", "type": "() => void", "required": true },
+            {
+              "name": "onOpenChange",
+              "type": "((open: boolean) => void)",
+              "required": false
+            },
             {
               "name": "onSearch",
               "type": "(query: string) => void",
@@ -14573,7 +14721,7 @@
             },
             {
               "name": "onValueChange",
-              "type": "(value: ReferenceSelectOption | null) => void",
+              "type": "((value: ReferenceSelectOption[]) => void) | ((value: ReferenceSelectOption | null) => void)",
               "required": true
             },
             {
@@ -14615,12 +14763,17 @@
             },
             {
               "name": "value",
-              "type": "ReferenceSelectOption | null",
+              "type": "readonly ReferenceSelectOption[] | ReferenceSelectOption | null",
               "required": false
             }
           ],
           "callbacks": [
             { "name": "onLoadMore", "type": "() => void", "required": true },
+            {
+              "name": "onOpenChange",
+              "type": "((open: boolean) => void)",
+              "required": false
+            },
             {
               "name": "onSearch",
               "type": "(query: string) => void",
@@ -14628,7 +14781,7 @@
             },
             {
               "name": "onValueChange",
-              "type": "(value: ReferenceSelectOption | null) => void",
+              "type": "((value: ReferenceSelectOption[]) => void) | ((value: ReferenceSelectOption | null) => void)",
               "required": true
             }
           ],
@@ -14665,7 +14818,7 @@
       "actions": [
         {
           "name": "select",
-          "argument": "ReferenceSelectOption | null",
+          "argument": "ReferenceSelectOption | null in single mode, ReferenceSelectOption[] in multiple mode",
           "reports": "onValueChange"
         },
         { "name": "search", "argument": "string", "reports": "onSearch" },
@@ -14676,7 +14829,7 @@
         "label": "Reference select",
         "href": "examples/components/gallery/ReferenceSelectExample.tsx"
       },
-      "notes": "A search needs 3 characters after the control trims whitespace. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select)."
+      "notes": "Set `multiple` to choose several records. Pass an array of options as `value`. The control shows a removable chip for each record, and Backspace in an empty search removes the last one. If you supply `name`, the form submits one value per selected record under that name. A search needs 3 characters after the control trims whitespace. The popup shows up to 10 rows before the list scrolls. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select)."
     },
     {
       "name": "Resizable",
@@ -16029,7 +16182,7 @@
         "label": "Select and combobox",
         "href": "examples/components/gallery/MatchingChoices.tsx"
       },
-      "notes": "Name the trigger with Select.Label or an explicit ARIA name. Select.Value displays the selected option."
+      "notes": "Name the trigger with Select.Label or an explicit ARIA name. Select.Value displays the selected option. The popup shows up to 10 rows before the list scrolls."
     },
     {
       "name": "SelectField",
@@ -16727,7 +16880,17 @@
               "type": "false | ((controls: DashboardNavigation) => Element)",
               "required": false
             },
+            {
+              "name": "navigationCollapsed",
+              "type": "boolean",
+              "required": false
+            },
             { "name": "navigationLabel", "type": "string", "required": false },
+            {
+              "name": "onNavigationCollapsedChange",
+              "type": "((collapsed: boolean) => void)",
+              "required": false
+            },
             {
               "name": "scroll",
               "type": "\"content\" | \"main\"",
@@ -16737,7 +16900,13 @@
             { "name": "theme", "type": "\"dark\"", "required": false },
             { "name": "toggleLabel", "type": "string", "required": false }
           ],
-          "callbacks": [],
+          "callbacks": [
+            {
+              "name": "onNavigationCollapsedChange",
+              "type": "((collapsed: boolean) => void)",
+              "required": false
+            }
+          ],
           "controlled": [],
           "parts": []
         },
@@ -17001,9 +17170,19 @@
           "importPath": "@wfe/components",
           "name": "SidebarLink",
           "of": "SidebarLink"
+        },
+        {
+          "importPath": "@wfe/components/sidebar-group",
+          "name": "SidebarGroup",
+          "of": "SidebarGroup"
+        },
+        {
+          "importPath": "@wfe/components/sidebar-link",
+          "name": "SidebarLink",
+          "of": "SidebarLink"
         }
       ],
-      "example": "import { SidebarGroup, SidebarLink } from '@wfe/components/layout'\n\nexport function Example() {\n  return (\n    <SidebarGroup\n      label=\"Workspace\"\n      compact={false}\n      open\n      onOpenChange={() => {}}\n      onExpand={() => {}}\n    >\n      {() => <SidebarLink href=\"/records\">Records</SidebarLink>}\n    </SidebarGroup>\n  )\n}",
+      "example": "import { SidebarGroup } from '@wfe/components/sidebar-group'\nimport { SidebarLink } from '@wfe/components/sidebar-link'\n\nexport function Example() {\n  return (\n    <SidebarGroup\n      label=\"Workspace\"\n      compact={false}\n      open\n      onOpenChange={() => {}}\n      onExpand={() => {}}\n    >\n      {() => <SidebarLink href=\"/records\">Records</SidebarLink>}\n    </SidebarGroup>\n  )\n}",
       "requiredParts": [],
       "state": ["data-compact", "data-text-only", "data-ui-active"],
       "slots": [],
@@ -17581,6 +17760,11 @@
           "importPath": "@wfe/components/layout",
           "name": "DashboardGrid",
           "of": "TileRow"
+        },
+        {
+          "importPath": "@wfe/components/dashboard",
+          "name": "DashboardGrid",
+          "of": "TileRow"
         }
       ],
       "example": "import { StatusTile, TileRow } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <TileRow>\n      <StatusTile label=\"Delivered\" value={84} state=\"ok\" />\n    </TileRow>\n  )\n}",
@@ -17721,7 +17905,7 @@
     },
     {
       "name": "SummaryList",
-      "importPath": "@wfe/components",
+      "importPath": "@wfe/components/summary-list",
       "purpose": "Show a set of labels with their values.",
       "api": [
         {
@@ -17814,8 +17998,14 @@
           "parts": []
         }
       ],
-      "aliases": [],
-      "example": "import { SummaryList } from '@wfe/components'\n\nexport function Example() {\n  return <SummaryList items={[{ label: 'Status', value: 'Active' }]} />\n}",
+      "aliases": [
+        {
+          "importPath": "@wfe/components",
+          "name": "SummaryList",
+          "of": "SummaryList"
+        }
+      ],
+      "example": "import { SummaryList } from '@wfe/components/summary-list'\n\nexport function Example() {\n  return <SummaryList items={[{ label: 'Status', value: 'Active' }]} />\n}",
       "requiredParts": [],
       "state": ["data-ui-text"],
       "slots": [],
@@ -18320,6 +18510,11 @@
               "required": false
             },
             {
+              "name": "features",
+              "type": "readonly TableFeatureSlots<NativeColumn<T, M>, NativeCell<T, M>>[]",
+              "required": false
+            },
+            {
               "name": "formatSummary",
               "type": "((value: unknown, column: NativeColumn<T, M>) => Element)",
               "required": false
@@ -18404,7 +18599,7 @@
             },
             {
               "name": "selection",
-              "type": "{ readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
+              "type": "false | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
               "required": false
             },
             {
@@ -18660,7 +18855,7 @@
             },
             {
               "name": "selection",
-              "type": "true | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
+              "type": "boolean | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
               "required": false
             },
             {
@@ -18770,7 +18965,7 @@
               "name": "defaultControlsCollapsed",
               "type": "boolean",
               "required": false,
-              "default": false
+              "default": true
             },
             {
               "name": "defaultControlsPlacement",
@@ -18783,6 +18978,7 @@
               "type": "number",
               "required": false
             },
+            { "name": "deferControls", "type": "boolean", "required": false },
             { "name": "fill", "type": "boolean", "required": false },
             { "name": "footer", "type": "Element", "required": false },
             { "name": "footerActions", "type": "Element", "required": false },
@@ -19023,6 +19219,7 @@
           "name": "TableDateFilter",
           "props": [
             { "name": "clearEndLabel", "type": "string", "required": false },
+            { "name": "clearLabel", "type": "string", "required": false },
             { "name": "clearStartLabel", "type": "string", "required": false },
             {
               "name": "datePickerMessages",
@@ -19246,7 +19443,11 @@
               "required": false
             },
             { "name": "summaryHelp", "type": "Element", "required": false },
-            { "name": "table", "type": "NativeTable<T, M>", "required": true }
+            {
+              "name": "table",
+              "type": "Pick<NativeTable<T, M>, \"setGroupSorting\" | \"setGrouping\" | \"toggleAllGroupsExpanded\"> & Partial<Pick<NativeTable<T, M>, \"setGroupAggregations\">> & { getSourceIds?: (() => readonly string[]) | undefined; getRowIds?: (() => readonly string[]) | undefined; getValue?: ((rowId: string, columnId: string) => unknown) | undefined; } & { getColumns: () => readonly Pick<NativeColumn<T, M>, \"columnDef\" | \"id\">[]; state: Pick<Readonly<NativeTableState>, \"groupSorting\" | \"grouping\"> & Partial<Pick<Readonly<NativeTableState>, \"groupAggregations\">>; }",
+              "required": true
+            }
           ],
           "callbacks": [],
           "controlled": [],
@@ -19467,6 +19668,10 @@
         {
           "name": "createTable",
           "type": "<T, TMeta = unknown>(options: NativeTableOptions<T, TMeta>) => NativeTable<T, TMeta>"
+        },
+        {
+          "name": "matchesReferenceFilter",
+          "type": "(value: unknown, filter: unknown) => boolean"
         }
       ],
       "aliases": [
@@ -19560,6 +19765,66 @@
           "importPath": "@wfe/components",
           "name": "TableWorkspace",
           "of": "TableWorkspace"
+        },
+        {
+          "importPath": "@wfe/components/table/sort",
+          "name": "TableSort",
+          "of": "TableSort"
+        },
+        {
+          "importPath": "@wfe/components/table/controls-pane",
+          "name": "TableControlSection",
+          "of": "TableControlSection"
+        },
+        {
+          "importPath": "@wfe/components/table/column-filters",
+          "name": "TableColumnFilter",
+          "of": "TableColumnFilter"
+        },
+        {
+          "importPath": "@wfe/components/table/column-filters",
+          "name": "TableHeaderFilter",
+          "of": "TableHeaderFilter"
+        },
+        {
+          "importPath": "@wfe/components/table/grouping",
+          "name": "TableGrouping",
+          "of": "TableGrouping"
+        },
+        {
+          "importPath": "@wfe/components/table/column-order",
+          "name": "TableColumnMove",
+          "of": "TableColumnMove"
+        },
+        {
+          "importPath": "@wfe/components/table/resize",
+          "name": "TableColumnResize",
+          "of": "TableColumnResize"
+        },
+        {
+          "importPath": "@wfe/components/table/formatting",
+          "name": "TableFormatting",
+          "of": "TableFormatting"
+        },
+        {
+          "importPath": "@wfe/components/table/client-pagination",
+          "name": "TablePagination",
+          "of": "TablePagination"
+        },
+        {
+          "importPath": "@wfe/components/table/details",
+          "name": "TableDetailRow",
+          "of": "TableDetailRow"
+        },
+        {
+          "importPath": "@wfe/components/table/details",
+          "name": "TableDetailToggle",
+          "of": "TableDetailToggle"
+        },
+        {
+          "importPath": "@wfe/components/table/editing",
+          "name": "TableChoiceEditor",
+          "of": "TableChoiceEditor"
         }
       ],
       "example": "import { createTable, ReadOnlyTable } from '@wfe/components/table'\n\nexport function Example() {\n  const table = createTable({\n    source: { ids: () => ['ada'] as const, get: () => ({ name: 'Ada' }) },\n    columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],\n  })\n  return <ReadOnlyTable table={table} title=\"Records\" />\n}",
@@ -19593,7 +19858,597 @@
         "label": "Table",
         "href": "examples/shared/controls/Recipes.tsx"
       },
-      "notes": "Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)"
+      "notes": "Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find View actions beside the saved view picker. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)"
+    },
+    {
+      "name": "TableColumnFilters",
+      "importPath": "@wfe/components/table/column-filters",
+      "purpose": "Filter records with column controls and search.",
+      "api": [
+        {
+          "name": "TableFilter",
+          "props": [
+            {
+              "name": "choices",
+              "type": "readonly { value: string; label: string; disabled?: boolean | undefined; }[]",
+              "required": false
+            },
+            { "name": "clearLabel", "type": "string", "required": false },
+            {
+              "name": "controlRef",
+              "type": "((node: HTMLButtonElement | HTMLInputElement) => void)",
+              "required": false
+            },
+            { "name": "disabled", "type": "boolean", "required": false },
+            { "name": "hideLabel", "type": "boolean", "required": false },
+            {
+              "name": "inputRef",
+              "type": "((node: HTMLInputElement) => void)",
+              "required": false
+            },
+            {
+              "name": "kind",
+              "type": "\"boolean\" | \"text\"",
+              "required": false
+            },
+            { "name": "label", "type": "string", "required": true },
+            {
+              "name": "messages",
+              "type": "Partial<TableMessages>",
+              "required": false
+            },
+            { "name": "onEscape", "type": "(() => void)", "required": false },
+            {
+              "name": "onValueChange",
+              "type": "(value: string) => void",
+              "required": true
+            },
+            { "name": "placeholder", "type": "string", "required": false },
+            { "name": "search", "type": "boolean", "required": false },
+            { "name": "value", "type": "string", "required": true }
+          ],
+          "callbacks": [
+            { "name": "onEscape", "type": "(() => void)", "required": false },
+            {
+              "name": "onValueChange",
+              "type": "(value: string) => void",
+              "required": true
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "TableDateFilter",
+          "props": [
+            { "name": "clearEndLabel", "type": "string", "required": false },
+            { "name": "clearLabel", "type": "string", "required": false },
+            { "name": "clearStartLabel", "type": "string", "required": false },
+            {
+              "name": "datePickerMessages",
+              "type": "Partial<DatePickerMessages>",
+              "required": false
+            },
+            { "name": "disabled", "type": "boolean", "required": false },
+            { "name": "endLabel", "type": "string", "required": false },
+            { "name": "label", "type": "string", "required": true },
+            {
+              "name": "messages",
+              "type": "Partial<TableMessages>",
+              "required": false
+            },
+            {
+              "name": "onValueChange",
+              "type": "(value: TableDateRange | undefined) => void",
+              "required": true
+            },
+            { "name": "startLabel", "type": "string", "required": false },
+            {
+              "name": "value",
+              "type": "TableDateRange | undefined",
+              "required": true
+            }
+          ],
+          "callbacks": [
+            {
+              "name": "onValueChange",
+              "type": "(value: TableDateRange | undefined) => void",
+              "required": true
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "TableColumnFilter",
+          "props": [
+            { "name": "clearLabel", "type": "string", "required": false },
+            { "name": "config", "type": "C", "required": true },
+            {
+              "name": "datePickerMessages",
+              "type": "Partial<DatePickerMessages>",
+              "required": false
+            },
+            { "name": "disabled", "type": "boolean", "required": false },
+            { "name": "label", "type": "string", "required": true },
+            {
+              "name": "messages",
+              "type": "Partial<TableMessages>",
+              "required": false
+            },
+            { "name": "onEscape", "type": "(() => void)", "required": false },
+            {
+              "name": "onValueChange",
+              "type": "(value: FilterValueForKind<NoInfer<C[\"kind\"]>> | undefined) => void",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "FilterValueForKind<NoInfer<C[\"kind\"]>> | undefined",
+              "required": true
+            }
+          ],
+          "callbacks": [
+            { "name": "onEscape", "type": "(() => void)", "required": false },
+            {
+              "name": "onValueChange",
+              "type": "(value: FilterValueForKind<NoInfer<C[\"kind\"]>> | undefined) => void",
+              "required": true
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "TableHeaderFilter",
+          "props": [
+            {
+              "name": "choices",
+              "type": "readonly { value: string; label: string; disabled?: boolean | undefined; }[]",
+              "required": false
+            },
+            { "name": "clearLabel", "type": "string", "required": false },
+            { "name": "columnId", "type": "string", "required": true },
+            { "name": "columnLabel", "type": "string", "required": true },
+            { "name": "config", "type": "C", "required": false },
+            {
+              "name": "controlRef",
+              "type": "((node: HTMLButtonElement | HTMLInputElement) => void)",
+              "required": false
+            },
+            {
+              "name": "datePickerMessages",
+              "type": "Partial<DatePickerMessages>",
+              "required": false
+            },
+            { "name": "disabled", "type": "boolean", "required": false },
+            { "name": "hideLabel", "type": "boolean", "required": false },
+            {
+              "name": "inputRef",
+              "type": "((node: HTMLInputElement) => void)",
+              "required": false
+            },
+            {
+              "name": "kind",
+              "type": "\"boolean\" | \"text\"",
+              "required": false
+            },
+            { "name": "label", "type": "string", "required": true },
+            {
+              "name": "messages",
+              "type": "Partial<TableMessages>",
+              "required": false
+            },
+            { "name": "onEscape", "type": "(() => void)", "required": false },
+            {
+              "name": "onRemovalFocus",
+              "type": "(() => void)",
+              "required": false
+            },
+            {
+              "name": "onValueChange",
+              "type": "((value: string) => void) | ((value: FilterValueForKind<NoInfer<C[\"kind\"]>> | undefined) => void)",
+              "required": true
+            },
+            { "name": "placeholder", "type": "string", "required": false },
+            { "name": "search", "type": "boolean", "required": false },
+            {
+              "name": "triggerRef",
+              "type": "((node: HTMLButtonElement) => void)",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "string | FilterValueForKind<NoInfer<C[\"kind\"]>> | undefined",
+              "required": true
+            }
+          ],
+          "callbacks": [
+            { "name": "onEscape", "type": "(() => void)", "required": false },
+            {
+              "name": "onRemovalFocus",
+              "type": "(() => void)",
+              "required": false
+            },
+            {
+              "name": "onValueChange",
+              "type": "((value: string) => void) | ((value: FilterValueForKind<NoInfer<C[\"kind\"]>> | undefined) => void)",
+              "required": true
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "columnFilters",
+          "type": "<T, M = unknown>(configuration: { value?: { id: string; value: unknown; }[] | undefined; defaultValue?: { id: string; value: unknown; }[] | undefined; manual?: boolean | undefined; onChange?: ((value: { id: string; value: unknown; }[]) => void) | undefined; editors?: Readonly<Record<string, (props: { column: CoreColumn<T, M>; value: unknown; onValueChange: (value: unknown) => void; }) => Element>> | undefined; }) => TableFeature<CoreColumn<T, M>, CoreCell<T, M>>"
+        },
+        {
+          "name": "stagedFilters",
+          "type": "<T, M = unknown>(configuration: { criteria: TableFilterCriteria; onApply: (criteria: TableFilterCriteria) => void; filter?: ((column: CoreColumn<T, M>) => TableColumnFilterConfig | undefined) | undefined; extraFilters?: Element; controlsRef?: (() => TableControlsHandle | undefined) | undefined; messages?: Partial<TableMessages> | undefined; manual?: boolean | undefined; searchScope?: \"all\" | \"visible\" | undefined; emptyResults?: ((state: { filtered: boolean; clearFilters: () => void; }) => Element) | undefined; }) => TableFeature<CoreColumn<T, M>, CoreCell<T, M>>"
+        }
+      ],
+      "aliases": [
+        {
+          "importPath": "@wfe/components",
+          "name": "TableColumnFilter",
+          "of": "TableColumnFilter"
+        },
+        {
+          "importPath": "@wfe/components",
+          "name": "TableHeaderFilter",
+          "of": "TableHeaderFilter"
+        },
+        {
+          "importPath": "@wfe/components/table",
+          "name": "TableColumnFilter",
+          "of": "TableColumnFilter"
+        },
+        {
+          "importPath": "@wfe/components/table",
+          "name": "TableHeaderFilter",
+          "of": "TableHeaderFilter"
+        }
+      ],
+      "example": "import { createSignal } from 'solid-js'\nimport { TableFilter } from '@wfe/components/table/column-filters'\n\nexport function Example() {\n  const [filter, setFilter] = createSignal('')\n  return (\n    <TableFilter label=\"Product\" value={filter()} onValueChange={setFilter} />\n  )\n}",
+      "requiredParts": [],
+      "state": [],
+      "slots": [],
+      "actions": [],
+      "gallery": {
+        "label": "Example",
+        "href": "examples/inventory/Tables.tsx"
+      },
+      "notes": "Use `stagedFilters` to apply column filters and search together."
+    },
+    {
+      "name": "TableControlsPane",
+      "importPath": "@wfe/components/table/controls-pane",
+      "purpose": "Place table controls beside the results.",
+      "api": [
+        {
+          "name": "ControlsPane",
+          "props": [
+            {
+              "name": "bindViews",
+              "type": "TablePaneViewBinding",
+              "required": false
+            },
+            { "name": "children", "type": "Element", "required": true },
+            {
+              "name": "class",
+              "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
+              "required": false
+            },
+            { "name": "closeLabel", "type": "string", "required": false },
+            { "name": "controls", "type": "Element", "required": true },
+            {
+              "name": "controlsCollapsed",
+              "type": "boolean",
+              "required": false
+            },
+            { "name": "controlsEnabled", "type": "boolean", "required": false },
+            { "name": "controlsHeader", "type": "Element", "required": false },
+            { "name": "controlsLabel", "type": "string", "required": false },
+            {
+              "name": "controlsPlacement",
+              "type": "TableControlsPlacement",
+              "required": false
+            },
+            {
+              "name": "controlsRef",
+              "type": "((handle: TableControlsHandle) => void)",
+              "required": false
+            },
+            {
+              "name": "controlsResizable",
+              "type": "boolean",
+              "required": false
+            },
+            { "name": "controlsSize", "type": "number", "required": false },
+            {
+              "name": "defaultControlsCollapsed",
+              "type": "boolean",
+              "required": false
+            },
+            {
+              "name": "defaultControlsPlacement",
+              "type": "TableControlsPlacement",
+              "required": false
+            },
+            {
+              "name": "defaultControlsSize",
+              "type": "number",
+              "required": false
+            },
+            { "name": "deferControls", "type": "boolean", "required": false },
+            { "name": "fill", "type": "boolean", "required": false },
+            { "name": "footer", "type": "Element", "required": false },
+            { "name": "footerActions", "type": "Element", "required": false },
+            { "name": "footerEnabled", "type": "boolean", "required": false },
+            { "name": "headerEnabled", "type": "boolean", "required": false },
+            { "name": "label", "type": "string", "required": false },
+            {
+              "name": "messages",
+              "type": "Partial<TableMessages>",
+              "required": false
+            },
+            {
+              "name": "onControlsCollapsedChange",
+              "type": "((collapsed: boolean) => void)",
+              "required": false
+            },
+            {
+              "name": "onControlsPlacementChange",
+              "type": "((placement: TableControlsPlacement) => void)",
+              "required": false
+            },
+            {
+              "name": "onControlsSizeChange",
+              "type": "((size: number) => void)",
+              "required": false
+            },
+            { "name": "resultsHeader", "type": "Element", "required": false },
+            { "name": "style", "type": "CSSProperties", "required": false },
+            { "name": "toggleLabel", "type": "string", "required": false },
+            { "name": "toolbarLayout", "type": "\"wrap\"", "required": false }
+          ],
+          "callbacks": [
+            {
+              "name": "onControlsCollapsedChange",
+              "type": "((collapsed: boolean) => void)",
+              "required": false
+            },
+            {
+              "name": "onControlsPlacementChange",
+              "type": "((placement: TableControlsPlacement) => void)",
+              "required": false
+            },
+            {
+              "name": "onControlsSizeChange",
+              "type": "((size: number) => void)",
+              "required": false
+            }
+          ],
+          "controlled": [
+            {
+              "value": "controlsCollapsed",
+              "default": "defaultControlsCollapsed",
+              "callbacks": ["onControlsCollapsedChange"]
+            },
+            {
+              "value": "controlsPlacement",
+              "default": "defaultControlsPlacement",
+              "callbacks": ["onControlsPlacementChange"]
+            },
+            {
+              "value": "controlsSize",
+              "default": "defaultControlsSize",
+              "callbacks": ["onControlsSizeChange"]
+            }
+          ],
+          "parts": []
+        },
+        {
+          "name": "controlsPane",
+          "type": "<C extends DisplayColumn, V extends DisplayCell<C>>(configuration?: (Partial<Omit<ControlsPaneProps, \"children\">> & { resultsLabel?: string | undefined; }) | undefined) => TableFeature<C, V, \"layout\">"
+        }
+      ],
+      "aliases": [],
+      "example": "import {\n  ControlsPane,\n  TableControlSection,\n} from '@wfe/components/table/controls-pane'\nimport { Input } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <ControlsPane\n      controls={\n        <TableControlSection title=\"Filters\">\n          <Input aria-label=\"Search records\" />\n        </TableControlSection>\n      }\n    >\n      <p>Record results</p>\n    </ControlsPane>\n  )\n}",
+      "requiredParts": [],
+      "state": [],
+      "slots": [],
+      "actions": [],
+      "gallery": {
+        "label": "Example",
+        "href": "examples/shared/controls/TableWorkspaceExample.tsx"
+      }
+    },
+    {
+      "name": "TableCore",
+      "importPath": "@wfe/components/table/core",
+      "purpose": "Display records with the table features that the application registers.",
+      "api": [
+        {
+          "name": "DisplayTable",
+          "props": [
+            { "name": "accessibleLabel", "type": "string", "required": false },
+            {
+              "name": "ariaSort",
+              "type": "((column: C) => \"ascending\" | \"descending\" | \"none\" | \"other\" | RemoveAttribute)",
+              "required": false
+            },
+            {
+              "name": "beforeTable",
+              "type": "(() => Element)",
+              "required": false
+            },
+            { "name": "bodyEnd", "type": "(() => Element)", "required": false },
+            { "name": "caption", "type": "string", "required": false },
+            { "name": "cellWrap", "type": "TableCellWrap", "required": false },
+            {
+              "name": "columnAlignment",
+              "type": "Readonly<Record<string, TableColumnAlignment | undefined>>",
+              "required": false
+            },
+            {
+              "name": "columnWidths",
+              "type": "Readonly<Record<string, string | number | undefined>>",
+              "required": false
+            },
+            { "name": "description", "type": "string", "required": false },
+            {
+              "name": "elementRef",
+              "type": "((element: HTMLTableElement) => void)",
+              "required": false
+            },
+            {
+              "name": "emptyResults",
+              "type": "(() => Element)",
+              "required": false
+            },
+            {
+              "name": "features",
+              "type": "readonly TableFeatureSlots<C, V>[]",
+              "required": false
+            },
+            {
+              "name": "formatValue",
+              "type": "((value: unknown, column: C) => Element)",
+              "required": false
+            },
+            {
+              "name": "header",
+              "type": "((column: C) => Element)",
+              "required": false
+            },
+            {
+              "name": "headerEnd",
+              "type": "((column: C) => Element)",
+              "required": false
+            },
+            {
+              "name": "headerStart",
+              "type": "((column: C) => Element)",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "((column: C) => string)",
+              "required": false
+            },
+            { "name": "leading", "type": "TableEdge", "required": false },
+            {
+              "name": "leadingColumns",
+              "type": "readonly TableEdge[]",
+              "required": false
+            },
+            {
+              "name": "minWidth",
+              "type": "string | number",
+              "required": false
+            },
+            {
+              "name": "renderBody",
+              "type": "(() => Element)",
+              "required": false
+            },
+            {
+              "name": "renderCell",
+              "type": "((cell: V) => Element)",
+              "required": false
+            },
+            {
+              "name": "renderRow",
+              "type": "((id: string) => Element)",
+              "required": false
+            },
+            {
+              "name": "rowIds",
+              "type": "readonly string[]",
+              "required": false
+            },
+            {
+              "name": "rowLeading",
+              "type": "((id: string) => Element)",
+              "required": false
+            },
+            {
+              "name": "rowTrailing",
+              "type": "((id: string) => Element)",
+              "required": false
+            },
+            {
+              "name": "summaryHeader",
+              "type": "((column: C) => Element)",
+              "required": false
+            },
+            { "name": "tabIndex", "type": "number", "required": false },
+            {
+              "name": "table",
+              "type": "DisplayController<C, V>",
+              "required": true
+            },
+            { "name": "trailing", "type": "TableEdge", "required": false },
+            { "name": "width", "type": "number", "required": false }
+          ],
+          "callbacks": [],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "DisplayRow",
+          "props": [
+            {
+              "name": "columnAlignment",
+              "type": "Readonly<Record<string, TableColumnAlignment | undefined>>",
+              "required": false
+            },
+            { "name": "detail", "type": "(() => Element)", "required": false },
+            {
+              "name": "formatValue",
+              "type": "((value: unknown, column: C) => Element)",
+              "required": false
+            },
+            { "name": "id", "type": "string", "required": true },
+            { "name": "leading", "type": "(() => Element)", "required": false },
+            { "name": "onCell", "type": "(() => void)", "required": false },
+            {
+              "name": "renderCell",
+              "type": "((cell: V) => Element)",
+              "required": false
+            },
+            {
+              "name": "table",
+              "type": "DisplayController<C, V>",
+              "required": true
+            },
+            { "name": "trailing", "type": "(() => Element)", "required": false }
+          ],
+          "callbacks": [
+            { "name": "onCell", "type": "(() => void)", "required": false }
+          ],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "createTableCore",
+          "type": "<T, M = unknown>(options: TableCoreOptions<T, M>) => { readonly features: TableFeatureSlots<CoreColumn<T, M>, CoreCell<T, M>>[]; emptyResults: string; getSourceIds: SourceAccessor<string[]>; getRowIds: SourceAccessor<readonly string[]>; getRowIdsBefore: (stage: TableRowStage) => readonly string[]; getColumns: Accessor<CoreColumn<T, M>[]>; getVisibleColumns: SourceAccessor<readonly CoreColumn<T, M>[]>; getValue: <V = unknown>(id: string, columnId: string) => V | undefined; getRow: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getRecord: (id: string) => T | undefined; getSourceIndex: (id: string) => number; createRowView: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; } & { getVisibleCells: Accessor<{ id: string; column: CoreColumn<T, M>; row: { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getValue: <V = unknown>() => V | undefined; }[]>; }; }"
+        }
+      ],
+      "aliases": [],
+      "example": "import { createTableCore, DisplayTable } from '@wfe/components/table/core'\n\nexport function Example() {\n  const table = createTableCore({\n    source: { ids: () => ['ada'], get: () => ({ name: 'Ada' }) },\n    columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],\n  })\n  return <DisplayTable table={table} caption=\"Records\" />\n}",
+      "requiredParts": [],
+      "state": [],
+      "slots": [],
+      "actions": [],
+      "gallery": {
+        "galleryId": "display-table",
+        "label": "Display-only table",
+        "href": "examples/components/gallery/DisplayTableExample.tsx"
+      },
+      "notes": "Register `grouping()` to show group rows and column summaries. Register `views()` to save the summary choices. [Group aggregates](tables.md#group-aggregates)"
     },
     {
       "name": "Tabs",
@@ -20346,7 +21201,7 @@
     },
     {
       "name": "TimePicker",
-      "importPath": "@wfe/components",
+      "importPath": "@wfe/components/time-picker",
       "purpose": "Enter or choose a time.",
       "api": [
         {
@@ -20418,8 +21273,14 @@
           "parts": []
         }
       ],
-      "aliases": [],
-      "example": "import { createSignal } from 'solid-js'\nimport { TimePicker } from '@wfe/components'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return (\n    <TimePicker label=\"Start time\" value={value()} onValueChange={setValue} />\n  )\n}",
+      "aliases": [
+        {
+          "importPath": "@wfe/components",
+          "name": "TimePicker",
+          "of": "TimePicker"
+        }
+      ],
+      "example": "import { createSignal } from 'solid-js'\nimport { TimePicker } from '@wfe/components/time-picker'\n\nexport function Example() {\n  const [value, setValue] = createSignal<string>()\n  return (\n    <TimePicker label=\"Start time\" value={value()} onValueChange={setValue} />\n  )\n}",
       "requiredParts": [],
       "state": [
         "data-expanded",

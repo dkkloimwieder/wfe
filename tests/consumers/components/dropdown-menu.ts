@@ -5,6 +5,7 @@ import type {
   CheckboxItem,
   Content,
   DropdownMenu,
+  DropdownMenuArrow,
   DropdownMenuArrowCommonProps,
   DropdownMenuArrowOptions,
   DropdownMenuArrowProps,
@@ -19,6 +20,7 @@ import type {
   DropdownMenuContentOptions,
   DropdownMenuContentProps,
   DropdownMenuContentRenderProps,
+  DropdownMenuGroup,
   DropdownMenuGroupCommonProps,
   DropdownMenuGroupLabel,
   DropdownMenuGroupLabelCommonProps,
@@ -40,10 +42,12 @@ import type {
   DropdownMenuItemDescriptionOptions,
   DropdownMenuItemDescriptionProps,
   DropdownMenuItemDescriptionRenderProps,
+  DropdownMenuItemIndicator,
   DropdownMenuItemIndicatorCommonProps,
   DropdownMenuItemIndicatorOptions,
   DropdownMenuItemIndicatorProps,
   DropdownMenuItemIndicatorRenderProps,
+  DropdownMenuItemLabel,
   DropdownMenuItemLabelCommonProps,
   DropdownMenuItemLabelOptions,
   DropdownMenuItemLabelProps,
@@ -53,6 +57,7 @@ import type {
   DropdownMenuItemRenderProps,
   DropdownMenuPortal,
   DropdownMenuPortalProps,
+  DropdownMenuRadioGroup,
   DropdownMenuRadioGroupCommonProps,
   DropdownMenuRadioGroupOptions,
   DropdownMenuRadioGroupProps,
@@ -70,6 +75,7 @@ import type {
   DropdownMenuSeparatorOptions,
   DropdownMenuSeparatorProps,
   DropdownMenuSeparatorRenderProps,
+  DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubContentCommonProps,
   DropdownMenuSubContentOptions,
@@ -112,6 +118,7 @@ export type ExportedTypes = Assert<
     CheckboxItem: typeof CheckboxItem
     Content: typeof Content
     DropdownMenu: typeof DropdownMenu
+    DropdownMenuArrow: typeof DropdownMenuArrow
     DropdownMenuArrowCommonProps: DropdownMenuArrowCommonProps
     DropdownMenuArrowOptions: DropdownMenuArrowOptions
     DropdownMenuArrowProps: DropdownMenuArrowProps
@@ -126,6 +133,7 @@ export type ExportedTypes = Assert<
     DropdownMenuContentOptions: DropdownMenuContentOptions
     DropdownMenuContentProps: DropdownMenuContentProps
     DropdownMenuContentRenderProps: DropdownMenuContentRenderProps
+    DropdownMenuGroup: typeof DropdownMenuGroup
     DropdownMenuGroupCommonProps: DropdownMenuGroupCommonProps
     DropdownMenuGroupLabel: typeof DropdownMenuGroupLabel
     DropdownMenuGroupLabelCommonProps: DropdownMenuGroupLabelCommonProps
@@ -147,10 +155,12 @@ export type ExportedTypes = Assert<
     DropdownMenuItemDescriptionOptions: DropdownMenuItemDescriptionOptions
     DropdownMenuItemDescriptionProps: DropdownMenuItemDescriptionProps
     DropdownMenuItemDescriptionRenderProps: DropdownMenuItemDescriptionRenderProps
+    DropdownMenuItemIndicator: typeof DropdownMenuItemIndicator
     DropdownMenuItemIndicatorCommonProps: DropdownMenuItemIndicatorCommonProps
     DropdownMenuItemIndicatorOptions: DropdownMenuItemIndicatorOptions
     DropdownMenuItemIndicatorProps: DropdownMenuItemIndicatorProps
     DropdownMenuItemIndicatorRenderProps: DropdownMenuItemIndicatorRenderProps
+    DropdownMenuItemLabel: typeof DropdownMenuItemLabel
     DropdownMenuItemLabelCommonProps: DropdownMenuItemLabelCommonProps
     DropdownMenuItemLabelOptions: DropdownMenuItemLabelOptions
     DropdownMenuItemLabelProps: DropdownMenuItemLabelProps
@@ -160,6 +170,7 @@ export type ExportedTypes = Assert<
     DropdownMenuItemRenderProps: DropdownMenuItemRenderProps
     DropdownMenuPortal: typeof DropdownMenuPortal
     DropdownMenuPortalProps: DropdownMenuPortalProps
+    DropdownMenuRadioGroup: typeof DropdownMenuRadioGroup
     DropdownMenuRadioGroupCommonProps: DropdownMenuRadioGroupCommonProps
     DropdownMenuRadioGroupOptions: DropdownMenuRadioGroupOptions
     DropdownMenuRadioGroupProps: DropdownMenuRadioGroupProps
@@ -177,6 +188,7 @@ export type ExportedTypes = Assert<
     DropdownMenuSeparatorOptions: DropdownMenuSeparatorOptions
     DropdownMenuSeparatorProps: DropdownMenuSeparatorProps
     DropdownMenuSeparatorRenderProps: DropdownMenuSeparatorRenderProps
+    DropdownMenuSub: typeof DropdownMenuSub
     DropdownMenuSubContent: typeof DropdownMenuSubContent
     DropdownMenuSubContentCommonProps: DropdownMenuSubContentCommonProps
     DropdownMenuSubContentOptions: DropdownMenuSubContentOptions

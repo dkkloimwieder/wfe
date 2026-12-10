@@ -122,6 +122,7 @@ test('table sizing requests are controlled and initial construction does not req
   const h = render(() => (
     <TableWorkspace
       controlsResizable
+      defaultControlsCollapsed={false}
       controls="Filters"
       controlsSize={size()}
       onControlsSizeChange={change}
@@ -402,15 +403,13 @@ test.each([undefined, false])(
     expect(change).not.toHaveBeenCalled()
     expect(collapse).not.toHaveBeenCalled()
     const toggle = h.getByRole('button', { name: 'Table controls' })
-    fireEvent.click(toggle)
-    flush()
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(toggle)
     flush()
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(h.getByRole('textbox')).toBe(input)
     expect(input.value).toBe('Keep this draft')
-    expect(collapse.mock.calls).toEqual([[true], [false]])
+    expect(collapse.mock.calls).toEqual([[false]])
     expect(change).not.toHaveBeenCalled()
   },
 )

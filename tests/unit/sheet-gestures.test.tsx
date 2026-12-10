@@ -1,13 +1,19 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@solidjs/testing-library'
 import { createSignal, flush } from 'solid-js'
 import { Dialog, Sheet, Slider } from '@wfe/components'
 import type { SheetContentProps } from '@wfe/components/sheet'
 
 afterEach(cleanup)
 
-function setup(
+async function setup(
   options: {
     side?: SheetContentProps['side']
     dir?: 'rtl' | 'ltr'
@@ -58,6 +64,10 @@ function setup(
   ))
   const sheet = h.getByRole('dialog', { name: 'Gesture sheet' })
   const handle = h.queryByRole('button', { name: /^(Dismiss|Resize) sheet$/ })
+  if (handle)
+    await waitFor(() =>
+      expect(sheet.hasAttribute('data-sheet-at-scroll-edge')).toBe(true),
+    )
   const surface = h.getByTestId('surface')
   const captured = new Set<number>()
   const capture = vi.fn((id: number) => captured.add(id))
@@ -115,8 +125,8 @@ function pointer(
   flush()
 }
 
-test('gestures are off by default', () => {
-  const h = setup({ swipe: false })
+test('gestures are off by default', async () => {
+  const h = await setup({ swipe: false })
   expect(h.handle).toBeNull()
   pointer(h.surface, 'down', 40, 40, 0)
   pointer(h.surface, 'move', 40, 260, 80)
@@ -125,10 +135,36 @@ test('gestures are off by default', () => {
   expect(h.capture).not.toHaveBeenCalled()
 })
 
+test('reactive swipe opt-in leaves a single snap height and the dialog in place', async () => {
+  const [swipe, setSwipe] = createSignal(false)
+  const h = render(() => (
+    <Sheet defaultOpen>
+      <Sheet.Content side="bottom" snapPoints={[0.4]} swipeToDismiss={swipe()}>
+        <Sheet.Title>Optional gestures</Sheet.Title>
+      </Sheet.Content>
+    </Sheet>
+  ))
+  const sheet = h.getByRole('dialog', { name: 'Optional gestures' })
+  expect(sheet.getAttribute('data-sheet-snap')).toBe('0.4')
+  expect(sheet.hasAttribute('data-sheet-at-scroll-edge')).toBe(false)
+  setSwipe(true)
+  flush()
+  expect(h.getByRole('button', { name: 'Dismiss sheet' })).toBeTruthy()
+  await waitFor(() =>
+    expect(sheet.hasAttribute('data-sheet-at-scroll-edge')).toBe(true),
+  )
+  setSwipe(false)
+  flush()
+  expect(h.queryByRole('button', { name: 'Dismiss sheet' })).toBeNull()
+  expect(h.getByRole('dialog', { name: 'Optional gestures' })).toBe(sheet)
+  expect(sheet.hasAttribute('data-sheet-at-scroll-edge')).toBe(false)
+  expect(sheet.getAttribute('data-sheet-snap')).toBe('0.4')
+})
+
 test.each(['touch', 'pen', 'mouse'])(
   'slow %s movement follows the handle and uses the distance threshold',
-  (type) => {
-    const h = setup()
+  async (type) => {
+    const h = await setup()
     const handle = h.handle!
     pointer(handle, 'down', 40, 40, 0, type)
     pointer(handle, 'move', 40, 80, 200, type)
@@ -144,8 +180,8 @@ test.each(['touch', 'pen', 'mouse'])(
   },
 )
 
-test('the handle keeps tracking when the first mouse move leaves the panel', () => {
-  const h = setup()
+test('the handle keeps tracking when the first mouse move leaves the panel', async () => {
+  const h = await setup()
   pointer(h.handle!, 'down', 100, 500, 0, 'mouse')
   pointer(document.body, 'move', 100, 690, 220, 'mouse')
   expect(h.capture).toHaveBeenCalledExactlyOnceWith(7)
@@ -154,8 +190,8 @@ test('the handle keeps tracking when the first mouse move leaves the panel', () 
   expect(h.release).toHaveBeenCalledExactlyOnceWith(7)
 })
 
-test('a short fast touch requests dismissal and rejection returns the sheet to its accepted position', () => {
-  const h = setup({ rejectClose: true })
+test('a short fast touch requests dismissal and rejection returns the sheet to its accepted position', async () => {
+  const h = await setup({ rejectClose: true })
   pointer(h.surface, 'down', 0, 40, 0)
   pointer(h.surface, 'move', 0, 72, 25)
   expect(h.capture).toHaveBeenCalledExactlyOnceWith(7)
@@ -166,8 +202,12 @@ test('a short fast touch requests dismissal and rejection returns the sheet to i
   expect(h.sheet.hasAttribute('data-sheet-dragging')).toBe(false)
 })
 
-test('snap requests use accepted height, can be rejected and can be controlled from outside', () => {
-  const h = setup({ points: [0.4, 1], controlledSnap: 0.4, rejectSnap: true })
+test('snap requests use accepted height, can be rejected and can be controlled from outside', async () => {
+  const h = await setup({
+    points: [0.4, 1],
+    controlledSnap: 0.4,
+    rejectSnap: true,
+  })
   const handle = h.handle!
   const height = () => h.sheet.style.getPropertyValue('--_ui-sheet-snap-size')
   expect(height()).toBe('40dvh')
@@ -187,8 +227,8 @@ test('snap requests use accepted height, can be rejected and can be controlled f
   expect(height()).toBe('100dvh')
 })
 
-test('an uncontrolled snap keeps its accepted value and can dismiss below the lowest point', () => {
-  const h = setup({ points: [0.4, 240, 1], defaultSnap: 240 })
+test('an uncontrolled snap keeps its accepted value and can dismiss below the lowest point', async () => {
+  const h = await setup({ points: [0.4, 240, 1], defaultSnap: 240 })
   const handle = h.handle!
   const height = () => h.sheet.style.getPropertyValue('--_ui-sheet-snap-size')
   expect(height()).toBe('240px')
@@ -204,8 +244,8 @@ test('an uncontrolled snap keeps its accepted value and can dismiss below the lo
   expect(h.onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 })
 
-test('touch scroll ownership is set at pointerdown and interactive children keep their gestures', () => {
-  const h = setup()
+test('touch scroll ownership is set at pointerdown and interactive children keep their gestures', async () => {
+  const h = await setup()
   const attempt = (target: Element, dy: number, type = 'touch') => {
     pointer(target, 'down', 0, 200, 0, type)
     pointer(target, 'move', 0, 200 + dy, 100, type)
@@ -252,23 +292,26 @@ test('touch scroll ownership is set at pointerdown and interactive children keep
 test.each([
   ['left', -1],
   ['right', 1],
-] as const)('a %s sheet follows its physical edge in RTL', (side, sign) => {
-  const h = setup({ side, dir: 'rtl', rejectClose: true })
-  pointer(h.surface, 'down', 200, 100, 0)
-  pointer(h.surface, 'move', 200 - sign * 140, 100, 200)
-  pointer(h.surface, 'up', 200 - sign * 140, 100, 220)
-  expect(h.onOpenChange).not.toHaveBeenCalled()
-  pointer(h.surface, 'down', 200, 100, 500)
-  pointer(h.surface, 'move', 200 + sign * 140, 100, 750)
-  expect(h.sheet.style.getPropertyValue('--_ui-sheet-drag-x')).toBe(
-    `${sign * 140}px`,
-  )
-  pointer(h.sheet, 'up', 200 + sign * 140, 100, 800)
-  expect(h.onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
-})
+] as const)(
+  'a %s sheet follows its physical edge in RTL',
+  async (side, sign) => {
+    const h = await setup({ side, dir: 'rtl', rejectClose: true })
+    pointer(h.surface, 'down', 200, 100, 0)
+    pointer(h.surface, 'move', 200 - sign * 140, 100, 200)
+    pointer(h.surface, 'up', 200 - sign * 140, 100, 220)
+    expect(h.onOpenChange).not.toHaveBeenCalled()
+    pointer(h.surface, 'down', 200, 100, 500)
+    pointer(h.surface, 'move', 200 + sign * 140, 100, 750)
+    expect(h.sheet.style.getPropertyValue('--_ui-sheet-drag-x')).toBe(
+      `${sign * 140}px`,
+    )
+    pointer(h.sheet, 'up', 200 + sign * 140, 100, 800)
+    expect(h.onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+  },
+)
 
-test('the icon handle stays operable while content is scrolled', () => {
-  const h = setup({ rejectClose: true })
+test('the icon handle stays operable while content is scrolled', async () => {
+  const h = await setup({ rejectClose: true })
   const handle = h.handle!
   const icon = handle.querySelector('svg')!
   expect(handle.textContent).toBe('')
@@ -283,8 +326,8 @@ test('the icon handle stays operable while content is scrolled', () => {
   expect(h.onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 })
 
-test('cancellation, external close and disposal release capture and detached listeners', () => {
-  const h = setup()
+test('cancellation, external close and disposal release capture and detached listeners', async () => {
+  const h = await setup()
   const handle = h.handle!
   const drag = () => {
     pointer(handle, 'down', 20, 40, 0)
@@ -301,7 +344,7 @@ test('cancellation, external close and disposal release capture and detached lis
   expect(h.onOpenChange).not.toHaveBeenCalled()
   h.unmount()
 
-  const next = setup()
+  const next = await setup()
   pointer(next.handle!, 'down', 20, 40, 0)
   pointer(next.handle!, 'move', 20, 100, 40)
   next.unmount()
@@ -311,7 +354,7 @@ test('cancellation, external close and disposal release capture and detached lis
 })
 
 test('a nested dialog owns its own pointers and Escape', async () => {
-  const h = setup()
+  const h = await setup()
   fireEvent.click(h.getByRole('button', { name: 'Show nested dialog' }))
   const nested = await screen.findByRole('dialog', { name: 'Nested dialog' })
   pointer(nested, 'down', 0, 40, 0)
@@ -324,7 +367,7 @@ test('a nested dialog owns its own pointers and Escape', async () => {
   expect(h.sheet.isConnected).toBe(true)
 })
 
-test('reduced motion disables release animation and leaves pointer tracking active', () => {
+test('reduced motion disables release animation and leaves pointer tracking active', async () => {
   const css = readFileSync(
     'packages/components/src/styles/components.css',
     'utf8',
@@ -332,7 +375,7 @@ test('reduced motion disables release animation and leaves pointer tracking acti
   expect(css).toMatch(
     /@media \(prefers-reduced-motion: reduce\) \{\s*:where\(\[data-ui\]\) \.ui-sheet\[data-sheet-gesture\] \{\s*transition: none/,
   )
-  const h = setup({ rejectClose: true })
+  const h = await setup({ rejectClose: true })
   pointer(h.handle!, 'down', 20, 100, 0)
   pointer(h.handle!, 'move', 20, 160, 80)
   expect(h.sheet.style.getPropertyValue('--_ui-sheet-drag-y')).toBe('60px')
@@ -340,8 +383,8 @@ test('reduced motion disables release animation and leaves pointer tracking acti
   expect(h.sheet.style.getPropertyValue('--_ui-sheet-drag-y')).toBe('')
 })
 
-test('Escape releases a drag even if the open state rejects the request', () => {
-  const h = setup({ rejectClose: true })
+test('Escape releases a drag even if the open state rejects the request', async () => {
+  const h = await setup({ rejectClose: true })
   pointer(h.handle!, 'down', 20, 100, 0)
   pointer(h.handle!, 'move', 20, 160, 80)
   fireEvent.keyDown(h.handle!, { key: 'Escape' })

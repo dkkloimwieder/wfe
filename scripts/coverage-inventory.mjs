@@ -14,6 +14,7 @@ export const examples = [
   required('drag-and-drop'),
   required('status-tiles'),
   required('grid'),
+  required('inventory', ['development']),
   required('shell'),
   required('issue-tracker', ['development']),
   required('charts'),
@@ -70,6 +71,11 @@ export const examples = [
 ]
 
 export const excludedModes = [
+  ...['source', 'distribution'].map((mode) => ({
+    id: 'inventory',
+    mode,
+    reason: 'The inventory mockup runner uses a live Vite development server.',
+  })),
   ...['source', 'distribution'].map((mode) => ({
     id: 'issue-tracker',
     mode,
@@ -162,7 +168,7 @@ export const documents = [
   ...[
     ['docs/adoption.md', 3],
     ['docs/charts.md', 2],
-    ['docs/components.md', 81],
+    ['docs/components.md', 84],
     ['packages/components/skills/wfe/references/intents.md', 17],
     ['packages/components/skills/wfe/references/recipes.md', 2],
     ['docs/contracts.md', 3],

@@ -253,3 +253,29 @@ export function createTableSelection(options: TableSelectionOptions) {
   }
 }
 export type TableSelection = ReturnType<typeof createTableSelection>
+
+export function createTableViewSelection(
+  table: {
+    getVisibleColumns: () => readonly { id: string }[]
+    getValue: (id: string, columnId: string) => unknown
+  },
+  rows: Accessor<readonly string[]>,
+  selection: Accessor<TableSelection | boolean | undefined>,
+) {
+  const configured = createMemo(() => selection() ?? true, { lazy: true })
+  return createMemo(
+    () => {
+      const value = configured()
+      return value === true
+        ? createTableSelection({
+            rows,
+            columns: () => table.getVisibleColumns().map(({ id }) => id),
+            getText: ({ row, column }) =>
+              // oxlint-disable-next-line typescript/no-base-to-string -- Keep the public fallback for copying custom cell values.
+              String(table.getValue(row, column) ?? ''),
+          })
+        : value || undefined
+    },
+    { lazy: true },
+  )
+}

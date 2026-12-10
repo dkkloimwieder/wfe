@@ -26,12 +26,8 @@
   min-width: 0;
   overflow: visible;
 }
-:where([data-ui]) .table-controls-toggle,
-:where([data-ui]) .table-refresh {
-  width: var(--ui-control-height, 32px);
-  height: var(--ui-control-height, 32px);
-  flex: none;
-  padding: 0;
+:where([data-ui]) .table-controls-toggle[aria-expanded='true'] > .ui-icon {
+  color: var(--ui-primary);
 }
 :where([data-ui]) .table-controls-icon {
   display: block;
@@ -149,13 +145,13 @@
       );
     }
     .table-workspace-header-actions
-      button:where(:not(.popup-trigger, .ui-icon-button, .table-refresh)) {
+      button:where(:not(.popup-trigger, .ui-icon-button)) {
       padding-inline: var(
         --ui-table-header-action-padding,
         var(--ui-control-padding-x, 10px)
       );
     }
-    .table-workspace-header-actions :is(.ui-icon-button, .table-refresh) {
+    .table-workspace-header-actions .ui-icon-button {
       padding-inline: var(--ui-table-header-action-padding, 0px);
     }
     .table-workspace-header-actions .popup-trigger:has(.ui-choice-icon) {
@@ -165,17 +161,7 @@
       );
     }
     .table-workspace-header-actions .popup-trigger > .ui-choice-icon-auto {
-      --_ui-table-header-choice-icon-display: inline-flex;
-    }
-    .table-workspace-header-actions .table-view-actions-icon {
-      --_ui-table-header-choice-icon-display: inline-block;
-    }
-    .table-workspace-header-actions
-      :is(.popup-trigger > .ui-choice-icon-auto, .table-view-actions-icon) {
-      display: var(
-        --ui-table-header-choice-icon-display,
-        var(--_ui-table-header-choice-icon-display)
-      );
+      display: var(--ui-table-header-choice-icon-display, inline-flex);
     }
     .table-workspace-header-actions
       :is(
@@ -205,7 +191,6 @@
   min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0;
 }
 :where([data-ui]) .table-workspace-results,
 :where([data-ui]) .table-workspace-content {
@@ -331,11 +316,18 @@
       align-content: start;
       gap: var(--ui-gap, 8px);
     }
-    .table-workspace-controls-body
-      > :is(.table-view-placement, .table-control-section) {
+    .table-workspace-controls-body > .table-control-section {
       flex: 0 1 var(--_ui-table-section-width);
       min-inline-size: 0;
       max-inline-size: 100%;
+    }
+    .table-workspace-controls-body
+      > :is(.table-view-controls, .table-view-placement) {
+      flex-basis: 100%;
+      max-inline-size: 100%;
+    }
+    .table-view-placement > .ui-select-field {
+      max-inline-size: var(--_ui-table-field-width);
     }
     .table-workspace-controls-body
       > .table-control-section[open]:has(
@@ -522,45 +514,118 @@
   grid-column: 1 / -1;
 }
 
-:where([data-ui]) .table-column-filter > .ui-label {
-  font-weight: inherit;
+:where([data-ui]) .column-filters > .table-filter > .ui-label {
+  font-size: var(--ui-font-size, 12px);
+  font-weight: var(--ui-label-weight, 400);
 }
 
-@media (width < 48rem) {
-  :where([data-ui])
-    .table-workspace:not([data-ui-responsive-ready])
-    > .table-workspace-header
-    > .table-workspace-header-actions
-    .table-filter-actions
-    > span {
-    max-width: min-content;
-    font-size: var(--ui-small-font-size, 12px);
-    line-height: 1.1;
+/* The field paints once. Its editor and the right-hand actions share its box. */
+:where([data-ui])
+  .column-filters
+  :is(.table-filter-field, [data-slot='reference-select'] > .choice-control) {
+  --_ui-filter-action-size: var(--ui-control-height, 32px);
+  position: relative;
+  min-inline-size: 0;
+  inline-size: 100%;
+  block-size: var(--ui-control-height, 32px);
+  max-inline-size: var(--ui-field-max-width, 30rem);
+  border: var(
+      --_ui-flat-control-border-width,
+      var(--ui-control-border-width, var(--ui-border-width, 1px))
+    )
+    solid var(--ui-control-border, #e5e5e5);
+
+  & > :is(.ui-input, .choice-input, .popup-trigger),
+  & > [data-slot='select-root'] > .popup-trigger {
+    min-block-size: 0;
+    block-size: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: var(--ui-control-line-height, var(--ui-line-height, 1.625));
+    text-align: start;
+  }
+
+  & > :is(.popup-trigger, [data-slot='select-root']) {
+    flex: 1;
+    min-inline-size: 0;
+    inline-size: 100%;
+  }
+
+  & > .popup-trigger,
+  & > [data-slot='select-root'] > .popup-trigger {
+    padding-inline: var(--ui-input-padding-x, 10px);
+    padding-block: var(--ui-control-padding-y, 4px);
+    box-shadow: none;
+    gap: 0;
+    justify-content: start;
+    position: relative;
+
+    & > span:first-child {
+      max-inline-size: calc(
+        100% - 2 * var(--_ui-filter-action-size) - var(--ui-gap, 8px) +
+          var(--ui-input-padding-x, 10px)
+      );
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    & > .ui-choice-icon {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      inline-size: var(--_ui-filter-action-size);
+      justify-content: center;
+    }
+  }
+
+  & > :is(button.ui-input-clear, button.choice-toggle) {
+    box-sizing: border-box;
+    inline-size: var(--_ui-filter-action-size);
+    min-inline-size: var(--_ui-filter-action-size);
+    min-block-size: 0;
+    block-size: auto;
+    align-self: stretch;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+
+    & > .ui-icon {
+      inline-size: var(--ui-clear-icon-size, 14px);
+      block-size: var(--ui-clear-icon-size, 14px);
+    }
+  }
+
+  & > :is(button.ui-input-clear, [data-slot='reference-select-clear']) {
+    margin-inline-start: var(--ui-gap, 8px);
+  }
+
+  &:has(> .popup-trigger, > [data-slot='select-root']) > button.ui-input-clear {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--_ui-filter-action-size);
+  }
+
+  & [data-placeholder-shown],
+  & input::placeholder {
+    color: var(--ui-muted-text, #999999);
   }
 }
 
-/* The owning component applies the same layout at narrow container widths. */
-:where([data-ui])
-  .table-workspace[data-ui-responsive-ready][data-controls-drawer]
-  > .table-workspace-header
-  > .table-workspace-header-actions
-  .table-filter-actions
-  > span {
-  max-width: min-content;
-  font-size: var(--ui-small-font-size, 12px);
-  line-height: 1.1;
+:where([data-ui]) .table-filter-editor {
+  inline-size: min(
+    var(--kb-popper-anchor-width),
+    calc(100vw - 2 * var(--ui-gap, 8px))
+  );
 }
 
 @media (width < 48rem) {
   :where([data-ui])
     .table-workspace:not([data-ui-responsive-ready])
     > .table-workspace-header
-    > .table-workspace-header-actions,
-  :where([data-ui])
-    .table-workspace:not([data-ui-responsive-ready])
-    > .table-workspace-header
-    > .table-workspace-header-actions
-    .table-filter-actions {
+    > .table-workspace-header-actions {
     gap: var(--ui-control-padding-y, 4px);
   }
 }
@@ -569,12 +634,7 @@
 :where([data-ui])
   .table-workspace[data-ui-responsive-ready][data-controls-drawer]
   > .table-workspace-header
-  > .table-workspace-header-actions,
-:where([data-ui])
-  .table-workspace[data-ui-responsive-ready][data-controls-drawer]
-  > .table-workspace-header
-  > .table-workspace-header-actions
-  .table-filter-actions {
+  > .table-workspace-header-actions {
   gap: var(--ui-control-padding-y, 4px);
 }
 
@@ -859,6 +919,9 @@
   gap: var(--ui-gap);
   min-inline-size: 0;
   max-inline-size: 100%;
+}
+:where([data-ui]) .table-workspace-controls-body > .table-view-controls {
+  padding: var(--ui-gap);
 }
 :where([data-ui]) .table-view-controls > .ui-select-field {
   inline-size: auto;

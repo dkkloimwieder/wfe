@@ -33,7 +33,14 @@
       "node": "./dist/server/screen/index.js",
       "default": "./dist/screen/index.js"
     },
-    "./screen.schema.json": "./screen.schema.json"
+    "./screen.schema.json": "./screen.schema.json",
+    "./form": {
+      "types": "./dist/form.d.ts",
+      "wfe-source": "./src/form.ts",
+      "solid": "./dist/form.jsx",
+      "node": "./dist/server/form.js",
+      "default": "./dist/form.js"
+    }
   },
   "sideEffects": false,
   "scripts": {

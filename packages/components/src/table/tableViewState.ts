@@ -1,5 +1,6 @@
 import type { TableColumnAlignment } from './Table'
 import type { NativeTableState } from './engine'
+import { isAggregateChoice } from './engine/aggregations'
 
 export type TableViewValue =
   | null
@@ -13,6 +14,7 @@ export type TableControlsPlacement = 'left' | 'top' | 'right'
 
 export type TableViewControlsState = {
   placement?: TableControlsPlacement
+  /** Legacy snapshot field. The workspace ignores it when restoring views. */
   collapsed?: boolean
   /** A percentage, or null for automatic sizing. */
   size?: number | null
@@ -25,6 +27,7 @@ export type TableViewState = {
   globalFilter?: string
   sorting?: Readonly<NativeTableState['sorting']>
   grouping?: readonly string[]
+  groupAggregations?: Readonly<NativeTableState['groupAggregations']>
   groupSorting?: Readonly<NativeTableState['groupSorting']>
   groupExpanded?: Readonly<NativeTableState['groupExpanded']>
   columnVisibility?: Readonly<NativeTableState['columnVisibility']>
@@ -239,6 +242,9 @@ export function readTableViewState(input: unknown): TableViewState | undefined {
     globalFilter: viewString(state.globalFilter),
     sorting: viewArray(state.sorting, viewSort),
     grouping: viewArray(state.grouping, viewString),
+    groupAggregations: viewMap(state.groupAggregations, (value) =>
+      isAggregateChoice(value) ? value : undefined,
+    ),
     groupSorting: viewArray(state.groupSorting, viewGroupSort),
     groupExpanded: viewMap(state.groupExpanded, viewBoolean),
     columnVisibility: viewMap(state.columnVisibility, viewBoolean),

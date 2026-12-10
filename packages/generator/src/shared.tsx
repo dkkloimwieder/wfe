@@ -3,13 +3,9 @@ export { requireValue } from './guards'
 import { resolveGeneratorMessages } from './messages'
 import type { GeneratorMessageProps } from './messages'
 import { For, Show, createMemo, untrack } from 'solid-js'
-import {
-  Button,
-  InlineAlert,
-  isValueFormat,
-  isButtonVariant,
-  isButtonTone,
-} from '@wfe/components'
+import { Button, isButtonVariant, isButtonTone } from '@wfe/components/fields'
+import { InlineAlert } from '@wfe/components/display'
+import { isValueFormat } from '@wfe/components/value-format'
 import type { Accessor, Component } from 'solid-js'
 import type {
   ActionBinding,

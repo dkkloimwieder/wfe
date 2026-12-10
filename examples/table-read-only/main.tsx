@@ -128,6 +128,7 @@ function start(virtual = false, width?: number) {
         })
       : undefined
     currentVirtualizer = virtualizer
+    // The fixture measures copy reads, simulates copy failures, and reveals virtual rows.
     const selection = createTableSelection({
       rows: () =>
         table.getDisplayKeys().flatMap((key) => {

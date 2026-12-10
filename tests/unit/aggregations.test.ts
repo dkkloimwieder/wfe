@@ -61,3 +61,19 @@ test('date accessors can use epoch milliseconds without parsing or time-zone ass
   ])
   expect(aggregate.span(values)).toBe(2 * 86_400_000)
 })
+
+test('date-aware range orders Dates and ISO strings by instant and keeps the original endpoints', () => {
+  const first = '2026-12-08T20:00:00-08:00'
+  const last = new Date('2026-12-09T08:00:00Z')
+  function* dates() {
+    yield* [last, '2026-02-31', first, new Date(NaN), '2026-12-09T05:00:00Z']
+  }
+  expect(aggregate.range(dates())).toEqual([first, last])
+  expect(aggregate.earliest(dates())).toBe(first)
+  expect(aggregate.latest(dates())).toBe(last)
+  expect(aggregate.range(['2026-12-10', '2026-12-09'])).toEqual([
+    '2026-12-09',
+    '2026-12-10',
+  ])
+  expect(aggregate.range([null, '2026-02-31', new Date(NaN)])).toBeUndefined()
+})

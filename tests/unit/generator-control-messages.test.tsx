@@ -126,7 +126,7 @@ test('direct and repeated datetime fields forward clock labels and invalid feedb
   expect(h.app.requests()).toBe(0)
 })
 
-test('standard table filter and generated formatted values use child messages while explicit labels remain unchanged', () => {
+test('standard table filter and generated formatted values use child messages while explicit labels remain unchanged', async () => {
   const h = mount()
   const active = h.getByLabelText('Nested active')
   const detail = h.getByLabelText('Detail active')
@@ -137,7 +137,17 @@ test('standard table filter and generated formatted values use child messages wh
   expect(empty.textContent).toBe('Vacío')
   expect(cells[0]?.textContent).toBe('Sí')
   expect(cells[1]?.textContent).toBe('Vacío')
-  const start = h.getByRole<HTMLInputElement>('textbox', {
+  const table = within(h.container.querySelector('[data-nested-table]')!)
+  fireEvent.click(table.getByRole('button', { name: 'Table controls' }))
+  flush()
+  fireEvent.click(
+    table.getByLabelText('Record date', {
+      exact: true,
+      selector: 'button[data-table-filter-editor]',
+    }),
+  )
+  flush()
+  const start = await h.findByRole<HTMLInputElement>('textbox', {
     name: 'Record date start',
   })
   expect(

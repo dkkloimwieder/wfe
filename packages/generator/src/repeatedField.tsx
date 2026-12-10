@@ -3,7 +3,8 @@ import type { GeneratorControlMessageProps } from './controlMessages'
 import { resolveGeneratorMessages } from './messages'
 import type { GeneratorMessageProps } from './messages'
 import { For, Show, createMemo, onCleanup, untrack } from 'solid-js'
-import { Button, FieldError, FieldGroup, FormActions } from '@wfe/components'
+import { Button, FieldError } from '@wfe/components/fields'
+import { FieldGroup, FormActions } from '@wfe/components/form-layout'
 import type { Accessor } from 'solid-js'
 import type { FormScalar, FormRowErrors } from '@wfe/form'
 import type {
@@ -12,7 +13,11 @@ import type {
   RepeatedFieldDescription,
 } from './types'
 import { ScalarField, validateScalarDescription } from './scalarField'
-import type { RuntimeScalarField, RuntimeCustomField } from './scalarField'
+import type {
+  RuntimeScalarField,
+  RuntimeCustomField,
+  ScalarFieldRenderers,
+} from './scalarField'
 import type { AgentFieldBinding, ObserveValue } from './agent/binding'
 import {
   descriptionLabel,
@@ -85,6 +90,7 @@ export function RepeatedField(
       field: RuntimeRepeatedField
       id: string
       adapter: RepeatedFieldAdapter
+      renderers: ScalarFieldRenderers
       agent?: AgentFieldBinding
     },
 ) {
@@ -373,6 +379,7 @@ export function RepeatedField(
               <For each={description().fields} keyed={(field) => field.field}>
                 {(field) => (
                   <ScalarField
+                    renderers={props.renderers}
                     controlMessages={props.controlMessages}
                     field={field()}
                     id={`${rowId(key)}-field-${keyPart(field().field)}`}

@@ -1,15 +1,17 @@
-import {
-  createSortable,
-  createSortableItem,
-  createSortableTarget,
-} from '../sortable'
 import type { SortableScope, SortableMove } from '../sortable'
+import { createScopedSortableItem } from '../sortable/internal'
+import {
+  columnMoveDistance,
+  createColumnMovePointer,
+  createColumnSorting,
+  type ColumnSorting,
+} from './columnMovePointer'
 import { resolveTableMessages, type TableMessages } from './messages'
 import {
-  For,
   createEffect,
   createSignal,
   createUniqueId,
+  onCleanup,
   onSettled,
   untrack,
 } from 'solid-js'
@@ -46,7 +48,7 @@ export function columnMoveDestination(
   return last === undefined ? undefined : { id: last, side: 'after' }
 }
 
-export function TableColumnMove(props: {
+type TableColumnMoveProps = {
   /** A table supplies one shared sorter. Standalone controls own a local scope. */
   scope?: SortableScope
   messages?: Partial<TableMessages>
@@ -60,18 +62,27 @@ export function TableColumnMove(props: {
     event: 'start' | 'move' | 'end' | 'cancel',
     listeners: number,
   ) => void
-}) {
+}
+
+export function TableColumnMove(props: TableColumnMoveProps) {
+  return ColumnMoveControl(props)
+}
+
+export function ColumnMoveControl(
+  props: TableColumnMoveProps & { sorting?: ColumnSorting },
+) {
   const messages = resolveTableMessages(() => props.messages)
   const helpId = createUniqueId()
   const menuId = createUniqueId()
   let handle!: HTMLButtonElement
   let menu!: HTMLDivElement
   let suppressClick = false
-  const [header, setHeader] = createSignal<HTMLElement>()
+  const [announcement, announce] = createSignal('', { ownedWrite: true })
   const supplied = untrack(() => props.scope)
-  const scope =
-    supplied ??
-    createSortable({
+  const shared = untrack(() => props.sorting)
+  const sorting =
+    shared ??
+    createColumnSorting({
       autoScroll: 'horizontal',
       get containers() {
         return [{ id: 'columns', items: props.ids }]
@@ -86,115 +97,163 @@ export function TableColumnMove(props: {
           props.onMove(destination)
       },
     })
-  const item = createSortableItem(scope, {
-    get id() {
-      return props.id
+  const header = () => handle?.closest<HTMLElement>('[data-column-header]')
+  const startPointer = createColumnMovePointer(
+    sorting,
+    () =>
+      !props.disabled &&
+      props.ids.length >= 2 &&
+      props.ids.includes(props.id) &&
+      Boolean(header()),
+    () => JSON.stringify([props.id, props.ids]),
+    () => {
+      suppressClick = true
     },
-    get label() {
-      return props.label
+    () => finishMove(),
+    () => ({
+      id: props.id,
+      header: header()!,
+      headers,
+      onStart() {
+        startMove()
+        props.onActivity?.('start', 0)
+      },
+      onPreview(destination) {
+        announce(
+          destination
+            ? destinationMessage(destination)
+            : 'No column destination.',
+        )
+        props.onActivity?.('move', 0)
+      },
+      onFinish(destination) {
+        finishMove(destination)
+        props.onActivity?.(destination ? 'end' : 'cancel', 0)
+      },
+    }),
+  )
+  createEffect(
+    () => props.scope,
+    (scope) => {
+      if (scope !== supplied)
+        throw new Error('Remount TableColumnMove to replace its sorting scope')
     },
-    get disabled() {
-      return props.disabled || props.ids.length < 2 || !header()
-    },
-    keyboard: false,
-    activation: { distance: 5 },
-  })
+  )
+  if (supplied) registerSuppliedPointer(supplied)
   const index = () => props.ids.indexOf(props.id)
   const first = () => index() <= 0
   const last = () => index() >= props.ids.length - 1
   const headers = () =>
     Array.from(
-      handle
-        ?.closest('[data-column-header]')
-        ?.parentElement?.querySelectorAll<HTMLElement>(
-          '[data-column-header]',
-        ) ?? [],
+      header()?.parentElement?.querySelectorAll<HTMLElement>(
+        '[data-column-header]',
+      ) ?? [],
     )
-  function FallbackTarget(target: { id: string }) {
-    const registration = createSortableTarget(scope, {
+  function destinationMessage(destination: ColumnDestination) {
+    const label =
+      headers()
+        .find((node) => node.dataset.columnHeader === destination.id)
+        ?.querySelector('.column-move')?.textContent ?? destination.id
+    return `Move ${props.label} ${destination.side} ${label}.`
+  }
+  function startMove() {
+    suppressClick = true
+    menu.hidePopover()
+    handle.focus({ preventScroll: true })
+    announce(`Moving ${props.label}.`)
+  }
+  function finishMove(destination?: ColumnDestination) {
+    if (handle.isConnected && !handle.disabled)
+      handle.focus({ preventScroll: true })
+    announce(
+      destination
+        ? destinationMessage(destination)
+        : `Moving ${props.label} canceled.`,
+    )
+  }
+  function registerSuppliedPointer(scope: SortableScope) {
+    const item = createScopedSortableItem(scope, {
       get id() {
-        return target.id
+        return props.id
       },
       get label() {
-        return target.id
+        return props.label
       },
+      get disabled() {
+        return props.disabled || props.ids.length < 2 || !header()
+      },
+      keyboard: false,
+      activation: { distance: columnMoveDistance },
     })
-    onSettled(() =>
-      registration.ref(
-        headers().find((node) => node.dataset.columnHeader === target.id),
-      ),
-    )
-    return null
-  }
-  onSettled(() => {
-    const node =
-      handle.closest<HTMLElement>('[data-column-header]') ?? undefined
-    setHeader(node)
-    item.ref(node)
-    const unsubscribe = scope.dragDrop.subscribe((event) => {
-      if (event.operation.source.data.id !== untrack(() => props.id)) return
-      if (event.type === 'start') {
-        suppressClick = true
-        menu.hidePopover()
-        handle.focus({ preventScroll: true })
-      }
-      untrack(() => props.onActivity)?.(
-        event.type === 'drop'
-          ? 'end'
-          : event.type === 'over'
-            ? 'move'
-            : event.type,
-        0,
-      )
+    onSettled(() => {
+      item.ref(header() ?? undefined)
+      item.handleRef(handle)
     })
-    return () => {
-      try {
-        if (
-          scope.dragDrop.operation()?.source.data.id === untrack(() => props.id)
+    {
+      const unsubscribe = scope.dragDrop.subscribe((event) => {
+        if (event.operation.source.data.id !== untrack(() => props.id)) return
+        if (event.type === 'start') startMove()
+        if (event.type === 'cancel') finishMove()
+        if (event.type === 'drop') handle.focus({ preventScroll: true })
+        untrack(() => props.onActivity)?.(
+          event.type === 'drop'
+            ? 'end'
+            : event.type === 'over'
+              ? 'move'
+              : event.type,
+          0,
         )
-          scope.cancel()
-      } finally {
-        unsubscribe()
-      }
+      })
+      onCleanup(() => {
+        try {
+          if (
+            scope.dragDrop.operation()?.source.data.id ===
+            untrack(() => props.id)
+          )
+            scope.cancel()
+        } finally {
+          unsubscribe()
+        }
+      })
     }
-  })
-  createEffect(
-    () => ({
-      scope: props.scope,
-      id: props.id,
-      ids: props.ids,
-      header: header(),
-      operation: scope.dragDrop.operation(),
-      preview: scope.preview(),
-    }),
-    (value) => {
-      if (value.scope !== supplied)
-        throw new Error('Remount TableColumnMove to replace its sorting scope')
-      if (!value.header || value.operation?.source.data.id !== value.id)
-        return undefined
-      value.header.dataset.columnMoving = 'true'
-      const destination = value.preview
-        ? columnMoveDestination(value.ids, value.preview)
-        : undefined
-      const target = value.operation.target?.data
-      const markerId =
-        target?.kind === 'item' ? String(target.id) : destination?.id
-      const marker =
-        destination &&
-        headers().find((node) => node.dataset.columnHeader === markerId)
-      if (marker && destination)
-        marker.dataset.columnDrop =
-          target?.kind === 'item'
-            ? value.preview?.destination.beforeId === target.id
-              ? 'before'
-              : 'after'
-            : destination.side
-      return () => {
-        value.header?.removeAttribute('data-column-moving')
-        marker?.removeAttribute('data-column-drop')
-      }
-    },
-  )
+    createEffect(
+      () => ({
+        id: props.id,
+        ids: props.ids,
+        operation: scope.dragDrop.operation(),
+        preview: scope.preview(),
+      }),
+      (value) => {
+        const source = header()
+        if (!source || value.operation?.source.data.id !== value.id)
+          return undefined
+        source.dataset.columnMoving = 'true'
+        const destination = value.preview
+          ? columnMoveDestination(value.ids, value.preview)
+          : undefined
+        const target = value.operation.target?.data
+        const markerId =
+          target?.kind === 'item' ? String(target.id) : destination?.id
+        const marker =
+          destination &&
+          headers().find((node) => node.dataset.columnHeader === markerId)
+        if (marker && destination && markerId !== undefined) {
+          const side =
+            target?.kind === 'item'
+              ? value.preview?.destination.beforeId === target.id
+                ? 'before'
+                : 'after'
+              : destination.side
+          marker.dataset.columnDrop = side
+          announce(destinationMessage({ id: markerId, side }))
+        }
+        return () => {
+          source.removeAttribute('data-column-moving')
+          marker?.removeAttribute('data-column-drop')
+        }
+      },
+    )
+  }
   function keyboardMove(key: string) {
     if (props.disabled) return
     const position = index()
@@ -208,10 +267,12 @@ export function TableColumnMove(props: {
     if (target < 0 || target >= props.ids.length || target === position) return
     menu.hidePopover()
     handle.focus({ preventScroll: true })
-    props.onMove({
+    const destination: ColumnDestination = {
       id: props.ids[target]!,
       side: target < position ? 'before' : 'after',
-    })
+    }
+    announce(destinationMessage(destination))
+    props.onMove(destination)
   }
   return (
     <>
@@ -228,11 +289,11 @@ export function TableColumnMove(props: {
         ref={[
           (node) => {
             handle = node
-            item.handleRef(node)
           },
           nativeEvents<HTMLButtonElement>({
-            pointerdown: () => {
-              suppressClick = false
+            pointerdown: (event) => {
+              if (event.isPrimary && event.button === 0) suppressClick = false
+              if (!supplied) startPointer(event)
             },
             click: (event) => {
               event.stopPropagation()
@@ -250,7 +311,8 @@ export function TableColumnMove(props: {
             keydown: (event) => {
               if (
                 event.isComposing ||
-                scope.dragDrop.operation() ||
+                sorting.active() ||
+                supplied?.dragDrop.operation() ||
                 !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
               )
                 return
@@ -263,11 +325,11 @@ export function TableColumnMove(props: {
       >
         {props.label}
       </Button>
-      <For each={supplied ? [] : props.ids.filter((id) => id !== props.id)}>
-        {(id) => <FallbackTarget id={id} />}
-      </For>
       <span id={helpId} class="sr-only">
         {messages.moveHelp}
+      </span>
+      <span class="sr-only" role="status" aria-atomic="true">
+        {announcement()}
       </span>
       <div
         id={menuId}

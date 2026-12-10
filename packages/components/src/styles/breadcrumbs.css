@@ -1,5 +1,8 @@
 :where(.ui-breadcrumbs) {
   min-width: 0;
+  font-size: var(--ui-font-size, 12px);
+  font-weight: var(--ui-button-font-weight, 500);
+  text-transform: var(--ui-system-text-transform, uppercase);
 }
 :where(.ui-breadcrumbs-list) {
   display: flex;
@@ -29,10 +32,7 @@
   user-select: none;
 }
 
-:where(.ui-breadcrumbs-current),
 :where(.ui-breadcrumbs-item) > :is(h1, h2, h3, h4, h5, h6) {
   margin: 0;
-  font-size: var(--ui-heading-font-size, 14px);
-  line-height: var(--ui-heading-line-height, 20px);
-  font-weight: var(--ui-heading-weight, 500);
+  font: inherit;
 }

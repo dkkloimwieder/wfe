@@ -4,6 +4,38 @@
    of the former preset rules and stops at no theme boundary, because a nested
    theme declares its own tokens. */
 
+/* Leave room for outward paint at the scrollport edge. Start with the area's
+   usual padding, and reset the padding inputs for nested scroll bodies. */
+:where([data-ui], [data-ui-tokens])
+  :where(
+    .ui-dialog-content,
+    .ui-popover,
+    .ui-dashboard-header,
+    .ui-dashboard-navigation,
+    .ui-dashboard-context,
+    .ui-dashboard-main:not(
+      :where([data-scroll='content'] > *, [data-main-padding='none'] > *)
+    ),
+    .ui-dashboard-panel[data-fill],
+    .ui-dashboard-footer,
+    .ui-entry-panel:not(:where([data-size='content'])),
+    .header-filter-popup-body,
+    .table-workspace-controls-body
+  ) {
+  --_ui-scroll-padding: 0px;
+  --_ui-scroll-padding-inline: var(--_ui-scroll-padding);
+  --_ui-scroll-gutter: max(
+    var(--_ui-scroll-decoration-clearance, 0px),
+    calc(var(--ui-focus-width, 1px) + var(--ui-focus-offset, 0px))
+  );
+  padding-block: max(var(--_ui-scroll-padding), var(--_ui-scroll-gutter));
+  padding-inline: max(
+    var(--_ui-scroll-padding-inline),
+    var(--_ui-scroll-gutter)
+  );
+  scroll-padding: var(--_ui-scroll-gutter);
+}
+
 /* Layout surfaces */
 [data-ui-tokens]
   :is(
@@ -105,11 +137,6 @@
 
 /* Choice lists */
 [data-ui-tokens] .popup-listbox {
-  padding: var(--ui-listbox-padding, calc(var(--ui-font-size, 12px) * 0.25));
-  padding-inline: var(
-    --ui-menu-inline-inset,
-    var(--ui-listbox-padding, calc(var(--ui-font-size, 12px) * 0.25))
-  );
   scroll-padding: var(--ui-listbox-padding, auto);
 }
 [data-ui-tokens] :is(.popup-option, .ui-tree-item) {
@@ -182,7 +209,7 @@
       --_ui-inline-action-border-width: var(--ui-menu-item-border-width);
     }
 
-    &[aria-expanded='true']:not(summary) {
+    &[aria-expanded='true']:not(summary):where(:not(.table-controls-toggle)) {
       --_ui-action-open: var(
         --_ui-inline-action-state-shadow,
         var(
@@ -250,7 +277,7 @@
 
     &:is(
         :active,
-        [aria-expanded='true']:not(summary),
+        [aria-expanded='true']:not(summary):where(:not(.table-controls-toggle)),
         [aria-pressed='true'],
         [aria-selected='true'],
         [aria-current='page'],
@@ -308,7 +335,7 @@
     ) {
       &:is(
         :hover,
-        [aria-expanded='true'],
+        [aria-expanded='true']:where(:not(.table-controls-toggle)),
         [aria-pressed='true'],
         [aria-selected='true'],
         [aria-current='page'],

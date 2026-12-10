@@ -91,6 +91,7 @@ export function createModel(
     globalFilter: '',
     sorting: [],
     grouping: [],
+    groupAggregations: {},
     groupSorting: [],
     groupExpanded: {},
     rowSelection: {},
@@ -101,24 +102,9 @@ export function createModel(
     columnSizing: {},
     rowPinning: { top: [], bottom: [] },
   })
-  const columnOrder = () => viewState.columnOrder
   const grouping = () => viewState.grouping
-  const columnPinning = () => viewState.columnPinning
   const [descendantEditing, setDescendantEditing] = createSignal(false)
   const removals = new Set<string>()
-  const effectiveColumnPinning = createMemo(() => {
-    const pinned = columnPinning()
-    if (!localProcessing() || !grouping().length) return pinned
-    return {
-      start: [...new Set([...grouping(), ...pinned.start])],
-      end: pinned.end.filter((id) => !grouping().includes(id)),
-    }
-  })
-  const effectiveColumnOrder = createMemo(() =>
-    localProcessing() && grouping().length
-      ? [...new Set([...grouping(), ...columnOrder()])]
-      : columnOrder(),
-  )
   const [summaries, setSummaries] = createStore<Record<string, Summary>>({
     id: 'none',
     name: 'none',
@@ -416,12 +402,7 @@ export function createModel(
   function install<K extends keyof NativeTableState>(key: K) {
     Object.defineProperty(controlledState, key, {
       enumerable: true,
-      get:
-        key === 'columnOrder'
-          ? effectiveColumnOrder
-          : key === 'columnPinning'
-            ? effectiveColumnPinning
-            : () => viewState[key],
+      get: () => viewState[key],
     })
     Object.defineProperty(
       callbacks,
@@ -520,7 +501,6 @@ export function createModel(
       grouping: snapshot(viewState.grouping),
       groupSorting: snapshot(viewState.groupSorting),
       summaries: snapshot(summaries),
-      // Preserve manual order and pinning, before grouping moves its columns.
       columnOrder: snapshot(viewState.columnOrder),
       columnVisibility: snapshot(viewState.columnVisibility),
       columnPinning: snapshot(viewState.columnPinning),

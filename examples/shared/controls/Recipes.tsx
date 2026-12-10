@@ -22,11 +22,7 @@ import {
   Sheet,
 } from '@wfe/components'
 import type { ClockValue, SheetSide } from '@wfe/components'
-import {
-  ReadOnlyTable,
-  createTable,
-  createTableSelection,
-} from '@wfe/components/table'
+import { ReadOnlyTable, createTable } from '@wfe/components/table'
 import type { GalleryState } from '../appearance/galleryConfig'
 import { TableWorkspaceExample } from './TableWorkspaceExample'
 import { SheetOptions, type SheetSize } from './SheetOptions'
@@ -350,6 +346,10 @@ function OverlayFocusExample(props: {
               <Label>Contact email</Label>
               <Input type="email" ref={email} />
             </Field>
+            <Field>
+              <Label>Contact notes</Label>
+              <Textarea rows={7} />
+            </Field>
             <Button onClick={() => setEditing(false)}>Review contact</Button>
           </Show>
           <props.family.CloseButton as={Button} aria-label="Done">
@@ -383,15 +383,6 @@ export function TableExample() {
       { ...textColumn, id: 'status', accessorKey: 'status', header: 'Status' },
     ],
   })
-  const selection = createTableSelection({
-    rows: () =>
-      table.getDisplayKeys().flatMap((key) => {
-        const item = table.getDisplayItem(key)
-        return item.kind === 'row' ? [item.id] : []
-      }),
-    columns: () => table.getVisibleColumns().map((column) => column.id),
-    getText: ({ row, column }) => String(table.getValue(row, column) ?? ''),
-  })
   return (
     <div class="gallery-table">
       <Show
@@ -399,7 +390,6 @@ export function TableExample() {
         fallback={
           <ReadOnlyTable
             table={table}
-            selection={selection}
             title="Records"
             columnAlignment={{ id: 'right' }}
             toolbarActions={

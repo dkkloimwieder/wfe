@@ -8,7 +8,7 @@
     "DashboardPanel",
     "ActivityList"
   ],
-  "example": "import { DashboardShell, DashboardGrid, DashboardPanel } from '@wfe/components/layout'\n\nexport function Example() {\n  return (\n    <DashboardShell title=\"Workspace\">\n      <DashboardGrid><DashboardPanel title=\"Records\">Latest records</DashboardPanel></DashboardGrid>\n    </DashboardShell>\n  )\n}",
+  "example": "import { DashboardShell, DashboardGrid, DashboardPanel } from '@wfe/components/dashboard'\n\nexport function Example() {\n  return (\n    <DashboardShell title=\"Workspace\">\n      <DashboardGrid><DashboardPanel title=\"Records\">Latest records</DashboardPanel></DashboardGrid>\n    </DashboardShell>\n  )\n}",
   "gallery": "dashboard-layout",
   "defaults": {
     "DashboardShell": {

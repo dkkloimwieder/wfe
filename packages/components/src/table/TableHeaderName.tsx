@@ -1,4 +1,9 @@
-import { resolveTableMessages, type TableMessages } from './messages'
+import {
+  headerNameMessages,
+  sortMessages,
+  resolveTableMessageGroup,
+} from './messageDefaults'
+import type { TableMessages } from './messages'
 import { Show, createSignal, onSettled } from 'solid-js'
 import { Button, Input } from '../components/NativeFields'
 import { nativeEvents } from '../utils/nativeEvents'
@@ -12,7 +17,10 @@ export function TableHeaderName(props: {
   onRename: (label: string) => void
   sortingDisabled?: boolean
 }) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    { ...headerNameMessages, ...sortMessages },
+    () => props.messages,
+  )
   const [editing, setEditing] = createSignal(false)
   let rename!: HTMLButtonElement
   return (
@@ -67,7 +75,10 @@ function HeaderEditor(props: {
   label: string
   done: (value: string | undefined, restoreFocus: boolean) => void
 }) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    { ...headerNameMessages, ...sortMessages },
+    () => props.messages,
+  )
   let input!: HTMLInputElement
   let finished = false
   function finish(value: string | undefined, restoreFocus = false) {

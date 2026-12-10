@@ -1,8 +1,8 @@
 {
-  "importPath": "@wfe/components",
+  "importPath": "@wfe/components/summary-list",
   "purpose": "Show a set of labels with their values.",
   "members": ["SummaryList"],
-  "example": "import { SummaryList } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <SummaryList items={[{ label: \"Status\", value: \"Active\" }]} />\n  )\n}",
+  "example": "import { SummaryList } from '@wfe/components/summary-list'\n\nexport function Example() {\n  return (\n    <SummaryList items={[{ label: \"Status\", value: \"Active\" }]} />\n  )\n}",
   "gallery": "summary-list",
   "state": ["data-ui-text"]
 }

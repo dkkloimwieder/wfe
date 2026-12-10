@@ -45,6 +45,7 @@ const gallerySources = {
   dates: recipes,
   dialogs: recipes,
   display: 'examples/components/DisplayControls.tsx',
+  'display-table': `${galleryDirectory}/DisplayTableExample.tsx`,
   'drag-and-drop': 'examples/shared/drag-and-drop/DragExample.tsx',
   entry: `${galleryDirectory}/EntryExample.tsx`,
   'event-calendar': `${galleryDirectory}/EventCalendarExample.tsx`,
@@ -362,6 +363,7 @@ function describeFamilies(checker, modules, galleries, definitions) {
       state = [],
       slots = [],
       actions = [],
+      sharedPartPaths = [],
       ...rest
     }) => {
       assert.ok(purpose?.trim(), `${name}: missing composition purpose`)
@@ -410,16 +412,22 @@ function describeFamilies(checker, modules, galleries, definitions) {
           ]),
       )
       const aliases = []
+      const packageName = importPath.split('/').slice(0, 2).join('/')
       for (const [path, membersInModule] of modules) {
         // An alias shares the type of the original declaration, including named
         // exports of compound parts. Keep its path because names can repeat.
-        if (!path.startsWith(importPath.split('/').slice(0, 2).join('/')))
+        if (path !== packageName && !path.startsWith(`${packageName}/`))
           continue
+        // Unrelated compound parts can share a type, such as popup arrows.
+        const candidates =
+          path === importPath ||
+          path === packageName ||
+          sharedPartPaths.includes(path)
+            ? [...identities, ...parts]
+            : identities
         for (const [member, type] of membersInModule) {
           if (path === importPath && members.includes(member)) continue
-          const original = [...identities, ...parts].find(
-            ([, other]) => other?.id === type.id,
-          )
+          const original = candidates.find(([, other]) => other?.id === type.id)
           if (original && isComponent(checker, type))
             aliases.push({ importPath: path, name: member, of: original[0] })
         }

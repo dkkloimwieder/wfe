@@ -11,6 +11,8 @@ Contents
 
 ## Generator contract
 
+Import `createFormView` and its field renderers from `@wfe/generator/form` when the application needs only a generated form.
+
 ### Agent access to a form
 
 Import `AgentFormView` from `@wfe/generator/agent` to expose a generated form to a local agent.
@@ -56,6 +58,19 @@ These functions compose existing components from typed descriptions and bindings
 They do not create another form coordinator or table engine.
 
 ### Example
+
+#### Register field renderers
+
+A field renderer supplies the control for a field. Import `createFormView` and the renderers you need from `@wfe/generator`.
+For a form with text fields, call `createFormView({ text: textField })` at module scope. Use the returned component with the usual `description` and `bindings` props.
+If the app uses only registered forms, a production build can omit unused renderers.
+
+Register each control that your descriptions use. For a repeated group, register `repeat: repeatField` and each control that the rows use.
+For a custom field, register `custom: customField` and supply its component through the usual field binding.
+A missing renderer raises an error that names the field and control type.
+
+Use the same registrations on the server and client for hydration, when Solid connects server-rendered HTML to the app.
+The returned component uses the same native form submission and controls as `FormView`. The `FormView` export includes all field renderers.
 
 #### Repeated form example
 
@@ -713,7 +728,7 @@ Use the same initial messages on the server and client when hydrating.
 Language can change after hydration without remounting the page.
 Messages supply text. They do not install a translation service or change formatting locale.
 
-The public `resolveMessages(defaults, overrides)` helper comes from `@wfe/components`.
+Import the public `resolveMessages(defaults, overrides)` helper from `@wfe/components/locale`.
 It reads each property lazily from the current overrides accessor.
 An own override property wins unless its value is null or undefined.
 Otherwise, that property uses its default.

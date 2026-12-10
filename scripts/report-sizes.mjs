@@ -1,5 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
+import { access, readFile, writeFile } from 'node:fs/promises'
+import { builtinModules, createRequire } from 'node:module'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -12,13 +12,18 @@ import {
   walkSource,
 } from './lib/source-syntax.mjs'
 
-const { transform: transformCss } = createRequire(import.meta.resolve('vite'))(
-  'lightningcss',
-)
+const requireFromVite = createRequire(import.meta.resolve('vite'))
+const { rolldown } = requireFromVite('rolldown')
+const { bundleAsync: bundleCss, transform: transformCss } =
+  requireFromVite('lightningcss')
 const baselinePath = new URL('../tests/size-baseline.json', import.meta.url)
 const zero = { raw: 0, minified: 0, gzip: 0 }
 const declaration = /\.d\.[cm]?ts$/
 const localImport = /^\.\.?\//
+const externalUrl = /^(?:[a-z][a-z\d+.-]*:|\/|#)/i
+const virtualEntry = 'wfe-size-report-entry'
+const virtualEntryId = `\0${virtualEntry}`
+const targetBatchSize = 4
 
 export function compareSizes(before, after) {
   return Object.entries(after).flatMap(([entry, size]) => {
@@ -51,7 +56,7 @@ function* builtTargets(target, conditions = []) {
   }
 }
 
-function moduleImports(path, source) {
+function declarationImports(path, source) {
   const specifiers = new Set()
   walkSource(parseSource(path, source), (node) => {
     const imported =
@@ -62,62 +67,26 @@ function moduleImports(path, source) {
       specifiers.add(imported.value)
     }
   })
-  return [...specifiers].map((specifier) => {
-    if (!declaration.test(path)) return specifier
-    return specifier.replace(/\.([cm]?)js$/, '.d.$1ts')
-  })
+  return [...specifiers].map((specifier) =>
+    specifier.replace(/\.([cm]?)js$/, '.d.$1ts'),
+  )
 }
 
-function measureFile(path, bytes) {
-  let minified = bytes
-  let imports = []
-  if (path.endsWith('.css')) {
-    const record = (specifier) => {
-      if (!/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(specifier)) {
-        imports.push(specifier.split(/[?#]/, 1)[0])
-      }
-    }
-    const result = transformCss({
-      filename: path,
-      code: bytes,
-      minify: true,
-      visitor: {
-        Rule: {
-          import: ({ value }) => {
-            record(value.url)
-          },
-        },
-        Url: ({ url }) => {
-          record(url)
-        },
-      },
-    })
-    if (result.warnings.length) {
-      throw new Error(
-        `${path}: ${result.warnings.map(({ message }) => message).join('\n')}`,
-      )
-    }
-    minified = result.code
-  } else if (path.endsWith('.json')) {
-    minified = Buffer.from(JSON.stringify(JSON.parse(bytes)))
-  } else if (/\.(?:[cm]?js|jsx)$/.test(path) || declaration.test(path)) {
-    const source = bytes.toString('utf8')
-    imports = moduleImports(path, source)
-    const result = minifySync(path, source)
-    if (result.errors.length) {
-      throw new Error(
-        `${path}: ${result.errors.map(({ message }) => message).join('\n')}`,
-      )
-    }
-    minified = Buffer.from(result.code)
+function minifyCode(path, source) {
+  const { code, errors } = minifySync(path, source)
+  if (errors.length) {
+    throw new Error(
+      `${path}: ${errors.map(({ message }) => message).join('\n')}`,
+    )
   }
+  return code
+}
+
+function measureBytes(raw, minified = raw) {
   return {
-    imports,
-    size: {
-      raw: bytes.length,
-      minified: minified.length,
-      gzip: gzipSync(minified).length,
-    },
+    raw: Buffer.byteLength(raw),
+    minified: Buffer.byteLength(minified),
+    gzip: gzipSync(minified).length,
   }
 }
 
@@ -125,100 +94,210 @@ function addSize(total, size) {
   for (const key of Object.keys(zero)) total[key] += size[key]
 }
 
-export async function measurePackage({ directory, manifest }) {
-  const files = new Map()
-  const entries = {}
-  const pathsByEntry = new Map()
-  const jsonAssets = new Set(
-    Object.entries(manifest.exports)
-      .filter(
-        ([subpath, target]) =>
-          subpath.endsWith('.json') &&
-          typeof target === 'string' &&
-          /^\.\/[^/]+\.json$/.test(target) &&
-          manifest.files?.includes(target.slice(2)),
+async function measureDeclarations(path, files, readBuiltFile) {
+  const total = { ...zero }
+  const seen = new Set()
+  async function visit(file) {
+    if (seen.has(file)) return
+    seen.add(file)
+    if (!files.has(file)) {
+      files.set(
+        file,
+        readBuiltFile(file, 'utf8').then((source) => ({
+          imports: declarationImports(file, source),
+          size: measureBytes(source, minifyCode(file, source)),
+        })),
       )
-      .map(([, target]) => target.slice(2)),
-  )
+    }
+    const { imports, size } = await files.get(file)
+    addSize(total, size)
+    for (const specifier of imports) {
+      await visit(resolve(dirname(file), specifier))
+    }
+  }
+  await visit(path)
+  return total
+}
 
-  async function visit(path, entry, seen) {
-    if (seen.has(path)) return
-    seen.add(path)
-    const file = relative(directory, path).replaceAll('\\', '/')
-    if (!file.startsWith('dist/') && !jsonAssets.has(file)) {
-      throw new Error(`${entry} references ${file} outside the built package`)
+async function measureStyles(path, readBuiltFile) {
+  const result = await bundleCss({
+    filename: path,
+    analyzeDependencies: { preserveImports: true },
+    resolver: {
+      read: (file) => readBuiltFile(file, 'utf8'),
+      resolve: (specifier, importer) =>
+        externalUrl.test(specifier)
+          ? { external: specifier }
+          : resolve(dirname(importer), specifier.split(/[?#]/, 1)[0]),
+    },
+  })
+  let css = result.code.toString('utf8')
+  const assets = new Set()
+  for (const dependency of result.dependencies) {
+    if (dependency.type !== 'url') continue
+    let { url } = dependency
+    if (!externalUrl.test(url)) {
+      const pathname = url.split(/[?#]/, 1)[0]
+      const asset = resolve(dirname(dependency.loc.filePath), pathname)
+      assets.add(asset)
+      url =
+        relative(dirname(path), asset).replaceAll('\\', '/') +
+        url.slice(pathname.length)
     }
-    if (!files.has(path)) {
-      const bytes = await readFile(path).catch((cause) => {
-        throw new Error(
-          `Cannot read ${file} for ${entry}. Run pnpm build first.`,
-          { cause },
+    css = css.replaceAll(
+      `url("${dependency.placeholder}")`,
+      () => `url(${JSON.stringify(url)})`,
+    )
+  }
+  const minified = transformCss({
+    filename: path,
+    code: Buffer.from(css),
+    minify: true,
+  })
+  const warnings = [...result.warnings, ...minified.warnings]
+  if (warnings.length) {
+    throw new Error(warnings.map(({ message }) => message).join('\n'))
+  }
+  const total = measureBytes(css, minified.code)
+  for (const asset of assets) {
+    addSize(total, measureBytes(await readBuiltFile(asset)))
+  }
+  return total
+}
+
+async function measureBundle(path, directory, condition, external) {
+  const conditions = condition.split(' > ')
+  const solid = conditions.includes('solid')
+  const bundle = await rolldown({
+    cwd: directory,
+    input: virtualEntry,
+    platform: conditions.includes('node') ? 'node' : 'browser',
+    resolve: { conditionNames: [...conditions, 'production'] },
+    transform: {
+      jsx: 'preserve',
+      define: { 'process.env.NODE_ENV': '"production"' },
+    },
+    external,
+    onLog(level, log, handler) {
+      handler(log.code === 'UNRESOLVED_IMPORT' ? 'error' : level, log)
+    },
+    plugins: [
+      {
+        name: virtualEntry,
+        resolveId: {
+          filter: { id: /^wfe-size-report-entry$/ },
+          handler: () => virtualEntryId,
+        },
+        load: {
+          filter: { id: /^\0wfe-size-report-entry$/ },
+          handler: () =>
+            `import * as entry from ${JSON.stringify(path)}; export { entry };`,
+        },
+      },
+    ],
+  })
+  try {
+    const { output } = await bundle.generate({ format: 'esm' })
+    const total = { ...zero }
+    for (const chunk of output) {
+      if (chunk.type === 'asset') {
+        addSize(total, measureBytes(chunk.source))
+      } else {
+        const filename = solid ? `${chunk.fileName}.jsx` : chunk.fileName
+        addSize(
+          total,
+          measureBytes(chunk.code, minifyCode(filename, chunk.code)),
         )
-      })
-      files.set(path, { ...measureFile(file, bytes), file, entries: new Set() })
+      }
     }
-    const measured = files.get(path)
-    measured.entries.add(entry)
-    for (const specifier of measured.imports) {
-      await visit(resolve(dirname(path), specifier), entry, seen)
+    return total
+  } finally {
+    await bundle.close()
+  }
+}
+
+export async function measurePackage({ directory, manifest }) {
+  const declarations = new Map()
+  const peers = new Set([
+    'solid-js',
+    '@solidjs/web',
+    '@solidjs/signals',
+    ...Object.keys(manifest.peerDependencies ?? {}),
+  ])
+  const external = [
+    /^node:/,
+    /^@solid-primitives\//,
+    ...builtinModules,
+    ...[...peers].map((peer) => {
+      const escaped = peer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      return new RegExp(`^${escaped}(?:/|$)`)
+    }),
+  ]
+
+  function builtFile(path) {
+    const file = relative(directory, path).replaceAll('\\', '/')
+    const publishedJson =
+      /^[^/]+\.json$/.test(file) && manifest.files?.includes(file)
+    if (!file.startsWith('dist/') && !publishedJson) {
+      throw new Error(`${file} is outside the built package`)
+    }
+    return file
+  }
+
+  function readBuiltFile(path, encoding) {
+    builtFile(path)
+    return readFile(path, encoding)
+  }
+
+  async function measureTarget({ entry, condition, file }) {
+    const path = resolve(directory, file)
+    try {
+      builtFile(path)
+      if (declaration.test(path)) {
+        return await measureDeclarations(path, declarations, readBuiltFile)
+      }
+      if (path.endsWith('.css')) {
+        return await measureStyles(path, readBuiltFile)
+      }
+      if (path.endsWith('.json')) {
+        const bytes = await readBuiltFile(path)
+        return measureBytes(bytes, JSON.stringify(JSON.parse(bytes)))
+      }
+      await access(path)
+      return await measureBundle(path, directory, condition, external)
+    } catch (cause) {
+      throw new Error(
+        `Cannot measure ${entry} (${file}). Run pnpm build first.`,
+        { cause },
+      )
     }
   }
 
+  const targets = []
   for (const [subpath, target] of Object.entries(manifest.exports).sort()) {
     const name = manifest.name + (subpath === '.' ? '' : subpath.slice(1))
     for (const [condition, file] of builtTargets(target)) {
-      const entry = `${name} [${condition}]`
-      const seen = new Set()
-      await visit(resolve(directory, file), entry, seen)
-      pathsByEntry.set(entry, seen)
+      targets.push({ entry: `${name} [${condition}]`, condition, file })
     }
   }
-
-  for (const [entry, paths] of pathsByEntry) {
-    const total = { ...zero }
-    const own = { ...zero }
-    let sharedCount = 0
-    for (const path of paths) {
-      const file = files.get(path)
-      addSize(total, file.size)
-      if (file.entries.size === 1) addSize(own, file.size)
-      else sharedCount++
+  const entries = {}
+  for (let index = 0; index < targets.length; index += targetBatchSize) {
+    const batch = targets.slice(index, index + targetBatchSize)
+    const sizes = await Promise.all(batch.map(measureTarget))
+    for (const [offset, { entry }] of batch.entries()) {
+      entries[entry] = sizes[offset]
     }
-    entries[entry] = { ...total, own, sharedCount }
   }
-  const shared = [...files.values()]
-    .filter(({ entries }) => entries.size > 1)
-    .map(({ file, size, entries }) => ({
-      file: `${manifest.name}/${file}`,
-      ...size,
-      entryCount: entries.size,
-    }))
-    .sort((a, b) => a.file.localeCompare(b.file, 'en'))
-  return { entries, shared }
+  return { entries }
 }
 
-function printReport(entries, shared) {
+function printReport(entries) {
   console.log(
-    '| Export and condition | Raw bytes | Minified bytes | Gzip bytes | Own raw / minified / gzip bytes | Shared chunks |',
+    '| Export and condition | Raw bytes | Minified bytes | Gzip bytes |',
   )
-  console.log('| --- | ---: | ---: | ---: | ---: | ---: |')
-  for (const [
-    entry,
-    { raw, minified, gzip, own, sharedCount },
-  ] of Object.entries(entries)) {
-    console.log(
-      `| \`${entry}\` | ${raw} | ${minified} | ${gzip} | ${own.raw} / ${own.minified} / ${own.gzip} | ${sharedCount} |`,
-    )
-  }
-  console.log('\nShared chunks\n')
-  console.log(
-    '| File | Raw bytes | Minified bytes | Gzip bytes | Export targets |',
-  )
-  console.log('| --- | ---: | ---: | ---: | ---: |')
-  for (const { file, raw, minified, gzip, entryCount } of shared) {
-    console.log(
-      `| \`${file}\` | ${raw} | ${minified} | ${gzip} | ${entryCount} |`,
-    )
+  console.log('| --- | ---: | ---: | ---: |')
+  for (const [entry, { raw, minified, gzip }] of Object.entries(entries)) {
+    console.log(`| \`${entry}\` | ${raw} | ${minified} | ${gzip} |`)
   }
 }
 
@@ -230,24 +309,16 @@ async function main(args) {
     throw new Error('Usage: node scripts/report-sizes.mjs [--check | --update]')
   }
   const entries = {}
-  const shared = []
   for (const pkg of packages) {
     const report = await measurePackage(pkg)
     Object.assign(entries, report.entries)
-    shared.push(...report.shared)
   }
-  printReport(entries, shared)
+  printReport(entries)
 
   if (args[0] === '--update') {
-    const totals = Object.fromEntries(
-      Object.entries(entries).map(([entry, { raw, minified, gzip }]) => [
-        entry,
-        { raw, minified, gzip },
-      ]),
-    )
     await writeFile(
       baselinePath,
-      JSON.stringify({ version: 1, entries: totals }, null, 2) + '\n',
+      JSON.stringify({ version: 1, entries }, null, 2) + '\n',
     )
     console.log(`\nUpdated ${fileURLToPath(baselinePath)}`)
   } else if (args[0] === '--check') {

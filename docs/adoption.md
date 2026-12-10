@@ -126,6 +126,11 @@ If Vite also builds the server, select the same source or preserved JSX on both 
 Configure Vite's client and server resolution conditions together.
 Use the [qualified fixture configuration](../examples/hydration/vite.config.ts) as the working reference.
 
+## Build with Rolldown
+
+`@wfe/components` loads some code on demand, including code for dragging table columns and calendar events.
+If you use Rolldown to build one IIFE or UMD file, set `output.codeSplitting` to `false`.
+
 ## Ownership and callbacks
 
 Applications own records, permissions, validation rules, requests, caching, and persistence.

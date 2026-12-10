@@ -66,7 +66,7 @@ export type ThemeProps = ThemeOptions & {
 }
 
 /** Every token block of the theme, in cascade order. styles/tokens.css holds the same blocks. */
-export const themeTokenBlocks = tokenBlocks({
+export const themeTokenBlocks = /* @__PURE__ */ tokenBlocks({
   schemes,
   primaryColors,
   secondaryColors,

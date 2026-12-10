@@ -65,5 +65,5 @@
       "modal": false
     }
   },
-  "notes": "Name the trigger with Select.Label or an explicit ARIA name. Select.Value displays the selected option."
+  "notes": "Name the trigger with Select.Label or an explicit ARIA name. Select.Value displays the selected option. The popup shows up to 10 rows before the list scrolls."
 }

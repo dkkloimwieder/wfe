@@ -30,6 +30,153 @@
       "node": "./dist/server/table/index.js",
       "default": "./dist/table/index.js"
     },
+    "./table/core": {
+      "types": "./dist/table/core.d.ts",
+      "wfe-source": "./src/table/core.ts",
+      "solid": "./dist/table/core.jsx",
+      "node": "./dist/server/table/core.js",
+      "default": "./dist/table/core.js"
+    },
+    "./table/sort": {
+      "types": "./dist/table/sort.d.ts",
+      "wfe-source": "./src/table/sort.tsx",
+      "solid": "./dist/table/sort.jsx",
+      "node": "./dist/server/table/sort.js",
+      "default": "./dist/table/sort.js"
+    },
+    "./table/controls-pane": {
+      "types": "./dist/table/controls-pane.d.ts",
+      "wfe-source": "./src/table/controls-pane.tsx",
+      "solid": "./dist/table/controls-pane.jsx",
+      "node": "./dist/server/table/controls-pane.js",
+      "default": "./dist/table/controls-pane.js"
+    },
+    "./table/column-filters": {
+      "types": "./dist/table/column-filters.d.ts",
+      "wfe-source": "./src/table/column-filters.tsx",
+      "solid": "./dist/table/column-filters.jsx",
+      "node": "./dist/server/table/column-filters.js",
+      "default": "./dist/table/column-filters.js"
+    },
+    "./table/search": {
+      "types": "./dist/table/search.d.ts",
+      "wfe-source": "./src/table/search.tsx",
+      "solid": "./dist/table/search.jsx",
+      "node": "./dist/server/table/search.js",
+      "default": "./dist/table/search.js"
+    },
+    "./table/grouping": {
+      "types": "./dist/table/grouping.d.ts",
+      "wfe-source": "./src/table/grouping.tsx",
+      "solid": "./dist/table/grouping.jsx",
+      "node": "./dist/server/table/grouping.js",
+      "default": "./dist/table/grouping.js"
+    },
+    "./table/column-visibility": {
+      "types": "./dist/table/column-visibility.d.ts",
+      "wfe-source": "./src/table/column-visibility.tsx",
+      "solid": "./dist/table/column-visibility.jsx",
+      "node": "./dist/server/table/column-visibility.js",
+      "default": "./dist/table/column-visibility.js"
+    },
+    "./table/column-order": {
+      "types": "./dist/table/column-order.d.ts",
+      "wfe-source": "./src/table/column-order.tsx",
+      "solid": "./dist/table/column-order.jsx",
+      "node": "./dist/server/table/column-order.js",
+      "default": "./dist/table/column-order.js"
+    },
+    "./table/resize": {
+      "types": "./dist/table/resize.d.ts",
+      "wfe-source": "./src/table/resize.tsx",
+      "solid": "./dist/table/resize.jsx",
+      "node": "./dist/server/table/resize.js",
+      "default": "./dist/table/resize.js"
+    },
+    "./table/formatting": {
+      "types": "./dist/table/formatting.d.ts",
+      "wfe-source": "./src/table/formatting.tsx",
+      "solid": "./dist/table/formatting.jsx",
+      "node": "./dist/server/table/formatting.js",
+      "default": "./dist/table/formatting.js"
+    },
+    "./table/client-pagination": {
+      "types": "./dist/table/client-pagination.d.ts",
+      "wfe-source": "./src/table/client-pagination.tsx",
+      "solid": "./dist/table/client-pagination.jsx",
+      "node": "./dist/server/table/client-pagination.js",
+      "default": "./dist/table/client-pagination.js"
+    },
+    "./table/load-more": {
+      "types": "./dist/table/load-more.d.ts",
+      "wfe-source": "./src/table/load-more.tsx",
+      "solid": "./dist/table/load-more.jsx",
+      "node": "./dist/server/table/load-more.js",
+      "default": "./dist/table/load-more.js"
+    },
+    "./table/views": {
+      "types": "./dist/table/views.d.ts",
+      "wfe-source": "./src/table/views.tsx",
+      "solid": "./dist/table/views.jsx",
+      "node": "./dist/server/table/views.js",
+      "default": "./dist/table/views.js"
+    },
+    "./table/export": {
+      "types": "./dist/table/export.d.ts",
+      "wfe-source": "./src/table/export.ts",
+      "solid": "./dist/table/export.jsx",
+      "node": "./dist/server/table/export.js",
+      "default": "./dist/table/export.js"
+    },
+    "./table/toolbar-commands": {
+      "types": "./dist/table/toolbar-commands.d.ts",
+      "wfe-source": "./src/table/toolbar-commands.tsx",
+      "solid": "./dist/table/toolbar-commands.jsx",
+      "node": "./dist/server/table/toolbar-commands.js",
+      "default": "./dist/table/toolbar-commands.js"
+    },
+    "./table/row-controls": {
+      "types": "./dist/table/row-controls.d.ts",
+      "wfe-source": "./src/table/row-controls.tsx",
+      "solid": "./dist/table/row-controls.jsx",
+      "node": "./dist/server/table/row-controls.js",
+      "default": "./dist/table/row-controls.js"
+    },
+    "./table/details": {
+      "types": "./dist/table/details.d.ts",
+      "wfe-source": "./src/table/details.tsx",
+      "solid": "./dist/table/details.jsx",
+      "node": "./dist/server/table/details.js",
+      "default": "./dist/table/details.js"
+    },
+    "./table/editing": {
+      "types": "./dist/table/editing.d.ts",
+      "wfe-source": "./src/table/editing.ts",
+      "solid": "./dist/table/editing.jsx",
+      "node": "./dist/server/table/editing.js",
+      "default": "./dist/table/editing.js"
+    },
+    "./table/row-selection": {
+      "types": "./dist/table/row-selection.d.ts",
+      "wfe-source": "./src/table/row-selection.tsx",
+      "solid": "./dist/table/row-selection.jsx",
+      "node": "./dist/server/table/row-selection.js",
+      "default": "./dist/table/row-selection.js"
+    },
+    "./table/cell-selection": {
+      "types": "./dist/table/cell-selection.d.ts",
+      "wfe-source": "./src/table/cell-selection.tsx",
+      "solid": "./dist/table/cell-selection.jsx",
+      "node": "./dist/server/table/cell-selection.js",
+      "default": "./dist/table/cell-selection.js"
+    },
+    "./table/virtual-body": {
+      "types": "./dist/table/virtual-body.d.ts",
+      "wfe-source": "./src/table/virtual-body.ts",
+      "solid": "./dist/table/virtual-body.jsx",
+      "node": "./dist/server/table/virtual-body.js",
+      "default": "./dist/table/virtual-body.js"
+    },
     "./events": {
       "types": "./dist/utils/nativeEvents.d.ts",
       "wfe-source": "./src/utils/nativeEvents.ts",
@@ -386,6 +533,69 @@
       "solid": "./dist/tree/Tree.jsx",
       "node": "./dist/server/tree/Tree.js",
       "default": "./dist/tree/Tree.js"
+    },
+    "./icon": {
+      "types": "./dist/components/Icon.d.ts",
+      "wfe-source": "./src/components/Icon.tsx",
+      "solid": "./dist/components/Icon.jsx",
+      "node": "./dist/server/components/Icon.js",
+      "default": "./dist/components/Icon.js"
+    },
+    "./form-layout": {
+      "types": "./dist/components/FormLayout.d.ts",
+      "wfe-source": "./src/components/FormLayout.tsx",
+      "solid": "./dist/components/FormLayout.jsx",
+      "node": "./dist/server/components/FormLayout.js",
+      "default": "./dist/components/FormLayout.js"
+    },
+    "./summary-list": {
+      "types": "./dist/components/SummaryList.d.ts",
+      "wfe-source": "./src/components/SummaryList.tsx",
+      "solid": "./dist/components/SummaryList.jsx",
+      "node": "./dist/server/components/SummaryList.js",
+      "default": "./dist/components/SummaryList.js"
+    },
+    "./date-time-picker": {
+      "types": "./dist/components/DateTimePicker.d.ts",
+      "wfe-source": "./src/components/DateTimePicker.tsx",
+      "solid": "./dist/components/DateTimePicker.jsx",
+      "node": "./dist/server/components/DateTimePicker.js",
+      "default": "./dist/components/DateTimePicker.js"
+    },
+    "./time-picker": {
+      "types": "./dist/components/TimePicker.d.ts",
+      "wfe-source": "./src/components/TimePicker.tsx",
+      "solid": "./dist/components/TimePicker.jsx",
+      "node": "./dist/server/components/TimePicker.js",
+      "default": "./dist/components/TimePicker.js"
+    },
+    "./value-format": {
+      "types": "./dist/utils/valueFormat.d.ts",
+      "wfe-source": "./src/utils/valueFormat.ts",
+      "solid": "./dist/utils/valueFormat.jsx",
+      "node": "./dist/server/utils/valueFormat.js",
+      "default": "./dist/utils/valueFormat.js"
+    },
+    "./dashboard": {
+      "types": "./dist/layout/Dashboard.d.ts",
+      "wfe-source": "./src/layout/Dashboard.tsx",
+      "solid": "./dist/layout/Dashboard.jsx",
+      "node": "./dist/server/layout/Dashboard.js",
+      "default": "./dist/layout/Dashboard.js"
+    },
+    "./sidebar-group": {
+      "types": "./dist/layout/SidebarGroup.d.ts",
+      "wfe-source": "./src/layout/SidebarGroup.tsx",
+      "solid": "./dist/layout/SidebarGroup.jsx",
+      "node": "./dist/server/layout/SidebarGroup.js",
+      "default": "./dist/layout/SidebarGroup.js"
+    },
+    "./sidebar-link": {
+      "types": "./dist/layout/SidebarLink.d.ts",
+      "wfe-source": "./src/layout/SidebarLink.tsx",
+      "solid": "./dist/layout/SidebarLink.jsx",
+      "node": "./dist/server/layout/SidebarLink.js",
+      "default": "./dist/layout/SidebarLink.js"
     }
   },
   "sideEffects": [
@@ -403,6 +613,7 @@
     "@preact/signals-core": "1.14.5",
     "@solid-primitives/a11y": "1.0.0",
     "@solid-primitives/controlled-signal": "1.0.0",
+    "@solid-primitives/drag-drop": "0.1.0",
     "@solid-primitives/event-listener": "3.0.0",
     "@solid-primitives/focus": "1.1.0",
     "@solid-primitives/form": "1.0.2",

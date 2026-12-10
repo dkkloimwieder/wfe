@@ -7,6 +7,7 @@ import type { MarkdownEditorMessages } from '../markdown-editor/message-types'
 import type { MarkdownMessages } from '../markdown/types'
 
 export { useLocale }
+export { resolveMessages } from '../internal/messages'
 export type {
   LocalePreferences,
   LocaleSettings,

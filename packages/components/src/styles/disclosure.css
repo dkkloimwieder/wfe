@@ -49,6 +49,11 @@
 @scope ([data-ui-tokens][data-ui-decoration]) to ([data-ui-tokens]) {
   /* Input decoration settings apply to choice triangles, not other disclosures. */
   @media (forced-colors: none) {
+    :scope .column-filters .ui-choice-icon {
+      --ui-input-decoration-display: none;
+      --ui-input-disclosure-arrow-visibility: visible;
+    }
+
     :scope .ui-choice-icon .ui-disclosure-decoration {
       display: var(--ui-input-decoration-display, block);
       stroke: var(

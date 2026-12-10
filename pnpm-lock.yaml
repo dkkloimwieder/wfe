@@ -297,6 +297,9 @@ importers:
       '@solid-primitives/controlled-signal':
         specifier: 1.0.0
         version: 1.0.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
+      '@solid-primitives/drag-drop':
+        specifier: 0.1.0
+        version: 0.1.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
       '@solid-primitives/event-listener':
         specifier: 3.0.0
         version: 3.0.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
@@ -1063,6 +1066,12 @@ packages:
   '@solid-primitives/controlled-signal@1.0.0':
     resolution: {integrity: sha512-hlXacLsseUMY45sNheOR7qfFSWMhykiIqPY6m9f3CqKikLC1sHxrQ5aWQksdzTIZZcxdfN9x8GTIyHa3mkUilw==}
     peerDependencies:
+      solid-js: 2.0.4
+
+  '@solid-primitives/drag-drop@0.1.0':
+    resolution: {integrity: sha512-XlqrHgNa87uDDczyl5RlGpwWDr7xV3Jt2Aamum19UhTJ2Z6f23ImcDfhJ7eXPIol5RFFvWb4stZldLrGeDB69A==}
+    peerDependencies:
+      '@solidjs/web': 2.0.4
       solid-js: 2.0.4
 
   '@solid-primitives/event-listener@3.0.0':
@@ -2846,6 +2855,12 @@ snapshots:
       solid-js: 2.0.4
     transitivePeerDependencies:
       - '@solidjs/web'
+
+  '@solid-primitives/drag-drop@0.1.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
+    dependencies:
+      '@solid-primitives/utils': 7.0.1(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)
+      '@solidjs/web': 2.0.4(solid-js@2.0.4)
+      solid-js: 2.0.4
 
   '@solid-primitives/event-listener@3.0.0(@solidjs/web@2.0.4(solid-js@2.0.4))(solid-js@2.0.4)':
     dependencies:

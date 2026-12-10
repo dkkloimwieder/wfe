@@ -1,4 +1,4 @@
-import { createEffect, createSignal } from 'solid-js'
+import { createEffect } from 'solid-js'
 import { createPointerGesture } from './columnPointer'
 import { layerStack } from '../vendor/kobalte/core/src/dismissable-layer/layer-stack'
 import type { SheetSide } from '../components/Sheet'
@@ -29,29 +29,6 @@ type Drag = {
   samples: Sample[]
 }
 type SnapPoint = { value: number; height: number }
-
-export function sheetSnapPoints(points: readonly number[] | undefined) {
-  return [
-    ...new Set(points?.filter((point) => Number.isFinite(point) && point > 0)),
-  ]
-}
-
-export function sheetSnapHeight(point: number) {
-  return point <= 1 ? `${point * 100}dvh` : `${point}px`
-}
-
-export function resolveSheetSnapPoints(
-  points: readonly number[],
-  node: HTMLElement,
-) {
-  const viewport = node.ownerDocument.defaultView?.innerHeight ?? 0
-  return points
-    .map((value) => ({
-      value,
-      height: value <= 1 ? value * viewport : Math.min(value, viewport),
-    }))
-    .sort((left, right) => left.height - right.height)
-}
 
 function atScrollEdge(node: HTMLElement, side: SheetSide) {
   if (side === 'bottom') return node.scrollTop <= 1
@@ -119,18 +96,18 @@ export function createSheetGesture(options: {
   node: () => HTMLElement | undefined
   side: () => SheetSide
   swipe: () => boolean
-  points: () => readonly number[]
+  resolvePoints: (node: HTMLElement) => SnapPoint[]
   snap: () => number | undefined
   changeSnap: (value: number) => void
   close: () => void
+  setDragging: (dragging: boolean) => void
 }) {
-  const [dragging, setDragging] = createSignal(false, { ownedWrite: true })
   const pointer = createPointerGesture<Drag>({
     disabled: () => !options.node(),
     prepareStart: false,
     escape: false,
     cleanup: ({ node }) => {
-      setDragging(false)
+      options.setDragging(false)
       node.removeAttribute('data-sheet-dragging')
       node.style.removeProperty('--_ui-sheet-drag-x')
       node.style.removeProperty('--_ui-sheet-drag-y')
@@ -217,7 +194,7 @@ export function createSheetGesture(options: {
           )
             return
           const bounds = node.getBoundingClientRect()
-          const points = resolveSheetSnapPoints(options.points(), node)
+          const points = options.resolvePoints(node)
           if (
             (!points.length && along * sign < 0) ||
             (!handle && !options.swipe() && points[0]?.value === options.snap())
@@ -238,7 +215,7 @@ export function createSheetGesture(options: {
           if (!captured) return
           suppressClick = true
           node.setAttribute('data-sheet-dragging', '')
-          setDragging(true)
+          options.setDragging(true)
         }
 
         const drag = pointer.current
@@ -363,5 +340,4 @@ export function createSheetGesture(options: {
       node.removeAttribute('data-sheet-at-scroll-edge')
     }
   })
-  return dragging
 }

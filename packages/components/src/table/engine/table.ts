@@ -1,15 +1,14 @@
 import { createMemo, getOwner, mapArray } from 'solid-js'
+import { columnSize, createTableData, createTableRowView } from '../tableData'
 import { holdRowProcessing } from './processing'
 import { createNativeState, resolveUpdater } from './state'
 import { createNativeFiltering } from './filtering'
-import { createNativeGrouping } from './grouping'
-import { compareNativeValues } from './sorting'
+import { createNativeGrouping, createTableGroupView } from './grouping'
+import { sortRowIds, sortDirection, toggleSorting } from './sorting'
 import type {
   NativeCell,
   NativeCellContext,
   NativeColumn,
-  NativeColumnDef,
-  NativeGroupView,
   NativeRow,
   NativeRowView,
   NativeTable,
@@ -23,51 +22,8 @@ export function createNativeTable<T, TMeta = unknown>(
   if (!getOwner())
     throw new Error('Create the native table inside a Solid owner')
   const { state, setters } = createNativeState(options)
-  const definitions = createMemo(() => {
-    const result = new Map<string, NativeColumnDef<T, TMeta>>()
-    for (const column of options.columns) {
-      if (!column.id || result.has(column.id))
-        throw new Error('Native table requires unique nonempty column IDs')
-      result.set(column.id, column)
-    }
-    return result
-  })
-  const ids = createMemo(() => {
-    const result = Array.from(options.source.ids())
-    const seen = new Set<string>()
-    for (const id of result) {
-      if (typeof id !== 'string' || !id || seen.has(id))
-        throw new Error('Native table requires unique nonempty row IDs')
-      seen.add(id)
-    }
-    return result
-  })
-  const sourceIndexes = createMemo(
-    () => new Map(ids().map((id, index) => [id, index])),
-    { lazy: true },
-  )
-  function getRecord(id: string) {
-    const record = options.source.get(id)
-    // Removed cell scopes can compute before their For owner disposes them.
-    // Return no value for removal, but reject an inconsistent live source.
-    if (record === undefined && ids().includes(id))
-      throw new Error(`Missing record: ${id}`)
-    return record
-  }
-  function access(record: T, column: NativeColumnDef<T, TMeta>) {
-    return column.accessorFn
-      ? column.accessorFn(record)
-      : column.accessorKey === undefined
-        ? undefined
-        : record[column.accessorKey]
-  }
-  function getValue<V = unknown>(id: string, columnId: string): V | undefined {
-    const record = getRecord(id)
-    const column = definitions().get(columnId)
-    return record === undefined || column === undefined
-      ? undefined
-      : (access(record, column) as V)
-  }
+  const data = createTableData(options)
+  const { definitions, ids, getRecord, access, getValue } = data
   const { filteredIds, createFacets } = createNativeFiltering(
     options,
     state,
@@ -80,36 +36,15 @@ export function createNativeTable<T, TMeta = unknown>(
     holdRowProcessing(options, () => {
       const input = filteredIds()
       if (options.manualProcessing || options.manualSorting) return input
-      const sorting = state.sorting.flatMap((sort) => {
-        const column = definitions().get(sort.id)
-        if (!column) return []
-        if (!column.sortFn) throw new Error(`Missing sort function: ${sort.id}`)
-        return [{ column, direction: sort.desc ? -1 : 1 }]
-      })
-      if (!sorting.length) return input
-      // Decorate this derivation once. No values survive in a row cache.
-      const keyed = input.map((id, index) => {
-        const record = getRecord(id)!
-        return {
-          id,
-          index,
-          values: sorting.map(({ column }) => access(record, column)),
-        }
-      })
-      keyed.sort((a, b) => {
-        for (let i = 0; i < sorting.length; i++) {
-          const { column, direction } = sorting[i]!
-          const order = compareNativeValues(
-            column,
-            a.values[i],
-            b.values[i],
-            direction,
-          )
-          if (order) return order
-        }
-        return a.index - b.index
-      })
-      return keyed.map(({ id }) => id)
+      return sortRowIds(
+        input,
+        state.sorting,
+        (id) => definitions().get(id),
+        (id, columns) => {
+          const record = getRecord(id)!
+          return columns.map((column) => access(record, column))
+        },
+      )
     }),
     {
       name: 'createNativeTable.sortedIds',
@@ -200,24 +135,8 @@ export function createNativeTable<T, TMeta = unknown>(
               ],
             }))
           },
-          getSize: () => {
-            const definition = definitions().get(id)
-            const minimum = definition?.minSize ?? 20
-            const maximum = Math.max(
-              minimum,
-              definition?.maxSize ?? Number.MAX_SAFE_INTEGER,
-            )
-            const configured = state.columnSizing[id]
-            return Math.min(
-              maximum,
-              Math.max(
-                minimum,
-                Number.isFinite(configured)
-                  ? configured!
-                  : (definition?.size ?? 150),
-              ),
-            )
-          },
+          getSize: () =>
+            columnSize(definitions().get(id), state.columnSizing[id]),
           setSize: (size) => {
             if (!Number.isFinite(size))
               throw new Error('Column size must be finite')
@@ -241,20 +160,11 @@ export function createNativeTable<T, TMeta = unknown>(
                     at === index ? { id, value } : filter,
                   )
             }),
-          getIsSorted: () => {
-            const sort = state.sorting.find((item) => item.id === id)
-            return sort ? (sort.desc ? 'desc' : 'asc') : false
-          },
-          toggleSorting: (desc, multi = false) =>
-            setters.setSorting((old) => {
-              const current = old.find((sort) => sort.id === id)
-              const rest = multi ? old.filter((sort) => sort.id !== id) : []
-              if (desc === undefined && current?.desc) return rest
-              const next = { id, desc: desc ?? current !== undefined }
-              return multi && current
-                ? old.map((sort) => (sort.id === id ? next : sort))
-                : [...rest, next]
-            }),
+          getIsSorted: createMemo(() => sortDirection(state.sorting, id), {
+            lazy: true,
+          }),
+          toggleSorting: (desc, multi) =>
+            setters.setSorting((old) => toggleSorting(old, id, desc, multi)),
         } satisfies NativeColumn<T, TMeta>,
         'columnDef',
         {
@@ -298,23 +208,15 @@ export function createNativeTable<T, TMeta = unknown>(
     orderedColumns().filter((column) => column.getIsVisible()),
   )
   function getRow(id: string): NativeRow<T> {
-    return {
-      id,
-      get original() {
-        return getRecord(id)
-      },
-      get index() {
-        return sourceIndexes().get(id) ?? -1
-      },
-      getValue: (columnId) => getValue(id, columnId),
+    return Object.assign(data.getRow(id), {
       getIsSelected: () => state.rowSelection[id] === true,
-      toggleSelected: (selected) =>
+      toggleSelected: (selected?: boolean) =>
         setters.setRowSelection((old) => ({
           ...old,
           [id]: selected ?? old[id] !== true,
         })),
       getIsExpanded: () => state.expanded[id] === true,
-      toggleExpanded: (expanded) =>
+      toggleExpanded: (expanded?: boolean) =>
         setters.setExpanded((old) => ({
           ...old,
           [id]: expanded ?? old[id] !== true,
@@ -325,7 +227,7 @@ export function createNativeTable<T, TMeta = unknown>(
           : state.rowPinning.bottom.includes(id)
             ? 'bottom'
             : false,
-      pin: (position) =>
+      pin: (position: 'top' | 'bottom' | false) =>
         setters.setRowPinning((old) => ({
           top: [
             ...old.top.filter((key) => key !== id),
@@ -336,32 +238,17 @@ export function createNativeTable<T, TMeta = unknown>(
             ...(position === 'bottom' ? [id] : []),
           ],
         })),
-    }
+    })
   }
   function createRowView(id: string): NativeRowView<T, TMeta> {
-    if (!getOwner())
-      throw new Error('Create the row view inside its rendered Solid owner')
-    const row = getRow(id)
-    const cells = mapArray(visibleColumns, (column) => {
-      const value = <V = unknown>() => row.getValue<V>(column.id)
+    return createTableRowView(getRow(id), visibleColumns, (base) => {
       const cell: NativeCell<T, TMeta> = {
-        id: JSON.stringify([id, column.id]),
-        row,
-        column,
-        getValue: value,
+        ...base,
         getContext: () => context,
       }
-      const context: NativeCellContext<T, TMeta> = {
-        table,
-        row,
-        column,
-        cell,
-        getValue: value,
-      }
+      const context: NativeCellContext<T, TMeta> = { table, ...base, cell }
       return cell
     })
-    // Preserve property getters on the row. Object spread would read them.
-    return Object.assign(row, { getVisibleCells: cells })
   }
   const table: NativeTable<T, TMeta> = {
     options,
@@ -369,37 +256,16 @@ export function createNativeTable<T, TMeta = unknown>(
     ...setters,
     ...grouping,
     getRowSections: rowSections,
-    createGroupView: (key): NativeGroupView<T, TMeta> => {
-      if (!getOwner())
-        throw new Error('Create the group view inside its rendered Solid owner')
-      const group = grouping.getGroup(key)
-      const cells = mapArray(visibleColumns, (column) => {
-        const value = createMemo(
-          () =>
-            column.columnDef?.aggregationFn
-              ? group.getAggregateValue(column.id)
-              : group.getValue(column.id),
-          {
-            name: 'createGroupView.value',
-            lazy: true,
-            equals: (previous, next) =>
-              column.columnDef?.aggregationEquals?.(previous, next) ??
-              Object.is(previous, next),
-          },
-        )
-        return {
-          id: JSON.stringify([key, column.id]),
-          group,
-          column,
-          getValue: <V>() => value() as V | undefined,
-        }
-      })
-      return Object.assign(group, { getVisibleCells: cells })
-    },
+    createGroupView: (key) =>
+      createTableGroupView(
+        grouping.getGroup(key),
+        visibleColumns,
+        () => state.groupAggregations,
+      ),
     getSourceIds: ids,
     getFilteredRowIds: filteredIds,
     getRowIds: sortedIds,
-    getSourceIndex: (id) => sourceIndexes().get(id) ?? -1,
+    getSourceIndex: data.getSourceIndex,
     getDisplayIndex: (id) => displayIndexes().get(id) ?? -1,
     getValue,
     getColumn: (id) => columnLookup().get(id),

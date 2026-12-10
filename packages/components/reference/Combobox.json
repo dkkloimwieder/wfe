@@ -4,6 +4,7 @@
   "members": ["Combobox"],
   "example": "import { Combobox } from '@wfe/components/combobox'\n\nexport function Example() {\n  return (\n    <Combobox\n      options={['Ada']}\n      itemComponent={(props) => <Combobox.Item item={props.item}><Combobox.ItemLabel>{props.item.rawValue}</Combobox.ItemLabel></Combobox.Item>}\n    >\n      <Combobox.Label>Assignee</Combobox.Label>\n      <Combobox.Control><Combobox.Input /><Combobox.Trigger>Choices</Combobox.Trigger></Combobox.Control>\n      <Combobox.Portal><Combobox.Content><Combobox.Listbox /></Combobox.Content></Combobox.Portal>\n    </Combobox>\n  )\n}",
   "gallery": "choices",
+  "notes": "The popup shows up to 10 rows before the list scrolls.",
   "requiredParts": [
     "Combobox.Control",
     "Combobox.Input",

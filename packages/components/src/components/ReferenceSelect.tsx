@@ -3,6 +3,7 @@ import {
   createMemo,
   createRenderEffect,
   createSignal,
+  For,
   onCleanup,
   Show,
 } from 'solid-js'
@@ -19,7 +20,7 @@ import { createTableVirtualizer } from '../virtual/createVirtualizer'
 import { VirtualRows } from '../virtual/VirtualRows'
 import { Combobox } from './Combobox'
 import { Icon } from './Icon'
-import { Button } from './NativeFields'
+import { Button, IconButton } from './NativeFields'
 
 export type ReferenceSelectOption = {
   value: string
@@ -29,19 +30,23 @@ export type ReferenceSelectOption = {
 
 export interface ReferenceSelectMessages {
   searchHint: (minimum: number) => string
+  removeSelection?: (label: string) => string
 }
 
-const referenceSelectMessages: Readonly<ReferenceSelectMessages> = {
+const referenceSelectMessages: Readonly<Required<ReferenceSelectMessages>> = {
   searchHint: (minimum) =>
     `Type ${minimum} or more ${minimum === 1 ? 'character' : 'characters'}`,
+  removeSelection: (label) => `Remove ${label}`,
 }
 
-export type ReferenceSelectProps = {
+const noSelection: readonly ReferenceSelectOption[] = []
+
+export type ReferenceSelectProps<Multiple extends boolean = false> = {
   options: readonly ReferenceSelectOption[]
-  value?: ReferenceSelectOption | null
-  onValueChange: (value: ReferenceSelectOption | null) => void
   onSearch: (query: string) => void
   onLoadMore: () => void
+  onOpenChange?: (open: boolean) => void
+  defaultOpen?: boolean
   pending?: boolean
   hasMore?: boolean
   minSearchLength?: number
@@ -63,17 +68,36 @@ export type ReferenceSelectProps = {
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string
-}
+} & (Multiple extends true
+  ? {
+      multiple: true
+      value?: readonly ReferenceSelectOption[]
+      onValueChange: (value: ReferenceSelectOption[]) => void
+    }
+  : {
+      multiple?: false
+      value?: ReferenceSelectOption | null
+      onValueChange: (value: ReferenceSelectOption | null) => void
+    })
 
-export function ReferenceSelect(props: ReferenceSelectProps) {
+export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
   const field = createCompoundField(props)
-  const messages = resolveMessages(
+  const messages = resolveMessages<Required<ReferenceSelectMessages>>(
     referenceSelectMessages,
     () => props.messages,
   )
   const locked = () => field.disabled() || field.readonly()
-  const selectedKey = createMemo(() => props.value?.value)
-  const selectedLabel = createMemo(() => props.value?.label)
+  const selectedKey = createMemo(() =>
+    props.multiple ? undefined : props.value?.value,
+  )
+  const selectedLabel = createMemo(() =>
+    props.multiple ? undefined : props.value?.label,
+  )
+  const multipleValues = createMemo(() =>
+    props.multiple ? (props.value ?? noSelection) : noSelection,
+  )
+  const hasSelection = () =>
+    props.multiple ? multipleValues().length > 0 : selectedKey() !== undefined
   const [draft, setDraft] = createSignal<string | undefined>(() => {
     selectedKey()
     selectedLabel()
@@ -86,10 +110,15 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
     const query = draft()
     return query !== undefined && isShortQuery(query)
   })
-  const options = createMemo(() => (showSearchHint() ? [] : [...props.options]))
-  const busy = () => !showSearchHint() && props.pending
-  const [open, setOpen] = createSignal(false)
+  const [open, setOpen] = createSignal(() => props.defaultOpen ?? false)
   const [searchQueued, setSearchQueued] = createSignal(false)
+  const busy = () =>
+    !showSearchHint() && (props.pending || (props.multiple && searchQueued()))
+  const options = createMemo(() =>
+    showSearchHint() || (props.multiple && searchQueued())
+      ? []
+      : [...props.options],
+  )
   const [activeOption, setActiveOption] = createSignal<string | undefined>(
     undefined,
     { ownedWrite: true },
@@ -100,7 +129,7 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
   )
 
   const nativeMessage = () =>
-    field.required() && !locked() && selectedKey() === undefined
+    field.required() && !locked() && !hasSelection()
       ? props.requiredMessage || 'Choose an option.'
       : ''
   createRenderEffect(
@@ -140,6 +169,7 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
   })
 
   function changeOpen(next: boolean, mode?: ComboboxTriggerMode) {
+    const changed = next !== open()
     setOpen(next)
     if (!next) {
       cancelSearch()
@@ -149,6 +179,7 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
     } else if (mode !== 'input' && lastQuery !== '') {
       queueSearch('')
     }
+    if (changed) props.onOpenChange?.(next)
   }
 
   const canLoadMore = () =>
@@ -176,8 +207,41 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
     if (locked() || node?.matches(':disabled')) return
     node?.focus({ preventScroll: true })
     changeOpen(false)
-    if (props.value) props.onValueChange(null)
+    if (props.multiple) {
+      if (hasSelection()) props.onValueChange([])
+    } else if (props.value) props.onValueChange(null)
   }
+
+  function remove(value: string, restoreFocus = false) {
+    const node = input()
+    if (!props.multiple || locked() || node?.matches(':disabled')) return
+    if (restoreFocus) node?.focus({ preventScroll: true })
+    props.onValueChange(
+      multipleValues().filter((option) => option.value !== value),
+    )
+  }
+
+  const selection = createMemo(() =>
+    props.multiple
+      ? {
+          multiple: true as const,
+          value: [...multipleValues()],
+          onValueChange: (value: ReferenceSelectOption[]) => {
+            if (props.multiple) props.onValueChange(value)
+          },
+        }
+      : {
+          multiple: false as const,
+          value: props.value ?? null,
+          onValueChange: (value: ReferenceSelectOption | null) => {
+            cancelSearch()
+            setDraft(undefined)
+            if (!props.multiple) props.onValueChange(value)
+          },
+        },
+  )
+
+  const hasClearValue = () => hasSelection() || Boolean(draft())
 
   return (
     <Combobox<ReferenceSelectOption>
@@ -190,17 +254,13 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
       optionDisabled="disabled"
       defaultFilter={() => true}
       virtualized
+      closeOnSelection={props.multiple ? false : undefined}
       placeholder={props.placeholder}
       disabled={props.disabled}
       readonly={props.readonly}
       required={props.required}
       invalid={props.invalid}
-      value={props.value ?? null}
-      onValueChange={(value) => {
-        cancelSearch()
-        setDraft(undefined)
-        props.onValueChange(value)
-      }}
+      {...selection()}
       inputValue={draft() ?? selectedLabel() ?? ''}
       onInputChange={(query) => {
         setDraft(query)
@@ -223,13 +283,16 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
           required={false}
           data-ui-invalid-input={nativeMessage() ? '' : undefined}
           onKeyDown={(event) => {
-            if (
-              event.key === 'Escape' &&
-              !open() &&
-              !isCompositionKey(event) &&
-              !locked() &&
-              props.value
-            ) {
+            if (isCompositionKey(event) || locked()) return
+            if (props.multiple) {
+              const last = multipleValues().at(-1)
+              if (event.key === 'Backspace' && !input()?.value && last) {
+                event.preventDefault()
+                remove(last.value)
+              }
+              return
+            }
+            if (event.key === 'Escape' && !open() && props.value) {
               event.preventDefault()
               clear()
             }
@@ -241,7 +304,8 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
           class="choice-toggle"
           type="button"
           aria-label={props.clearLabel ?? 'Clear selection'}
-          disabled={locked() || (!props.value && !draft())}
+          aria-hidden={hasClearValue() ? undefined : 'true'}
+          disabled={locked() || !hasClearValue()}
           onClick={clear}
         >
           <Icon name="cross" />
@@ -250,6 +314,27 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
           <Combobox.Icon />
         </Combobox.Trigger>
       </Combobox.Control>
+      <Show when={multipleValues().length > 0}>
+        <div class="ui-selection-chips">
+          <For each={multipleValues()} keyed={(option) => option.value}>
+            {(option) => (
+              <span class="ui-selection-chip">
+                <span class="ui-selection-chip-text" data-ui-text="value">
+                  {option().label}
+                </span>
+                <IconButton
+                  variant="ghost"
+                  aria-label={messages.removeSelection(option().label)}
+                  disabled={locked()}
+                  onClick={() => remove(option().value, true)}
+                >
+                  <Icon name="cross" />
+                </IconButton>
+              </span>
+            )}
+          </For>
+        </div>
+      </Show>
       <Combobox.Portal>
         <Combobox.Content
           status={
@@ -265,6 +350,7 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
           <ReferenceList
             busy={busy()}
             query={draft()}
+            keepInputFocus={props.multiple}
             canLoadMore={canLoadMore()}
             onActiveOption={setActiveOption}
             onLoadMore={loadMore}
@@ -272,13 +358,30 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
         </Combobox.Content>
       </Combobox.Portal>
       <Show when={props.name !== undefined}>
-        <input
-          type="hidden"
-          data-slot="reference-select-value"
-          name={props.name}
-          value={selectedKey() ?? ''}
-          disabled={field.disabled()}
-        />
+        <Show
+          when={props.multiple}
+          fallback={
+            <input
+              type="hidden"
+              data-slot="reference-select-value"
+              name={props.name}
+              value={selectedKey() ?? ''}
+              disabled={field.disabled()}
+            />
+          }
+        >
+          <For each={multipleValues()} keyed={(option) => option.value}>
+            {(option) => (
+              <input
+                type="hidden"
+                data-slot="reference-select-value"
+                name={props.name}
+                value={option().value}
+                disabled={field.disabled()}
+              />
+            )}
+          </For>
+        </Show>
       </Show>
     </Combobox>
   )
@@ -287,6 +390,7 @@ export function ReferenceSelect(props: ReferenceSelectProps) {
 function ReferenceList(props: {
   busy?: boolean
   query?: string
+  keepInputFocus?: boolean
   canLoadMore: boolean
   onActiveOption: (id: string | undefined) => void
   onLoadMore: () => void
@@ -372,6 +476,10 @@ function ReferenceList(props: {
                     id={optionId(item().index)}
                     item={item()}
                     ref={(node) => (element = node)}
+                    onMouseDown={(event) => {
+                      if (props.keepInputFocus && event.button === 0)
+                        event.preventDefault()
+                    }}
                   >
                     <Combobox.ItemLabel>{item().textValue}</Combobox.ItemLabel>
                     <Combobox.ItemIndicator />

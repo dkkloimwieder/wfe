@@ -2,7 +2,7 @@
   "importPath": "@wfe/components/layout",
   "purpose": "Group navigation links and switch the current context.",
   "members": ["SidebarGroup", "SidebarLink", "SidebarContextSwitcher"],
-  "example": "import { SidebarGroup, SidebarLink } from '@wfe/components/layout'\n\nexport function Example() {\n  return (\n    <SidebarGroup label=\"Workspace\" compact={false} open onOpenChange={() => {}} onExpand={() => {}}>\n      {() => <SidebarLink href=\"/records\">Records</SidebarLink>}\n    </SidebarGroup>\n  )\n}",
+  "example": "import { SidebarGroup } from '@wfe/components/sidebar-group'\nimport { SidebarLink } from '@wfe/components/sidebar-link'\n\nexport function Example() {\n  return (\n    <SidebarGroup label=\"Workspace\" compact={false} open onOpenChange={() => {}} onExpand={() => {}}>\n      {() => <SidebarLink href=\"/records\">Records</SidebarLink>}\n    </SidebarGroup>\n  )\n}",
   "gallery": "sidebar-links",
   "actions": [
     {

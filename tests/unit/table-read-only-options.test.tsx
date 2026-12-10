@@ -591,7 +591,11 @@ test('grouped pages keep their headings and select-all acts on expanded rows', (
     name: 'Select rows on this page',
   })
   expect(page.disabled).toBe(true)
-  expect(h.container.querySelector('tr[data-group]')?.children).toHaveLength(5)
+  const heading = h.container.querySelector('tr[data-group]')
+  expect(heading?.children).toHaveLength(6)
+  expect(heading?.firstElementChild?.getAttribute('data-group-column')).toBe(
+    'name',
+  )
   fireEvent.click(h.getByRole('button', { name: 'Expand Product: Adapter' }))
   flush()
   expect(rowIds(h.container)).toEqual(['a'])
@@ -623,13 +627,18 @@ test('visibility and alignment controls can be enabled independently', async () 
   expect(
     h.getByText('Quantity', { selector: '.column-display-option .ui-label' }),
   ).toBeDefined()
-  await choose(h.getByRole('button', { name: /^Quantity alignment/ }), 'Center')
+  await choose(h.getByRole('button', { name: /^Product alignment/ }), 'Center')
+  expect(
+    h
+      .getByRole('cell', { name: 'Adapter' })
+      .getAttribute('data-column-alignment'),
+  ).toBe('center')
   expect(
     h.getByRole('cell', { name: '50' }).getAttribute('data-column-alignment'),
-  ).toBe('center')
+  ).toBe('right')
   setVisibility(true)
   flush()
-  expect(h.queryByRole('button', { name: /^Quantity alignment/ })).toBeNull()
+  expect(h.queryByRole('button', { name: /^Product alignment/ })).toBeNull()
   fireEvent.click(h.getByRole('checkbox', { name: 'Quantity' }))
   flush()
   expect(h.queryByRole('cell', { name: '50' })).toBeNull()

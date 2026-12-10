@@ -1,14 +1,17 @@
 import { renderDialogRoot } from './dialogRoot'
 import { styledClasses } from '../internal/classes'
-import { createMemo, omit, Show } from 'solid-js'
+import {
+  createEffect,
+  createMemo,
+  createRoot,
+  createSignal,
+  getOwner,
+  omit,
+  runWithOwner,
+  Show,
+} from 'solid-js'
 import { createControllableSignal } from '@solid-primitives/controlled-signal'
 import { useDialogContext } from '../internal/controls/dialog'
-import {
-  createSheetGesture,
-  resolveSheetSnapPoints,
-  sheetSnapHeight,
-  sheetSnapPoints,
-} from '../internal/sheetGesture'
 import { DragHandleButton } from '../internal/DragHandleButton'
 import { Dialog, DialogContent } from './Dialog'
 import type { DialogContentProps, DialogRootProps } from './Dialog'
@@ -37,6 +40,23 @@ export type SheetContentProps<
   /** Accessible name for the gesture button. */
   dragHandleLabel?: string
 }
+
+function sheetSnapPoints(points: readonly number[] | undefined) {
+  return [
+    ...new Set(points?.filter((point) => Number.isFinite(point) && point > 0)),
+  ]
+}
+
+function resolveSheetSnapPoints(points: readonly number[], node: HTMLElement) {
+  const viewport = node.ownerDocument.defaultView?.innerHeight ?? 0
+  return points
+    .map((value) => ({
+      value,
+      height: value <= 1 ? value * viewport : Math.min(value, viewport),
+    }))
+    .sort((left, right) => left.height - right.height)
+}
+
 export function SheetContent<T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, SheetContentProps<T>>,
 ) {
@@ -69,10 +89,12 @@ export function SheetContent<T extends ValidComponent = 'div'>(
     if (value !== snap()) setSnap(value)
   }
   const swipe = () => props.swipeToDismiss === true
-  const enabled = () => swipe() || points().length > 1
+  const enabled = createMemo(() => swipe() || points().length > 1)
+  const resolvePoints = (node: HTMLElement) =>
+    resolveSheetSnapPoints(points(), node)
 
   function moveSnap(button: HTMLElement, step: number, cycle = false) {
-    const sizes = resolveSheetSnapPoints(points(), button)
+    const sizes = resolvePoints(button)
     if (sizes.length < 2) {
       if (cycle && swipe()) dialog.close()
       return
@@ -82,20 +104,46 @@ export function SheetContent<T extends ValidComponent = 'div'>(
     if (next) changeSnap(next.value)
   }
 
-  const dragging = createSheetGesture({
-    node: () =>
-      enabled() && dialog.isOpen() ? dialog.contentRef() : undefined,
-    side,
-    swipe,
-    points,
-    snap,
-    changeSnap,
-    close: dialog.close,
+  const [dragging, setDragging] = createSignal(false, { ownedWrite: true })
+  const owner = getOwner()
+  // Keep keyboard actions and snap styles available while the pointer code loads.
+  createEffect(enabled, (active) => {
+    if (!active) return
+    let current = true
+    let disposeGesture: (() => void) | undefined
+    void import('../internal/sheetGesture').then(
+      ({ createSheetGesture }) => {
+        if (!current) return
+        disposeGesture = runWithOwner(owner, () =>
+          createRoot((dispose) => {
+            createSheetGesture({
+              node: () =>
+                enabled() && dialog.isOpen() ? dialog.contentRef() : undefined,
+              side,
+              swipe,
+              resolvePoints,
+              snap,
+              changeSnap,
+              close: dialog.close,
+              setDragging,
+            })
+            return dispose
+          }),
+        )
+      },
+      () => {
+        // A failed download leaves the keyboard and button actions available.
+      },
+    )
+    return () => {
+      current = false
+      disposeGesture?.()
+    }
   })
   const style = () => {
     const value = snap()
     if (value === undefined) return props.style
-    const height = sheetSnapHeight(value)
+    const height = value <= 1 ? `${value * 100}dvh` : `${value}px`
     return typeof props.style === 'string'
       ? `${props.style};--_ui-sheet-snap-size:${height}`
       : { ...props.style, '--_ui-sheet-snap-size': height }

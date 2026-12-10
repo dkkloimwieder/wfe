@@ -1,5 +1,6 @@
 {
   "importPath": "@wfe/components/alert-dialog",
+  "sharedPartPaths": ["@wfe/components/dialog"],
   "purpose": "Ask the user to confirm an important action.",
   "members": ["AlertDialog"],
   "example": "import { AlertDialog } from '@wfe/components/alert-dialog'\n\nexport function Example() {\n  return (\n    <AlertDialog>\n      <AlertDialog.Trigger>Confirm change</AlertDialog.Trigger>\n      <AlertDialog.Portal>\n        <AlertDialog.Overlay />\n        <AlertDialog.Content>\n          <AlertDialog.Title>Save changes?</AlertDialog.Title>\n          <AlertDialog.Description>Your changes will take effect now.</AlertDialog.Description>\n          <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>\n          <AlertDialog.Action>Save</AlertDialog.Action>\n        </AlertDialog.Content>\n      </AlertDialog.Portal>\n    </AlertDialog>\n  )\n}",

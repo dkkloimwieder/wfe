@@ -2,6 +2,15 @@ import { cleanup, fireEvent, render, waitFor } from '@solidjs/testing-library'
 import { createSignal, flush, Show } from 'solid-js'
 import { afterEach, expect, test, vi } from 'vitest'
 import { DropdownMenu } from '@wfe/components'
+import {
+  DropdownMenuContent,
+  DropdownMenuItemIndicator,
+  DropdownMenuItemLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+} from '@wfe/components/dropdown-menu'
 
 afterEach(cleanup)
 
@@ -12,18 +21,19 @@ function Radios(props: {
   onChange?: (value: string) => void
 }) {
   return (
-    <DropdownMenu.RadioGroup
+    <DropdownMenuRadioGroup
       id={props.id}
       aria-label={props.label}
       defaultValue="compact"
       value={props.value}
       onChange={props.onChange}
     >
-      <DropdownMenu.RadioItem value="compact">Compact</DropdownMenu.RadioItem>
-      <DropdownMenu.RadioItem value="comfortable">
-        Comfortable
-      </DropdownMenu.RadioItem>
-    </DropdownMenu.RadioGroup>
+      <DropdownMenuRadioItem value="compact">Compact</DropdownMenuRadioItem>
+      <DropdownMenuRadioItem value="comfortable">
+        <DropdownMenuItemLabel>Comfortable</DropdownMenuItemLabel>
+        <DropdownMenuItemIndicator />
+      </DropdownMenuRadioItem>
+    </DropdownMenuRadioGroup>
   )
 }
 
@@ -40,12 +50,12 @@ function choose(item: HTMLElement) {
 test('an uncontrolled Menu radio survives real content unmount with no new callback', async () => {
   const changes = vi.fn()
   const h = render(() => (
-    <DropdownMenu modal={false}>
-      <DropdownMenu.Trigger>Density</DropdownMenu.Trigger>
-      <DropdownMenu.Content>
+    <DropdownMenuRoot modal={false}>
+      <DropdownMenuTrigger>Density</DropdownMenuTrigger>
+      <DropdownMenuContent>
         <Radios label="Row density" onChange={changes} />
-      </DropdownMenu.Content>
-    </DropdownMenu>
+      </DropdownMenuContent>
+    </DropdownMenuRoot>
   ))
   const trigger = h.getByRole('button')
   toggle(trigger)
@@ -53,6 +63,9 @@ test('an uncontrolled Menu radio survives real content unmount with no new callb
   expect(comfortable.getAttribute('aria-checked')).toBe('false')
   choose(comfortable)
   expect(comfortable.getAttribute('aria-checked')).toBe('true')
+  expect(
+    comfortable.querySelector('[data-slot="dropdown-menu-item-indicator"]'),
+  ).toBeTruthy()
   toggle(trigger)
   await waitFor(() => expect(h.queryByRole('menu')).toBeNull())
   toggle(trigger)

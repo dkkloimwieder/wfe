@@ -269,6 +269,7 @@ import type {
   LocaleSettings,
   LogViewport,
   LogViewportProps,
+  matchesReferenceFilter,
   Meter,
   meterMessages,
   MeterMessages,
@@ -276,15 +277,19 @@ import type {
   MeterThreshold,
   moveColumn,
   moveSortableItem,
+  NativeAggregate,
+  NativeAggregateChoice,
   NativeAggregationFn,
   nativeAggregations,
   NativeCell,
   NativeCellContext,
   NativeColumn,
+  NativeColumnAggregation,
   NativeColumnDef,
   NativeControlFrameProps,
   NativeDisplayItem,
   NativeGroup,
+  NativeGroupAggregations,
   NativeGroupCell,
   NativeGroupPathEntry,
   NativeGroupValue,
@@ -456,6 +461,7 @@ import type {
   TablePageSize,
   TablePagination,
   TablePaginationProps,
+  TableReferenceFilterConfig,
   TableRow,
   TableRowAction,
   TableRowActionContext,
@@ -829,6 +835,7 @@ export type ExportedTypes = Assert<
     LocaleSettings: LocaleSettings
     LogViewport: typeof LogViewport
     LogViewportProps: LogViewportProps<unknown>
+    matchesReferenceFilter: typeof matchesReferenceFilter
     Meter: typeof Meter
     meterMessages: typeof meterMessages
     MeterMessages: MeterMessages
@@ -836,15 +843,19 @@ export type ExportedTypes = Assert<
     MeterThreshold: MeterThreshold
     moveColumn: typeof moveColumn
     moveSortableItem: typeof moveSortableItem
+    NativeAggregate: NativeAggregate
+    NativeAggregateChoice: NativeAggregateChoice
     NativeAggregationFn: NativeAggregationFn
     nativeAggregations: typeof nativeAggregations
     NativeCell: NativeCell<unknown>
     NativeCellContext: NativeCellContext<unknown>
     NativeColumn: NativeColumn<unknown>
+    NativeColumnAggregation: NativeColumnAggregation
     NativeColumnDef: NativeColumnDef<unknown>
     NativeControlFrameProps: NativeControlFrameProps
     NativeDisplayItem: NativeDisplayItem
     NativeGroup: NativeGroup
+    NativeGroupAggregations: NativeGroupAggregations
     NativeGroupCell: NativeGroupCell<unknown>
     NativeGroupPathEntry: NativeGroupPathEntry
     NativeGroupValue: NativeGroupValue
@@ -1016,6 +1027,7 @@ export type ExportedTypes = Assert<
     TablePageSize: TablePageSize
     TablePagination: typeof TablePagination
     TablePaginationProps: TablePaginationProps
+    TableReferenceFilterConfig: TableReferenceFilterConfig
     TableRow: typeof TableRow
     TableRowAction: TableRowAction
     TableRowActionContext: TableRowActionContext

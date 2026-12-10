@@ -4,6 +4,7 @@ The native Table engine processes records and manages view state. Table componen
 
 Contents
 
+- [Display-only tables](#display-only-tables)
 - [Table engine capabilities](#table-engine-capabilities)
 - [Table workspace](#table-workspace)
 - [Table filters](#table-filters)
@@ -13,6 +14,35 @@ Contents
 - [Table development diagnostics](#table-development-diagnostics)
 - [Shared Table presentation](#shared-table-presentation)
 - [Zaidan and Kobalte Select review](#zaidan-and-kobalte-select-review)
+
+## Display-only tables
+
+Use `createTableCore` and `DisplayTable` for short lists. The core reads live records and renders the caption, headers, and cells. It gives each row and column a stable ID.
+
+```jsx
+import { createTableCore, DisplayTable } from '@wfe/components/table/core'
+
+export function Supplies() {
+  const table = createTableCore({
+    source: { ids: () => ['paper'], get: () => ({ item: 'Paper', count: 12 }) },
+    columns: [
+      { id: 'item', accessorKey: 'item', header: 'Item' },
+      { id: 'count', accessorKey: 'count', header: 'Quantity', size: 120 },
+    ],
+  })
+  return <DisplayTable table={table} caption="Office supplies" />
+}
+```
+
+To add sorting, import `sorting` from `@wfe/components/table/sort`. Pass `features: [sorting()]` to the core and give each sortable column a `sortFn`. Add `controlsPane()` from `@wfe/components/table/controls-pane` to render controls and commands that other features supply.
+
+Set `deferControls: true` on the controls pane to load filter editors when the user first opens it. The pane keeps the editors and their draft values when the user closes it. Import `views` from `@wfe/components/table/views` to add saved views.
+
+Import `stagedFilters` from `@wfe/components/table/column-filters` to apply search and column filters together. Pass the applied `criteria` and an `onApply` handler. If the application filters records in a request, set `manual: true` and return the matching records through the table source.
+
+The table registers each feature when it creates the controller. Read changing configuration through getters. The controller filters first. It then sorts, groups, and pages the rows. The application owns records, requests, and writes.
+
+Open `?gallery=display-table` to see a three-row example.
 
 ## Table engine capabilities
 
@@ -64,7 +94,7 @@ See [manual processing](#manual-processing-and-sort-requests) for the controls s
 The application must retain displayed records and prevent incompatible configuration changes during that interval.
 `keepPinnedRows` retains pinned source records through filtering. Collapsed groups can still hide those records.
 
-`getFacetedUniqueValues` and `getTotalValue` accept authoritative application results.
+`getFacetedUniqueValues` and `getTotalValue` accept results from the application.
 An `undefined` external result means unavailable.
 The application owns completeness, caching, and remote aggregation.
 
@@ -98,6 +128,28 @@ Applications with remote search send their own criteria and supply the accepted 
 
 `getSourceIds`, `getFilteredRowIds`, and `getRowIds` expose source, filtered, and ordered records.
 `getDisplayKeys` includes records and group headings in presentation order.
+
+#### Group aggregates
+
+A group aggregate summarizes the records in a group. In Grouping, use Add summary to select a column. Use the new row to choose its aggregate. Select the X to remove the summary. The picker lists each available column once.
+
+Set `aggregation` to declare a column's type and default summary. When a column has no declared type, Table uses its first nonempty value. Numbers and Date objects use the choices for their type. Other values use Distinct count. Columns with an inferred type start without a summary.
+
+| Type               | Choices                     | Default        |
+| ------------------ | --------------------------- | -------------- |
+| `number`           | Sum, Min, Max, Mean, Median | Sum            |
+| `date`             | Range, Earliest, Latest     | Range          |
+| `text` or `record` | Distinct count              | Distinct count |
+
+Set `allowed` to replace the list. Set `default` to an allowed choice or `'none'`. Use a stable ID as the value for each record that you want to count as distinct. Use `aggregationFn` on a column without `aggregation` to supply a fixed calculation. Table totals still use `aggregationFn` or the application result.
+
+Each group row shows its summaries in the matching data columns. Numeric results, including distinct counts, align to the right. Each group heading places the group value on the left and the row count on the right. The accessible name includes both the value and the row count.
+
+Date aggregates compare valid Date objects and ISO strings. They keep the original date values for the column formatter. Range calls the formatter for each endpoint and joins them with an en dash. Pass the column formatter as `formatValue`. ReadOnlyTable also accepts `formatSummary` for custom summary formatting.
+
+Saved views store the selected summaries in `groupAggregations`. An entry of `'none'` keeps a column default off. If a view has no entry for a column, Table uses the current column default.
+
+Set `manualAggregating` to supply group results from the application. Use `getGroupAggregateValue` to return a value for the group key, column ID, and selected aggregate. Return a pair of values for a range. For remote processing, read the choices from the view state or the `onGroupAggregationsChange` callback.
 Use `getDisplayItem` to distinguish them. Do not decode display keys in application code.
 `getRow`, `getColumn`, and `getGroup` provide handles without copying records.
 Create row and group views within the Solid owner that renders them.
@@ -166,7 +218,7 @@ Controls start on the left. Use `controlsPlacement` for a controlled position or
 
 Set `controlsResizable` to enable the desktop separator. Size uses a percentage from 10 to 90. Use `defaultControlsSize` for local state or `controlsSize` with `onControlsSizeChange` for controlled size. Enter or a double-click collapses or reopens the pane.
 
-Use `defaultControlsCollapsed` for local collapse state or `controlsCollapsed` with `onControlsCollapsedChange` for application control.
+The controls pane starts closed. Use `defaultControlsCollapsed` to set its initial state. Use `controlsCollapsed` with `onControlsCollapsedChange` to control it from the application.
 
 ```tsx
 import { createSignal } from 'solid-js'
@@ -177,7 +229,7 @@ export function RecordsWithControls(props: {
   table: NativeTable<{ name: string }>
   placement: 'left' | 'top' | 'right'
 }) {
-  const [collapsed, setCollapsed] = createSignal(false)
+  const [collapsed, setCollapsed] = createSignal(true)
   return (
     <ReadOnlyTable
       table={props.table}
@@ -205,13 +257,13 @@ For custom presentation, give the results scroller the `table-scroll` class. Pas
 
 Manual sorting keeps sort controls available and sends requests through the Table engine. Local sorting requires a column `sortFn`. Use `sortable` or `filterable` to omit individual controls. In generated tables, set the column flags.
 
-Manual grouping or manual processing disables the grouping control and grouped rendering. Manual filtering and manual processing require `onApplyFilters` for interactive filters.
+Manual grouping or manual processing disables local group controls and rendering. Column summary choices stay available. Manual filtering and manual processing require `onApplyFilters` for interactive filters.
 
 #### Columns and messages
 
-Drag or use keyboard commands to move columns. Pointer dragging requires a `[data-column-header]` inside `.table-scroll` and starts after five pixels of movement. Use Left, Right, Home, or End on a focused heading, or use its move menu. Escape cancels a drag.
+Drag a column heading to move it. Pointer dragging loads on demand and starts after five pixels of movement. Use Left, Right, Home, or End on a focused heading, or use its move menu. Escape cancels a drag. Save the view to keep the new column order.
 
-Use `columnAlignment` with `onColumnAlignmentChange` to control display alignment by column ID. The default is Left. Custom rows can pass the same map to TableRow. The shared row and column divider tokens fall back to `--ui-border`.
+Number cells, headers for number columns, and numeric totals align to the right. Use `columnAlignment` with `onColumnAlignmentChange` to control alignment for other columns. Their default is Left. Custom rows can pass the same map to TableRow. The shared row and column divider tokens fall back to `--ui-border`.
 
 Pass a partial `messages` object to change owned labels and counts. Omitted values use `tableMessages` defaults. Pagination messages override table messages per key. Pass messages to components created in application slots.
 
@@ -221,7 +273,9 @@ Use `ReadOnlyTable.pagination` for application-supplied page availability, count
 
 For server results, use manual processing. Handle sort and filter requests in the application. Use `clientPagination` for the rows already in the controller. It uses zero-based pages and a list of positive page sizes.
 
-Supply `views` to show the saved views controls. Version 1 snapshots can include filters, sorting, grouping, columns, page size, and control placement. ReadOnlyTable captures table state and accepts hooks for extra criteria and formatting. For TableWorkspace, supply capture and restore callbacks. System views can be selected or used as defaults. Editing and deletion apply to user views.
+Supply `views` to show a saved view picker in the table header. Open the controls pane to find a second picker beside View actions. The pane starts closed by default. It keeps its open or closed state when you switch views. A version 1 snapshot stores table settings such as column order and pane placement. The placement selector is the last control in the pane.
+
+ReadOnlyTable captures table state and accepts hooks for extra criteria and formatting. For TableWorkspace, supply capture and restore callbacks. Users can select system views and set them as defaults. Rename and Delete apply to user views. Save view becomes available after a user changes a user view.
 
 Supply a `views.storage` adapter for one user's table. It provides `list`, `save`, `remove`, and `setDefault`. Removing a view also clears its default ID. The optional `subscribe` callback reports application-side changes. Each storage operation receives an AbortSignal.
 
@@ -266,9 +320,9 @@ export function FilteredRecords(props) {
 
 `text` offers Contains, Equals, Starts with, and Does not contain.
 `select` accepts one choice, and `multi-select` accepts several choices.
-`tags` offers Has any and Has all for records that contain several tags.
-Set `exclude` on a choice control to add Is not, or Has none for tags.
-The application supplies the choices and decides how these operations match records.
+`tags` accepts several tags.
+Each choice filter has one picker. A row matches when it contains any selected value.
+The application supplies the choices and applies the criteria.
 
 `number-range` provides independent Minimum and Maximum inputs.
 Each boundary can stay empty, and zero remains a real boundary.
@@ -277,18 +331,20 @@ Escape restores the accepted boundary value.
 
 `boolean` provides Yes, No, and Either.
 `date-range` composes the shared date picker for optional Start and End dates.
-Set `empty` on text, choice, tags, or numeric controls to offer Is empty and Is not empty.
+Set `empty` on text or numeric controls to offer Is empty and Is not empty.
 These controls preserve the difference between an empty value and zero or false.
 
 #### Controlled values
 
 Text filters emit an object with `operator` and `value`.
-Choice and tags filters emit an object with `operator` and `values`.
+Choice filters emit `{ operator: 'in', values }`. Tag filters emit `{ operator: 'any', values }`.
+Saved views still load supported criteria from earlier choice filters. Changing a selection replaces that criterion with an any-match criterion.
+Reference filters emit an array of record IDs.
 Numeric filters emit `{ operator: 'between', min, max }` with optional boundaries.
 Empty-value filters emit `{ operator: 'empty' }` or `{ operator: 'not-empty' }`.
 Clearing a filter emits `undefined`.
 
-The shared `TableFilterValue` union includes boolean values and date ranges with optional `start` and `end` strings.
+The shared `TableFilterValue` union includes record ID arrays, boolean values, and date ranges with optional `start` and `end` strings.
 False remains an active criterion. A numeric boundary of zero remains a real boundary.
 The previous `filterKind` callback remains available for existing simple consumers.
 The `filter` callback takes precedence when both callbacks describe a column.
@@ -307,10 +363,22 @@ Text composition stays local until composition ends.
 A matching trailing input marked `insertCompositionText` or `insertFromComposition` does not repeat that request.
 Ordinary text input and paste remain separate requests, even when their text matches the completed composition.
 Its configuration and value types are `TableColumnFilterConfig` and `TableFilterValue`.
-The component reuses the shared Select for both choice modes.
+Choice and reference popups show up to 10 rows before the list scrolls.
 Calendar popups and date entry use the shared DatePicker.
 
 Boolean filters use a three-state checkbox. A check means Yes, an empty box means No, and a dash means Either. Click the box or press Space to cycle through Yes, No, and Either. The checkbox has no visible state text or clear button. A screen reader announces the state and cycle guidance.
+
+#### Record filters
+
+Use `kind: 'reference'` for records such as items, locations, and users. Use `kind: 'select'` for short fixed lists such as statuses. Use a text filter for free text.
+
+The reference filter loads the searchable picker when you open it. You can keep several records selected and remove each one with its chip. The picker renders only the visible part of the list and a small margin around it.
+
+Supply `search(query, { offset, signal })` to return a page of `{ value, label }` options. `value` is the record ID. Return `hasMore: true` when more results are available. The picker requests offset `0` for a new query and advances the offset as it loads more results. An empty query requests the initial list.
+
+Supply `lookupLabels(ids, signal)` to return options for the requested IDs. Saved views store the IDs, and the filter asks for those labels when it restores a view. If a label is unavailable, the filter shows the ID. Both callbacks can use the abort signal to cancel obsolete requests.
+
+For local tables, set the column's `filterFn` to `matchesReferenceFilter`. It matches a row if any selected ID equals the row's record ID. If the column displays a label, supply `filterAccessorFn` to read the ID from the row. For server tables, `onApplyFilters` sends the same ID array in the column criteria. Clearing the last selection removes the criterion.
 
 #### Legacy simple controls
 
@@ -330,14 +398,14 @@ These adapters do not interpret records or create query expressions.
 The existing `TableColumnFilterValue` type remains the structured operator union.
 Existing structured-control callbacks retain their narrow argument type.
 The named `TableColumnFilterProps` type keeps its original structured default.
-Supply its configuration type parameter for boolean, date, or dynamic criteria.
-Use `TableFilterValue` for layouts that accept every kind, including boolean and date-range values.
+Supply its configuration type parameter for boolean, date, reference, or dynamic criteria.
+Use `TableFilterValue` for layouts that accept every kind.
 
 #### Apply criteria
 
 By default, `ReadOnlyTable` keeps column edits and global search pending until the user presses the refresh icon. One action applies both. Sorting and grouping apply immediately. The clear-all action applies empty criteria immediately and calls `onClearFilters` when supplied.
 
-The section shows UNAPPLIED CHANGES while pending criteria differ from applied criteria. Its active count describes applied filters. Application changes to the table criteria replace the pending snapshot. Replacing records keeps the pending criteria.
+The active count describes applied filters. Application changes to the table criteria replace the pending snapshot. Replacing records keeps the pending criteria.
 
 `createTableFilterDraft(table)` provides the same behavior for custom control layouts. Low-level filter controls emit values. The coordinator keeps those values separate from applied table state. It calls each changed table setter once when the user applies the criteria. It does not perform requests. The application owns controlled state and data loading.
 
@@ -347,7 +415,7 @@ For server requests, pass `onApplyFilters` to `ReadOnlyTable`. The callback rece
 
 The refresh icon applies pending criteria and requests results through one action. Set `filterMode="live"` to apply accepted criteria as they change. Live mode hides the refresh button by default. Use `refreshEnabled` to override the button visibility.
 With `onApplyFilters`, pressing it also sends unchanged criteria so the application can reload the current query.
-Without that callback, the action applies local criteria and stays inactive when criteria match.
+Without that callback, pressing Refresh applies only changed criteria.
 For custom layouts, `draft.apply({ refresh: true })` also sends unchanged criteria to `onApply`.
 Calling `draft.apply()` preserves the existing behavior and skips unchanged criteria.
 
@@ -463,7 +531,7 @@ Generated table columns accept the same `format` names with optional `formatOpti
 Custom cell renderers take precedence.
 The `short-hash` format shows eight Unicode codepoints and retains the full string in its title and accessible label.
 Formats leave raw sorting, filtering, grouping, and export values intact.
-Native text selection copies the visible text. Application-provided table copy text keeps its existing policy.
+Native text selection copies the visible text. The default cell selection copies the raw values as text.
 
 ### Application ownership
 
@@ -475,15 +543,19 @@ Open `?gallery=display` for formatted values. The [date fixture](../examples/gen
 
 ## Table selection
 
-Table selection supports rectangular cell navigation and copying.
+Table and ReadOnlyTable enable rectangular cell selection and copying by default.
+The default uses displayed data rows in order and visible columns. Group headings and separate row controls are outside the selection.
+When ReadOnlyTable uses client pagination, the selection covers the current page.
+The default converts raw cell values to text and copies null or undefined values as empty cells.
 
 ### Import
 
-Import `createTableSelection` and `ReadOnlyTable` from `@wfe/components/table`.
+Import `Table`, `ReadOnlyTable`, or `createTableSelection` from `@wfe/components/table`.
 
-### Example
+### Custom selection
 
-Create the selection inside the owner that creates `table`.
+Pass a custom controller as `selection` to replace the default. Create it inside the owner that creates `table`.
+This example leaves an application column out of the selection.
 
 ```tsx
 const selection = createTableSelection({
@@ -504,7 +576,8 @@ return <ReadOnlyTable table={table} selection={selection} />
 
 ### Behavior and options
 
-Pass a controller to Table, ReadOnlyTable, or a generated TableView through `bindings.selection`. In ReadOnlyTable, `selection={true}` uses a built-in controller for displayed rows and columns. Its copy text comes from the raw cell values. When selection is absent, the browser handles text selection.
+Pass `selection={false}` to use the browser's text selection. ReadOnlyTable also accepts `selection={true}` for its default behavior.
+For a generated TableView, pass the controller or flag through `bindings.selection`.
 
 Drag across data cells to select a rectangle. Shift-click extends the rectangle.
 Use arrow keys to move the active cell. Shift and an arrow key extend the selection.

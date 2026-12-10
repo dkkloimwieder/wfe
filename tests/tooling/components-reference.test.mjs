@@ -7,6 +7,7 @@ import {
   parseSource,
   staticImportSource,
 } from '../../scripts/lib/source-syntax.mjs'
+import { packages } from '../consumers/packages.mjs'
 
 const manifest = JSON.parse(
   await readFile(
@@ -39,9 +40,25 @@ test('the manifest accounts for every public component export', () => {
     [...eligible].filter((name) => !covered.has(name) && !excluded.has(name)),
     [],
   )
+  const dropdownArrowFamilies = manifest.families
+    .filter(({ aliases }) =>
+      aliases.some(
+        ({ importPath, name }) =>
+          importPath === '@wfe/components/dropdown-menu' &&
+          name === 'DropdownMenuArrow',
+      ),
+    )
+    .map(({ name }) => name)
+  assert.deepEqual(dropdownArrowFamilies, ['ContextMenu', 'DropdownMenu'])
 })
 
 test('the published export maps resolve reference imports to files', async () => {
+  assert.deepEqual(
+    manifest.entryPoints,
+    packages.flatMap(({ manifest }) =>
+      Object.keys(manifest.exports).map((key) => manifest.name + key.slice(1)),
+    ),
+  )
   const paths = new Set(manifest.entryPoints)
   for (const { importPath, aliases, example, name } of manifest.families) {
     assert.ok(

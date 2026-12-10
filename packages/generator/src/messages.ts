@@ -1,4 +1,4 @@
-import { resolveMessages } from '@wfe/components'
+import { resolveMessages } from '@wfe/components/locale'
 
 /** UI text only. Metadata labels and application errors remain application values. */
 export interface GeneratorMessages {

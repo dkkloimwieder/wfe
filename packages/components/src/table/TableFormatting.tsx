@@ -1,10 +1,11 @@
-import { resolveTableMessages, type TableMessages } from './messages'
+import { formattingMessages, resolveTableMessageGroup } from './messageDefaults'
+import type { TableMessages } from './messages'
 import { For, createUniqueId } from 'solid-js'
 import { SelectField } from '../components/Select'
 import type { ValueFormat } from '../utils/valueFormat'
 
 const choices = (
-  messages: Readonly<TableMessages>,
+  messages: Readonly<typeof formattingMessages>,
 ): Record<
   'boolean' | 'date' | 'datetime' | 'number',
   ReadonlyArray<{ value: ValueFormat; label: string }>
@@ -43,7 +44,10 @@ export type TableFormattingProps = {
 
 /** Controlled display choices. The application applies the selected format. */
 export function TableFormatting(props: TableFormattingProps) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    formattingMessages,
+    () => props.messages,
+  )
   return (
     <div class="table-formatting">
       <For each={props.columns}>
@@ -63,7 +67,6 @@ export function TableFormatting(props: TableFormattingProps) {
                   choices(messages)[column.kind][0]!.value
                 }
                 disabled={props.disabled}
-                data-ui-text="system"
                 onValueChange={(value) => {
                   const choice = choices(messages)[column.kind].find(
                     (choice) => choice.value === value,

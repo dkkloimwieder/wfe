@@ -48,6 +48,8 @@ export type ShellViewProps<D extends ShellDescription = ShellDescription> =
     | 'footer'
     | 'footerLabel'
     | 'navigationLabel'
+    | 'navigationCollapsed'
+    | 'onNavigationCollapsedChange'
     | 'toggleLabel'
     | 'closeLabel'
     | 'mainLabel'

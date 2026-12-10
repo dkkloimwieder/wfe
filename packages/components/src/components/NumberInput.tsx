@@ -8,7 +8,7 @@ import {
 import { createEffect, createMemo, omit, onCleanup, Show } from 'solid-js'
 import { Button, Input } from './NativeFields'
 import { Icon } from './Icon'
-import { iconChevronDown, iconChevronUp } from '../icons'
+import { iconChevronDown, iconChevronUp } from '../icons/controls'
 import { ControlSurface } from '../internal/controlDecoration'
 import { styledClasses } from '../internal/classes'
 import { stepNumber } from '../internal/numberStep'

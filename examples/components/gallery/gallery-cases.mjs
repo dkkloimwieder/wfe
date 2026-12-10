@@ -174,6 +174,88 @@ async function reviewContainedExample(target, url, id, scheme) {
 }
 
 export async function galleryCases({ page, url, record, settle, reviewPage }) {
+  await record('gallery: scroll bodies contain focused field outlines', () =>
+    reviewPage(async (target) => {
+      for (const preset of reviewPresetIds) {
+        await loadPage(
+          target,
+          `${url}?gallery=dialogs&preset=${preset}&scheme=2`,
+        )
+        // Exercise the shared minimum with compact content spacing and real overflow.
+        await target.addStyleTag({
+          content: `.ui-dialog-content[role='dialog'] {
+            --ui-layout-inset: 0px;
+            --ui-region-gap: 0px;
+            max-height: 240px;
+          }`,
+        })
+        for (const kind of ['dialog', 'sheet']) {
+          await target
+            .getByRole('button', { name: `Edit in ${kind}` })
+            .press('Enter')
+          const overlay = target.getByRole('dialog', {
+            name: 'Contact details',
+          })
+          for (const name of ['Contact email', 'Contact notes']) {
+            const input = overlay.getByRole('textbox', { name })
+            await input.focus()
+            await input.evaluate((node) =>
+              node.closest('[data-ui-control-surface]').scrollIntoView({
+                block: 'nearest',
+              }),
+            )
+            if (preset === 'default') await input.hover()
+            await expect(input).toBeFocused()
+            await expect
+              .poll(
+                () =>
+                  input.evaluate((node, decorated) => {
+                    const frame = node.closest('[data-ui-control-surface]')
+                    const body = node.closest('.ui-dialog-content')
+                    const number = (value) => parseFloat(value)
+                    const outline = getComputedStyle(frame)
+                    const backing = getComputedStyle(frame, '::before')
+                    const visible = body.getBoundingClientRect()
+                    const left = visible.left + body.clientLeft
+                    const top = visible.top + body.clientTop
+                    const box = frame.getBoundingClientRect()
+                    const room = [
+                      box.left - left,
+                      box.top - top,
+                      left + body.clientWidth - box.right,
+                      top + body.clientHeight - box.bottom,
+                    ]
+                    const outset =
+                      number(outline.outlineWidth) +
+                      number(outline.outlineOffset)
+                    return {
+                      scrolls: body.scrollHeight > body.clientHeight,
+                      focusFits:
+                        outline.outlineStyle !== 'none' &&
+                        room.every((space) => space + 0.5 >= outset),
+                      decorationFits:
+                        !decorated ||
+                        (backing.display !== 'none' &&
+                          number(backing.opacity) > 0 &&
+                          backing.transform === 'none' &&
+                          ['Left', 'Top', 'Right', 'Bottom'].every(
+                            (side, i) =>
+                              room[i] + 0.5 >=
+                              -number(backing[side.toLowerCase()]) -
+                                number(outline[`border${side}Width`]),
+                          )),
+                    }
+                  }, preset === 'default'),
+                { message: `${preset} ${kind} ${name}` },
+              )
+              .toEqual({ scrolls: true, focusFits: true, decorationFits: true })
+          }
+          await target.keyboard.press('Escape')
+          await expect(overlay).toBeHidden()
+        }
+      }
+    }),
+  )
   await record(
     'gallery: Clean defaults to Blue and keeps an explicit primary',
     () =>
@@ -382,11 +464,19 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       await host
         .getByRole('button', { name: 'Create record', exact: true })
         .click()
-      await expect(page.locator('output')).toContainText('Create requested')
+      await expect(
+        page.getByText('Create requested by the application mock.', {
+          exact: true,
+        }),
+      ).toBeVisible()
       await host
         .getByRole('button', { name: 'Invite member', exact: true })
         .click()
-      await expect(page.locator('output')).toContainText('Invite requested')
+      await expect(
+        page.getByText('Invite requested by the application mock.', {
+          exact: true,
+        }),
+      ).toBeVisible()
       await host.getByRole('button', { name: 'Next page', exact: true }).click()
       await expect(host.locator('tr[data-row]').first()).toHaveText('Record 4')
       await host
@@ -606,7 +696,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       ).toHaveCount(0)
       await queue.getByRole('button', { name: /^Saved view / }).click()
       await target
-        .getByRole('option', { name: 'All open', exact: true })
+        .getByRole('option', { name: 'ALL OPEN System view', exact: true })
         .click()
       const rows = queue.locator('tbody tr[data-row]')
       const row = rows.filter({ has: rowLink })
@@ -637,7 +727,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       await link('Tickets').click()
       await queue.getByRole('button', { name: /^Saved view / }).click()
       await target
-        .getByRole('option', { name: 'All open', exact: true })
+        .getByRole('option', { name: 'ALL OPEN System view', exact: true })
         .click()
       await rows.nth(0).getByRole('checkbox').press('Space')
       await rows.nth(1).getByRole('checkbox').press('Space')
@@ -1250,12 +1340,9 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
         name: 'Table controls',
         exact: true,
       })
-      const expanded = await controls.getAttribute('aria-expanded')
+      await expect(controls).toHaveAttribute('aria-expanded', 'false')
       await controls.click()
-      await expect(controls).toHaveAttribute(
-        'aria-expanded',
-        expanded === 'true' ? 'false' : 'true',
-      )
+      await expect(controls).toHaveAttribute('aria-expanded', 'true')
       await page
         .getByRole('link', { name: 'Checkbox, switch and radio', exact: true })
         .click()

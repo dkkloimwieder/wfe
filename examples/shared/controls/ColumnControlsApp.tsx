@@ -197,7 +197,6 @@ export function ColumnControlsApp(props: {
         }}
         bindings={{
           table: app.table,
-          controlsCollapsed: false,
           cells: {
             actions: Actions,
           },

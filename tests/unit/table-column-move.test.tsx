@@ -83,6 +83,12 @@ async function settle() {
   await vi.advanceTimersByTimeAsync(50)
   flush()
 }
+async function beginDrag(handle: HTMLButtonElement) {
+  dispatch(handle, 'pointerdown')
+  dispatch(document, 'pointermove', 160)
+  await vi.dynamicImportSettled()
+  await settle()
+}
 function mount(withHeader = true) {
   const [disabled, setDisabled] = createSignal(false)
   const [ids, setIds] = createSignal(['a', 'b'])
@@ -130,7 +136,9 @@ function mount(withHeader = true) {
   Object.defineProperty(menu, 'hidePopover', { configurable: true, value() {} })
   return {
     ...view,
-    handle: view.getByRole('button', { name: 'Move Name column' }),
+    handle: view.getByRole<HTMLButtonElement>('button', {
+      name: 'Move Name column',
+    }),
     move,
     sort,
     activity,
@@ -156,17 +164,31 @@ test('a standalone control without a header keeps keyboard and menu movement', (
 
 test('shared sorting works in a nonstandard host and commits only once on release', async () => {
   const view = mount()
-  dispatch(view.handle, 'pointerdown')
-  dispatch(document, 'pointermove', 160)
-  await settle()
+  await beginDrag(view.handle)
   expect(view.move).not.toHaveBeenCalled()
   expect(view.container.querySelectorAll('[data-column-drop]')).toHaveLength(1)
+  expect(view.getByRole('status').textContent).toBe('Move Name after b.')
   dispatch(document, 'pointerup', 160)
   await settle()
   expect(view.move).toHaveBeenCalledExactlyOnceWith({ id: 'b', side: 'after' })
   expect(view.container.querySelector('[data-column-drop]')).toBeNull()
+  expect(document.activeElement).toBe(view.handle)
   dispatch(document, 'pointerup', 160)
   expect(view.move).toHaveBeenCalledTimes(1)
+})
+
+test('a pointer released before the engine loads still commits its destination', async () => {
+  const view = mount()
+  view.getByRole('button', { name: 'Sort Name' }).focus()
+  dispatch(view.handle, 'pointerdown')
+  view.handle.focus()
+  dispatch(document, 'pointermove', 140)
+  dispatch(document, 'pointerup', 180)
+  expect(view.move).not.toHaveBeenCalled()
+  await vi.dynamicImportSettled()
+  await settle()
+  expect(view.move).toHaveBeenCalledExactlyOnceWith({ id: 'b', side: 'after' })
+  expect(view.container.querySelector('[data-column-moving]')).toBeNull()
 })
 
 test.each([
@@ -182,9 +204,10 @@ test.each([
   'column movement cancels on %s without a later commit',
   async (reason) => {
     const view = mount()
-    dispatch(view.handle, 'pointerdown')
-    dispatch(document, 'pointermove', 160)
-    await settle()
+    await beginDrag(view.handle)
+    expect(view.container.querySelectorAll('[data-column-drop]')).toHaveLength(
+      1,
+    )
     dispatch(document, 'pointercancel', 160, 8)
     expect(view.activity.mock.calls.some(([event]) => event === 'cancel')).toBe(
       false,
@@ -215,6 +238,10 @@ test.each([
       view.activity.mock.calls.filter(([event]) => event === 'cancel'),
     ).toHaveLength(1)
     expect(view.container.querySelector('[data-column-drop]')).toBeNull()
+    if (reason === 'Escape') {
+      expect(view.getByRole('status').textContent).toBe('Moving Name canceled.')
+      expect(document.activeElement).toBe(view.handle)
+    }
   },
 )
 

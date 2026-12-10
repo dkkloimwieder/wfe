@@ -2,6 +2,10 @@ import { parseDate } from '../utils/date'
 import type { TableColumnFilterConfig } from './TableColumnFilter'
 import type { NativeColumn, NativeTable } from './engine'
 import {
+  captureGroupAggregations,
+  normalizeGroupAggregations,
+} from './engine/aggregations'
+import {
   copyTableViewValue,
   viewArray,
   viewRecord,
@@ -24,6 +28,10 @@ export function tableViewFilterValue(
   if (!rule) return input
   const { kind, config } = rule
   if (kind === 'boolean') return typeof input === 'boolean' ? input : undefined
+  if (kind === 'reference') {
+    const ids = viewArray(input, viewString)
+    return ids?.length ? [...new Set(ids)] : undefined
+  }
   if (kind === 'text' && !config)
     return typeof input === 'string' || typeof input === 'number'
       ? input
@@ -94,6 +102,10 @@ export function captureTableView<T, M>(
     globalFilter: criteria.globalFilter,
     sorting: state.sorting.map(({ id, desc }) => ({ id, desc })),
     grouping: state.grouping.slice(),
+    groupAggregations: captureGroupAggregations(
+      state.groupAggregations,
+      table.getColumns(),
+    ),
     groupSorting: state.groupSorting.map(({ depth, id, desc }) => ({
       depth,
       id,
@@ -194,6 +206,10 @@ export function normalizeTableView<T, M>(
       },
     ),
     grouping,
+    groupAggregations: normalizeGroupAggregations(
+      state.groupAggregations,
+      known.values(),
+    ),
     groupSorting,
     groupExpanded: Object.fromEntries(
       Object.entries(state.groupExpanded ?? {}).filter(([, open]) => open),

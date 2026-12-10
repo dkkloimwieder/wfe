@@ -345,6 +345,7 @@ test.each([true, false])(
       <TableWorkspace
         controlsEnabled={enabled()}
         controlsResizable
+        defaultControlsCollapsed={false}
         controls={<input />}
       >
         <button>Results</button>

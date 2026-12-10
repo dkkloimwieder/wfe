@@ -1,6 +1,6 @@
 import { createSignal, untrack } from 'solid-js'
 import { TableView } from '@wfe/generator'
-import { createTable, createTableSelection } from '@wfe/components/table'
+import { createTable } from '@wfe/components/table'
 
 /** The example application owns records, expansion, and child table state. */
 export function SubTables(props: { initiallyExpanded?: boolean } = {}) {
@@ -41,21 +41,11 @@ export function SubTables(props: { initiallyExpanded?: boolean } = {}) {
           { ...text, id: 'status', accessorKey: 'status', header: 'Status' },
         ],
       })
-      const selection = createTableSelection({
-        rows: () =>
-          table.getDisplayKeys().flatMap((key) => {
-            const item = table.getDisplayItem(key)
-            return item.kind === 'row' ? [item.id] : []
-          }),
-        columns: () => table.getVisibleColumns().map((c) => c.id),
-        getText: ({ row, column }) => String(table.getValue(row, column) ?? ''),
-      })
       const [collapsed, setCollapsed] = createSignal(true)
       return [
         record.id,
         {
           table,
-          selection,
           get controlsCollapsed() {
             return collapsed()
           },
@@ -65,15 +55,6 @@ export function SubTables(props: { initiallyExpanded?: boolean } = {}) {
     }),
   )
   const [controlsCollapsed, setControlsCollapsed] = createSignal(true)
-  const selection = createTableSelection({
-    rows: () =>
-      parent.getDisplayKeys().flatMap((key) => {
-        const item = parent.getDisplayItem(key)
-        return item.kind === 'row' ? [item.id] : []
-      }),
-    columns: () => parent.getVisibleColumns().map((c) => c.id),
-    getText: ({ row, column }) => String(parent.getValue(row, column) ?? ''),
-  })
   const render = (id: string) => (
     <TableView
       description={{
@@ -97,7 +78,6 @@ export function SubTables(props: { initiallyExpanded?: boolean } = {}) {
         }}
         bindings={{
           table: parent,
-          selection,
           get controlsCollapsed() {
             return controlsCollapsed()
           },

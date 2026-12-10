@@ -82,6 +82,7 @@ export async function reviewNestedMessages({ page, record }) {
       await expect(
         scope.locator('[data-nested-table] tbody td').first(),
       ).toHaveText('Oui')
+      await scope.locator('[data-nested-table] .table-controls-toggle').click()
       await expect(
         scope.getByRole('button', {
           name: 'Ouvrir Record date start',

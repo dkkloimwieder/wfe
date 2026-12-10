@@ -1,4 +1,4 @@
-import type { TableViewList } from '@wfe/components/table'
+import type { TableViewList } from '@wfe/components/table/views'
 import type { ThemeDensity, ThemePreset } from '@wfe/components/theme'
 
 export type SchemeSetting = 'light' | 'dark' | 'system'

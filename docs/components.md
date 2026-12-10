@@ -16,89 +16,92 @@ The package ships manifest format 1. Import `@wfe/components/manifest.json` with
 
 To open an entry in a running gallery, append `?gallery=<id>` to the gallery URL.
 
-| Family                                    | Import path                           | Purpose                                                                          |
-| ----------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------- |
-| [Accordion](#accordion)                   | `@wfe/components/accordion`           | Organize related sections under expandable headings.                             |
-| [AgentFormView](#agentformview)           | `@wfe/generator/agent`                | Expose a generated form to a scoped runtime bridge.                              |
-| [AgentRegistry](#agentregistry)           | `@wfe/agent`                          | Read scoped state and call registered actions through a runtime bridge.          |
-| [AlertDialog](#alertdialog)               | `@wfe/components/alert-dialog`        | Ask the user to confirm an important action.                                     |
-| [AttachmentList](#attachmentlist)         | `@wfe/components/attachment-list`     | Show file previews, upload progress, and file actions from application records.  |
-| [Avatar](#avatar)                         | `@wfe/components/avatar`              | Show a profile image with a fixed-size fallback.                                 |
-| [BooleanFields](#booleanfields)           | `@wfe/components`                     | Add labeled checkbox and switch fields to a form.                                |
-| [Breadcrumbs](#breadcrumbs)               | `@wfe/components/breadcrumbs`         | Show the current location and links to its parents.                              |
-| [Button](#button)                         | `@wfe/components/fields`              | Run an action or navigate with a button or link.                                 |
-| [Calendar](#calendar)                     | `@wfe/components/calendar`            | Show a calendar for choosing dates or a date range.                              |
-| [Chart](#chart)                           | `@wfe/components/chart`               | Define and display a chart with a legend.                                        |
-| [ChartView](#chartview)                   | `@wfe/generator/chart`                | Render a chart from a generator description and app data.                        |
-| [Checkbox](#checkbox)                     | `@wfe/components/checkbox`            | Turn an option on or off or show a mixed state.                                  |
-| [Collapsible](#collapsible)               | `@wfe/components/collapsible`         | Show or hide a section with a trigger.                                           |
-| [CollapsibleSection](#collapsiblesection) | `@wfe/components`                     | Group detail under a heading that opens and closes.                              |
-| [ColorPicker](#colorpicker)               | `@wfe/components`                     | Choose a color.                                                                  |
-| [Combobox](#combobox)                     | `@wfe/components/combobox`            | Search and choose from a list of options.                                        |
-| [Command](#command)                       | `@wfe/components/command`             | Search and run commands in a list or palette.                                    |
-| [ContextMenu](#contextmenu)               | `@wfe/components/context-menu`        | Show actions for an item when the user opens its context menu.                   |
-| [Dashboard](#dashboard)                   | `@wfe/components/layout`              | Arrange dashboard panels, header actions, and activity.                          |
-| [DatePicker](#datepicker)                 | `@wfe/components/calendar`            | Enter or choose a date.                                                          |
-| [DateRangePicker](#daterangepicker)       | `@wfe/components/calendar`            | Choose the start and end dates of a range.                                       |
-| [DateTimePicker](#datetimepicker)         | `@wfe/components`                     | Enter a date and time as one value.                                              |
-| [DecimalInput](#decimalinput)             | `@wfe/components/decimal-input`       | Enter a decimal value with exact digits.                                         |
-| [Diagram](#diagram)                       | `@wfe/components/diagram`             | Lay out and display nodes and their connections.                                 |
-| [Dialog](#dialog)                         | `@wfe/components/dialog`              | Show related content or actions in a dialog.                                     |
-| [Display](#display)                       | `@wfe/components/display`             | Present status, loading, progress, and empty states.                             |
-| [DragAndDrop](#draganddrop)               | `@wfe/components/dnd`                 | Move items with drag handles, drop targets, and feedback.                        |
-| [DropdownMenu](#dropdownmenu)             | `@wfe/components/dropdown-menu`       | Show a list of actions from a trigger.                                           |
-| [EntryPanel](#entrypanel)                 | `@wfe/components/layout`              | Group record fields and their main actions.                                      |
-| [EventCalendar](#eventcalendar)           | `@wfe/components/event-calendar`      | Display a schedule, select dates and times, and request event changes.           |
-| [Field](#field)                           | `@wfe/components/fields`              | Associate a control with its label, help, and error.                             |
-| [FileInput](#fileinput)                   | `@wfe/components/file-input`          | Select files from the device or drop them onto a field.                          |
-| [Form](#form)                             | `@wfe/form`                           | Manage form values, validation, and submission.                                  |
-| [FormLayout](#formlayout)                 | `@wfe/components`                     | Arrange form fields and actions.                                                 |
-| [Gantt](#gantt)                           | `@wfe/components/gantt`               | Show scheduled intervals on a timeline by row.                                   |
-| [Generator](#generator)                   | `@wfe/generator`                      | Build forms, tables, and layouts from typed descriptions.                        |
-| [HoverCard](#hovercard)                   | `@wfe/components/hover-card`          | Show an interactive preview when a native link receives hover or keyboard focus. |
-| [Icon](#icon)                             | `@wfe/components`                     | Show an icon with optional accessible text.                                      |
-| [ImageCrop](#imagecrop)                   | `@wfe/components/image-crop`          | Select a rectangle within an image and encode it as a cropped Blob.              |
-| [Input](#input)                           | `@wfe/components/fields`              | Accept one line of text.                                                         |
-| [Kanban](#kanban)                         | `@wfe/components/kanban`              | Arrange items in board columns and move items between columns.                   |
-| [LocaleProvider](#localeprovider)         | `@wfe/components/locale`              | Share formatting locale and reading direction with controls.                     |
-| [LogViewport](#logviewport)               | `@wfe/components/log-viewport`        | Show a scrollable log or chat history that follows new entries at the end.       |
-| [MarkdownEditor](#markdowneditor)         | `@wfe/components/markdown-editor`     | Edit one Markdown string in Rich text or Markdown mode.                          |
-| [MarkdownView](#markdownview)             | `@wfe/components/markdown`            | Display CommonMark and GFM and request changes to task markers.                  |
-| [Meter](#meter)                           | `@wfe/components`                     | Show a measurement within a known range.                                         |
-| [NativeSelect](#nativeselect)             | `@wfe/components/fields`              | Choose an option with the browser select control.                                |
-| [NumberInput](#numberinput)               | `@wfe/components/number-input`        | Enter and adjust a number.                                                       |
-| [OneTimeCodeInput](#onetimecodeinput)     | `@wfe/components/one-time-code-input` | Enter a short, fixed-length code through one native form field.                  |
-| [Popover](#popover)                       | `@wfe/components/popover`             | Show related content near a trigger.                                             |
-| [RadioGroup](#radiogroup)                 | `@wfe/components/radio-group`         | Choose one option from a group of radio buttons.                                 |
-| [ReferenceSelect](#referenceselect)       | `@wfe/components/reference-select`    | Choose one record from search results that the application supplies.             |
-| [Resizable](#resizable)                   | `@wfe/components/resizable`           | Adjust the size of adjacent panels.                                              |
-| [ScreenView](#screenview)                 | `@wfe/generator/screen`               | Validate a JSON screen and mount it with application bindings.                   |
-| [Select](#select)                         | `@wfe/components/select`              | Choose options from a list that opens from a trigger.                            |
-| [SelectField](#selectfield)               | `@wfe/components/select`              | Add a select control to a labeled form field.                                    |
-| [Sheet](#sheet)                           | `@wfe/components/sheet`               | Show dialog content in a panel at the edge of the page.                          |
-| [Shell](#shell)                           | `@wfe/shell`                          | Render application navigation and the current route.                             |
-| [Sidebar](#sidebar)                       | `@wfe/components/layout`              | Group navigation links and switch the current context.                           |
-| [Slider](#slider)                         | `@wfe/components/slider`              | Adjust a value or range along a track.                                           |
-| [StatusTile](#statustile)                 | `@wfe/components`                     | Show a metric or status in a compact dashboard tile.                             |
-| [StepList](#steplist)                     | `@wfe/components`                     | Show the current step in a process.                                              |
-| [SummaryList](#summarylist)               | `@wfe/components`                     | Show a set of labels with their values.                                          |
-| [Switch](#switch)                         | `@wfe/components/switch`              | Turn a setting on or off.                                                        |
-| [Sync](#sync)                             | `@wfe/sync`                           | Read local records and queue writes for synchronization.                         |
-| [SyncApplyChanges](#syncapplychanges)     | `@wfe/sync/internal`                  | Apply incoming changes to local records.                                         |
-| [SyncWorker](#syncworker)                 | `@wfe/sync/worker`                    | Prepare service worker cache entries and request activation.                     |
-| [Table](#table)                           | `@wfe/components/table`               | Display tabular records with sorting, filtering, and editing.                    |
-| [Tabs](#tabs)                             | `@wfe/components/tabs`                | Switch between related panels.                                                   |
-| [Textarea](#textarea)                     | `@wfe/components/fields`              | Accept text on several lines.                                                    |
-| [Theme](#theme)                           | `@wfe/components/theme`               | Apply a theme to a page or a section.                                            |
-| [TimeClock](#timeclock)                   | `@wfe/components`                     | Choose a time on a clock face.                                                   |
-| [TimePicker](#timepicker)                 | `@wfe/components`                     | Enter or choose a time.                                                          |
-| [Toast](#toast)                           | `@wfe/components/toast`               | Show notifications from JSX or application code.                                 |
-| [Toggle](#toggle)                         | `@wfe/components/toggle`              | Switch a button between pressed and unpressed states.                            |
-| [ToggleGroup](#togglegroup)               | `@wfe/components/toggle`              | Choose one or more options with toggle buttons.                                  |
-| [Tooltip](#tooltip)                       | `@wfe/components/tooltip`             | Show a short explanation when the user focuses or points at an element.          |
-| [Tree](#tree)                             | `@wfe/components/tree`                | Browse and select items in a hierarchy.                                          |
-| [ValueDisplay](#valuedisplay)             | `@wfe/components`                     | Format and show a value.                                                         |
-| [VirtualRows](#virtualrows)               | `@wfe/components/virtual`             | Render only the rows near the visible area.                                      |
+| Family                                    | Import path                            | Purpose                                                                          |
+| ----------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------- |
+| [Accordion](#accordion)                   | `@wfe/components/accordion`            | Organize related sections under expandable headings.                             |
+| [AgentFormView](#agentformview)           | `@wfe/generator/agent`                 | Expose a generated form to a scoped runtime bridge.                              |
+| [AgentRegistry](#agentregistry)           | `@wfe/agent`                           | Read scoped state and call registered actions through a runtime bridge.          |
+| [AlertDialog](#alertdialog)               | `@wfe/components/alert-dialog`         | Ask the user to confirm an important action.                                     |
+| [AttachmentList](#attachmentlist)         | `@wfe/components/attachment-list`      | Show file previews, upload progress, and file actions from application records.  |
+| [Avatar](#avatar)                         | `@wfe/components/avatar`               | Show a profile image with a fixed-size fallback.                                 |
+| [BooleanFields](#booleanfields)           | `@wfe/components`                      | Add labeled checkbox and switch fields to a form.                                |
+| [Breadcrumbs](#breadcrumbs)               | `@wfe/components/breadcrumbs`          | Show the current location and links to its parents.                              |
+| [Button](#button)                         | `@wfe/components/fields`               | Run an action or navigate with a button or link.                                 |
+| [Calendar](#calendar)                     | `@wfe/components/calendar`             | Show a calendar for choosing dates or a date range.                              |
+| [Chart](#chart)                           | `@wfe/components/chart`                | Define and display a chart with a legend.                                        |
+| [ChartView](#chartview)                   | `@wfe/generator/chart`                 | Render a chart from a generator description and app data.                        |
+| [Checkbox](#checkbox)                     | `@wfe/components/checkbox`             | Turn an option on or off or show a mixed state.                                  |
+| [Collapsible](#collapsible)               | `@wfe/components/collapsible`          | Show or hide a section with a trigger.                                           |
+| [CollapsibleSection](#collapsiblesection) | `@wfe/components`                      | Group detail under a heading that opens and closes.                              |
+| [ColorPicker](#colorpicker)               | `@wfe/components`                      | Choose a color.                                                                  |
+| [Combobox](#combobox)                     | `@wfe/components/combobox`             | Search and choose from a list of options.                                        |
+| [Command](#command)                       | `@wfe/components/command`              | Search and run commands in a list or palette.                                    |
+| [ContextMenu](#contextmenu)               | `@wfe/components/context-menu`         | Show actions for an item when the user opens its context menu.                   |
+| [Dashboard](#dashboard)                   | `@wfe/components/layout`               | Arrange dashboard panels, header actions, and activity.                          |
+| [DatePicker](#datepicker)                 | `@wfe/components/calendar`             | Enter or choose a date.                                                          |
+| [DateRangePicker](#daterangepicker)       | `@wfe/components/calendar`             | Choose the start and end dates of a range.                                       |
+| [DateTimePicker](#datetimepicker)         | `@wfe/components/date-time-picker`     | Enter a date and time as one value.                                              |
+| [DecimalInput](#decimalinput)             | `@wfe/components/decimal-input`        | Enter a decimal value with exact digits.                                         |
+| [Diagram](#diagram)                       | `@wfe/components/diagram`              | Lay out and display nodes and their connections.                                 |
+| [Dialog](#dialog)                         | `@wfe/components/dialog`               | Show related content or actions in a dialog.                                     |
+| [Display](#display)                       | `@wfe/components/display`              | Present status, loading, progress, and empty states.                             |
+| [DragAndDrop](#draganddrop)               | `@wfe/components/dnd`                  | Move items with drag handles, drop targets, and feedback.                        |
+| [DropdownMenu](#dropdownmenu)             | `@wfe/components/dropdown-menu`        | Show a list of actions from a trigger.                                           |
+| [EntryPanel](#entrypanel)                 | `@wfe/components/layout`               | Group record fields and their main actions.                                      |
+| [EventCalendar](#eventcalendar)           | `@wfe/components/event-calendar`       | Display a schedule, select dates and times, and request event changes.           |
+| [Field](#field)                           | `@wfe/components/fields`               | Associate a control with its label, help, and error.                             |
+| [FileInput](#fileinput)                   | `@wfe/components/file-input`           | Select files from the device or drop them onto a field.                          |
+| [Form](#form)                             | `@wfe/form`                            | Manage form values, validation, and submission.                                  |
+| [FormLayout](#formlayout)                 | `@wfe/components/form-layout`          | Arrange form fields and actions.                                                 |
+| [Gantt](#gantt)                           | `@wfe/components/gantt`                | Show scheduled intervals on a timeline by row.                                   |
+| [Generator](#generator)                   | `@wfe/generator`                       | Build forms, tables, and layouts from typed descriptions.                        |
+| [HoverCard](#hovercard)                   | `@wfe/components/hover-card`           | Show an interactive preview when a native link receives hover or keyboard focus. |
+| [Icon](#icon)                             | `@wfe/components/icon`                 | Show an icon with optional accessible text.                                      |
+| [ImageCrop](#imagecrop)                   | `@wfe/components/image-crop`           | Select a rectangle within an image and encode it as a cropped Blob.              |
+| [Input](#input)                           | `@wfe/components/fields`               | Accept one line of text.                                                         |
+| [Kanban](#kanban)                         | `@wfe/components/kanban`               | Arrange items in board columns and move items between columns.                   |
+| [LocaleProvider](#localeprovider)         | `@wfe/components/locale`               | Share formatting locale and reading direction with controls.                     |
+| [LogViewport](#logviewport)               | `@wfe/components/log-viewport`         | Show a scrollable log or chat history that follows new entries at the end.       |
+| [MarkdownEditor](#markdowneditor)         | `@wfe/components/markdown-editor`      | Edit one Markdown string in Rich text or Markdown mode.                          |
+| [MarkdownView](#markdownview)             | `@wfe/components/markdown`             | Display CommonMark and GFM and request changes to task markers.                  |
+| [Meter](#meter)                           | `@wfe/components`                      | Show a measurement within a known range.                                         |
+| [NativeSelect](#nativeselect)             | `@wfe/components/fields`               | Choose an option with the browser select control.                                |
+| [NumberInput](#numberinput)               | `@wfe/components/number-input`         | Enter and adjust a number.                                                       |
+| [OneTimeCodeInput](#onetimecodeinput)     | `@wfe/components/one-time-code-input`  | Enter a short, fixed-length code through one native form field.                  |
+| [Popover](#popover)                       | `@wfe/components/popover`              | Show related content near a trigger.                                             |
+| [RadioGroup](#radiogroup)                 | `@wfe/components/radio-group`          | Choose one option from a group of radio buttons.                                 |
+| [ReferenceSelect](#referenceselect)       | `@wfe/components/reference-select`     | Choose records from search results that the application supplies.                |
+| [Resizable](#resizable)                   | `@wfe/components/resizable`            | Adjust the size of adjacent panels.                                              |
+| [ScreenView](#screenview)                 | `@wfe/generator/screen`                | Validate a JSON screen and mount it with application bindings.                   |
+| [Select](#select)                         | `@wfe/components/select`               | Choose options from a list that opens from a trigger.                            |
+| [SelectField](#selectfield)               | `@wfe/components/select`               | Add a select control to a labeled form field.                                    |
+| [Sheet](#sheet)                           | `@wfe/components/sheet`                | Show dialog content in a panel at the edge of the page.                          |
+| [Shell](#shell)                           | `@wfe/shell`                           | Render application navigation and the current route.                             |
+| [Sidebar](#sidebar)                       | `@wfe/components/layout`               | Group navigation links and switch the current context.                           |
+| [Slider](#slider)                         | `@wfe/components/slider`               | Adjust a value or range along a track.                                           |
+| [StatusTile](#statustile)                 | `@wfe/components`                      | Show a metric or status in a compact dashboard tile.                             |
+| [StepList](#steplist)                     | `@wfe/components`                      | Show the current step in a process.                                              |
+| [SummaryList](#summarylist)               | `@wfe/components/summary-list`         | Show a set of labels with their values.                                          |
+| [Switch](#switch)                         | `@wfe/components/switch`               | Turn a setting on or off.                                                        |
+| [Sync](#sync)                             | `@wfe/sync`                            | Read local records and queue writes for synchronization.                         |
+| [SyncApplyChanges](#syncapplychanges)     | `@wfe/sync/internal`                   | Apply incoming changes to local records.                                         |
+| [SyncWorker](#syncworker)                 | `@wfe/sync/worker`                     | Prepare service worker cache entries and request activation.                     |
+| [Table](#table)                           | `@wfe/components/table`                | Display tabular records with sorting, filtering, and editing.                    |
+| [TableColumnFilters](#tablecolumnfilters) | `@wfe/components/table/column-filters` | Filter records with column controls and search.                                  |
+| [TableControlsPane](#tablecontrolspane)   | `@wfe/components/table/controls-pane`  | Place table controls beside the results.                                         |
+| [TableCore](#tablecore)                   | `@wfe/components/table/core`           | Display records with the table features that the application registers.          |
+| [Tabs](#tabs)                             | `@wfe/components/tabs`                 | Switch between related panels.                                                   |
+| [Textarea](#textarea)                     | `@wfe/components/fields`               | Accept text on several lines.                                                    |
+| [Theme](#theme)                           | `@wfe/components/theme`                | Apply a theme to a page or a section.                                            |
+| [TimeClock](#timeclock)                   | `@wfe/components`                      | Choose a time on a clock face.                                                   |
+| [TimePicker](#timepicker)                 | `@wfe/components/time-picker`          | Enter or choose a time.                                                          |
+| [Toast](#toast)                           | `@wfe/components/toast`                | Show notifications from JSX or application code.                                 |
+| [Toggle](#toggle)                         | `@wfe/components/toggle`               | Switch a button between pressed and unpressed states.                            |
+| [ToggleGroup](#togglegroup)               | `@wfe/components/toggle`               | Choose one or more options with toggle buttons.                                  |
+| [Tooltip](#tooltip)                       | `@wfe/components/tooltip`              | Show a short explanation when the user focuses or points at an element.          |
+| [Tree](#tree)                             | `@wfe/components/tree`                 | Browse and select items in a hierarchy.                                          |
+| [ValueDisplay](#valuedisplay)             | `@wfe/components`                      | Format and show a value.                                                         |
+| [VirtualRows](#virtualrows)               | `@wfe/components/virtual`              | Render only the rows near the visible area.                                      |
 
 ## Accordion
 
@@ -539,6 +542,8 @@ export function Example() {
 
 `@wfe/components/combobox`. Gallery ID `choices`. [Select and combobox preview source](../examples/components/gallery/MatchingChoices.tsx)
 
+The popup shows up to 10 rows before the list scrolls.
+
 Required parts include `Combobox.Control`, `Combobox.Input`, `Combobox.Content`, `Combobox.Listbox`.
 Slots include `combobox-root`, `combobox-control`, `combobox-input`, `combobox-trigger`, `combobox-icon`, `combobox-label`, `combobox-description`, `combobox-error-message`, `combobox-content`, `combobox-listbox`, `combobox-item`, `combobox-item-label`, `combobox-item-description`, `combobox-item-indicator`, `combobox-section`, `combobox-arrow`, `combobox-hidden-select`, `combobox-status`, `combobox-footer`.
 State attributes include `data-expanded`, `data-closed`, `data-disabled`, `data-readonly`, `data-required`, `data-invalid`, `data-selected`, `data-highlighted`, `data-key`, `data-placeholder-shown`.
@@ -669,7 +674,7 @@ export function Example() {
 - `ContextMenu.SubContent` accepts `as?: T | keyof HTMLElementTags`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `id?: string`, `onEscapeKeyDown?: ((event: KeyboardEvent) => void)`, `onFocusIn?: EventHandlerUnion<ElementOf<T>, FocusEvent, EventHandler<ElementOf<T>, FocusEvent>>`, `onFocusOut?: EventHandlerUnion<ElementOf<T>, FocusEvent, EventHandler<ElementOf<T>, FocusEvent>>`, `onFocusOutside?: ((event: FocusOutsideEvent) => void)`, `onInteractOutside?: ((event: InteractOutsideEvent) => void)`, `onKeyDown?: EventHandlerUnion<ElementOf<T>, KeyboardEvent, EventHandler<ElementOf<T>, KeyboardEvent>>`, `onMouseDown?: EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>`, `onPointerDownOutside?: ((event: PointerDownOutsideEvent) => void)`, `onPointerEnter?: EventHandlerUnion<ElementOf<T>, PointerEvent, EventHandler<ElementOf<T>, PointerEvent>>`, `onPointerMove?: EventHandlerUnion<ElementOf<T>, PointerEvent, EventHandler<ElementOf<T>, PointerEvent>>`, `ref?: Ref<ElementOf<T>>`, `style?: string | CSSProperties`.
 - `ContextMenu.Arrow` accepts `as?: T | keyof HTMLElementTags`, `ref?: Ref<ElementOf<T>>`, `size?: number`, `style?: string | CSSProperties`.
 
-Aliases include `@wfe/components#ContextMenu`, `@wfe/components/dropdown-menu#DropdownMenuItem`, `@wfe/components/dropdown-menu#DropdownMenuCheckboxItem`, `@wfe/components/dropdown-menu#DropdownMenuRadioItem`, `@wfe/components/dropdown-menu#DropdownMenuSubTrigger`, `@wfe/components/dropdown-menu#DropdownMenuGroupLabel`, `@wfe/components/dropdown-menu#DropdownMenuItemDescription`, `@wfe/components/dropdown-menu#DropdownMenuSeparator`, `@wfe/components/dropdown-menu#DropdownMenuPortal`.
+Aliases include `@wfe/components#ContextMenu`, `@wfe/components/dropdown-menu#DropdownMenuItem`, `@wfe/components/dropdown-menu#DropdownMenuCheckboxItem`, `@wfe/components/dropdown-menu#DropdownMenuRadioItem`, `@wfe/components/dropdown-menu#DropdownMenuSubTrigger`, `@wfe/components/dropdown-menu#DropdownMenuGroupLabel`, `@wfe/components/dropdown-menu#DropdownMenuItemDescription`, `@wfe/components/dropdown-menu#DropdownMenuSeparator`, `@wfe/components/dropdown-menu#DropdownMenuPortal`, `@wfe/components/dropdown-menu#DropdownMenuArrow`, `@wfe/components/dropdown-menu#DropdownMenuGroup`, `@wfe/components/dropdown-menu#DropdownMenuItemIndicator`, `@wfe/components/dropdown-menu#DropdownMenuItemLabel`, `@wfe/components/dropdown-menu#DropdownMenuRadioGroup`, `@wfe/components/dropdown-menu#DropdownMenuSub`.
 
 - `open` accepts `void`. `onOpenChange` reports the change.
 - `close` accepts `void`. `onOpenChange` reports the change.
@@ -688,7 +693,7 @@ import {
   DashboardShell,
   DashboardGrid,
   DashboardPanel,
-} from '@wfe/components/layout'
+} from '@wfe/components/dashboard'
 
 export function Example() {
   return (
@@ -707,7 +712,7 @@ export function Example() {
 - `DashboardPanel` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `description?: Element`, `fill?: boolean`, `footer?: Element`, `headerEnd?: Element`, `id?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLDivElement, Event>`, `onClick?: EventHandlerUnion<HTMLDivElement, MouseEvent, EventHandler<HTMLDivElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLDivElement, InputEvent>`, `title?: Element`, `titleAs?: HeadingTag` (default `"h2"`).
 - `ActivityList` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `id?: string | RemoveAttribute`, `items: readonly ActivityListItem[]`, `onBlur?: FocusEventHandlerUnion<HTMLUListElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLUListElement, Event>`, `onClick?: EventHandlerUnion<HTMLUListElement, MouseEvent, EventHandler<HTMLUListElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLUListElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLUListElement, InputEvent>`.
 
-Aliases include `@wfe/components#ActivityList`, `@wfe/components#DashboardGrid`, `@wfe/components#DashboardHeaderActions`, `@wfe/components#DashboardPanel`, `@wfe/components#DashboardShell`, `@wfe/components#TileRow`.
+Aliases include `@wfe/components#ActivityList`, `@wfe/components#DashboardGrid`, `@wfe/components#DashboardHeaderActions`, `@wfe/components#DashboardPanel`, `@wfe/components#DashboardShell`, `@wfe/components#TileRow`, `@wfe/components/dashboard#DashboardHeaderActions`, `@wfe/components/dashboard#DashboardShell`, `@wfe/components/dashboard#DashboardPanel`, `@wfe/components/dashboard#DashboardGrid`.
 
 - `toggleNavigation` accepts `void`. `DashboardShell.onNavigationCollapsedChange` reports the change.
 
@@ -763,13 +768,13 @@ Aliases include `@wfe/components#DateRangePicker`.
 
 ## DateTimePicker
 
-`@wfe/components`. Gallery ID `dates`. [Date, time and datetime preview source](../examples/shared/controls/Recipes.tsx)
+`@wfe/components/date-time-picker`. Gallery ID `dates`. [Date, time and datetime preview source](../examples/shared/controls/Recipes.tsx)
 
 State attributes include `data-expanded`, `data-closed`, `data-time-view`, `data-ui-action`, `data-ui-invalid-input`.
 
 ```tsx
 import { createSignal } from 'solid-js'
-import { DateTimePicker } from '@wfe/components'
+import { DateTimePicker } from '@wfe/components/date-time-picker'
 
 export function Example() {
   const [value, setValue] = createSignal<string>()
@@ -784,6 +789,8 @@ export function Example() {
 ```
 
 - `DateTimePicker` accepts `aria-describedby?: string`, `dateFormat?: string`, `decoration?: ControlDecoration`, `direction?: "ltr" | "rtl"`, `disabled?: boolean`, `disambiguation?: DateTimeDisambiguation`, `id?: string`, `invalid?: boolean`, `label: string`, `locale?: string`, `max?: string`, `messages?: Partial<DateTimePickerMessages>`, `min?: string`, `name?: string`, `onValidityChange?: ((valid: boolean) => void)`, `onValueChange: (value: string | undefined) => void`, `readonly?: boolean`, `required?: boolean`, `startOfWeek?: number`, `timeFormat?: TimeInputFormat`, `timeLabel?: string`, `timeView?: "clock" | "columns"` (default `"clock"`), `timeZone?: "browser" | (string & {})`, `triggerText?: string`, `value?: string`.
+
+Aliases include `@wfe/components#DateTimePicker`.
 
 - `setValue` accepts `string | undefined`. `onValueChange` reports the change.
 
@@ -1014,7 +1021,7 @@ export function Example() {
 - `DropdownMenu.ItemDescription` accepts `as?: T | keyof HTMLElementTags`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `id?: string`.
 - `DropdownMenu.Separator` accepts `as?: T | keyof HTMLElementTags`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `orientation?: Orientation`, `ref?: Ref<ElementOf<T>>`.
 
-Aliases include `@wfe/components#DropdownMenu`, `@wfe/components/dropdown-menu#DropdownMenuRoot`, `@wfe/components/dropdown-menu#DropdownMenuTrigger`, `@wfe/components/dropdown-menu#DropdownMenuSubContent`, `@wfe/components/dropdown-menu#DropdownMenuItem`, `@wfe/components/dropdown-menu#DropdownMenuCheckboxItem`, `@wfe/components/dropdown-menu#DropdownMenuRadioItem`, `@wfe/components/dropdown-menu#DropdownMenuSubTrigger`, `@wfe/components/dropdown-menu#DropdownMenuGroupLabel`, `@wfe/components/dropdown-menu#DropdownMenuItemDescription`, `@wfe/components/dropdown-menu#DropdownMenuSeparator`, `@wfe/components/dropdown-menu#DropdownMenuPortal`, `@wfe/components/dropdown-menu#DropdownMenuIcon`, `@wfe/components/dropdown-menu#DropdownMenuContent`.
+Aliases include `@wfe/components#DropdownMenu`, `@wfe/components/dropdown-menu#DropdownMenuRoot`, `@wfe/components/dropdown-menu#DropdownMenuTrigger`, `@wfe/components/dropdown-menu#DropdownMenuSubContent`, `@wfe/components/dropdown-menu#DropdownMenuItem`, `@wfe/components/dropdown-menu#DropdownMenuCheckboxItem`, `@wfe/components/dropdown-menu#DropdownMenuRadioItem`, `@wfe/components/dropdown-menu#DropdownMenuSubTrigger`, `@wfe/components/dropdown-menu#DropdownMenuGroupLabel`, `@wfe/components/dropdown-menu#DropdownMenuItemDescription`, `@wfe/components/dropdown-menu#DropdownMenuSeparator`, `@wfe/components/dropdown-menu#DropdownMenuPortal`, `@wfe/components/dropdown-menu#DropdownMenuIcon`, `@wfe/components/dropdown-menu#DropdownMenuArrow`, `@wfe/components/dropdown-menu#DropdownMenuGroup`, `@wfe/components/dropdown-menu#DropdownMenuItemIndicator`, `@wfe/components/dropdown-menu#DropdownMenuItemLabel`, `@wfe/components/dropdown-menu#DropdownMenuRadioGroup`, `@wfe/components/dropdown-menu#DropdownMenuSub`, `@wfe/components/dropdown-menu#DropdownMenuContent`.
 
 - `open` accepts `void`. `onOpenChange` reports the change.
 - `close` accepts `void`. `onOpenChange` reports the change.
@@ -1183,10 +1190,10 @@ export function createNameForm() {
 
 ## FormLayout
 
-`@wfe/components`. Gallery ID `form-actions`. [Form actions preview source](../examples/components/gallery/FormActionsExample.tsx)
+`@wfe/components/form-layout`. Gallery ID `form-actions`. [Form actions preview source](../examples/components/gallery/FormActionsExample.tsx)
 
 ```tsx
-import { FormGrid, FieldGroup, FormActions } from '@wfe/components'
+import { FormGrid, FieldGroup, FormActions } from '@wfe/components/form-layout'
 
 export function Example() {
   return (
@@ -1205,6 +1212,8 @@ export function Example() {
 - `FormGrid` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `as?: "div" | "form"`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `columns?: FormColumns` (default `1`), `footer?: Element`, `id?: string | RemoveAttribute`, `name?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent> | FocusEventHandlerUnion<HTMLFormElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLDivElement, Event> | ChangeEventHandlerUnion<HTMLFormElement, Event>`, `onClick?: EventHandlerUnion<HTMLDivElement, MouseEvent, EventHandler<HTMLDivElement, MouseEvent>> | EventHandlerUnion<HTMLFormElement, MouseEvent, EventHandler<HTMLFormElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent> | FocusEventHandlerUnion<HTMLFormElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLDivElement, InputEvent> | InputEventHandlerUnion<HTMLFormElement, InputEvent>`.
 - `FieldGroup` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `columns?: FormColumns`, `decoration?: "accent" | "neutral" | "primary" | "secondary" | boolean`, `decorationFocusWithin?: boolean`, `decorationHover?: boolean`, `disabled?: "" | boolean`, `help?: string`, `id?: string | RemoveAttribute`, `name?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLFieldSetElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLFieldSetElement, Event>`, `onClick?: EventHandlerUnion<HTMLFieldSetElement, MouseEvent, EventHandler<HTMLFieldSetElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLFieldSetElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLFieldSetElement, InputEvent>`, `span?: FormSpan` (default `1`), `title: string`.
 - `FormActions` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `id?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLDivElement, Event>`, `onClick?: EventHandlerUnion<HTMLDivElement, MouseEvent, EventHandler<HTMLDivElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLDivElement, InputEvent>`.
+
+Aliases include `@wfe/components#FieldGroup`, `@wfe/components#FormActions`, `@wfe/components#FormGrid`.
 
 ## Gantt
 
@@ -1297,10 +1306,10 @@ Aliases include `@wfe/components#HoverCard`.
 
 ## Icon
 
-`@wfe/components`. Gallery ID `icons`. [Icons preview source](../examples/components/gallery/IconsExample.tsx)
+`@wfe/components/icon`. Gallery ID `icons`. [Icons preview source](../examples/components/gallery/IconsExample.tsx)
 
 ```tsx
-import { Icon } from '@wfe/components'
+import { Icon } from '@wfe/components/icon'
 
 export function Example() {
   return <Icon name="check" />
@@ -1308,6 +1317,8 @@ export function Example() {
 ```
 
 - `Icon` accepts `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `glyph?: IconDefinition`, `name?: "calendar" | "check" | "chevron-down" | "chevron-left" | "chevron-right" | "controls" | "cross" | "filter" | "form" | "grid" | "key" | "layout" | "minus" | "navigation" | "people" | "refresh" | "view"`.
+
+Aliases include `@wfe/components#Icon`.
 
 ## ImageCrop
 
@@ -1646,7 +1657,7 @@ Aliases include `@wfe/components#RadioGroup`, `@wfe/components/radio-group#Radio
 
 `@wfe/components/reference-select`. Gallery ID `reference-select`. [Reference select preview source](../examples/components/gallery/ReferenceSelectExample.tsx)
 
-A search needs 3 characters after the control trims whitespace. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select).
+Set `multiple` to choose several records. Pass an array of options as `value`. The control shows a removable chip for each record, and Backspace in an empty search removes the last one. If you supply `name`, the form submits one value per selected record under that name. A search needs 3 characters after the control trims whitespace. The popup shows up to 10 rows before the list scrolls. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select).
 
 Slots include `reference-select`, `reference-select-clear`, `reference-select-value`, `combobox-input`, `combobox-listbox`, `combobox-item`, `combobox-status`.
 State attributes include `data-disabled`, `data-readonly`, `data-required`, `data-invalid`, `data-ui-invalid-input`, `aria-busy`.
@@ -1669,11 +1680,11 @@ export function CustomerField(props: ReferenceSelectProps) {
 }
 ```
 
-- `ReferenceSelect` accepts `aria-describedby?: string`, `aria-label?: string`, `aria-labelledby?: string`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `clearLabel?: string` (default `"Clear selection"`), `decoration?: ControlDecoration`, `disabled?: boolean`, `hasMore?: boolean` (default `false`), `id?: string`, `invalid?: boolean`, `messages?: Partial<ReferenceSelectMessages>`, `minSearchLength?: number` (default `3`), `name?: string`, `onLoadMore: () => void`, `onSearch: (query: string) => void`, `onValueChange: (value: ReferenceSelectOption | null) => void`, `options: readonly ReferenceSelectOption[]`, `pending?: boolean` (default `false`), `pendingLabel?: string` (default `"Loading…"`), `placeholder?: string`, `readonly?: boolean`, `required?: boolean`, `requiredMessage?: string` (default `"Choose an option."`), `searchDelay?: number` (default `150`), `searchHintLabel?: ((minimum: number) => string)`, `value?: ReferenceSelectOption | null`.
+- `ReferenceSelect` accepts `aria-describedby?: string`, `aria-label?: string`, `aria-labelledby?: string`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `clearLabel?: string` (default `"Clear selection"`), `decoration?: ControlDecoration`, `defaultOpen?: boolean` (default `false`), `disabled?: boolean`, `hasMore?: boolean` (default `false`), `id?: string`, `invalid?: boolean`, `messages?: Partial<ReferenceSelectMessages>`, `minSearchLength?: number` (default `3`), `multiple?: true | false`, `name?: string`, `onLoadMore: () => void`, `onOpenChange?: ((open: boolean) => void)`, `onSearch: (query: string) => void`, `onValueChange: ((value: ReferenceSelectOption[]) => void) | ((value: ReferenceSelectOption | null) => void)`, `options: readonly ReferenceSelectOption[]`, `pending?: boolean` (default `false`), `pendingLabel?: string` (default `"Loading…"`), `placeholder?: string`, `readonly?: boolean`, `required?: boolean`, `requiredMessage?: string` (default `"Choose an option."`), `searchDelay?: number` (default `150`), `searchHintLabel?: ((minimum: number) => string)`, `value?: readonly ReferenceSelectOption[] | ReferenceSelectOption | null`.
 
 Aliases include `@wfe/components#ReferenceSelect`.
 
-- `select` accepts `ReferenceSelectOption | null`. `onValueChange` reports the change.
+- `select` accepts `ReferenceSelectOption | null in single mode, ReferenceSelectOption[] in multiple mode`. `onValueChange` reports the change.
 - `search` accepts `string`. `onSearch` reports the change.
 - `loadMore` accepts `void`. `onLoadMore` reports the change.
 
@@ -1740,7 +1751,7 @@ export function Example() {
 
 `@wfe/components/select`. Gallery ID `choices`. [Select and combobox preview source](../examples/components/gallery/MatchingChoices.tsx)
 
-Name the trigger with Select.Label or an explicit ARIA name. Select.Value displays the selected option.
+Name the trigger with Select.Label or an explicit ARIA name. Select.Value displays the selected option. The popup shows up to 10 rows before the list scrolls.
 
 Required parts include `Select.Trigger`, `Select.Content`, `Select.Listbox`.
 Slots include `select-root`, `select-trigger`, `select-value`, `select-icon`, `select-label`, `select-description`, `select-error-message`, `select-content`, `select-listbox`, `select-item`, `select-item-label`, `select-item-description`, `select-item-indicator`, `select-section`, `select-arrow`, `select-hidden-select`, `select-status`, `select-footer`.
@@ -1905,7 +1916,7 @@ export function Example() {
 }
 ```
 
-- `ShellView` accepts `audienceLabel?: string`, `bindings: Readonly<{ audience: Accessor<ShellAudienceId<D>>; route: Accessor<ShellRouteId<D>>; href: (route: ShellRouteId<D>) => string; views: Readonly<{ [Id in ShellViewId<D>]: Component<Readonly<{ audience: D["audiences"][number]; route: D["routes"][number]; }>>; }>; onAudienceChange: (requested: ShellAudienceId<D>) => void; onNavigate: (requested: ShellRouteId<D>) => void; }>`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `closeLabel?: string`, `context?: ((controls: DashboardNavigation) => Element)`, `contextCloseLabel?: string`, `contextLabel?: string`, `contextToggleLabel?: string`, `density?: "comfortable" | "compact"`, `description: D`, `footer?: Element`, `footerLabel?: string`, `header?: Element`, `mainLabel?: string`, `messages?: Partial<ShellMessages>`, `navigation?: false | ((controls: DashboardNavigation) => Element)`, `navigationLabel?: string`, `scroll?: "content" | "main"`, `style?: CSSProperties`, `theme?: "dark"`, `toggleLabel?: string`.
+- `ShellView` accepts `audienceLabel?: string`, `bindings: Readonly<{ audience: Accessor<ShellAudienceId<D>>; route: Accessor<ShellRouteId<D>>; href: (route: ShellRouteId<D>) => string; views: Readonly<{ [Id in ShellViewId<D>]: Component<Readonly<{ audience: D["audiences"][number]; route: D["routes"][number]; }>>; }>; onAudienceChange: (requested: ShellAudienceId<D>) => void; onNavigate: (requested: ShellRouteId<D>) => void; }>`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `closeLabel?: string`, `context?: ((controls: DashboardNavigation) => Element)`, `contextCloseLabel?: string`, `contextLabel?: string`, `contextToggleLabel?: string`, `density?: "comfortable" | "compact"`, `description: D`, `footer?: Element`, `footerLabel?: string`, `header?: Element`, `mainLabel?: string`, `messages?: Partial<ShellMessages>`, `navigation?: false | ((controls: DashboardNavigation) => Element)`, `navigationCollapsed?: boolean`, `navigationLabel?: string`, `onNavigationCollapsedChange?: ((collapsed: boolean) => void)`, `scroll?: "content" | "main"`, `style?: CSSProperties`, `theme?: "dark"`, `toggleLabel?: string`.
 - `defineShell` has type `<const D extends ShellDescription>(description: D) => D`.
 - `shellMessages` has type `Readonly<ShellMessages>`.
 
@@ -1919,7 +1930,8 @@ export function Example() {
 State attributes include `data-compact`, `data-text-only`, `data-ui-active`.
 
 ```tsx
-import { SidebarGroup, SidebarLink } from '@wfe/components/layout'
+import { SidebarGroup } from '@wfe/components/sidebar-group'
+import { SidebarLink } from '@wfe/components/sidebar-link'
 
 export function Example() {
   return (
@@ -1940,7 +1952,7 @@ export function Example() {
 - `SidebarLink` accepts `active?: boolean`, `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `closeGroup?: (() => void)`, `closeNavigation?: (() => void)`, `focusTarget?: (() => HTMLElement | null | undefined)`, `href: string`, `id?: string | RemoveAttribute`, `name?: string | RemoveAttribute`, `onBlur?: FocusEventHandlerUnion<HTMLAnchorElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLAnchorElement, Event>`, `onClick?: EventHandlerUnion<HTMLAnchorElement, MouseEvent, EventHandler<HTMLAnchorElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLAnchorElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLAnchorElement, InputEvent>`, `onSelect?: ((event: MouseEvent & { currentTarget: HTMLAnchorElement; target: Element; }) => void)`, `scrollTarget?: (() => HTMLElement | null | undefined)`, `type?: string | RemoveAttribute`.
 - `SidebarContextSwitcher` accepts `compact?: boolean`, `disabled?: boolean`, `emptyLabel?: string` (default `"No matching contexts"`), `icon?: Element`, `label?: string` (default `"Change context"`), `locale?: string`, `onValueChange: (context: SidebarContext) => void`, `options: readonly SidebarContext[]`, `parent?: SidebarContext`, `parentLabel?: string` (default `"Up one level"`), `searchLabel?: string` (default `"Search contexts"`), `value: SidebarContext`.
 
-Aliases include `@wfe/components#SidebarContextSwitcher`, `@wfe/components#SidebarGroup`, `@wfe/components#SidebarLink`.
+Aliases include `@wfe/components#SidebarContextSwitcher`, `@wfe/components#SidebarGroup`, `@wfe/components#SidebarLink`, `@wfe/components/sidebar-group#SidebarGroup`, `@wfe/components/sidebar-link#SidebarLink`.
 
 - `expand` accepts `void`. `SidebarGroup.onOpenChange` reports the change.
 - `collapse` accepts `void`. `SidebarGroup.onOpenChange` reports the change.
@@ -2004,7 +2016,7 @@ export function Example() {
 - `StatusTile` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `currency?: string`, `dateFormat?: string`, `detail?: string`, `format?: "boolean-symbol" | "boolean-text" | "currency" | "date" | "date-iso" | "date-long" | "date-short" | "datetime" | "datetime-iso" | "number-decimal" | "number-grouped" | "number-plain" | "short-hash"`, `id?: string | RemoveAttribute`, `label: string`, `locale?: string`, `messages?: Partial<StatusTileMessages>`, `onBlur?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLDivElement, Event>`, `onClick?: EventHandlerUnion<HTMLDivElement, MouseEvent, EventHandler<HTMLDivElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLDivElement, InputEvent>`, `state: StatusTileState`, `timeFormat?: TimeInputFormat`, `timeZone?: string`, `value: unknown`.
 - `TileRow` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `children?: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `columns?: { narrow: number; medium: number; wide: number; }`, `gap?: "default" | "layout"`, `id?: string | RemoveAttribute`, `minPanelWidth?: string`, `onBlur?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLDivElement, Event>`, `onClick?: EventHandlerUnion<HTMLDivElement, MouseEvent, EventHandler<HTMLDivElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLDivElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLDivElement, InputEvent>`.
 
-Aliases include `@wfe/components#DashboardGrid`, `@wfe/components/layout#DashboardGrid`.
+Aliases include `@wfe/components#DashboardGrid`, `@wfe/components/layout#DashboardGrid`, `@wfe/components/dashboard#DashboardGrid`.
 
 ## StepList
 
@@ -2037,12 +2049,12 @@ export function Example() {
 
 ## SummaryList
 
-`@wfe/components`. Gallery ID `summary-list`. [Summary list preview source](../examples/components/gallery/FlowExamples.tsx)
+`@wfe/components/summary-list`. Gallery ID `summary-list`. [Summary list preview source](../examples/components/gallery/FlowExamples.tsx)
 
 State attributes include `data-ui-text`.
 
 ```tsx
-import { SummaryList } from '@wfe/components'
+import { SummaryList } from '@wfe/components/summary-list'
 
 export function Example() {
   return <SummaryList items={[{ label: 'Status', value: 'Active' }]} />
@@ -2050,6 +2062,8 @@ export function Example() {
 ```
 
 - `SummaryList` accepts `aria-describedby?: string | RemoveAttribute`, `aria-label?: string | RemoveAttribute`, `aria-labelledby?: string | RemoveAttribute`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `id?: string | RemoveAttribute`, `items: readonly Readonly<{ label: Element; value: Element; }>[]`, `onBlur?: FocusEventHandlerUnion<HTMLDListElement, FocusEvent>`, `onChange?: ChangeEventHandlerUnion<HTMLDListElement, Event>`, `onClick?: EventHandlerUnion<HTMLDListElement, MouseEvent, EventHandler<HTMLDListElement, MouseEvent>>`, `onFocus?: FocusEventHandlerUnion<HTMLDListElement, FocusEvent>`, `onInput?: InputEventHandlerUnion<HTMLDListElement, InputEvent>`.
+
+Aliases include `@wfe/components#SummaryList`.
 
 ## Switch
 
@@ -2153,7 +2167,7 @@ export const workerHelpers = { precache, skipWaitingMessage }
 
 `@wfe/components/table`. Gallery ID `table`. [Table preview source](../examples/shared/controls/Recipes.tsx)
 
-Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)
+Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find View actions beside the saved view picker. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)
 
 ```tsx
 import { createTable, ReadOnlyTable } from '@wfe/components/table'
@@ -2167,33 +2181,112 @@ export function Example() {
 }
 ```
 
-- `Table` accepts `accessibleLabel?: string`, `ariaSort?: ((column: NativeColumn<T, M>) => "ascending" | "descending" | "none" | "other" | RemoveAttribute)`, `canToggleGroup?: (() => boolean)`, `caption?: string`, `cellWrap?: TableCellWrap`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `displayKeys?: readonly string[]`, `elementRef?: ((element: HTMLTableElement) => void)`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `groupLabel?: ((id: string) => string)`, `grouped?: boolean`, `header?: ((column: NativeColumn<T, M>) => Element)`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leading?: TableEdge`, `leadingColumns?: readonly TableEdge[]`, `loadMore?: TableLoadMore`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onGroupCell?: (() => void)`, `onGroupCleanup?: (() => void)`, `onGroupMount?: (() => void)`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRow?: ((id: string, grouped: boolean) => Element)`, `rowIds?: readonly string[]`, `selection?: { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `summaryHeader?: ((column: NativeColumn<T, M>) => Element)`, `table: NativeTable<T, M>`, `trailing?: TableEdge`, `width?: number`.
-- `ReadOnlyTable` accepts `actions?: Element`, `bulkActions?: Element`, `cellWrap?: TableCellWrap`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `clientPagination?: TableClientPagination`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `configuration?: Element`, `controls?: { sorting?: boolean | undefined; filtering?: boolean | undefined; search?: boolean | undefined; grouping?: boolean | undefined; columnReordering?: boolean | undefined; columnVisibility?: boolean | undefined; alignment?: boolean | undefined; }`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsPlacement?: TableControlsPlacement`, `controlsResizable?: boolean`, `controlsSize?: number`, `datePickerMessages?: Partial<DatePickerMessages>`, `defaultControlsCollapsed?: boolean`, `defaultControlsPlacement?: TableControlsPlacement`, `defaultControlsSize?: number`, `emptyResults?: ((state: TableEmptyResults) => Element)`, `extraFilters?: Element`, `fill?: boolean`, `filter?: ((column: NativeColumn<T, M>) => TableColumnFilterConfig | undefined)`, `filterKind?: ((column: NativeColumn<T, M>) => "boolean" | "date-range" | "text")`, `filterMode?: "live" | "staged"`, `filterable?: ((column: NativeColumn<T, M>) => boolean)`, `filtersActive?: boolean`, `footerEnabled?: boolean`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatting?: Element`, `groupable?: ((id: string) => boolean)`, `headerEnabled?: boolean`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leadingColumn?: TableLeadingColumn<T>`, `loadMore?: TableLoadMore`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onApplyFilters?: ((criteria: TableFilterCriteria) => void)`, `onClearFilters?: (() => void)`, `onColumnAlignmentChange?: ((id: string, alignment: TableColumnAlignment) => void)`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `pagination?: TablePaginationProps`, `refreshEnabled?: boolean`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRowActions?: ((row: NativeRow<T>) => Element)`, `rowActions?: ((row: NativeRow<T>, context: TableRowActionContext) => readonly TableRowAction[] | undefined)`, `rowDetails?: TableRowDetails`, `rowSelection?: TableRowSelection`, `savedViews?: { choices: readonly SelectChoice[]; value: string; onChange: (value: string) => void; label?: string | undefined; }`, `scrollRef?: ((element: HTMLDivElement) => void)`, `search?: { label?: string | undefined; placeholder?: string | undefined; }`, `selection?: true | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `sortable?: ((column: NativeColumn<T, M>) => boolean)`, `table: NativeTable<T, M>`, `title?: string`, `titleVisible?: boolean`, `toolbarActions?: Element`, `toolbarLayout?: "wrap"`, `views?: ReadOnlyTableViewsOptions`, `width?: number`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
-- `TableWorkspace` accepts `children: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `closeLabel?: string`, `controls: Element`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsHeader?: Element`, `controlsLabel?: string`, `controlsPlacement?: TableControlsPlacement`, `controlsRef?: ((handle: TableControlsHandle) => void)`, `controlsResizable?: boolean`, `controlsSize?: number`, `defaultControlsCollapsed?: boolean` (default `false`), `defaultControlsPlacement?: TableControlsPlacement` (default `"left"`), `defaultControlsSize?: number`, `fill?: boolean`, `footer?: Element`, `footerActions?: Element`, `footerEnabled?: boolean`, `headerEnabled?: boolean`, `label?: string`, `messages?: Partial<TableMessages>`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `resultsHeader?: Element`, `style?: CSSProperties`, `toggleLabel?: string`, `toolbarLayout?: "wrap"`, `views?: TableWorkspaceViewsOptions`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
+- `Table` accepts `accessibleLabel?: string`, `ariaSort?: ((column: NativeColumn<T, M>) => "ascending" | "descending" | "none" | "other" | RemoveAttribute)`, `canToggleGroup?: (() => boolean)`, `caption?: string`, `cellWrap?: TableCellWrap`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `displayKeys?: readonly string[]`, `elementRef?: ((element: HTMLTableElement) => void)`, `features?: readonly TableFeatureSlots<NativeColumn<T, M>, NativeCell<T, M>>[]`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `groupLabel?: ((id: string) => string)`, `grouped?: boolean`, `header?: ((column: NativeColumn<T, M>) => Element)`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leading?: TableEdge`, `leadingColumns?: readonly TableEdge[]`, `loadMore?: TableLoadMore`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onGroupCell?: (() => void)`, `onGroupCleanup?: (() => void)`, `onGroupMount?: (() => void)`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRow?: ((id: string, grouped: boolean) => Element)`, `rowIds?: readonly string[]`, `selection?: false | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `summaryHeader?: ((column: NativeColumn<T, M>) => Element)`, `table: NativeTable<T, M>`, `trailing?: TableEdge`, `width?: number`.
+- `ReadOnlyTable` accepts `actions?: Element`, `bulkActions?: Element`, `cellWrap?: TableCellWrap`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `clientPagination?: TableClientPagination`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `configuration?: Element`, `controls?: { sorting?: boolean | undefined; filtering?: boolean | undefined; search?: boolean | undefined; grouping?: boolean | undefined; columnReordering?: boolean | undefined; columnVisibility?: boolean | undefined; alignment?: boolean | undefined; }`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsPlacement?: TableControlsPlacement`, `controlsResizable?: boolean`, `controlsSize?: number`, `datePickerMessages?: Partial<DatePickerMessages>`, `defaultControlsCollapsed?: boolean`, `defaultControlsPlacement?: TableControlsPlacement`, `defaultControlsSize?: number`, `emptyResults?: ((state: TableEmptyResults) => Element)`, `extraFilters?: Element`, `fill?: boolean`, `filter?: ((column: NativeColumn<T, M>) => TableColumnFilterConfig | undefined)`, `filterKind?: ((column: NativeColumn<T, M>) => "boolean" | "date-range" | "text")`, `filterMode?: "live" | "staged"`, `filterable?: ((column: NativeColumn<T, M>) => boolean)`, `filtersActive?: boolean`, `footerEnabled?: boolean`, `formatSummary?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `formatting?: Element`, `groupable?: ((id: string) => boolean)`, `headerEnabled?: boolean`, `headerEnd?: ((column: NativeColumn<T, M>) => Element)`, `label?: ((column: NativeColumn<T, M>) => string)`, `leadingColumn?: TableLeadingColumn<T>`, `loadMore?: TableLoadMore`, `messages?: Partial<TableMessages>`, `minWidth?: string | number`, `onApplyFilters?: ((criteria: TableFilterCriteria) => void)`, `onClearFilters?: (() => void)`, `onColumnAlignmentChange?: ((id: string, alignment: TableColumnAlignment) => void)`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `pagination?: TablePaginationProps`, `refreshEnabled?: boolean`, `renderBody?: (() => Element)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `renderRowActions?: ((row: NativeRow<T>) => Element)`, `rowActions?: ((row: NativeRow<T>, context: TableRowActionContext) => readonly TableRowAction[] | undefined)`, `rowDetails?: TableRowDetails`, `rowSelection?: TableRowSelection`, `savedViews?: { choices: readonly SelectChoice[]; value: string; onChange: (value: string) => void; label?: string | undefined; }`, `scrollRef?: ((element: HTMLDivElement) => void)`, `search?: { label?: string | undefined; placeholder?: string | undefined; }`, `selection?: boolean | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: "all" | "cells" | "columns" | "rows" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }`, `sortable?: ((column: NativeColumn<T, M>) => boolean)`, `table: NativeTable<T, M>`, `title?: string`, `titleVisible?: boolean`, `toolbarActions?: Element`, `toolbarLayout?: "wrap"`, `views?: ReadOnlyTableViewsOptions`, `width?: number`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
+- `TableWorkspace` accepts `children: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `closeLabel?: string`, `controls: Element`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsHeader?: Element`, `controlsLabel?: string`, `controlsPlacement?: TableControlsPlacement`, `controlsRef?: ((handle: TableControlsHandle) => void)`, `controlsResizable?: boolean`, `controlsSize?: number`, `defaultControlsCollapsed?: boolean` (default `true`), `defaultControlsPlacement?: TableControlsPlacement` (default `"left"`), `defaultControlsSize?: number`, `deferControls?: boolean`, `fill?: boolean`, `footer?: Element`, `footerActions?: Element`, `footerEnabled?: boolean`, `headerEnabled?: boolean`, `label?: string`, `messages?: Partial<TableMessages>`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `resultsHeader?: Element`, `style?: CSSProperties`, `toggleLabel?: string`, `toolbarLayout?: "wrap"`, `views?: TableWorkspaceViewsOptions`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
 - `TableChoiceEditor` accepts `choices: readonly Choice[]`, `describedBy?: string`, `disabled: boolean`, `editorId?: string`, `invalid: boolean`, `label: string`, `onFocus?: (() => void)`, `onValueChange: (value: string) => void`, `ownerId?: string`, `placeholder?: string`, `value: string`.
 - `TableColumnFilter` accepts `clearLabel?: string`, `config: C`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `label: string`, `messages?: Partial<TableMessages>`, `onEscape?: (() => void)`, `onValueChange: (value: FilterValueForKind<NoInfer<C["kind"]>> | undefined) => void`, `value: FilterValueForKind<NoInfer<C["kind"]>> | undefined`.
 - `TableColumnMove` accepts `disabled?: boolean`, `id: string`, `ids: readonly string[]`, `label: string`, `messages?: Partial<TableMessages>`, `onActivity?: ((event: "cancel" | "end" | "move" | "start", listeners: number) => void)`, `onMove: (destination: ColumnDestination) => void`, `scope?: SortableScope`.
 - `TableColumnResize` accepts `disabled?: boolean`, `label: string`, `max: number`, `messages?: Partial<TableMessages>`, `min: number`, `onActivity?: ((event: "cancel" | "change" | "end" | "move" | "start", listeners: number) => void)`, `onSizeChange: (size: number) => void`, `size: number`.
 - `TableControlSection` accepts `children: Element`, `defaultOpen?: boolean`, `summary?: string`, `title: string`.
-- `TableDateFilter` accepts `clearEndLabel?: string`, `clearStartLabel?: string`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `endLabel?: string`, `label: string`, `messages?: Partial<TableMessages>`, `onValueChange: (value: TableDateRange | undefined) => void`, `startLabel?: string`, `value: TableDateRange | undefined`.
+- `TableDateFilter` accepts `clearEndLabel?: string`, `clearLabel?: string`, `clearStartLabel?: string`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `endLabel?: string`, `label: string`, `messages?: Partial<TableMessages>`, `onValueChange: (value: TableDateRange | undefined) => void`, `startLabel?: string`, `value: TableDateRange | undefined`.
 - `TableDetailRow` accepts `children: Element`, `columnSpan: number`, `expanded: boolean`, `id: string`, `ref?: ((element: HTMLTableRowElement) => void)`, `restoreFocus?: (() => HTMLElement | undefined)`, `rowId: string`.
 - `TableDetailToggle` accepts `children?: Element`, `contentId: string`, `describedBy?: string`, `disabled?: boolean`, `expanded: boolean`, `label?: string`, `messages?: Partial<TableMessages>`, `onExpandedChange: (expanded: boolean) => void`, `ref?: ((element: HTMLButtonElement) => void)`, `rowId: string`.
 - `TableFilter` accepts `choices?: readonly { value: string; label: string; disabled?: boolean | undefined; }[]`, `clearLabel?: string`, `controlRef?: ((node: HTMLButtonElement | HTMLInputElement) => void)`, `disabled?: boolean`, `hideLabel?: boolean`, `inputRef?: ((node: HTMLInputElement) => void)`, `kind?: "boolean" | "text"`, `label: string`, `messages?: Partial<TableMessages>`, `onEscape?: (() => void)`, `onValueChange: (value: string) => void`, `placeholder?: string`, `search?: boolean`, `value: string`.
 - `TableFormatting` accepts `columns: readonly { id: string; label: string; kind: "boolean" | "date" | "datetime" | "number"; }[]`, `disabled?: boolean`, `messages?: Partial<TableMessages>`, `onValueChange: (columnId: string, format: "boolean-symbol" | "boolean-text" | "currency" | "date" | "date-iso" | "date-long" | "date-short" | "datetime" | "datetime-iso" | "number-decimal" | "number-grouped" | "number-plain" | "short-hash") => void`, `value: Readonly<Record<string, "boolean-symbol" | "boolean-text" | "currency" | "date" | "date-iso" | "date-long" | "date-short" | "datetime" | "datetime-iso" | "number-decimal" | "number-grouped" | "number-plain" | "short-hash" | undefined>>`.
-- `TableGrouping` accepts `configureGrouping?: ((ids: string[]) => void)`, `disabled?: boolean`, `groupable: (id: string) => boolean`, `label: (id: string) => string`, `messages?: Partial<TableMessages>`, `setSummary?: ((id: string, value: string) => void)`, `summary?: ((id: string) => string | undefined)`, `summaryChoices?: ((id: string) => readonly { value: string; label: string; }[] | undefined)`, `summaryHelp?: Element`, `table: NativeTable<T, M>`.
+- `TableGrouping` accepts `configureGrouping?: ((ids: string[]) => void)`, `disabled?: boolean`, `groupable: (id: string) => boolean`, `label: (id: string) => string`, `messages?: Partial<TableMessages>`, `setSummary?: ((id: string, value: string) => void)`, `summary?: ((id: string) => string | undefined)`, `summaryChoices?: ((id: string) => readonly { value: string; label: string; }[] | undefined)`, `summaryHelp?: Element`, `table: Pick<NativeTable<T, M>, "setGroupSorting" | "setGrouping" | "toggleAllGroupsExpanded"> & Partial<Pick<NativeTable<T, M>, "setGroupAggregations">> & { getSourceIds?: (() => readonly string[]) | undefined; getRowIds?: (() => readonly string[]) | undefined; getValue?: ((rowId: string, columnId: string) => unknown) | undefined; } & { getColumns: () => readonly Pick<NativeColumn<T, M>, "columnDef" | "id">[]; state: Pick<Readonly<NativeTableState>, "groupSorting" | "grouping"> & Partial<Pick<Readonly<NativeTableState>, "groupAggregations">>; }`.
 - `TableHeaderFilter` accepts `choices?: readonly { value: string; label: string; disabled?: boolean | undefined; }[]`, `clearLabel?: string`, `columnId: string`, `columnLabel: string`, `config?: C`, `controlRef?: ((node: HTMLButtonElement | HTMLInputElement) => void)`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `hideLabel?: boolean`, `inputRef?: ((node: HTMLInputElement) => void)`, `kind?: "boolean" | "text"`, `label: string`, `messages?: Partial<TableMessages>`, `onEscape?: (() => void)`, `onRemovalFocus?: (() => void)`, `onValueChange: ((value: string) => void) | ((value: FilterValueForKind<NoInfer<C["kind"]>> | undefined) => void)`, `placeholder?: string`, `search?: boolean`, `triggerRef?: ((node: HTMLButtonElement) => void)`, `value: string | FilterValueForKind<NoInfer<C["kind"]>> | undefined`.
 - `TableHeaderName` accepts `label: string`, `messages?: Partial<TableMessages>`, `onRename: (label: string) => void`, `onSort: () => void`, `sorted: "asc" | "desc" | false`, `sortingDisabled?: boolean`.
 - `TablePagination` accepts `hasNext: boolean`, `hasPrevious: boolean`, `label?: string`, `messages?: Partial<TableMessages>`, `onNext: () => void`, `onPrevious: () => void`, `pageSize?: TablePageSize`, `pending?: boolean`, `status?: string`, `totalRows?: number`.
 - `TableRow` accepts `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `detail?: (() => Element)`, `formatValue?: ((value: unknown, column: NativeColumn<T, M>) => Element)`, `id: string`, `leading?: (() => Element)`, `onCell?: (() => void)`, `renderCell?: ((cell: NativeCell<T, M>) => Element)`, `table: NativeTable<T, M>`, `trailing?: (() => Element)`.
 - `TableSort` accepts `accessibleLabel?: string`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `disabled?: boolean`, `label: string`, `messages?: Partial<TableMessages>`, `onSort: (multi: boolean) => void`, `sorted: "asc" | "desc" | false`, `unsortedMark?: string` (default `"↕"`).
 - `createTable` has type `<T, TMeta = unknown>(options: NativeTableOptions<T, TMeta>) => NativeTable<T, TMeta>`.
+- `matchesReferenceFilter` has type `(value: unknown, filter: unknown) => boolean`.
 
-Aliases include `@wfe/components#ReadOnlyTable`, `@wfe/components#Table`, `@wfe/components#TableChoiceEditor`, `@wfe/components#TableColumnFilter`, `@wfe/components#TableColumnMove`, `@wfe/components#TableColumnResize`, `@wfe/components#TableControlSection`, `@wfe/components#TableDateFilter`, `@wfe/components#TableDetailRow`, `@wfe/components#TableDetailToggle`, `@wfe/components#TableFilter`, `@wfe/components#TableFormatting`, `@wfe/components#TableGrouping`, `@wfe/components#TableHeaderFilter`, `@wfe/components#TableHeaderName`, `@wfe/components#TablePagination`, `@wfe/components#TableRow`, `@wfe/components#TableSort`, `@wfe/components#TableWorkspace`.
+Aliases include `@wfe/components#ReadOnlyTable`, `@wfe/components#Table`, `@wfe/components#TableChoiceEditor`, `@wfe/components#TableColumnFilter`, `@wfe/components#TableColumnMove`, `@wfe/components#TableColumnResize`, `@wfe/components#TableControlSection`, `@wfe/components#TableDateFilter`, `@wfe/components#TableDetailRow`, `@wfe/components#TableDetailToggle`, `@wfe/components#TableFilter`, `@wfe/components#TableFormatting`, `@wfe/components#TableGrouping`, `@wfe/components#TableHeaderFilter`, `@wfe/components#TableHeaderName`, `@wfe/components#TablePagination`, `@wfe/components#TableRow`, `@wfe/components#TableSort`, `@wfe/components#TableWorkspace`, `@wfe/components/table/sort#TableSort`, `@wfe/components/table/controls-pane#TableControlSection`, `@wfe/components/table/column-filters#TableColumnFilter`, `@wfe/components/table/column-filters#TableHeaderFilter`, `@wfe/components/table/grouping#TableGrouping`, `@wfe/components/table/column-order#TableColumnMove`, `@wfe/components/table/resize#TableColumnResize`, `@wfe/components/table/formatting#TableFormatting`, `@wfe/components/table/client-pagination#TablePagination`, `@wfe/components/table/details#TableDetailRow`, `@wfe/components/table/details#TableDetailToggle`, `@wfe/components/table/editing#TableChoiceEditor`.
 
 - `applyFilters` accepts `void`. `ReadOnlyTable.onApplyFilters` reports the change.
 - `loadMoreRows` accepts `void`. `Table.loadMore.onLoadMore` reports the change.
 - `clearFilters` accepts `void`. `ReadOnlyTable.onClearFilters` reports the change.
 - `alignColumn` accepts `{ id: string; alignment: TableColumnAlignment }`. `ReadOnlyTable.onColumnAlignmentChange` reports the change.
+
+## TableColumnFilters
+
+`@wfe/components/table/column-filters`. [Example](../examples/inventory/Tables.tsx)
+
+Use `stagedFilters` to apply column filters and search together.
+
+```tsx
+import { createSignal } from 'solid-js'
+import { TableFilter } from '@wfe/components/table/column-filters'
+
+export function Example() {
+  const [filter, setFilter] = createSignal('')
+  return (
+    <TableFilter label="Product" value={filter()} onValueChange={setFilter} />
+  )
+}
+```
+
+- `TableFilter` accepts `choices?: readonly { value: string; label: string; disabled?: boolean | undefined; }[]`, `clearLabel?: string`, `controlRef?: ((node: HTMLButtonElement | HTMLInputElement) => void)`, `disabled?: boolean`, `hideLabel?: boolean`, `inputRef?: ((node: HTMLInputElement) => void)`, `kind?: "boolean" | "text"`, `label: string`, `messages?: Partial<TableMessages>`, `onEscape?: (() => void)`, `onValueChange: (value: string) => void`, `placeholder?: string`, `search?: boolean`, `value: string`.
+- `TableDateFilter` accepts `clearEndLabel?: string`, `clearLabel?: string`, `clearStartLabel?: string`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `endLabel?: string`, `label: string`, `messages?: Partial<TableMessages>`, `onValueChange: (value: TableDateRange | undefined) => void`, `startLabel?: string`, `value: TableDateRange | undefined`.
+- `TableColumnFilter` accepts `clearLabel?: string`, `config: C`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `label: string`, `messages?: Partial<TableMessages>`, `onEscape?: (() => void)`, `onValueChange: (value: FilterValueForKind<NoInfer<C["kind"]>> | undefined) => void`, `value: FilterValueForKind<NoInfer<C["kind"]>> | undefined`.
+- `TableHeaderFilter` accepts `choices?: readonly { value: string; label: string; disabled?: boolean | undefined; }[]`, `clearLabel?: string`, `columnId: string`, `columnLabel: string`, `config?: C`, `controlRef?: ((node: HTMLButtonElement | HTMLInputElement) => void)`, `datePickerMessages?: Partial<DatePickerMessages>`, `disabled?: boolean`, `hideLabel?: boolean`, `inputRef?: ((node: HTMLInputElement) => void)`, `kind?: "boolean" | "text"`, `label: string`, `messages?: Partial<TableMessages>`, `onEscape?: (() => void)`, `onRemovalFocus?: (() => void)`, `onValueChange: ((value: string) => void) | ((value: FilterValueForKind<NoInfer<C["kind"]>> | undefined) => void)`, `placeholder?: string`, `search?: boolean`, `triggerRef?: ((node: HTMLButtonElement) => void)`, `value: string | FilterValueForKind<NoInfer<C["kind"]>> | undefined`.
+- `columnFilters` has type `<T, M = unknown>(configuration: { value?: { id: string; value: unknown; }[] | undefined; defaultValue?: { id: string; value: unknown; }[] | undefined; manual?: boolean | undefined; onChange?: ((value: { id: string; value: unknown; }[]) => void) | undefined; editors?: Readonly<Record<string, (props: { column: CoreColumn<T, M>; value: unknown; onValueChange: (value: unknown) => void; }) => Element>> | undefined; }) => TableFeature<CoreColumn<T, M>, CoreCell<T, M>>`.
+- `stagedFilters` has type `<T, M = unknown>(configuration: { criteria: TableFilterCriteria; onApply: (criteria: TableFilterCriteria) => void; filter?: ((column: CoreColumn<T, M>) => TableColumnFilterConfig | undefined) | undefined; extraFilters?: Element; controlsRef?: (() => TableControlsHandle | undefined) | undefined; messages?: Partial<TableMessages> | undefined; manual?: boolean | undefined; searchScope?: "all" | "visible" | undefined; emptyResults?: ((state: { filtered: boolean; clearFilters: () => void; }) => Element) | undefined; }) => TableFeature<CoreColumn<T, M>, CoreCell<T, M>>`.
+
+Aliases include `@wfe/components#TableColumnFilter`, `@wfe/components#TableHeaderFilter`, `@wfe/components/table#TableColumnFilter`, `@wfe/components/table#TableHeaderFilter`.
+
+## TableControlsPane
+
+`@wfe/components/table/controls-pane`. [Example](../examples/shared/controls/TableWorkspaceExample.tsx)
+
+```tsx
+import {
+  ControlsPane,
+  TableControlSection,
+} from '@wfe/components/table/controls-pane'
+import { Input } from '@wfe/components'
+
+export function Example() {
+  return (
+    <ControlsPane
+      controls={
+        <TableControlSection title="Filters">
+          <Input aria-label="Search records" />
+        </TableControlSection>
+      }
+    >
+      <p>Record results</p>
+    </ControlsPane>
+  )
+}
+```
+
+- `ControlsPane` accepts `bindViews?: TablePaneViewBinding`, `children: Element`, `class?: string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null`, `closeLabel?: string`, `controls: Element`, `controlsCollapsed?: boolean`, `controlsEnabled?: boolean`, `controlsHeader?: Element`, `controlsLabel?: string`, `controlsPlacement?: TableControlsPlacement`, `controlsRef?: ((handle: TableControlsHandle) => void)`, `controlsResizable?: boolean`, `controlsSize?: number`, `defaultControlsCollapsed?: boolean`, `defaultControlsPlacement?: TableControlsPlacement`, `defaultControlsSize?: number`, `deferControls?: boolean`, `fill?: boolean`, `footer?: Element`, `footerActions?: Element`, `footerEnabled?: boolean`, `headerEnabled?: boolean`, `label?: string`, `messages?: Partial<TableMessages>`, `onControlsCollapsedChange?: ((collapsed: boolean) => void)`, `onControlsPlacementChange?: ((placement: TableControlsPlacement) => void)`, `onControlsSizeChange?: ((size: number) => void)`, `resultsHeader?: Element`, `style?: CSSProperties`, `toggleLabel?: string`, `toolbarLayout?: "wrap"`. Controlled and uncontrolled pairs include `controlsCollapsed` / `defaultControlsCollapsed` / `onControlsCollapsedChange`, `controlsPlacement` / `defaultControlsPlacement` / `onControlsPlacementChange`, `controlsSize` / `defaultControlsSize` / `onControlsSizeChange`.
+- `controlsPane` has type `<C extends DisplayColumn, V extends DisplayCell<C>>(configuration?: (Partial<Omit<ControlsPaneProps, "children">> & { resultsLabel?: string | undefined; }) | undefined) => TableFeature<C, V, "layout">`.
+
+## TableCore
+
+`@wfe/components/table/core`. Gallery ID `display-table`. [Display-only table preview source](../examples/components/gallery/DisplayTableExample.tsx)
+
+Register `grouping()` to show group rows and column summaries. Register `views()` to save the summary choices. [Group aggregates](tables.md#group-aggregates)
+
+```tsx
+import { createTableCore, DisplayTable } from '@wfe/components/table/core'
+
+export function Example() {
+  const table = createTableCore({
+    source: { ids: () => ['ada'], get: () => ({ name: 'Ada' }) },
+    columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],
+  })
+  return <DisplayTable table={table} caption="Records" />
+}
+```
+
+- `DisplayTable` accepts `accessibleLabel?: string`, `ariaSort?: ((column: C) => "ascending" | "descending" | "none" | "other" | RemoveAttribute)`, `beforeTable?: (() => Element)`, `bodyEnd?: (() => Element)`, `caption?: string`, `cellWrap?: TableCellWrap`, `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `columnWidths?: Readonly<Record<string, string | number | undefined>>`, `description?: string`, `elementRef?: ((element: HTMLTableElement) => void)`, `emptyResults?: (() => Element)`, `features?: readonly TableFeatureSlots<C, V>[]`, `formatValue?: ((value: unknown, column: C) => Element)`, `header?: ((column: C) => Element)`, `headerEnd?: ((column: C) => Element)`, `headerStart?: ((column: C) => Element)`, `label?: ((column: C) => string)`, `leading?: TableEdge`, `leadingColumns?: readonly TableEdge[]`, `minWidth?: string | number`, `renderBody?: (() => Element)`, `renderCell?: ((cell: V) => Element)`, `renderRow?: ((id: string) => Element)`, `rowIds?: readonly string[]`, `rowLeading?: ((id: string) => Element)`, `rowTrailing?: ((id: string) => Element)`, `summaryHeader?: ((column: C) => Element)`, `tabIndex?: number`, `table: DisplayController<C, V>`, `trailing?: TableEdge`, `width?: number`.
+- `DisplayRow` accepts `columnAlignment?: Readonly<Record<string, TableColumnAlignment | undefined>>`, `detail?: (() => Element)`, `formatValue?: ((value: unknown, column: C) => Element)`, `id: string`, `leading?: (() => Element)`, `onCell?: (() => void)`, `renderCell?: ((cell: V) => Element)`, `table: DisplayController<C, V>`, `trailing?: (() => Element)`.
+- `createTableCore` has type `<T, M = unknown>(options: TableCoreOptions<T, M>) => { readonly features: TableFeatureSlots<CoreColumn<T, M>, CoreCell<T, M>>[]; emptyResults: string; getSourceIds: SourceAccessor<string[]>; getRowIds: SourceAccessor<readonly string[]>; getRowIdsBefore: (stage: TableRowStage) => readonly string[]; getColumns: Accessor<CoreColumn<T, M>[]>; getVisibleColumns: SourceAccessor<readonly CoreColumn<T, M>[]>; getValue: <V = unknown>(id: string, columnId: string) => V | undefined; getRow: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getRecord: (id: string) => T | undefined; getSourceIndex: (id: string) => number; createRowView: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; } & { getVisibleCells: Accessor<{ id: string; column: CoreColumn<T, M>; row: { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getValue: <V = unknown>() => V | undefined; }[]>; }; }`.
 
 ## Tabs
 
@@ -2298,14 +2391,14 @@ export function Example() {
 
 ## TimePicker
 
-`@wfe/components`. Gallery ID `dates`. [Date, time and datetime preview source](../examples/shared/controls/Recipes.tsx)
+`@wfe/components/time-picker`. Gallery ID `dates`. [Date, time and datetime preview source](../examples/shared/controls/Recipes.tsx)
 
 Slots include `time-picker-root`, `time-picker-label`, `time-picker-surface`, `time-picker-input`, `time-picker-trigger`, `time-picker-clear-button`, `time-picker-content`, `time-picker-title`, `time-picker-apply-button`, `time-picker-hidden-input`, `time-picker-error`.
 State attributes include `data-expanded`, `data-closed`, `data-time-view`, `data-ui-action`, `data-unit`, `data-inner`, `data-active`.
 
 ```tsx
 import { createSignal } from 'solid-js'
-import { TimePicker } from '@wfe/components'
+import { TimePicker } from '@wfe/components/time-picker'
 
 export function Example() {
   const [value, setValue] = createSignal<string>()
@@ -2316,6 +2409,8 @@ export function Example() {
 ```
 
 - `TimePicker` accepts `aria-describedby?: string`, `clearLabel?: string`, `decoration?: ControlDecoration`, `direction?: "ltr" | "rtl"`, `disabled?: boolean`, `id?: string`, `invalid?: boolean`, `label: string`, `locale?: string`, `max?: string`, `messages?: Partial<TimePickerMessages>`, `min?: string`, `name?: string`, `onValidityChange?: ((valid: boolean) => void)`, `onValueChange: (value: string | undefined) => void`, `readonly?: boolean`, `required?: boolean`, `timeFormat?: TimeInputFormat`, `timeView?: "clock" | "columns"` (default `"clock"`), `value?: string`.
+
+Aliases include `@wfe/components#TimePicker`.
 
 - `setValue` accepts `string | undefined`. `onValueChange` reports the change.
 

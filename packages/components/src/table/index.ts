@@ -25,6 +25,8 @@ export {
   toLegacyTableFilterValue,
 } from './filterValue'
 export type { LegacyTableFilterKind } from './filterValue'
+export { matchesReferenceFilter } from './referenceFilter'
+export type { TableReferenceFilterConfig } from './referenceFilter'
 export { TableFilter } from './TableFilter'
 export { TableDateFilter } from './TableDateFilter'
 export type { TableDateRange, TableDateFilterProps } from './TableDateFilter'

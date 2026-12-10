@@ -73,8 +73,8 @@ test('partial messages resolve current own values, fall back per key and preserv
   expect(messages.recordCount(2, 9)).toBe('2/9 records')
   expect(messages.pageRecordCount(2, undefined)).toBe('2')
   expect(messages.pageRecordCount(2, 9)).toBe('2/9')
-  expect(messages.groupRecordsCount(1)).toBe('1 record')
-  expect(messages.groupRecordsCount(2)).toBe('2 records')
+  expect(messages.groupRecordsCount(1)).toBe('1 row')
+  expect(messages.groupRecordsCount(2)).toBe('2 rows')
   // The example must translate every key as the public contract grows.
   expect(Object.keys(spanishTableMessages).sort()).toEqual(
     Object.keys(tableMessages).sort(),
@@ -123,7 +123,8 @@ test('ReadOnlyTable forwards reactive messages while retaining focused filter dr
   expect(
     h.getByRole('button', { name: 'Borrar filtro de Category' }),
   ).toBeTruthy()
-  expect(h.getByText('Cambios sin aplicar')).toBeTruthy()
+  expect(h.queryByText('Cambios sin aplicar')).toBeNull()
+  expect(h.queryByText('Unapplied changes')).toBeNull()
   expect(h.getByRole('button', { name: 'Controles de tabla' })).toBeTruthy()
   fireEvent.click(nextButton)
   expect(next).toHaveBeenCalledOnce()
@@ -150,14 +151,15 @@ test('Table passes translated group and selection counts without rebuilding acce
   flush()
   const toggle = h.getByRole('button', { name: 'Expand category: Open' })
   const group = toggle.closest('tr')
-  expect(h.getByText('2 records')).toBeTruthy()
+  const heading = h.getByRole('rowheader', { name: 'Open, 2 rows' })
+  expect(heading.querySelector('.group-count')?.textContent).toBe('2')
   setMessages(spanishTableMessages)
   flush()
   expect(h.getByRole('button', { name: 'Expandir category: Open' })).toBe(
     toggle,
   )
   expect(toggle.closest('tr')).toBe(group)
-  expect(h.getByText('2 registros')).toBeTruthy()
+  expect(h.getByRole('rowheader', { name: 'Open, 2 registros' })).toBe(heading)
   expect(h.getByText('2 filas por 2 columnas seleccionadas')).toBeTruthy()
   expect(untrack(() => table.state.grouping)).toEqual(['category'])
 })
@@ -176,6 +178,7 @@ test('grouping messages retain controls and accepted ordering', () => {
     )
   })
   const order = h.getByRole('button', { name: /^Order category groups/ })
+  expect(order.textContent).toBe('Record order')
   setMessages(spanishTableMessages)
   flush()
   expect(h.getByRole('button', { name: /^Ordenar grupos de category/ })).toBe(

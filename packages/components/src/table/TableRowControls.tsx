@@ -1,11 +1,17 @@
 import { For, Show, onCleanup } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { Checkbox } from '../components/Checkbox'
-import { DropdownMenu } from '../components/DropdownMenu'
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+} from '../components/DropdownMenu'
 import { Icon } from '../components/Icon'
-import { iconEllipsis } from '../icons'
+import { iconEllipsis } from '../icons/controls'
 import type { NativeRow } from './engine'
-import type { TableMessages } from './messages'
+import type { rowControlsMessages } from './messageDefaults'
 
 export type TableLeadingColumn<T> = {
   label: string
@@ -85,37 +91,37 @@ export function TableRowCheckbox(props: {
 
 export function TableRowActionMenu(props: {
   rowId: string
-  messages: Readonly<Required<TableMessages>>
+  messages: Readonly<typeof rowControlsMessages>
   actions: readonly TableRowAction[] | undefined
   triggerRef: (node: HTMLButtonElement | undefined) => void
 }) {
   function Menu() {
     onCleanup(() => props.triggerRef(undefined))
     return (
-      <DropdownMenu>
-        <DropdownMenu.Trigger
+      <DropdownMenuRoot>
+        <DropdownMenuTrigger
           variant="ghost"
           class="table-row-menu-trigger"
           aria-label={props.messages.rowActions(props.rowId)}
           ref={props.triggerRef}
         >
           <Icon glyph={iconEllipsis} />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content>
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent>
             <For each={props.actions}>
               {(action) => (
-                <DropdownMenu.Item
+                <DropdownMenuItem
                   disabled={action.disabled}
                   onSelect={action.onSelect}
                 >
                   {action.label}
-                </DropdownMenu.Item>
+                </DropdownMenuItem>
               )}
             </For>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu>
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenuRoot>
     )
   }
   return (

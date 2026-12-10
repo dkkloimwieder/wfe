@@ -1,4 +1,4 @@
-import type { TableViewList } from '@wfe/components/table'
+import type { TableViewList } from '@wfe/components/table/views'
 import { parseSettingsJson, readTableViewList } from './settingsRecord'
 
 export const initialUserViews = {

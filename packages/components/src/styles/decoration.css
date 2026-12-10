@@ -7,6 +7,7 @@
   /* Resolve the canvas pattern at the root. Other readers resolve their local
      color through --_ui-dots. */
   :scope {
+    --_ui-scroll-decoration-clearance: 12px;
     --ui-dot-pattern: radial-gradient(
       circle,
       color-mix(
@@ -166,6 +167,15 @@
     --_ui-action-decoration-opacity: 1;
   }
   @media (forced-colors: none) {
+    :scope .ui-button[data-tone='primary']::before {
+      --_ui-action-dot-color: var(--ui-primary);
+      --ui-decoration-border: color-mix(
+        in srgb,
+        var(--ui-primary) var(--ui-decoration-border-opacity, 100%),
+        transparent
+      );
+    }
+
     :scope
       .ui-button:is(
         [aria-pressed='true'],
@@ -236,11 +246,6 @@
         transparent
       );
     }
-  }
-
-  /* Leave room for the decorative link outlines inside scrolling flyouts. */
-  :scope .ui-sidebar-flyout {
-    padding: 12px;
   }
 
   :scope .ui-sidebar-flyout .ui-popup-title {
@@ -321,18 +326,12 @@
     background-image: var(--ui-dot-pattern);
     background-size: var(--ui-canvas-pattern-size);
   }
-  :scope
-    :is(.table-workspace-title-face, .table-controls-toggle, .table-refresh) {
+  :scope .table-workspace-title-face {
     color: var(--ui-sidebar-neutral);
     border-color: var(--ui-control-border);
   }
 
-  :scope
-    :is(
-      .table-workspace-header-actions .ui-icon-button,
-      .table-refresh,
-      .table-page-action
-    ) {
+  :scope .table-page-action {
     --ui-button-color: var(--ui-muted-text);
     color: var(--ui-muted-text);
   }
@@ -346,14 +345,12 @@
   :scope :is(.table-workspace-header, .table-workspace-summary) {
     --ui-action-decoration-inset: calc(-1 * var(--ui-control-padding-y, 4px));
   }
-  /* Use the full header padding outside the control border, so the focus
-     outline leaves the outer edge visible. Keep the ring within the band. */
+  /* Fit the shared action backing within the tighter header padding. */
   :scope .table-workspace-header .ui-button::before {
     --ui-action-decoration-inset: calc(
       -1 * var(--ui-control-padding-y, 4px) -
         var(--ui-control-border-width, var(--ui-border-width, 1px))
     );
-    --ui-action-decoration-transform: none;
   }
   :scope .table-workspace-title-face {
     --ui-decoration-border: color-mix(
@@ -450,7 +447,6 @@
       .ui-dashboard-navigation a[href],
       .ui-dashboard-menu a[href],
       .ui-entry-panel-surface,
-      [data-ui-control-surface],
       [data-ui-section-decoration],
       [data-popper-positioner]:has(> .ui-menu[data-ui-section-decoration])
     )::before {
@@ -483,7 +479,7 @@
     background: var(--ui-surface);
   }
 
-  /* Every input uses the same backing, theme roles, and action geometry. */
+  /* Every input uses the same backing and theme roles. */
   :scope [data-ui-control-decoration='none'] {
     --ui-input-decoration-display: none;
     --ui-input-disclosure-arrow-visibility: visible;
@@ -569,8 +565,7 @@
       var(--_ui-field-decoration-opacity, 0)
     );
   }
-  /* A field shows the dots only as a ring outside its edge. A field that holds
-     buttons is its own stacking context, so a full backing would cover it. */
+  /* Align the dotted ring to the field edges at every size. */
   :scope [data-ui-control-surface]::before {
     padding: calc(4px - var(--ui-border-width, 1px));
     mask:

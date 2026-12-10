@@ -364,7 +364,6 @@ export function BlockTable<T>(
         short() && hasPagination() && 'blocks-table-short-paged',
         props.class,
       ]}
-      selection
       fill={!short()}
       toolbarLayout="wrap"
       minWidth={props.minWidth ?? '42rem'}

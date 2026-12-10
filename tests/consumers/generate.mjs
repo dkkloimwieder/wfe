@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname, relative, resolve, sep } from 'node:path'
 import { parseSync } from 'oxc-parser'
 import { runTsc } from '../../scripts/lib/tsc.mjs'
 import { format, resolveConfig } from 'prettier'
@@ -194,12 +194,20 @@ const exportsByEntry = entries.map(({ declaration, specifier }) =>
 )
 inspectSymbols(exportsByEntry.flat())
 const row = '{ id: string; value: string }'
+const displayColumn = `import('@wfe/components/table/core').CoreColumn<${row}>`
+const displayTypes = `${displayColumn}, import('@wfe/components/table/core').CoreCell<${row}>`
 const generatorType = (name) => `import('@wfe/generator').${name}`
 // Concrete arguments keep conditional and indexed types meaningful. Unconstrained
 // parameters use unknown. New constraints require an explicit consumer example.
 const argumentsByName = {
   ConfiguredTableColumnFilterProps:
     "import('@wfe/components/table').TableColumnFilterConfig",
+  DisplayCell: displayColumn,
+  DisplayController: displayTypes,
+  DisplayTableProps: displayTypes,
+  TableFeature: displayTypes,
+  TableFeatureContext: displayColumn,
+  TableFeatureSlots: displayTypes,
   TableVirtualizerOptions: 'string',
   VirtualWindow: 'string',
   FormBindings: row,
@@ -240,6 +248,13 @@ const counts = new Map()
 for (const [index, entry] of entries.entries()) {
   const exports = exportsByEntry[index]
   assert.ok(exports.length, `No named exports: ${entry.specifier}`)
+  const destination = resolve(root, 'tests/consumers', entry.name, entry.file)
+  const assertions = relative(
+    dirname(destination),
+    resolve(root, 'tests/consumers/assertions.js'),
+  )
+    .split(sep)
+    .join('/')
   const fields = exports.map((exported) => {
     let type = exported.name
     if (exported.value) {
@@ -263,7 +278,7 @@ for (const [index, entry] of entries.entries()) {
     `// Generated from built declarations by tests/consumers/generate.mjs.
 // Resolve only public package exports through the workspace node_modules links.
 import type { ${exports.map(({ name }) => name).join(', ')} } from '${entry.specifier}'
-import type { AllTyped, Assert } from '../assertions.js'
+import type { AllTyped, Assert } from '${assertions}'
 
 export type ExportedTypes = Assert<AllTyped<{
 ${fields.join('\n')}
@@ -271,10 +286,8 @@ ${fields.join('\n')}
 `,
     { ...prettier, parser: 'typescript' },
   )
-  const directory = resolve(root, 'tests/consumers', entry.name)
-  const destination = resolve(directory, entry.file)
   if (write) {
-    mkdirSync(directory, { recursive: true })
+    mkdirSync(dirname(destination), { recursive: true })
     writeFileSync(destination, content)
   } else {
     assert.equal(
@@ -290,9 +303,11 @@ for (const { name } of packages) {
     .filter((entry) => entry.name === name)
     .map(({ file }) => file)
   if (name === 'sync') expected.push('contracts.ts', 'keyed.ts')
-  const actual = readdirSync(resolve(root, 'tests/consumers', name)).filter(
-    (file) => file.endsWith('.ts'),
-  )
+  const actual = readdirSync(resolve(root, 'tests/consumers', name), {
+    recursive: true,
+  })
+    .filter((file) => file.endsWith('.ts'))
+    .map((file) => file.split(sep).join('/'))
   assert.deepEqual(
     actual.sort(),
     expected.sort(),

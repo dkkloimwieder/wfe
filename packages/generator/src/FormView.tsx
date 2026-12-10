@@ -1,18 +1,42 @@
 import { isFormColumnCount, isFormSpan } from './guards'
 import { RepeatedField, validateRepeatedDescription } from './repeatedField'
+import {
+  checkboxField,
+  customField,
+  dateField,
+  dateTimeField,
+  decimalField,
+  numberField,
+  passwordField,
+  referenceField,
+  selectField,
+  switchField,
+  textField,
+  textareaField,
+  timeField,
+} from './fieldRenderers'
 import { resolveGeneratorMessages } from './messages'
 import type {
   RuntimeRow,
   RuntimeRepeatedField,
   RuntimeRepeatedBinding,
 } from './repeatedField'
-import { ScalarField, validateScalarDescription } from './scalarField'
-import type { RuntimeCustomField, RuntimeScalarField } from './scalarField'
+import {
+  ScalarField,
+  requireFieldRenderer,
+  validateScalarDescription,
+} from './scalarField'
+import type {
+  RuntimeCustomField,
+  RuntimeScalarField,
+  ScalarFieldRenderers,
+} from './scalarField'
 import { preserveReorderFocus } from './reorderFocus'
 import { For, Show, createMemo, createUniqueId, untrack } from 'solid-js'
-import { FormGrid, FieldGroup, FormActions } from '@wfe/components'
+import { FormGrid, FieldGroup, FormActions } from '@wfe/components/form-layout'
 import { nativeEvents } from '@wfe/components/events'
 import type { Accessor, Component } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import type {
   FormContract,
   FormScalar,
@@ -41,6 +65,44 @@ import {
 } from './shared'
 import type { Actions } from './shared'
 import type { AgentFormBinding, ObserveValue } from './agent/binding'
+
+export type FormFieldRenderers = ScalarFieldRenderers & {
+  readonly repeat?: typeof RepeatedField
+}
+
+const allRenderers = {
+  checkbox: checkboxField,
+  custom: customField,
+  date: dateField,
+  datetime: dateTimeField,
+  decimal: decimalField,
+  number: numberField,
+  password: passwordField,
+  reference: referenceField,
+  repeat: RepeatedField,
+  select: selectField,
+  switch: switchField,
+  text: textField,
+  textarea: textareaField,
+  time: timeField,
+} satisfies Required<FormFieldRenderers>
+
+export function GeneratedFormView<
+  T extends object & FormShape<T>,
+  D extends FormDescription<T>,
+>(props: FormViewProps<T, D>, agent?: AgentFormBinding) {
+  return renderFormView(props, allRenderers, agent)
+}
+
+export function createFormView(renderers: FormFieldRenderers) {
+  const registered = { ...renderers }
+  return function FormView<
+    T extends object & FormShape<T>,
+    D extends FormDescription<T>,
+  >(props: FormViewProps<T, D>): JSX.Element {
+    return renderFormView(props, registered)
+  }
+}
 
 type RuntimeBindings<T extends object & FormShape<T>> = {
   form: FormContract<T>
@@ -73,10 +135,14 @@ function invalidInput(element: HTMLFormElement | undefined) {
   )
 }
 
-export function GeneratedFormView<
+function renderFormView<
   T extends object & FormShape<T>,
   D extends FormDescription<T>,
->(props: FormViewProps<T, D>, agent?: AgentFormBinding) {
+>(
+  props: FormViewProps<T, D>,
+  renderers: FormFieldRenderers,
+  agent?: AgentFormBinding,
+) {
   // Runtime dispatch erases each field's value type. Descriptions and guards select its control.
   const messages = resolveGeneratorMessages(() => props.messages)
   const bindings = () => props.bindings as unknown as RuntimeBindings<T>
@@ -136,8 +202,12 @@ export function GeneratedFormView<
       // Validate all metadata before any custom component or repeated-row callback runs.
       const runtime = field as unknown as
         RuntimeScalarField | RuntimeRepeatedField
-      if (runtime.control === 'repeat') validateRepeatedDescription(runtime)
-      else validateScalarDescription(runtime)
+      if (runtime.control === 'repeat') {
+        validateRepeatedDescription(runtime)
+        for (const child of runtime.fields)
+          requireFieldRenderer(child, renderers[child.control])
+      } else validateScalarDescription(runtime)
+      requireFieldRenderer(runtime, renderers[runtime.control])
       const groupId = nextRegions.get(field.field)
       const groupColumns =
         groups === undefined
@@ -228,8 +298,10 @@ export function GeneratedFormView<
       })
     }
     const fieldAgent = agent?.field(key)
+    const Repeat = renderers.repeat!
     return control === 'repeat' ? (
-      <RepeatedField
+      <Repeat
+        renderers={renderers}
         controlMessages={props.controlMessages}
         messages={props.messages}
         field={checked() as RuntimeRepeatedField}
@@ -257,6 +329,7 @@ export function GeneratedFormView<
       />
     ) : (
       <ScalarField
+        renderers={renderers}
         controlMessages={props.controlMessages}
         field={checked() as RuntimeScalarField}
         id={id}

@@ -14,10 +14,15 @@ const settle = async () => {
 }
 
 test('controlled combobox text edits keep the existing empty draft', () => {
-  const release = attribution.enable({ log: false })
+  const h = mount(true)
+  // This test observes draft identity. Timing depends on the host and jsdom.
+  const release = attribution.enable({
+    log: false,
+    hotTime: false,
+    wastedRecompute: false,
+  })
   const capture = OBSERVE!.diagnostics.capture()
   try {
-    const h = mount(true)
     for (const value of [
       'a',
       'ab',

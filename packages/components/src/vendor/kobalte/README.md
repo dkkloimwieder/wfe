@@ -12,6 +12,7 @@ This subset retains module barrels and their type dependencies. It does not clai
 
 Dialog and AlertDialog derive portal, overlay, and content presence from accepted open state and `forceMount`.
 Menu items keep their DOM registration when their key or disabled state changes.
+The dropdown menu barrel marks the compound export as removable when consumers import only named parts.
 Selectable items request DOM focus only when their focus target changes.
 Combobox derives its editable text and focus reset from the accepted selection.
 It still notifies callers when the selection changes the input text.

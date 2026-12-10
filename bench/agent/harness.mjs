@@ -29,7 +29,7 @@ export async function withScratch(run) {
   }
 }
 
-export function buildOptions() {
+export function buildOptions({ ssr = true } = {}) {
   return {
     root,
     configFile: false,
@@ -39,7 +39,14 @@ export function buildOptions() {
       conditions: ['module', 'browser', 'development'],
       dedupe: ['solid-js', '@solidjs/web', '@solidjs/signals'],
     },
-    plugins: [solid({ dev: true, ssr: true, performanceTracks: false })],
+    plugins: [
+      solid({
+        dev: true,
+        ssr,
+        solid: { hydratable: true },
+        performanceTracks: false,
+      }),
+    ],
   }
 }
 
@@ -67,11 +74,13 @@ export function builtChunks(result) {
 
 export async function clientCode(entry) {
   const result = await build({
-    ...buildOptions(),
+    // The SSR plugin mode emits separate chunks for dynamic imports.
+    ...buildOptions({ ssr: false }),
     build: {
       write: false,
       minify: false,
       lib: { entry, formats: ['iife'], name: 'AgentBench' },
+      rolldownOptions: { output: { codeSplitting: false } },
     },
   })
   const chunks = builtChunks(result)

@@ -2,24 +2,24 @@
   "version": 1,
   "entries": {
     "@wfe/components [types]": {
-      "raw": 471645,
-      "minified": 351430,
-      "gzip": 123668
+      "raw": 487719,
+      "minified": 363692,
+      "gzip": 128325
     },
     "@wfe/components [solid]": {
-      "raw": 2148005,
-      "minified": 1387725,
-      "gzip": 474997
+      "raw": 1509589,
+      "minified": 779451,
+      "gzip": 237165
     },
     "@wfe/components [node]": {
-      "raw": 2578561,
-      "minified": 1617289,
-      "gzip": 524805
+      "raw": 2021682,
+      "minified": 1042571,
+      "gzip": 287256
     },
     "@wfe/components [default]": {
-      "raw": 2306710,
-      "minified": 1415797,
-      "gzip": 487983
+      "raw": 1681290,
+      "minified": 811798,
+      "gzip": 246194
     },
     "@wfe/components/accordion [types]": {
       "raw": 1608,
@@ -27,19 +27,19 @@
       "gzip": 735
     },
     "@wfe/components/accordion [solid]": {
-      "raw": 18809,
-      "minified": 11500,
-      "gzip": 5837
+      "raw": 13897,
+      "minified": 7806,
+      "gzip": 3439
     },
     "@wfe/components/accordion [node]": {
-      "raw": 21879,
-      "minified": 13046,
-      "gzip": 6481
+      "raw": 16875,
+      "minified": 9194,
+      "gzip": 3946
     },
     "@wfe/components/accordion [default]": {
-      "raw": 21060,
-      "minified": 12332,
-      "gzip": 6270
+      "raw": 15979,
+      "minified": 8447,
+      "gzip": 3788
     },
     "@wfe/components/alert-dialog [types]": {
       "raw": 49344,
@@ -47,19 +47,19 @@
       "gzip": 12916
     },
     "@wfe/components/alert-dialog [solid]": {
-      "raw": 103868,
-      "minified": 65724,
-      "gzip": 25386
+      "raw": 54384,
+      "minified": 26049,
+      "gzip": 9124
     },
     "@wfe/components/alert-dialog [node]": {
-      "raw": 114148,
-      "minified": 71817,
-      "gzip": 26698
+      "raw": 66977,
+      "minified": 33678,
+      "gzip": 10395
     },
     "@wfe/components/alert-dialog [default]": {
-      "raw": 104071,
-      "minified": 64985,
-      "gzip": 24898
+      "raw": 55840,
+      "minified": 26403,
+      "gzip": 9103
     },
     "@wfe/components/attachment-list [types]": {
       "raw": 1190,
@@ -67,19 +67,19 @@
       "gzip": 510
     },
     "@wfe/components/attachment-list [solid]": {
-      "raw": 704286,
-      "minified": 560818,
-      "gzip": 120473
+      "raw": 18873,
+      "minified": 11682,
+      "gzip": 4644
     },
     "@wfe/components/attachment-list [node]": {
-      "raw": 715648,
-      "minified": 566848,
-      "gzip": 122338
+      "raw": 29305,
+      "minified": 16974,
+      "gzip": 5878
     },
     "@wfe/components/attachment-list [default]": {
-      "raw": 711242,
-      "minified": 563245,
-      "gzip": 121551
+      "raw": 24239,
+      "minified": 13311,
+      "gzip": 5315
     },
     "@wfe/components/avatar [types]": {
       "raw": 557,
@@ -87,19 +87,19 @@
       "gzip": 341
     },
     "@wfe/components/avatar [solid]": {
-      "raw": 10112,
-      "minified": 6488,
-      "gzip": 3334
+      "raw": 8737,
+      "minified": 5157,
+      "gzip": 2320
     },
     "@wfe/components/avatar [node]": {
-      "raw": 14807,
-      "minified": 8968,
-      "gzip": 4246
+      "raw": 13377,
+      "minified": 7514,
+      "gzip": 2969
     },
     "@wfe/components/avatar [default]": {
-      "raw": 13275,
-      "minified": 7683,
-      "gzip": 3912
+      "raw": 11711,
+      "minified": 6165,
+      "gzip": 2761
     },
     "@wfe/components/breadcrumbs [types]": {
       "raw": 1260,
@@ -107,19 +107,19 @@
       "gzip": 319
     },
     "@wfe/components/breadcrumbs [solid]": {
-      "raw": 8141,
-      "minified": 4645,
-      "gzip": 2595
+      "raw": 7402,
+      "minified": 3483,
+      "gzip": 1573
     },
     "@wfe/components/breadcrumbs [node]": {
-      "raw": 11208,
-      "minified": 6668,
-      "gzip": 3183
+      "raw": 10343,
+      "minified": 5355,
+      "gzip": 1921
     },
     "@wfe/components/breadcrumbs [default]": {
-      "raw": 8893,
-      "minified": 5008,
-      "gzip": 2725
+      "raw": 7977,
+      "minified": 3668,
+      "gzip": 1593
     },
     "@wfe/components/calendar [types]": {
       "raw": 11389,
@@ -127,19 +127,19 @@
       "gzip": 3665
     },
     "@wfe/components/calendar [solid]": {
-      "raw": 187011,
-      "minified": 116637,
-      "gzip": 48978
+      "raw": 184765,
+      "minified": 84969,
+      "gzip": 30489
     },
     "@wfe/components/calendar [node]": {
-      "raw": 228920,
-      "minified": 138917,
-      "gzip": 54294
+      "raw": 229759,
+      "minified": 104141,
+      "gzip": 34176
     },
     "@wfe/components/calendar [default]": {
-      "raw": 204250,
-      "minified": 120630,
-      "gzip": 50405
+      "raw": 198758,
+      "minified": 88128,
+      "gzip": 31441
     },
     "@wfe/components/chart [types]": {
       "raw": 147509,
@@ -147,19 +147,19 @@
       "gzip": 25243
     },
     "@wfe/components/chart [solid]": {
-      "raw": 458961,
-      "minified": 230526,
-      "gzip": 92039
+      "raw": 507157,
+      "minified": 238412,
+      "gzip": 75030
     },
     "@wfe/components/chart [node]": {
-      "raw": 462957,
-      "minified": 232597,
-      "gzip": 92859
+      "raw": 511818,
+      "minified": 240403,
+      "gzip": 75723
     },
     "@wfe/components/chart [default]": {
-      "raw": 461398,
-      "minified": 231190,
-      "gzip": 92440
+      "raw": 509457,
+      "minified": 239028,
+      "gzip": 75385
     },
     "@wfe/components/checkbox [types]": {
       "raw": 24929,
@@ -167,19 +167,19 @@
       "gzip": 7087
     },
     "@wfe/components/checkbox [solid]": {
-      "raw": 42650,
-      "minified": 25608,
-      "gzip": 12910
+      "raw": 34605,
+      "minified": 17927,
+      "gzip": 6706
     },
     "@wfe/components/checkbox [node]": {
-      "raw": 54657,
-      "minified": 32721,
-      "gzip": 14642
+      "raw": 46528,
+      "minified": 24807,
+      "gzip": 7982
     },
     "@wfe/components/checkbox [default]": {
-      "raw": 47075,
-      "minified": 27435,
-      "gzip": 13550
+      "raw": 38249,
+      "minified": 19110,
+      "gzip": 6984
     },
     "@wfe/components/collapsible [types]": {
       "raw": 762,
@@ -187,19 +187,19 @@
       "gzip": 417
     },
     "@wfe/components/collapsible [solid]": {
-      "raw": 9925,
-      "minified": 6270,
-      "gzip": 3372
+      "raw": 9145,
+      "minified": 5217,
+      "gzip": 2424
     },
     "@wfe/components/collapsible [node]": {
-      "raw": 12133,
-      "minified": 7258,
-      "gzip": 3835
+      "raw": 11312,
+      "minified": 6110,
+      "gzip": 2820
     },
     "@wfe/components/collapsible [default]": {
-      "raw": 11793,
-      "minified": 6927,
-      "gzip": 3732
+      "raw": 10940,
+      "minified": 5785,
+      "gzip": 2728
     },
     "@wfe/components/combobox [types]": {
       "raw": 91192,
@@ -207,19 +207,19 @@
       "gzip": 22105
     },
     "@wfe/components/combobox [solid]": {
-      "raw": 196942,
-      "minified": 111839,
-      "gzip": 51042
+      "raw": 213841,
+      "minified": 100861,
+      "gzip": 33052
     },
     "@wfe/components/combobox [node]": {
-      "raw": 228638,
-      "minified": 128833,
-      "gzip": 54508
+      "raw": 251716,
+      "minified": 121689,
+      "gzip": 36846
     },
     "@wfe/components/combobox [default]": {
-      "raw": 201357,
-      "minified": 110917,
-      "gzip": 50594
+      "raw": 220463,
+      "minified": 102326,
+      "gzip": 33288
     },
     "@wfe/components/command [types]": {
       "raw": 3036,
@@ -227,39 +227,79 @@
       "gzip": 1238
     },
     "@wfe/components/command [solid]": {
-      "raw": 176168,
-      "minified": 107709,
-      "gzip": 43838
+      "raw": 97999,
+      "minified": 49846,
+      "gzip": 18143
     },
     "@wfe/components/command [node]": {
-      "raw": 207225,
-      "minified": 124721,
-      "gzip": 47689
+      "raw": 131886,
+      "minified": 63793,
+      "gzip": 20789
     },
     "@wfe/components/command [default]": {
-      "raw": 188091,
-      "minified": 110013,
-      "gzip": 44638
+      "raw": 107059,
+      "minified": 51582,
+      "gzip": 18798
     },
     "@wfe/components/context-menu [types]": {
-      "raw": 86925,
-      "minified": 61287,
-      "gzip": 22042
+      "raw": 87305,
+      "minified": 61590,
+      "gzip": 22065
     },
     "@wfe/components/context-menu [solid]": {
-      "raw": 226457,
-      "minified": 133329,
-      "gzip": 56131
+      "raw": 204802,
+      "minified": 92919,
+      "gzip": 31091
     },
     "@wfe/components/context-menu [node]": {
-      "raw": 251965,
-      "minified": 147357,
-      "gzip": 59502
+      "raw": 234876,
+      "minified": 110071,
+      "gzip": 34293
     },
     "@wfe/components/context-menu [default]": {
-      "raw": 229252,
-      "minified": 132971,
-      "gzip": 55871
+      "raw": 209990,
+      "minified": 94374,
+      "gzip": 31167
+    },
+    "@wfe/components/dashboard [types]": {
+      "raw": 6072,
+      "minified": 4447,
+      "gzip": 1531
+    },
+    "@wfe/components/dashboard [solid]": {
+      "raw": 25434,
+      "minified": 14696,
+      "gzip": 5482
+    },
+    "@wfe/components/dashboard [node]": {
+      "raw": 34953,
+      "minified": 19312,
+      "gzip": 6112
+    },
+    "@wfe/components/dashboard [default]": {
+      "raw": 32184,
+      "minified": 16233,
+      "gzip": 6012
+    },
+    "@wfe/components/date-time-picker [types]": {
+      "raw": 10567,
+      "minified": 8161,
+      "gzip": 3271
+    },
+    "@wfe/components/date-time-picker [solid]": {
+      "raw": 215232,
+      "minified": 100262,
+      "gzip": 35153
+    },
+    "@wfe/components/date-time-picker [node]": {
+      "raw": 267559,
+      "minified": 122112,
+      "gzip": 39213
+    },
+    "@wfe/components/date-time-picker [default]": {
+      "raw": 235077,
+      "minified": 104103,
+      "gzip": 36498
     },
     "@wfe/components/decimal-input [types]": {
       "raw": 12911,
@@ -267,19 +307,19 @@
       "gzip": 4130
     },
     "@wfe/components/decimal-input [solid]": {
-      "raw": 99350,
-      "minified": 65980,
-      "gzip": 24455
+      "raw": 23398,
+      "minified": 12726,
+      "gzip": 5297
     },
     "@wfe/components/decimal-input [node]": {
-      "raw": 113110,
-      "minified": 73558,
-      "gzip": 26368
+      "raw": 30784,
+      "minified": 11571,
+      "gzip": 4785
     },
     "@wfe/components/decimal-input [default]": {
-      "raw": 108136,
-      "minified": 69254,
-      "gzip": 25647
+      "raw": 25412,
+      "minified": 13491,
+      "gzip": 5594
     },
     "@wfe/components/density [types]": {
       "raw": 2071,
@@ -287,19 +327,19 @@
       "gzip": 398
     },
     "@wfe/components/density [solid]": {
-      "raw": 1500,
-      "minified": 934,
-      "gzip": 395
+      "raw": 2021,
+      "minified": 1163,
+      "gzip": 544
     },
     "@wfe/components/density [node]": {
-      "raw": 1500,
-      "minified": 934,
-      "gzip": 395
+      "raw": 2027,
+      "minified": 1163,
+      "gzip": 544
     },
     "@wfe/components/density [default]": {
-      "raw": 1500,
-      "minified": 934,
-      "gzip": 395
+      "raw": 2020,
+      "minified": 1163,
+      "gzip": 544
     },
     "@wfe/components/diagram [types]": {
       "raw": 3652,
@@ -307,19 +347,19 @@
       "gzip": 1190
     },
     "@wfe/components/diagram [solid]": {
-      "raw": 80300,
-      "minified": 54461,
-      "gzip": 18272
+      "raw": 127816,
+      "minified": 67521,
+      "gzip": 23764
     },
     "@wfe/components/diagram [node]": {
-      "raw": 88057,
-      "minified": 57239,
-      "gzip": 19169
+      "raw": 135447,
+      "minified": 70027,
+      "gzip": 24435
     },
     "@wfe/components/diagram [default]": {
-      "raw": 89629,
-      "minified": 56541,
-      "gzip": 19431
+      "raw": 136825,
+      "minified": 69384,
+      "gzip": 24713
     },
     "@wfe/components/dialog [types]": {
       "raw": 30584,
@@ -327,19 +367,19 @@
       "gzip": 8213
     },
     "@wfe/components/dialog [solid]": {
-      "raw": 97863,
-      "minified": 62207,
-      "gzip": 23663
+      "raw": 49941,
+      "minified": 23984,
+      "gzip": 8543
     },
     "@wfe/components/dialog [node]": {
-      "raw": 106203,
-      "minified": 67087,
-      "gzip": 24598
+      "raw": 60548,
+      "minified": 30643,
+      "gzip": 9675
     },
     "@wfe/components/dialog [default]": {
-      "raw": 97314,
-      "minified": 61120,
-      "gzip": 23035
+      "raw": 50870,
+      "minified": 24183,
+      "gzip": 8482
     },
     "@wfe/components/display [types]": {
       "raw": 1352,
@@ -347,19 +387,19 @@
       "gzip": 390
     },
     "@wfe/components/display [solid]": {
-      "raw": 6816,
-      "minified": 3980,
-      "gzip": 1809
+      "raw": 6947,
+      "minified": 3699,
+      "gzip": 1533
     },
     "@wfe/components/display [node]": {
-      "raw": 7796,
-      "minified": 4426,
-      "gzip": 1937
+      "raw": 7948,
+      "minified": 4144,
+      "gzip": 1651
     },
     "@wfe/components/display [default]": {
-      "raw": 8177,
-      "minified": 4478,
-      "gzip": 1921
+      "raw": 8308,
+      "minified": 4196,
+      "gzip": 1627
     },
     "@wfe/components/dnd [types]": {
       "raw": 15520,
@@ -367,39 +407,39 @@
       "gzip": 6130
     },
     "@wfe/components/dnd [solid]": {
-      "raw": 349460,
-      "minified": 177560,
-      "gzip": 75836
+      "raw": 288632,
+      "minified": 123846,
+      "gzip": 34501
     },
     "@wfe/components/dnd [node]": {
-      "raw": 354708,
-      "minified": 180353,
-      "gzip": 76703
+      "raw": 294815,
+      "minified": 126915,
+      "gzip": 35242
     },
     "@wfe/components/dnd [default]": {
-      "raw": 352499,
-      "minified": 178419,
-      "gzip": 76233
+      "raw": 291687,
+      "minified": 124924,
+      "gzip": 34896
     },
     "@wfe/components/dropdown-menu [types]": {
-      "raw": 83983,
-      "minified": 59119,
-      "gzip": 21253
+      "raw": 84363,
+      "minified": 59422,
+      "gzip": 21276
     },
     "@wfe/components/dropdown-menu [solid]": {
-      "raw": 219575,
-      "minified": 129302,
-      "gzip": 54174
+      "raw": 198784,
+      "minified": 89843,
+      "gzip": 30100
     },
     "@wfe/components/dropdown-menu [node]": {
-      "raw": 243982,
-      "minified": 142655,
-      "gzip": 57325
+      "raw": 228991,
+      "minified": 106931,
+      "gzip": 33234
     },
     "@wfe/components/dropdown-menu [default]": {
-      "raw": 221736,
-      "minified": 128670,
-      "gzip": 53828
+      "raw": 204779,
+      "minified": 91690,
+      "gzip": 30272
     },
     "@wfe/components/event-calendar [types]": {
       "raw": 10154,
@@ -407,19 +447,19 @@
       "gzip": 2981
     },
     "@wfe/components/event-calendar [solid]": {
-      "raw": 1426796,
-      "minified": 949293,
-      "gzip": 289105
+      "raw": 737586,
+      "minified": 351359,
+      "gzip": 105528
     },
     "@wfe/components/event-calendar [node]": {
-      "raw": 1534971,
-      "minified": 1005497,
-      "gzip": 300779
+      "raw": 853508,
+      "minified": 406152,
+      "gzip": 115845
     },
     "@wfe/components/event-calendar [default]": {
-      "raw": 1471840,
-      "minified": 956362,
-      "gzip": 292350
+      "raw": 777627,
+      "minified": 357973,
+      "gzip": 108143
     },
     "@wfe/components/events [types]": {
       "raw": 347,
@@ -427,19 +467,19 @@
       "gzip": 154
     },
     "@wfe/components/events [solid]": {
-      "raw": 1389,
-      "minified": 589,
-      "gzip": 430
+      "raw": 1767,
+      "minified": 704,
+      "gzip": 450
     },
     "@wfe/components/events [node]": {
-      "raw": 1388,
-      "minified": 588,
-      "gzip": 429
+      "raw": 1779,
+      "minified": 704,
+      "gzip": 450
     },
     "@wfe/components/events [default]": {
-      "raw": 1388,
-      "minified": 588,
-      "gzip": 429
+      "raw": 1765,
+      "minified": 704,
+      "gzip": 450
     },
     "@wfe/components/fields [types]": {
       "raw": 12300,
@@ -447,19 +487,19 @@
       "gzip": 3837
     },
     "@wfe/components/fields [solid]": {
-      "raw": 87324,
-      "minified": 59166,
-      "gzip": 21027
+      "raw": 75897,
+      "minified": 35807,
+      "gzip": 12507
     },
     "@wfe/components/fields [node]": {
-      "raw": 100236,
-      "minified": 66433,
-      "gzip": 22780
+      "raw": 85446,
+      "minified": 40282,
+      "gzip": 12944
     },
     "@wfe/components/fields [default]": {
-      "raw": 95179,
-      "minified": 62078,
-      "gzip": 22051
+      "raw": 82862,
+      "minified": 38188,
+      "gzip": 13131
     },
     "@wfe/components/file-input [types]": {
       "raw": 8374,
@@ -467,19 +507,39 @@
       "gzip": 2481
     },
     "@wfe/components/file-input [solid]": {
-      "raw": 62413,
-      "minified": 43908,
-      "gzip": 13778
+      "raw": 21400,
+      "minified": 12228,
+      "gzip": 4847
     },
     "@wfe/components/file-input [node]": {
-      "raw": 67191,
-      "minified": 46156,
-      "gzip": 14541
+      "raw": 22831,
+      "minified": 12221,
+      "gzip": 4687
     },
     "@wfe/components/file-input [default]": {
-      "raw": 65415,
-      "minified": 44634,
-      "gzip": 14187
+      "raw": 24236,
+      "minified": 12839,
+      "gzip": 5194
+    },
+    "@wfe/components/form-layout [types]": {
+      "raw": 7033,
+      "minified": 5535,
+      "gzip": 1817
+    },
+    "@wfe/components/form-layout [solid]": {
+      "raw": 6486,
+      "minified": 3610,
+      "gzip": 1622
+    },
+    "@wfe/components/form-layout [node]": {
+      "raw": 8666,
+      "minified": 4611,
+      "gzip": 1943
+    },
+    "@wfe/components/form-layout [default]": {
+      "raw": 8169,
+      "minified": 4094,
+      "gzip": 1816
     },
     "@wfe/components/gantt [types]": {
       "raw": 2683,
@@ -487,19 +547,19 @@
       "gzip": 946
     },
     "@wfe/components/gantt [solid]": {
-      "raw": 1160418,
-      "minified": 788239,
-      "gzip": 221684
+      "raw": 515013,
+      "minified": 230743,
+      "gzip": 70038
     },
     "@wfe/components/gantt [node]": {
-      "raw": 1191012,
-      "minified": 802918,
-      "gzip": 226073
+      "raw": 547000,
+      "minified": 244623,
+      "gzip": 73482
     },
     "@wfe/components/gantt [default]": {
-      "raw": 1174508,
-      "minified": 790324,
-      "gzip": 223013
+      "raw": 528251,
+      "minified": 232828,
+      "gzip": 71293
     },
     "@wfe/components/hover-card [types]": {
       "raw": 26513,
@@ -507,39 +567,59 @@
       "gzip": 7955
     },
     "@wfe/components/hover-card [solid]": {
-      "raw": 94928,
-      "minified": 50983,
-      "gzip": 25971
+      "raw": 114102,
+      "minified": 48428,
+      "gzip": 17782
     },
     "@wfe/components/hover-card [node]": {
-      "raw": 89044,
-      "minified": 47351,
-      "gzip": 22742
+      "raw": 109166,
+      "minified": 47569,
+      "gzip": 17196
     },
     "@wfe/components/hover-card [default]": {
-      "raw": 80354,
-      "minified": 41917,
-      "gzip": 21087
+      "raw": 101946,
+      "minified": 42942,
+      "gzip": 16147
+    },
+    "@wfe/components/icon [types]": {
+      "raw": 2158,
+      "minified": 1856,
+      "gzip": 1044
+    },
+    "@wfe/components/icon [solid]": {
+      "raw": 5849,
+      "minified": 3687,
+      "gzip": 1669
+    },
+    "@wfe/components/icon [node]": {
+      "raw": 8755,
+      "minified": 5278,
+      "gzip": 2117
+    },
+    "@wfe/components/icon [default]": {
+      "raw": 7793,
+      "minified": 4434,
+      "gzip": 1952
     },
     "@wfe/components/icons [types]": {
-      "raw": 102401,
-      "minified": 73826,
-      "gzip": 9678
+      "raw": 102515,
+      "minified": 73972,
+      "gzip": 9746
     },
     "@wfe/components/icons [solid]": {
-      "raw": 646474,
-      "minified": 518524,
-      "gzip": 107050
+      "raw": 691192,
+      "minified": 520395,
+      "gzip": 107377
     },
     "@wfe/components/icons [node]": {
-      "raw": 646473,
-      "minified": 518523,
-      "gzip": 107048
+      "raw": 691204,
+      "minified": 520395,
+      "gzip": 107377
     },
     "@wfe/components/icons [default]": {
-      "raw": 646473,
-      "minified": 518523,
-      "gzip": 107048
+      "raw": 691190,
+      "minified": 520395,
+      "gzip": 107377
     },
     "@wfe/components/image-crop [types]": {
       "raw": 1244,
@@ -547,19 +627,19 @@
       "gzip": 538
     },
     "@wfe/components/image-crop [solid]": {
-      "raw": 708799,
-      "minified": 562413,
-      "gzip": 121347
+      "raw": 22780,
+      "minified": 12858,
+      "gzip": 5521
     },
     "@wfe/components/image-crop [node]": {
-      "raw": 712500,
-      "minified": 564212,
-      "gzip": 122050
+      "raw": 26432,
+      "minified": 14354,
+      "gzip": 5878
     },
     "@wfe/components/image-crop [default]": {
-      "raw": 712876,
-      "minified": 564012,
-      "gzip": 122157
+      "raw": 26530,
+      "minified": 14183,
+      "gzip": 6127
     },
     "@wfe/components/kanban [types]": {
       "raw": 22371,
@@ -567,19 +647,19 @@
       "gzip": 8259
     },
     "@wfe/components/kanban [solid]": {
-      "raw": 231985,
-      "minified": 125754,
-      "gzip": 51930
+      "raw": 167403,
+      "minified": 76062,
+      "gzip": 21978
     },
     "@wfe/components/kanban [node]": {
-      "raw": 248427,
-      "minified": 134398,
-      "gzip": 54076
+      "raw": 183522,
+      "minified": 83533,
+      "gzip": 23595
     },
     "@wfe/components/kanban [default]": {
-      "raw": 241198,
-      "minified": 128439,
-      "gzip": 52930
+      "raw": 174249,
+      "minified": 78040,
+      "gzip": 22630
     },
     "@wfe/components/layout [types]": {
       "raw": 10700,
@@ -587,39 +667,39 @@
       "gzip": 3161
     },
     "@wfe/components/layout [solid]": {
-      "raw": 214971,
-      "minified": 131013,
-      "gzip": 54939
+      "raw": 176148,
+      "minified": 83917,
+      "gzip": 30231
     },
     "@wfe/components/layout [node]": {
-      "raw": 268046,
-      "minified": 159108,
-      "gzip": 61466
+      "raw": 231179,
+      "minified": 107420,
+      "gzip": 34639
     },
     "@wfe/components/layout [default]": {
-      "raw": 238535,
-      "minified": 136379,
-      "gzip": 56974
+      "raw": 194490,
+      "minified": 87350,
+      "gzip": 31355
     },
     "@wfe/components/locale [types]": {
-      "raw": 5461,
-      "minified": 4002,
-      "gzip": 2003
+      "raw": 5755,
+      "minified": 4193,
+      "gzip": 2134
     },
     "@wfe/components/locale [solid]": {
-      "raw": 3318,
-      "minified": 1919,
-      "gzip": 915
+      "raw": 2769,
+      "minified": 1451,
+      "gzip": 653
     },
     "@wfe/components/locale [node]": {
-      "raw": 3523,
-      "minified": 2088,
-      "gzip": 1006
+      "raw": 2993,
+      "minified": 1617,
+      "gzip": 708
     },
     "@wfe/components/locale [default]": {
-      "raw": 3384,
-      "minified": 1981,
-      "gzip": 938
+      "raw": 2833,
+      "minified": 1514,
+      "gzip": 670
     },
     "@wfe/components/log-viewport [types]": {
       "raw": 1071,
@@ -627,24 +707,24 @@
       "gzip": 490
     },
     "@wfe/components/log-viewport [solid]": {
-      "raw": 106514,
-      "minified": 68045,
-      "gzip": 21287
+      "raw": 64421,
+      "minified": 35314,
+      "gzip": 11345
     },
     "@wfe/components/log-viewport [node]": {
-      "raw": 107108,
-      "minified": 68516,
-      "gzip": 21514
+      "raw": 64969,
+      "minified": 35508,
+      "gzip": 11362
     },
     "@wfe/components/log-viewport [default]": {
-      "raw": 108865,
-      "minified": 68976,
-      "gzip": 21843
+      "raw": 66521,
+      "minified": 36034,
+      "gzip": 11743
     },
     "@wfe/components/manifest.json [default]": {
-      "raw": 803993,
-      "minified": 475281,
-      "gzip": 47209
+      "raw": 827782,
+      "minified": 491501,
+      "gzip": 49634
     },
     "@wfe/components/markdown [types]": {
       "raw": 2653,
@@ -652,19 +732,19 @@
       "gzip": 1104
     },
     "@wfe/components/markdown [solid]": {
-      "raw": 73491,
-      "minified": 44347,
-      "gzip": 21676
+      "raw": 339174,
+      "minified": 107764,
+      "gzip": 32808
     },
     "@wfe/components/markdown [node]": {
-      "raw": 98046,
-      "minified": 58060,
-      "gzip": 24877
+      "raw": 398782,
+      "minified": 149783,
+      "gzip": 47594
     },
     "@wfe/components/markdown [default]": {
-      "raw": 83585,
-      "minified": 47590,
-      "gzip": 22828
+      "raw": 347500,
+      "minified": 109919,
+      "gzip": 33441
     },
     "@wfe/components/markdown-editor [types]": {
       "raw": 7161,
@@ -672,19 +752,19 @@
       "gzip": 2429
     },
     "@wfe/components/markdown-editor [solid]": {
-      "raw": 1131891,
-      "minified": 807521,
-      "gzip": 231865
+      "raw": 1263651,
+      "minified": 536422,
+      "gzip": 168808
     },
     "@wfe/components/markdown-editor [node]": {
-      "raw": 1191673,
-      "minified": 840126,
-      "gzip": 234668
+      "raw": 1156655,
+      "minified": 486445,
+      "gzip": 148575
     },
     "@wfe/components/markdown-editor [default]": {
-      "raw": 1160061,
-      "minified": 812981,
-      "gzip": 233619
+      "raw": 1289935,
+      "minified": 542495,
+      "gzip": 169956
     },
     "@wfe/components/number-input [types]": {
       "raw": 14215,
@@ -692,19 +772,19 @@
       "gzip": 4626
     },
     "@wfe/components/number-input [solid]": {
-      "raw": 756544,
-      "minified": 590515,
-      "gzip": 134476
+      "raw": 42061,
+      "minified": 23365,
+      "gzip": 9281
     },
     "@wfe/components/number-input [node]": {
-      "raw": 773763,
-      "minified": 599943,
-      "gzip": 136725
+      "raw": 56049,
+      "minified": 25999,
+      "gzip": 9469
     },
     "@wfe/components/number-input [default]": {
-      "raw": 766085,
-      "minified": 593953,
-      "gzip": 135673
+      "raw": 47331,
+      "minified": 25156,
+      "gzip": 9870
     },
     "@wfe/components/one-time-code-input [types]": {
       "raw": 635,
@@ -712,19 +792,19 @@
       "gzip": 272
     },
     "@wfe/components/one-time-code-input [solid]": {
-      "raw": 98585,
-      "minified": 65503,
-      "gzip": 24064
+      "raw": 26654,
+      "minified": 14082,
+      "gzip": 5610
     },
     "@wfe/components/one-time-code-input [node]": {
-      "raw": 116202,
-      "minified": 75310,
-      "gzip": 26430
+      "raw": 37893,
+      "minified": 15850,
+      "gzip": 5667
     },
     "@wfe/components/one-time-code-input [default]": {
-      "raw": 108105,
-      "minified": 68630,
-      "gzip": 25207
+      "raw": 30275,
+      "minified": 14962,
+      "gzip": 5930
     },
     "@wfe/components/popover [types]": {
       "raw": 36997,
@@ -732,19 +812,19 @@
       "gzip": 10014
     },
     "@wfe/components/popover [solid]": {
-      "raw": 111436,
-      "minified": 69481,
-      "gzip": 27811
+      "raw": 109843,
+      "minified": 47115,
+      "gzip": 17469
     },
     "@wfe/components/popover [node]": {
-      "raw": 119756,
-      "minified": 73969,
-      "gzip": 28955
+      "raw": 120539,
+      "minified": 53345,
+      "gzip": 18679
     },
     "@wfe/components/popover [default]": {
-      "raw": 111069,
-      "minified": 68489,
-      "gzip": 27234
+      "raw": 110748,
+      "minified": 47248,
+      "gzip": 17398
     },
     "@wfe/components/radio-group [types]": {
       "raw": 27966,
@@ -752,39 +832,39 @@
       "gzip": 7428
     },
     "@wfe/components/radio-group [solid]": {
-      "raw": 47754,
-      "minified": 27109,
-      "gzip": 13649
+      "raw": 33392,
+      "minified": 16065,
+      "gzip": 5678
     },
     "@wfe/components/radio-group [node]": {
-      "raw": 57867,
-      "minified": 33233,
-      "gzip": 15049
+      "raw": 43307,
+      "minified": 21918,
+      "gzip": 6669
     },
     "@wfe/components/radio-group [default]": {
-      "raw": 50428,
-      "minified": 28224,
-      "gzip": 13933
+      "raw": 35237,
+      "minified": 16551,
+      "gzip": 5704
     },
     "@wfe/components/reference-select [types]": {
-      "raw": 7542,
-      "minified": 6193,
-      "gzip": 2216
+      "raw": 7878,
+      "minified": 6457,
+      "gzip": 2296
     },
     "@wfe/components/reference-select [solid]": {
-      "raw": 296598,
-      "minified": 176343,
-      "gzip": 70588
+      "raw": 276749,
+      "minified": 136080,
+      "gzip": 43545
     },
     "@wfe/components/reference-select [node]": {
-      "raw": 340509,
-      "minified": 199992,
-      "gzip": 75512
+      "raw": 330493,
+      "minified": 164933,
+      "gzip": 48845
     },
     "@wfe/components/reference-select [default]": {
-      "raw": 304403,
-      "minified": 176430,
-      "gzip": 70563
+      "raw": 287774,
+      "minified": 138314,
+      "gzip": 44000
     },
     "@wfe/components/resizable [types]": {
       "raw": 1626,
@@ -792,19 +872,19 @@
       "gzip": 463
     },
     "@wfe/components/resizable [solid]": {
-      "raw": 17029,
-      "minified": 9786,
-      "gzip": 4513
+      "raw": 15437,
+      "minified": 8480,
+      "gzip": 3507
     },
     "@wfe/components/resizable [node]": {
-      "raw": 19808,
-      "minified": 11307,
-      "gzip": 4934
+      "raw": 18251,
+      "minified": 10008,
+      "gzip": 3948
     },
     "@wfe/components/resizable [default]": {
-      "raw": 18480,
-      "minified": 10369,
-      "gzip": 4743
+      "raw": 16888,
+      "minified": 9064,
+      "gzip": 3769
     },
     "@wfe/components/search [types]": {
       "raw": 2838,
@@ -812,39 +892,39 @@
       "gzip": 731
     },
     "@wfe/components/search [solid]": {
-      "raw": 16604,
-      "minified": 6725,
-      "gzip": 3168
+      "raw": 16884,
+      "minified": 6770,
+      "gzip": 3277
     },
     "@wfe/components/search [node]": {
-      "raw": 16602,
-      "minified": 6723,
-      "gzip": 3166
+      "raw": 16902,
+      "minified": 6770,
+      "gzip": 3277
     },
     "@wfe/components/search [default]": {
-      "raw": 16602,
-      "minified": 6723,
-      "gzip": 3166
+      "raw": 16881,
+      "minified": 6770,
+      "gzip": 3277
     },
     "@wfe/components/select [types]": {
-      "raw": 85988,
-      "minified": 57910,
-      "gzip": 21392
+      "raw": 86590,
+      "minified": 58407,
+      "gzip": 21674
     },
     "@wfe/components/select [solid]": {
-      "raw": 181145,
-      "minified": 103601,
-      "gzip": 47688
+      "raw": 199932,
+      "minified": 94878,
+      "gzip": 31120
     },
     "@wfe/components/select [node]": {
-      "raw": 215535,
-      "minified": 122506,
-      "gzip": 51316
+      "raw": 241197,
+      "minified": 118398,
+      "gzip": 35174
     },
     "@wfe/components/select [default]": {
-      "raw": 185616,
-      "minified": 102696,
-      "gzip": 47065
+      "raw": 207744,
+      "minified": 96567,
+      "gzip": 31357
     },
     "@wfe/components/sheet [types]": {
       "raw": 32443,
@@ -852,19 +932,59 @@
       "gzip": 8726
     },
     "@wfe/components/sheet [solid]": {
-      "raw": 117811,
-      "minified": 74252,
-      "gzip": 29180
+      "raw": 67487,
+      "minified": 33795,
+      "gzip": 12570
     },
     "@wfe/components/sheet [node]": {
-      "raw": 132147,
-      "minified": 82779,
-      "gzip": 31047
+      "raw": 84165,
+      "minified": 43988,
+      "gzip": 14312
     },
     "@wfe/components/sheet [default]": {
-      "raw": 119769,
-      "minified": 74173,
-      "gzip": 28903
+      "raw": 70623,
+      "minified": 34725,
+      "gzip": 12707
+    },
+    "@wfe/components/sidebar-group [types]": {
+      "raw": 537,
+      "minified": 320,
+      "gzip": 222
+    },
+    "@wfe/components/sidebar-group [solid]": {
+      "raw": 120705,
+      "minified": 53637,
+      "gzip": 19697
+    },
+    "@wfe/components/sidebar-group [node]": {
+      "raw": 140068,
+      "minified": 64181,
+      "gzip": 21869
+    },
+    "@wfe/components/sidebar-group [default]": {
+      "raw": 125469,
+      "minified": 54596,
+      "gzip": 19996
+    },
+    "@wfe/components/sidebar-link [types]": {
+      "raw": 838,
+      "minified": 461,
+      "gzip": 291
+    },
+    "@wfe/components/sidebar-link [solid]": {
+      "raw": 5265,
+      "minified": 2721,
+      "gzip": 1373
+    },
+    "@wfe/components/sidebar-link [node]": {
+      "raw": 5692,
+      "minified": 2995,
+      "gzip": 1476
+    },
+    "@wfe/components/sidebar-link [default]": {
+      "raw": 5514,
+      "minified": 2850,
+      "gzip": 1425
     },
     "@wfe/components/slider [types]": {
       "raw": 7987,
@@ -872,19 +992,19 @@
       "gzip": 2392
     },
     "@wfe/components/slider [solid]": {
-      "raw": 28375,
-      "minified": 16654,
-      "gzip": 7880
+      "raw": 24669,
+      "minified": 13559,
+      "gzip": 5343
     },
     "@wfe/components/slider [node]": {
-      "raw": 33632,
-      "minified": 18896,
-      "gzip": 8566
+      "raw": 30184,
+      "minified": 15407,
+      "gzip": 5880
     },
     "@wfe/components/slider [default]": {
-      "raw": 32871,
-      "minified": 18150,
-      "gzip": 8571
+      "raw": 28518,
+      "minified": 14753,
+      "gzip": 5920
     },
     "@wfe/components/sortable [types]": {
       "raw": 19459,
@@ -892,24 +1012,44 @@
       "gzip": 7374
     },
     "@wfe/components/sortable [solid]": {
-      "raw": 316539,
-      "minified": 149390,
-      "gzip": 68748
+      "raw": 292974,
+      "minified": 124886,
+      "gzip": 34284
     },
     "@wfe/components/sortable [node]": {
-      "raw": 316194,
-      "minified": 149045,
-      "gzip": 68638
+      "raw": 293608,
+      "minified": 124775,
+      "gzip": 34267
     },
     "@wfe/components/sortable [default]": {
-      "raw": 316194,
-      "minified": 149045,
-      "gzip": 68638
+      "raw": 292838,
+      "minified": 124886,
+      "gzip": 34284
     },
     "@wfe/components/styles.css [default]": {
-      "raw": 380532,
-      "minified": 314722,
-      "gzip": 103525
+      "raw": 357601,
+      "minified": 318248,
+      "gzip": 89076
+    },
+    "@wfe/components/summary-list [types]": {
+      "raw": 400,
+      "minified": 291,
+      "gzip": 197
+    },
+    "@wfe/components/summary-list [solid]": {
+      "raw": 4310,
+      "minified": 2185,
+      "gzip": 1143
+    },
+    "@wfe/components/summary-list [node]": {
+      "raw": 4908,
+      "minified": 2505,
+      "gzip": 1299
+    },
+    "@wfe/components/summary-list [default]": {
+      "raw": 4776,
+      "minified": 2347,
+      "gzip": 1238
     },
     "@wfe/components/switch [types]": {
       "raw": 24159,
@@ -917,39 +1057,459 @@
       "gzip": 7028
     },
     "@wfe/components/switch [solid]": {
-      "raw": 33853,
-      "minified": 19806,
-      "gzip": 10352
+      "raw": 27759,
+      "minified": 13701,
+      "gzip": 5110
     },
     "@wfe/components/switch [node]": {
-      "raw": 42399,
-      "minified": 25050,
-      "gzip": 11508
+      "raw": 36177,
+      "minified": 18688,
+      "gzip": 5947
     },
     "@wfe/components/switch [default]": {
-      "raw": 36194,
-      "minified": 20821,
-      "gzip": 10664
+      "raw": 29406,
+      "minified": 14127,
+      "gzip": 5131
     },
     "@wfe/components/table [types]": {
-      "raw": 161681,
-      "minified": 113198,
-      "gzip": 43906
+      "raw": 178508,
+      "minified": 125984,
+      "gzip": 49119
     },
     "@wfe/components/table [solid]": {
-      "raw": 1626033,
-      "minified": 1070827,
-      "gzip": 345317
+      "raw": 756103,
+      "minified": 393889,
+      "gzip": 129109
     },
     "@wfe/components/table [node]": {
-      "raw": 1841018,
-      "minified": 1186181,
-      "gzip": 369207
+      "raw": 1058810,
+      "minified": 543113,
+      "gzip": 157166
     },
     "@wfe/components/table [default]": {
-      "raw": 1698279,
-      "minified": 1080913,
-      "gzip": 349560
+      "raw": 839776,
+      "minified": 409821,
+      "gzip": 132836
+    },
+    "@wfe/components/table/cell-selection [types]": {
+      "raw": 44867,
+      "minified": 30958,
+      "gzip": 10540
+    },
+    "@wfe/components/table/cell-selection [solid]": {
+      "raw": 32798,
+      "minified": 18565,
+      "gzip": 7003
+    },
+    "@wfe/components/table/cell-selection [node]": {
+      "raw": 39993,
+      "minified": 22005,
+      "gzip": 7925
+    },
+    "@wfe/components/table/cell-selection [default]": {
+      "raw": 36465,
+      "minified": 19341,
+      "gzip": 7402
+    },
+    "@wfe/components/table/client-pagination [types]": {
+      "raw": 148071,
+      "minified": 100685,
+      "gzip": 37137
+    },
+    "@wfe/components/table/client-pagination [solid]": {
+      "raw": 208382,
+      "minified": 99421,
+      "gzip": 32719
+    },
+    "@wfe/components/table/client-pagination [node]": {
+      "raw": 248632,
+      "minified": 122597,
+      "gzip": 36574
+    },
+    "@wfe/components/table/client-pagination [default]": {
+      "raw": 213431,
+      "minified": 100147,
+      "gzip": 32722
+    },
+    "@wfe/components/table/column-filters [types]": {
+      "raw": 158498,
+      "minified": 108950,
+      "gzip": 40406
+    },
+    "@wfe/components/table/column-filters [solid]": {
+      "raw": 477602,
+      "minified": 241793,
+      "gzip": 81470
+    },
+    "@wfe/components/table/column-filters [node]": {
+      "raw": 642782,
+      "minified": 328715,
+      "gzip": 96777
+    },
+    "@wfe/components/table/column-filters [default]": {
+      "raw": 519535,
+      "minified": 250678,
+      "gzip": 83741
+    },
+    "@wfe/components/table/column-order [types]": {
+      "raw": 64817,
+      "minified": 46821,
+      "gzip": 18301
+    },
+    "@wfe/components/table/column-order [solid]": {
+      "raw": 44454,
+      "minified": 25119,
+      "gzip": 9710
+    },
+    "@wfe/components/table/column-order [node]": {
+      "raw": 49882,
+      "minified": 28005,
+      "gzip": 10334
+    },
+    "@wfe/components/table/column-order [default]": {
+      "raw": 46594,
+      "minified": 25865,
+      "gzip": 9926
+    },
+    "@wfe/components/table/column-visibility [types]": {
+      "raw": 152221,
+      "minified": 104270,
+      "gzip": 38329
+    },
+    "@wfe/components/table/column-visibility [solid]": {
+      "raw": 45856,
+      "minified": 24979,
+      "gzip": 8902
+    },
+    "@wfe/components/table/column-visibility [node]": {
+      "raw": 66714,
+      "minified": 36227,
+      "gzip": 11175
+    },
+    "@wfe/components/table/column-visibility [default]": {
+      "raw": 53530,
+      "minified": 26658,
+      "gzip": 9512
+    },
+    "@wfe/components/table/controls-pane [types]": {
+      "raw": 42520,
+      "minified": 29223,
+      "gzip": 9884
+    },
+    "@wfe/components/table/controls-pane [solid]": {
+      "raw": 45097,
+      "minified": 25418,
+      "gzip": 9420
+    },
+    "@wfe/components/table/controls-pane [node]": {
+      "raw": 62511,
+      "minified": 33540,
+      "gzip": 11166
+    },
+    "@wfe/components/table/controls-pane [default]": {
+      "raw": 53264,
+      "minified": 27567,
+      "gzip": 10328
+    },
+    "@wfe/components/table/core [types]": {
+      "raw": 45716,
+      "minified": 32078,
+      "gzip": 10710
+    },
+    "@wfe/components/table/core [solid]": {
+      "raw": 27962,
+      "minified": 15907,
+      "gzip": 5857
+    },
+    "@wfe/components/table/core [node]": {
+      "raw": 41198,
+      "minified": 21933,
+      "gzip": 7073
+    },
+    "@wfe/components/table/core [default]": {
+      "raw": 36672,
+      "minified": 17598,
+      "gzip": 6390
+    },
+    "@wfe/components/table/details [types]": {
+      "raw": 44435,
+      "minified": 30610,
+      "gzip": 10539
+    },
+    "@wfe/components/table/details [solid]": {
+      "raw": 13213,
+      "minified": 7376,
+      "gzip": 3307
+    },
+    "@wfe/components/table/details [node]": {
+      "raw": 17791,
+      "minified": 9500,
+      "gzip": 3740
+    },
+    "@wfe/components/table/details [default]": {
+      "raw": 16169,
+      "minified": 8124,
+      "gzip": 3595
+    },
+    "@wfe/components/table/editing [types]": {
+      "raw": 43730,
+      "minified": 30142,
+      "gzip": 10376
+    },
+    "@wfe/components/table/editing [solid]": {
+      "raw": 198910,
+      "minified": 94373,
+      "gzip": 31022
+    },
+    "@wfe/components/table/editing [node]": {
+      "raw": 237669,
+      "minified": 116943,
+      "gzip": 34704
+    },
+    "@wfe/components/table/editing [default]": {
+      "raw": 203018,
+      "minified": 94905,
+      "gzip": 30945
+    },
+    "@wfe/components/table/export [types]": {
+      "raw": 42943,
+      "minified": 29495,
+      "gzip": 10074
+    },
+    "@wfe/components/table/export [solid]": {
+      "raw": 711,
+      "minified": 299,
+      "gzip": 242
+    },
+    "@wfe/components/table/export [node]": {
+      "raw": 717,
+      "minified": 299,
+      "gzip": 242
+    },
+    "@wfe/components/table/export [default]": {
+      "raw": 710,
+      "minified": 299,
+      "gzip": 242
+    },
+    "@wfe/components/table/formatting [types]": {
+      "raw": 150985,
+      "minified": 102804,
+      "gzip": 38341
+    },
+    "@wfe/components/table/formatting [solid]": {
+      "raw": 208053,
+      "minified": 99794,
+      "gzip": 32752
+    },
+    "@wfe/components/table/formatting [node]": {
+      "raw": 251294,
+      "minified": 124363,
+      "gzip": 36972
+    },
+    "@wfe/components/table/formatting [default]": {
+      "raw": 213903,
+      "minified": 100517,
+      "gzip": 32814
+    },
+    "@wfe/components/table/grouping [types]": {
+      "raw": 156791,
+      "minified": 107021,
+      "gzip": 39437
+    },
+    "@wfe/components/table/grouping [solid]": {
+      "raw": 250116,
+      "minified": 123196,
+      "gzip": 42059
+    },
+    "@wfe/components/table/grouping [node]": {
+      "raw": 325683,
+      "minified": 159375,
+      "gzip": 48776
+    },
+    "@wfe/components/table/grouping [default]": {
+      "raw": 264972,
+      "minified": 126149,
+      "gzip": 43016
+    },
+    "@wfe/components/table/load-more [types]": {
+      "raw": 42520,
+      "minified": 29223,
+      "gzip": 9884
+    },
+    "@wfe/components/table/load-more [solid]": {
+      "raw": 3408,
+      "minified": 1802,
+      "gzip": 918
+    },
+    "@wfe/components/table/load-more [node]": {
+      "raw": 3652,
+      "minified": 1850,
+      "gzip": 998
+    },
+    "@wfe/components/table/load-more [default]": {
+      "raw": 3656,
+      "minified": 1831,
+      "gzip": 974
+    },
+    "@wfe/components/table/resize [types]": {
+      "raw": 152640,
+      "minified": 104567,
+      "gzip": 38563
+    },
+    "@wfe/components/table/resize [solid]": {
+      "raw": 11952,
+      "minified": 6051,
+      "gzip": 2709
+    },
+    "@wfe/components/table/resize [node]": {
+      "raw": 13677,
+      "minified": 6971,
+      "gzip": 3000
+    },
+    "@wfe/components/table/resize [default]": {
+      "raw": 12965,
+      "minified": 6430,
+      "gzip": 2862
+    },
+    "@wfe/components/table/row-controls [types]": {
+      "raw": 44066,
+      "minified": 30392,
+      "gzip": 10531
+    },
+    "@wfe/components/table/row-controls [solid]": {
+      "raw": 178025,
+      "minified": 80760,
+      "gzip": 27940
+    },
+    "@wfe/components/table/row-controls [node]": {
+      "raw": 240027,
+      "minified": 109790,
+      "gzip": 34632
+    },
+    "@wfe/components/table/row-controls [default]": {
+      "raw": 183480,
+      "minified": 82142,
+      "gzip": 28202
+    },
+    "@wfe/components/table/row-selection [types]": {
+      "raw": 43720,
+      "minified": 30112,
+      "gzip": 10414
+    },
+    "@wfe/components/table/row-selection [solid]": {
+      "raw": 38143,
+      "minified": 19853,
+      "gzip": 7374
+    },
+    "@wfe/components/table/row-selection [node]": {
+      "raw": 199538,
+      "minified": 60185,
+      "gzip": 20062
+    },
+    "@wfe/components/table/row-selection [default]": {
+      "raw": 42793,
+      "minified": 21228,
+      "gzip": 7711
+    },
+    "@wfe/components/table/search [types]": {
+      "raw": 152301,
+      "minified": 104336,
+      "gzip": 38369
+    },
+    "@wfe/components/table/search [solid]": {
+      "raw": 23991,
+      "minified": 13860,
+      "gzip": 5708
+    },
+    "@wfe/components/table/search [node]": {
+      "raw": 38382,
+      "minified": 17207,
+      "gzip": 5939
+    },
+    "@wfe/components/table/search [default]": {
+      "raw": 29082,
+      "minified": 15596,
+      "gzip": 6281
+    },
+    "@wfe/components/table/sort [types]": {
+      "raw": 47075,
+      "minified": 33064,
+      "gzip": 11270
+    },
+    "@wfe/components/table/sort [solid]": {
+      "raw": 10955,
+      "minified": 5680,
+      "gzip": 2545
+    },
+    "@wfe/components/table/sort [node]": {
+      "raw": 13836,
+      "minified": 7092,
+      "gzip": 2917
+    },
+    "@wfe/components/table/sort [default]": {
+      "raw": 12099,
+      "minified": 6093,
+      "gzip": 2667
+    },
+    "@wfe/components/table/toolbar-commands [types]": {
+      "raw": 149332,
+      "minified": 101694,
+      "gzip": 37699
+    },
+    "@wfe/components/table/toolbar-commands [solid]": {
+      "raw": 14156,
+      "minified": 8101,
+      "gzip": 3334
+    },
+    "@wfe/components/table/toolbar-commands [node]": {
+      "raw": 19782,
+      "minified": 10917,
+      "gzip": 4108
+    },
+    "@wfe/components/table/toolbar-commands [default]": {
+      "raw": 17004,
+      "minified": 8696,
+      "gzip": 3694
+    },
+    "@wfe/components/table/views [types]": {
+      "raw": 153475,
+      "minified": 105215,
+      "gzip": 39085
+    },
+    "@wfe/components/table/views [solid]": {
+      "raw": 307834,
+      "minified": 149958,
+      "gzip": 51488
+    },
+    "@wfe/components/table/views [node]": {
+      "raw": 399624,
+      "minified": 195053,
+      "gzip": 59485
+    },
+    "@wfe/components/table/views [default]": {
+      "raw": 325650,
+      "minified": 154157,
+      "gzip": 52271
+    },
+    "@wfe/components/table/virtual-body [types]": {
+      "raw": 42875,
+      "minified": 29462,
+      "gzip": 10063
+    },
+    "@wfe/components/table/virtual-body [solid]": {
+      "raw": 697,
+      "minified": 303,
+      "gzip": 246
+    },
+    "@wfe/components/table/virtual-body [node]": {
+      "raw": 703,
+      "minified": 303,
+      "gzip": 246
+    },
+    "@wfe/components/table/virtual-body [default]": {
+      "raw": 696,
+      "minified": 303,
+      "gzip": 246
     },
     "@wfe/components/tabs [types]": {
       "raw": 1562,
@@ -957,39 +1517,59 @@
       "gzip": 619
     },
     "@wfe/components/tabs [solid]": {
-      "raw": 76798,
-      "minified": 41884,
-      "gzip": 19570
+      "raw": 64431,
+      "minified": 32048,
+      "gzip": 10342
     },
     "@wfe/components/tabs [node]": {
-      "raw": 86467,
-      "minified": 47612,
-      "gzip": 20853
+      "raw": 74376,
+      "minified": 37774,
+      "gzip": 11304
     },
     "@wfe/components/tabs [default]": {
-      "raw": 78736,
-      "minified": 42765,
-      "gzip": 19757
+      "raw": 66090,
+      "minified": 32649,
+      "gzip": 10397
     },
     "@wfe/components/theme [types]": {
-      "raw": 11973,
-      "minified": 9811,
-      "gzip": 3595
+      "raw": 11951,
+      "minified": 9790,
+      "gzip": 3589
     },
     "@wfe/components/theme [solid]": {
-      "raw": 56611,
-      "minified": 40559,
-      "gzip": 11816
+      "raw": 54043,
+      "minified": 37352,
+      "gzip": 9898
     },
     "@wfe/components/theme [node]": {
-      "raw": 58554,
-      "minified": 41456,
-      "gzip": 12097
+      "raw": 56075,
+      "minified": 38305,
+      "gzip": 10216
     },
     "@wfe/components/theme [default]": {
-      "raw": 58102,
-      "minified": 41141,
-      "gzip": 12094
+      "raw": 55539,
+      "minified": 37973,
+      "gzip": 10208
+    },
+    "@wfe/components/time-picker [types]": {
+      "raw": 9947,
+      "minified": 7922,
+      "gzip": 3136
+    },
+    "@wfe/components/time-picker [solid]": {
+      "raw": 173865,
+      "minified": 79841,
+      "gzip": 28481
+    },
+    "@wfe/components/time-picker [node]": {
+      "raw": 211318,
+      "minified": 94973,
+      "gzip": 31215
+    },
+    "@wfe/components/time-picker [default]": {
+      "raw": 185242,
+      "minified": 82784,
+      "gzip": 29524
     },
     "@wfe/components/toast [types]": {
       "raw": 14835,
@@ -997,19 +1577,19 @@
       "gzip": 4681
     },
     "@wfe/components/toast [solid]": {
-      "raw": 56367,
-      "minified": 39894,
-      "gzip": 12083
+      "raw": 16163,
+      "minified": 8594,
+      "gzip": 3563
     },
     "@wfe/components/toast [node]": {
-      "raw": 63153,
-      "minified": 43903,
-      "gzip": 12867
+      "raw": 22936,
+      "minified": 12399,
+      "gzip": 4258
     },
     "@wfe/components/toast [default]": {
-      "raw": 59212,
-      "minified": 40625,
-      "gzip": 12335
+      "raw": 18861,
+      "minified": 9233,
+      "gzip": 3764
     },
     "@wfe/components/toggle [types]": {
       "raw": 14211,
@@ -1017,19 +1597,19 @@
       "gzip": 4527
     },
     "@wfe/components/toggle [solid]": {
-      "raw": 57797,
-      "minified": 41113,
-      "gzip": 12818
+      "raw": 18754,
+      "minified": 10363,
+      "gzip": 4218
     },
     "@wfe/components/toggle [node]": {
-      "raw": 62398,
-      "minified": 43774,
-      "gzip": 13452
+      "raw": 23278,
+      "minified": 12785,
+      "gzip": 4741
     },
     "@wfe/components/toggle [default]": {
-      "raw": 60116,
-      "minified": 41981,
-      "gzip": 13162
+      "raw": 20909,
+      "minified": 11129,
+      "gzip": 4518
     },
     "@wfe/components/tooltip [types]": {
       "raw": 26293,
@@ -1037,19 +1617,19 @@
       "gzip": 7362
     },
     "@wfe/components/tooltip [solid]": {
-      "raw": 101905,
-      "minified": 63461,
-      "gzip": 24552
+      "raw": 97865,
+      "minified": 40805,
+      "gzip": 15291
     },
     "@wfe/components/tooltip [node]": {
-      "raw": 107945,
-      "minified": 66583,
-      "gzip": 25332
+      "raw": 105557,
+      "minified": 45184,
+      "gzip": 16218
     },
     "@wfe/components/tooltip [default]": {
-      "raw": 101257,
-      "minified": 62589,
-      "gzip": 24022
+      "raw": 98083,
+      "minified": 40731,
+      "gzip": 15205
     },
     "@wfe/components/tree [types]": {
       "raw": 722,
@@ -1057,19 +1637,39 @@
       "gzip": 267
     },
     "@wfe/components/tree [solid]": {
-      "raw": 52131,
-      "minified": 38134,
-      "gzip": 11411
+      "raw": 13872,
+      "minified": 8077,
+      "gzip": 3486
     },
     "@wfe/components/tree [node]": {
-      "raw": 53892,
-      "minified": 38930,
-      "gzip": 11695
+      "raw": 15062,
+      "minified": 8283,
+      "gzip": 3451
     },
     "@wfe/components/tree [default]": {
-      "raw": 55185,
-      "minified": 39215,
-      "gzip": 11957
+      "raw": 16723,
+      "minified": 8962,
+      "gzip": 3899
+    },
+    "@wfe/components/value-format [types]": {
+      "raw": 1250,
+      "minified": 824,
+      "gzip": 505
+    },
+    "@wfe/components/value-format [solid]": {
+      "raw": 45584,
+      "minified": 18620,
+      "gzip": 6460
+    },
+    "@wfe/components/value-format [node]": {
+      "raw": 45626,
+      "minified": 18620,
+      "gzip": 6460
+    },
+    "@wfe/components/value-format [default]": {
+      "raw": 45577,
+      "minified": 18620,
+      "gzip": 6460
     },
     "@wfe/components/virtual [types]": {
       "raw": 9876,
@@ -1077,19 +1677,19 @@
       "gzip": 2609
     },
     "@wfe/components/virtual [solid]": {
-      "raw": 54118,
-      "minified": 30692,
-      "gzip": 10363
+      "raw": 52665,
+      "minified": 29248,
+      "gzip": 9008
     },
     "@wfe/components/virtual [node]": {
-      "raw": 55279,
-      "minified": 31232,
-      "gzip": 10634
+      "raw": 53876,
+      "minified": 29793,
+      "gzip": 9286
     },
     "@wfe/components/virtual [default]": {
-      "raw": 55030,
-      "minified": 31020,
-      "gzip": 10560
+      "raw": 53585,
+      "minified": 29585,
+      "gzip": 9204
     },
     "@wfe/form [types]": {
       "raw": 4027,
@@ -1097,29 +1697,29 @@
       "gzip": 1202
     },
     "@wfe/form [default]": {
-      "raw": 9328,
-      "minified": 4600,
-      "gzip": 1996
+      "raw": 9610,
+      "minified": 4594,
+      "gzip": 1879
     },
     "@wfe/generator [types]": {
-      "raw": 22617,
-      "minified": 17585,
-      "gzip": 6046
+      "raw": 30670,
+      "minified": 24158,
+      "gzip": 8661
     },
     "@wfe/generator [solid]": {
-      "raw": 66736,
-      "minified": 42798,
-      "gzip": 17083
+      "raw": 876699,
+      "minified": 462338,
+      "gzip": 147700
     },
     "@wfe/generator [node]": {
-      "raw": 136896,
-      "minified": 84403,
-      "gzip": 24168
+      "raw": 1298178,
+      "minified": 679072,
+      "gzip": 187833
     },
     "@wfe/generator [default]": {
-      "raw": 84965,
-      "minified": 47327,
-      "gzip": 18277
+      "raw": 999902,
+      "minified": 487024,
+      "gzip": 153517
     },
     "@wfe/generator/agent [types]": {
       "raw": 14229,
@@ -1127,19 +1727,19 @@
       "gzip": 3312
     },
     "@wfe/generator/agent [solid]": {
-      "raw": 49589,
-      "minified": 30045,
-      "gzip": 11909
+      "raw": 546718,
+      "minified": 277144,
+      "gzip": 87081
     },
     "@wfe/generator/agent [node]": {
-      "raw": 93468,
-      "minified": 55973,
-      "gzip": 16025
+      "raw": 752754,
+      "minified": 387022,
+      "gzip": 106570
     },
     "@wfe/generator/agent [default]": {
-      "raw": 61023,
-      "minified": 32621,
-      "gzip": 12386
+      "raw": 602873,
+      "minified": 288607,
+      "gzip": 89563
     },
     "@wfe/generator/chart [types]": {
       "raw": 17512,
@@ -1147,19 +1747,39 @@
       "gzip": 4178
     },
     "@wfe/generator/chart [solid]": {
-      "raw": 17011,
-      "minified": 10599,
-      "gzip": 4657
+      "raw": 413596,
+      "minified": 195425,
+      "gzip": 64847
     },
     "@wfe/generator/chart [node]": {
-      "raw": 22846,
-      "minified": 14238,
-      "gzip": 5465
+      "raw": 422928,
+      "minified": 198097,
+      "gzip": 65666
     },
     "@wfe/generator/chart [default]": {
-      "raw": 18804,
-      "minified": 11191,
-      "gzip": 4873
+      "raw": 415906,
+      "minified": 196038,
+      "gzip": 65190
+    },
+    "@wfe/generator/form [types]": {
+      "raw": 21102,
+      "minified": 15885,
+      "gzip": 5436
+    },
+    "@wfe/generator/form [solid]": {
+      "raw": 539837,
+      "minified": 273676,
+      "gzip": 85915
+    },
+    "@wfe/generator/form [node]": {
+      "raw": 745867,
+      "minified": 383553,
+      "gzip": 105291
+    },
+    "@wfe/generator/form [default]": {
+      "raw": 595993,
+      "minified": 285144,
+      "gzip": 88339
     },
     "@wfe/generator/screen [types]": {
       "raw": 34064,
@@ -1167,19 +1787,19 @@
       "gzip": 5682
     },
     "@wfe/generator/screen [solid]": {
-      "raw": 70488,
-      "minified": 42177,
-      "gzip": 17292
+      "raw": 575967,
+      "minified": 292954,
+      "gzip": 92567
     },
     "@wfe/generator/screen [node]": {
-      "raw": 116289,
-      "minified": 69230,
-      "gzip": 21727
+      "raw": 784089,
+      "minified": 403929,
+      "gzip": 112148
     },
     "@wfe/generator/screen [default]": {
-      "raw": 82767,
-      "minified": 44974,
-      "gzip": 17870
+      "raw": 632912,
+      "minified": 304582,
+      "gzip": 94988
     },
     "@wfe/generator/screen.schema.json [default]": {
       "raw": 11195,
@@ -1187,24 +1807,24 @@
       "gzip": 749
     },
     "@wfe/shell [types]": {
-      "raw": 3256,
-      "minified": 2727,
-      "gzip": 1205
+      "raw": 3312,
+      "minified": 2779,
+      "gzip": 1222
     },
     "@wfe/shell [solid]": {
-      "raw": 11228,
-      "minified": 6919,
-      "gzip": 2901
+      "raw": 229599,
+      "minified": 110811,
+      "gzip": 35993
     },
     "@wfe/shell [node]": {
-      "raw": 21543,
-      "minified": 12920,
-      "gzip": 3984
+      "raw": 289594,
+      "minified": 141250,
+      "gzip": 40716
     },
     "@wfe/shell [default]": {
-      "raw": 13786,
-      "minified": 7525,
-      "gzip": 3113
+      "raw": 239347,
+      "minified": 112519,
+      "gzip": 36304
     },
     "@wfe/sync [types]": {
       "raw": 13509,
@@ -1212,9 +1832,9 @@
       "gzip": 2520
     },
     "@wfe/sync [default]": {
-      "raw": 34102,
-      "minified": 15554,
-      "gzip": 7118
+      "raw": 319545,
+      "minified": 133700,
+      "gzip": 41278
     },
     "@wfe/sync/internal [types]": {
       "raw": 2920,
@@ -1222,9 +1842,9 @@
       "gzip": 683
     },
     "@wfe/sync/internal [default]": {
-      "raw": 2641,
-      "minified": 1191,
-      "gzip": 753
+      "raw": 2922,
+      "minified": 1206,
+      "gzip": 671
     },
     "@wfe/sync/worker [types]": {
       "raw": 1622,
@@ -1232,9 +1852,9 @@
       "gzip": 162
     },
     "@wfe/sync/worker [default]": {
-      "raw": 3891,
-      "minified": 1498,
-      "gzip": 809
+      "raw": 4398,
+      "minified": 1726,
+      "gzip": 953
     },
     "@wfe/agent [types]": {
       "raw": 5880,
@@ -1242,9 +1862,9 @@
       "gzip": 1574
     },
     "@wfe/agent [default]": {
-      "raw": 13935,
-      "minified": 7936,
-      "gzip": 3217
+      "raw": 14385,
+      "minified": 8122,
+      "gzip": 3284
     }
   }
 }

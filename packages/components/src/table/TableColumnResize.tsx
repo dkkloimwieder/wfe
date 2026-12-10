@@ -1,7 +1,9 @@
+import { resizeMessages, resolveTableMessageGroup } from './messageDefaults'
 import { createPointerGesture } from '../internal/columnPointer'
-import { resolveTableMessages, type TableMessages } from './messages'
-import { createEffect, createMemo, createUniqueId } from 'solid-js'
+import type { TableMessages } from './messages'
+import { createEffect, createMemo, createUniqueId, useContext } from 'solid-js'
 import { nativeEvents } from '../utils/nativeEvents'
+import { DataColumnResizeContext } from './displayColumns'
 
 /** Controlled width input. Pointer movement updates the rendered column. */
 export function TableColumnResize(props: {
@@ -17,7 +19,16 @@ export function TableColumnResize(props: {
     listeners: number,
   ) => void
 }) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    resizeMessages,
+    () => props.messages,
+  )
+  const register = useContext(DataColumnResizeContext)
+  if (register)
+    createEffect(
+      () => Boolean(props.disabled),
+      (disabled) => (disabled ? undefined : register(() => props.messages)),
+    )
   const helpId = createUniqueId()
   let handle!: HTMLDivElement
   type Drag = {

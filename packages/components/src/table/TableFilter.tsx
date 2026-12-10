@@ -1,34 +1,28 @@
-import { resolveTableMessages, type TableMessages } from './messages'
-import { ControlSurface } from '../internal/controlDecoration'
-import { Icon } from '../components/Icon'
-import { restoreTextValue } from '../internal/controlledText'
-import { Show, createUniqueId, untrack } from 'solid-js'
-import { Button, Input } from '../components/NativeFields'
-import { SelectField } from '../components/Select'
+import { Show, createUniqueId, untrack, useContext } from 'solid-js'
 import { Checkbox } from '../components/Checkbox'
-import { nativeEvents } from '../utils/nativeEvents'
+import { SelectField } from '../components/Select'
+import {
+  columnFiltersMessages,
+  resolveTableMessageGroup,
+} from './messageDefaults'
+import {
+  TableFilterFrame,
+  TableTextFilter,
+  type TableTextFilterProps,
+} from './TableTextFilter'
+import { TableFilterPane } from './TableFilterPane'
 
-export type TableFilterProps = {
-  messages?: Partial<TableMessages>
-  label: string
-  clearLabel?: string
-  value: string
-  onValueChange: (value: string) => void
-  disabled?: boolean
+export type TableFilterProps = TableTextFilterProps & {
   kind?: 'text' | 'boolean'
-  search?: boolean
-  placeholder?: string
-  hideLabel?: boolean
   choices?: ReadonlyArray<{ value: string; label: string; disabled?: boolean }>
-  inputRef?: (node: HTMLInputElement) => void
-  controlRef?: (node: HTMLInputElement | HTMLButtonElement) => void
-  onEscape?: () => void
 }
 
 export function TableFilter(props: TableFilterProps) {
-  const messages = resolveTableMessages(() => props.messages)
-  const id = createUniqueId()
-  const choices = () => props.choices
+  const inPane = useContext(TableFilterPane)
+  const messages = resolveTableMessageGroup(
+    columnFiltersMessages,
+    () => props.messages,
+  )
   const stateLabel = () =>
     props.value === 'true'
       ? messages.yes
@@ -36,33 +30,36 @@ export function TableFilter(props: TableFilterProps) {
         ? messages.no
         : messages.either
   const stateHelp = createUniqueId()
-  let control!: HTMLInputElement | HTMLButtonElement
-  function setInputControl(node: HTMLInputElement) {
-    control = node
-    untrack(() => props.inputRef)?.(node)
-    untrack(() => props.controlRef)?.(node)
-  }
-  function commitText(element: HTMLInputElement) {
-    if (!props.disabled) props.onValueChange(element.value)
-    restoreTextValue(
-      element,
-      untrack(() => props.value),
+  if (inPane && untrack(() => props.kind) === 'boolean') {
+    return (
+      <TableFilterFrame
+        {...props}
+        renderControl={(id, ref) => (
+          <SelectField
+            id={id}
+            label={props.label}
+            value={props.value}
+            placeholder={messages.anyValue}
+            choices={[
+              { value: 'true', label: messages.yes },
+              { value: 'false', label: messages.no },
+            ]}
+            disabled={props.disabled}
+            ref={ref}
+            onValueChange={props.onValueChange}
+          />
+        )}
+      />
     )
   }
-  function clear() {
-    if (props.disabled) return
-    control.focus({ preventScroll: true })
-    props.onValueChange('')
-  }
   return (
-    <div class="table-filter">
-      <label for={id} class={props.hideLabel ? 'sr-only' : 'ui-label'}>
-        {props.label}
-      </label>
-      <ControlSurface class="ui-input-affix">
-        <Show
-          when={props.kind !== 'boolean'}
-          fallback={
+    <Show
+      when={props.kind !== 'boolean'}
+      fallback={
+        <TableFilterFrame
+          {...props}
+          clearable={false}
+          renderControl={(id, ref) => (
             <Checkbox
               class="table-boolean-filter"
               checked={props.value === 'true'}
@@ -88,7 +85,10 @@ export function TableFilter(props: TableFilterProps) {
                       ? 'true'
                       : 'false'
                 }
-                ref={setInputControl}
+                ref={(node) => {
+                  untrack(() => props.inputRef)?.(node)
+                  ref(node)
+                }}
               />
               <Checkbox.Control>
                 <Checkbox.Indicator />
@@ -97,77 +97,32 @@ export function TableFilter(props: TableFilterProps) {
                 {messages.booleanHelp(stateLabel())}
               </span>
             </Checkbox>
-          }
-        >
-          <Show
-            when={choices()}
-            fallback={
-              <Input
-                id={id}
-                type={props.search ? 'search' : 'text'}
-                placeholder={
-                  props.placeholder ??
-                  (props.search
-                    ? messages.searchValues
-                    : messages.containsPlaceholder)
-                }
-                value={props.value}
-                disabled={props.disabled}
-                ref={[
-                  setInputControl,
-                  nativeEvents<HTMLInputElement>({
-                    input: (event) => {
-                      if (!event.isComposing) commitText(event.currentTarget)
-                    },
-                    compositionend: (event) => {
-                      commitText(event.currentTarget)
-                    },
-                    keydown: (event) => {
-                      if (event.key === 'Escape' && !event.isComposing) {
-                        event.preventDefault()
-                        event.stopPropagation()
-                        if (props.onEscape) props.onEscape()
-                        else clear()
-                      }
-                    },
-                  }),
-                ]}
-              />
-            }
-          >
-            {(choices) => (
+          )}
+        />
+      }
+    >
+      <Show when={props.choices} fallback={<TableTextFilter {...props} />}>
+        {(choices) => (
+          <TableFilterFrame
+            {...props}
+            renderControl={(id, ref) => (
               <SelectField
                 id={id}
                 label={props.label}
                 value={props.value}
+                placeholder={messages.anyValue}
                 choices={[
-                  { value: '', label: messages.allValues },
+                  { value: '', label: messages.anyValue },
                   ...choices().filter((choice) => choice.value !== ''),
                 ]}
                 disabled={props.disabled}
-                ref={(node) => {
-                  control = node
-                  untrack(() => props.controlRef)?.(node)
-                }}
+                ref={ref}
                 onValueChange={props.onValueChange}
               />
             )}
-          </Show>
-        </Show>
-        <Show when={props.kind !== 'boolean'}>
-          <Button
-            type="button"
-            class="ui-input-clear"
-            data-ui-action="adornment"
-            aria-label={props.clearLabel ?? messages.clearFilter(props.label)}
-            title={props.clearLabel ?? messages.clearFilter(props.label)}
-            disabled={props.disabled || !props.value}
-            ref={nativeEvents({ click: clear })}
-          >
-            <Icon name="cross" />
-          </Button>
-        </Show>
-      </ControlSurface>
-    </div>
+          />
+        )}
+      </Show>
+    </Show>
   )
 }

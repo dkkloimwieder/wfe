@@ -377,7 +377,6 @@ export function IssueTable(
         class="tracker-issues-table"
         table={table}
         title={props.milestone ? 'Milestones' : 'Issues'}
-        selection
         rowSelection={{
           get selected() {
             return table.state.rowSelection
@@ -612,7 +611,6 @@ export function DocumentsTable(props: {
       class="tracker-documents-table"
       table={table}
       title="Documents"
-      selection
       fill
       toolbarLayout="wrap"
       minWidth="42rem"

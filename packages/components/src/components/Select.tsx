@@ -16,6 +16,7 @@ import type {
   WithValueChange,
 } from '../internal/compoundField'
 import type { ControlDecorationProps } from '../internal/controlDecoration'
+import type { IconDefinition } from '../icons/types'
 import { Icon } from './Icon'
 import { DisclosureIndicator } from './DisclosureIndicator'
 import { styledClasses, type ClassValue } from '../internal/classes'
@@ -243,7 +244,31 @@ const SelectItemLabel = /* @__PURE__ */ withSlot(
   'select-item-label',
 )
 
-export type SelectChoice = { value: string; label: string; disabled?: boolean }
+export type SelectChoice = {
+  value: string
+  label: string
+  disabled?: boolean
+  icon?: { glyph: IconDefinition; label: string }
+}
+
+function SelectChoiceLabel(props: { choice: SelectChoice | undefined }) {
+  return (
+    <Show when={props.choice?.icon} fallback={props.choice?.label} keyed>
+      {(icon) => (
+        <span class="ui-select-choice-label">
+          {props.choice?.label}
+          <span
+            class="ui-select-choice-icon"
+            role="img"
+            aria-label={icon.label}
+          >
+            <Icon glyph={icon.glyph} />
+          </span>
+        </span>
+      )}
+    </Show>
+  )
+}
 export type SelectFieldProps = Omit<
   PolymorphicProps<'button', Core.SelectTriggerProps<'button'>>,
   'children' | 'value' | 'onChange' | 'disabled' | 'class' | 'name'
@@ -317,7 +342,9 @@ export function SelectField(props: SelectFieldProps) {
           item={item.item}
           data-choice-value={item.item.rawValue.value}
         >
-          <SelectItemLabel>{item.item.rawValue.label}</SelectItemLabel>
+          <SelectItemLabel>
+            <SelectChoiceLabel choice={item.item.rawValue} />
+          </SelectItemLabel>
           <SelectItemIndicator />
         </SelectItem>
       )}
@@ -335,7 +362,7 @@ export function SelectField(props: SelectFieldProps) {
         data-value={props.value ?? ''}
       >
         <SelectValue<SelectChoice>>
-          {(state) => state.selectedOption()?.label}
+          {(state) => <SelectChoiceLabel choice={state.selectedOption()} />}
         </SelectValue>
       </SelectTrigger>
       <Show when={props.name}>

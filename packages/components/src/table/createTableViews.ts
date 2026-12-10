@@ -50,7 +50,8 @@ export function createTableViews(options: {
   const selected = createMemo(() =>
     views().find((view) => view.id === selectedId()),
   )
-  const locked = () => Boolean(selected() && system().has(selectedId()))
+  const isSystemView = (id: string) => system().has(id)
+  const locked = () => isSystemView(selectedId())
   const capture = createMemo(() =>
     options.configuration() ? options.capture() : undefined,
   )
@@ -286,6 +287,7 @@ export function createTableViews(options: {
 
   return {
     views,
+    isSystemView,
     selected,
     defaultId,
     busy,

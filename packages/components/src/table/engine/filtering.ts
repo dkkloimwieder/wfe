@@ -51,7 +51,9 @@ export function createNativeFiltering<T, TMeta>(
     const seen = new Set<NativeColumnDef<T, TMeta>>()
     const reusable = new Set<NativeColumnDef<T, TMeta>>()
     for (const column of [
-      ...conditions.map(({ column }) => column),
+      ...conditions
+        .filter(({ column }) => !column.filterAccessorFn)
+        .map(({ column }) => column),
       ...(term?.columns ?? []),
     ]) {
       if (!column.enableFilterValueReuse) continue
@@ -60,7 +62,10 @@ export function createNativeFiltering<T, TMeta>(
     }
     function matches(record: T, read: typeof access) {
       for (const { column, value } of conditions) {
-        if (!column.filterFn!(read(record, column), value)) return false
+        const field = column.filterAccessorFn
+          ? column.filterAccessorFn(record)
+          : read(record, column)
+        if (!column.filterFn!(field, value)) return false
       }
       if (!term) return true
       return term.columns.some((column) => {

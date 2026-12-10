@@ -18,8 +18,9 @@ export type DropdownMenuRootProps = Core.DropdownMenuRootProps &
 export function DropdownMenuRoot(props: DropdownMenuRootProps) {
   warnMixedControlProps('DropdownMenu', props, ['open', 'defaultOpen'])
   const attributes = omit(props, 'dir', 'locale')
+  const Primitive = Core.Root
   return popupRoot(
-    () => <Core.Root {...attributes} />,
+    () => <Primitive {...attributes} />,
     'dropdown-menu',
     undefined,
     props,
@@ -210,11 +211,12 @@ export function DropdownMenuSeparator<T extends ValidComponent = 'hr'>(
 }
 export type DropdownMenuPortalProps = Core.DropdownMenuPortalProps
 export function DropdownMenuPortal(props: DropdownMenuPortalProps) {
+  const Primitive = Core.Portal
   const scope = usePopupScope()
   return (
-    <Core.Portal {...props} mount={props.mount ?? scope.mount()}>
+    <Primitive {...props} mount={props.mount ?? scope.mount()}>
       {popupPortalFrame(props, scope.family)}
-    </Core.Portal>
+    </Primitive>
   )
 }
 export type DropdownMenuIconProps<
@@ -236,30 +238,37 @@ export function DropdownMenuIcon<T extends ValidComponent = 'span'>(
   )
 }
 
+export const DropdownMenuArrow = /* @__PURE__ */ withSlot(
+  Core.Arrow,
+  () => `${usePopupScope().family}-arrow`,
+)
+export const DropdownMenuGroup = /* @__PURE__ */ withSlot(
+  Core.Group,
+  () => `${usePopupScope().family}-group`,
+)
+export const DropdownMenuItemIndicator = /* @__PURE__ */ withSlot(
+  Core.ItemIndicator,
+  () => `${usePopupScope().family}-item-indicator`,
+)
+export const DropdownMenuItemLabel = /* @__PURE__ */ withSlot(
+  Core.ItemLabel,
+  () => `${usePopupScope().family}-item-label`,
+)
+export const DropdownMenuRadioGroup = /* @__PURE__ */ withSlot(
+  Core.RadioGroup,
+  () => `${usePopupScope().family}-radio-group`,
+)
+export const DropdownMenuSub = Core.Sub
+
 export const DropdownMenu = /* @__PURE__ */ Object.assign(DropdownMenuRoot, {
   // Refresh proxies hide function keys. Copy named parts without enumerating them.
-  Arrow: /* @__PURE__ */ withSlot(
-    Core.Arrow,
-    () => `${usePopupScope().family}-arrow`,
-  ),
-  Group: /* @__PURE__ */ withSlot(
-    Core.Group,
-    () => `${usePopupScope().family}-group`,
-  ),
+  Arrow: DropdownMenuArrow,
+  Group: DropdownMenuGroup,
   Icon: DropdownMenuIcon,
-  ItemIndicator: /* @__PURE__ */ withSlot(
-    Core.ItemIndicator,
-    () => `${usePopupScope().family}-item-indicator`,
-  ),
-  ItemLabel: /* @__PURE__ */ withSlot(
-    Core.ItemLabel,
-    () => `${usePopupScope().family}-item-label`,
-  ),
-  RadioGroup: /* @__PURE__ */ withSlot(
-    Core.RadioGroup,
-    () => `${usePopupScope().family}-radio-group`,
-  ),
-  Sub: Core.Sub,
+  ItemIndicator: DropdownMenuItemIndicator,
+  ItemLabel: DropdownMenuItemLabel,
+  RadioGroup: DropdownMenuRadioGroup,
+  Sub: DropdownMenuSub,
   Root: DropdownMenuRoot,
   Portal: DropdownMenuPortal,
   Trigger: DropdownMenuTrigger,

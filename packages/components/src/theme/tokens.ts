@@ -191,12 +191,6 @@ const surfaces = (values: readonly string[]) =>
   Object.fromEntries(values.map((value, i) => [`--ui-surface-${i + 1}`, value]))
 const dividers = (values: readonly string[]) =>
   Object.fromEntries(values.map((value, i) => [`--ui-divider-${i + 1}`, value]))
-const surfaceDividers = dividers(
-  [1, 2, 3, 4].map((n) => `var(--ui-surface-${n})`),
-)
-const plain = themePresets.filter(
-  (preset) => !presetDefaults[preset].decoration,
-)
 
 // Palette steps that need more contrast on Clean surfaces and hover fills.
 const cleanPalette: Readonly<
@@ -232,6 +226,12 @@ function modeColorTokens(mode: 'light' | 'dark') {
 
 /** Every token block in cascade order. Later blocks win. */
 export function tokenBlocks(source: TokenSources): TokenBlock[] {
+  const surfaceDividers = dividers(
+    [1, 2, 3, 4].map((n) => `var(--ui-surface-${n})`),
+  )
+  const plain = themePresets.filter(
+    (preset) => !presetDefaults[preset].decoration,
+  )
   const [mono, light, dark] = source.schemes as [
     SurfaceScheme,
     SurfaceScheme,

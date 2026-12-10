@@ -1,4 +1,5 @@
-import { resolveTableMessages, type TableMessages } from './messages'
+import { sortMessages, resolveTableMessageGroup } from './messageDefaults'
+import type { TableMessages } from './messages'
 import { type ClassValue } from '../internal/classes'
 import { Button } from '../components/NativeFields'
 import { nativeEvents } from '../utils/nativeEvents'
@@ -13,7 +14,7 @@ export function TableSort(props: {
   accessibleLabel?: string
   unsortedMark?: string
 }) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(sortMessages, () => props.messages)
   return (
     <Button
       tone="neutral"

@@ -4702,11 +4702,6 @@ export const iconChessRook: IconDefinition = {
     ['path', { d: 'm7 18 1-9' }],
   ],
 }
-export const iconChevronDown: IconDefinition = {
-  name: 'chevron-down',
-  viewBox: '0 0 24 24',
-  nodes: [['path', { d: 'm6 9 6 6 6-6' }]],
-}
 export const iconChevronFirst: IconDefinition = {
   name: 'chevron-first',
   viewBox: '0 0 24 24',
@@ -4732,11 +4727,6 @@ export const iconChevronRight: IconDefinition = {
   name: 'chevron-right',
   viewBox: '0 0 24 24',
   nodes: [['path', { d: 'm9 18 6-6-6-6' }]],
-}
-export const iconChevronUp: IconDefinition = {
-  name: 'chevron-up',
-  viewBox: '0 0 24 24',
-  nodes: [['path', { d: 'm18 15-6-6-6 6' }]],
 }
 export const iconChevronsDownUp: IconDefinition = {
   name: 'chevrons-down-up',
@@ -5794,14 +5784,6 @@ export const iconClockPlus: IconDefinition = {
     ['path', { d: 'M16 19h6' }],
     ['path', { d: 'M19 16v6' }],
     ['path', { d: 'M21.92 13.267a10 10 0 1 0-8.653 8.653' }],
-  ],
-}
-export const iconClock: IconDefinition = {
-  name: 'clock',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['circle', { cx: '12', cy: '12', r: '10' }],
-    ['path', { d: 'M12 6v6l4 2' }],
   ],
 }
 export const iconClosedCaption: IconDefinition = {
@@ -7683,15 +7665,6 @@ export const iconEllipsisVertical: IconDefinition = {
     ['circle', { cx: '12', cy: '12', r: '1' }],
     ['circle', { cx: '12', cy: '5', r: '1' }],
     ['circle', { cx: '12', cy: '19', r: '1' }],
-  ],
-}
-export const iconEllipsis: IconDefinition = {
-  name: 'ellipsis',
-  viewBox: '0 0 24 24',
-  nodes: [
-    ['circle', { cx: '12', cy: '12', r: '1' }],
-    ['circle', { cx: '19', cy: '12', r: '1' }],
-    ['circle', { cx: '5', cy: '12', r: '1' }],
   ],
 }
 export const iconEngine: IconDefinition = {
@@ -24709,6 +24682,10 @@ export const iconZoomOut: IconDefinition = {
   ],
 }
 export {
+  iconChevronDown,
+  iconChevronUp,
+  iconClock,
+  iconEllipsis,
   iconForm,
   iconGripHorizontal,
   iconGripVertical,

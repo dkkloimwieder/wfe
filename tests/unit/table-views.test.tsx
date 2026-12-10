@@ -17,6 +17,11 @@ import {
   type TableViewState,
   type TableViewStorage,
 } from '@wfe/components/table'
+import { columnOrder } from '@wfe/components/table/column-order'
+import { controlsPane } from '@wfe/components/table/controls-pane'
+import { createTableCore, DisplayTable } from '@wfe/components/table/core'
+import { grouping } from '@wfe/components/table/grouping'
+import { views } from '@wfe/components/table/views'
 import { createTableViews } from '../../packages/components/src/table/createTableViews'
 
 const system: TableView = {
@@ -77,7 +82,7 @@ function fixture() {
   })
 }
 
-async function choose(trigger: HTMLElement, name: string) {
+async function choose(trigger: HTMLElement, name: string | RegExp) {
   trigger.focus()
   fireEvent.keyDown(trigger, { key: 'ArrowDown' })
   flush()
@@ -93,6 +98,13 @@ function choice(container: HTMLElement, label: string) {
   return trigger
 }
 const savedPicker = (container: HTMLElement) => choice(container, 'Saved view')
+
+function viewActions(trigger: HTMLElement) {
+  trigger.focus()
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+  flush()
+  return within(document.body)
+}
 
 const scrollIntoView = Object.getOwnPropertyDescriptor(
   HTMLElement.prototype,
@@ -258,33 +270,34 @@ test('captures and restores every table setting and discards removed fields', as
     h
       .getByRole('button', { name: 'Table controls' })
       .getAttribute('aria-expanded'),
-  ).toBe('true')
+  ).toBe('false')
   expect(warehouse()).toBe('North')
   expect(h.getByRole('table').getAttribute('data-cell-wrap')).toBe('anywhere')
-  expect(h.queryByText('Unsaved changes')).toBeNull()
   expect(apply).toHaveBeenCalledOnce()
 
   fireEvent.input(h.getByRole('searchbox'), {
     target: { value: 'Edited search' },
   })
   flush()
-  expect(h.getByText('Unsaved changes')).toBeTruthy()
   expect(table.state.globalFilter).toBe('Cab')
-  await choose(picker, 'All records')
+  await choose(picker, /^ALL RECORDS\s*System view$/)
   expect(table.state.columnFilters).toEqual([])
   expect(table.state.globalFilter).toBe('')
+  expect(table.getColumns().map(({ id }) => id)).toEqual([
+    'name',
+    'status',
+    'day',
+  ])
   expect(choice(h.container, 'Page size').textContent).toContain('5')
   expect(
     h
       .getByRole('region', { name: 'Read-only table' })
       .getAttribute('data-controls-placement'),
   ).toBe('left')
-  expect(h.queryByText('Unsaved changes')).toBeNull()
   expect(warehouse()).toBe('All')
 
   await choose(picker, 'Configured')
   expect(table.state.globalFilter).toBe('Cab')
-  expect(h.queryByText('Unsaved changes')).toBeNull()
 })
 
 test('protects system views and supports copy, save, rename, default, reset and removal', async () => {
@@ -380,19 +393,12 @@ test('shows storage failures and keeps selection and editable data', async () =>
   expect((await h.findByRole('alert')).textContent).toBe(
     'Could not load saved views.',
   )
-  function actions() {
-    const trigger = h.getByRole('button', { name: 'View actions' })
-    trigger.focus()
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' })
-    flush()
-    return within(document.body)
-  }
   fireEvent.click(h.getByRole('button', { name: 'Retry loading views' }))
   flush()
   await waitFor(() =>
-    expect(savedPicker(h.container).textContent).toContain('All records'),
+    expect(savedPicker(h.container).textContent).toContain('ALL RECORDS'),
   )
-  const menu = actions()
+  const menu = viewActions(h.getByRole('button', { name: 'View actions' }))
   expect(
     (await menu.findByRole('menuitem', { name: 'Delete view' })).getAttribute(
       'aria-disabled',
@@ -444,6 +450,8 @@ test('keeps the legacy picker in the Filters section and calls its callback', as
   })
   const picker = choice(h.container, 'Legacy view')
   expect(picker.closest('.table-workspace-controls')).toBeTruthy()
+  fireEvent.click(h.getByRole('button', { name: 'Table controls' }))
+  flush()
   await choose(picker, 'Mine')
   expect(change).toHaveBeenCalledExactlyOnceWith('mine')
   expect(picker.textContent).toContain('Mine')
@@ -478,18 +486,69 @@ test('requests the same controlled placement changes from the selector and a sav
     </TableWorkspace>
   ))
   const picker = savedPicker(h.container)
-  await waitFor(() => expect(picker.textContent).toContain('All records'))
+  await waitFor(() => expect(picker.textContent).toContain('ALL RECORDS'))
+  fireEvent.click(h.getByRole('button', { name: 'Table controls' }))
+  flush()
   await choose(choice(h.container, 'Controls placement'), 'Top')
   expect(onChange).toHaveBeenNthCalledWith(1, 'top')
-  await choose(picker, 'Right controls')
+  await choose(picker, /^RIGHT CONTROLS\s*System view$/)
   expect(onChange).toHaveBeenNthCalledWith(2, 'right')
   expect(h.getByRole('region').getAttribute('data-controls-placement')).toBe(
     'right',
   )
 })
 
-test('keeps the saved-view select and status badges in the toolbar', async () => {
+test('keeps the toolbar picker and puts view actions beside the pane picker', async () => {
   const storage = memory()
+  const h = render(() => {
+    const table = fixture()
+    return (
+      <ReadOnlyTable
+        table={table}
+        messages={{ systemView: 'Built-in view' }}
+        views={{ storage, systemViews: [system], initialViewId: system.id }}
+      />
+    )
+  })
+  const toolbar = h.container.querySelector<HTMLElement>(
+    '.table-workspace-header',
+  )!
+  const picker = savedPicker(h.container)
+  expect(toolbar.contains(picker)).toBe(true)
+  expect(
+    within(toolbar).queryByRole('button', { name: 'View actions' }),
+  ).toBeNull()
+  const toggle = within(toolbar).getByRole('button', { name: 'Table controls' })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(toggle)
+  flush()
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  const pane = h.getByRole('complementary', { name: 'Table controls' })
+  const viewGroup = within(pane).getByRole('group', { name: 'Saved view' })
+  expect(
+    within(viewGroup).getByRole('button', { name: 'View actions' }),
+  ).toBeTruthy()
+  const panePicker = savedPicker(viewGroup)
+  await waitFor(() => expect(panePicker.textContent).toBe('ALL RECORDS'))
+  expect(picker.textContent).toBe(panePicker.textContent)
+  expect(picker.hasAttribute('data-ui-control-decoration')).toBe(false)
+  for (const trigger of [picker, panePicker]) {
+    expect(
+      within(trigger).getByRole('img', { name: 'Built-in view' }),
+    ).toBeTruthy()
+  }
+  expect(
+    picker.querySelector('.ui-choice-icon')?.getAttribute('aria-hidden'),
+  ).toBe('true')
+})
+
+test('keeps view actions available according to permissions without status tags', async () => {
+  const mine: TableView = {
+    id: 'mine',
+    name: 'My records',
+    state: { version: 1 },
+  }
+  const storage = memory({ views: [mine] })
   const h = render(() => {
     const table = fixture()
     return (
@@ -499,24 +558,237 @@ test('keeps the saved-view select and status badges in the toolbar', async () =>
       />
     )
   })
-  const toolbar = h.getByRole('group', { name: 'Saved view' })
   const picker = savedPicker(h.container)
-  expect(toolbar.contains(picker)).toBe(true)
-  expect(picker.getAttribute('data-ui-control-decoration')).toBe('none')
-  expect(
-    picker.querySelector('.ui-choice-icon')?.getAttribute('aria-hidden'),
-  ).toBe('true')
-  const status = within(toolbar).getByRole('status')
-  await waitFor(() =>
+  const actions = h.getByRole('button', { name: 'View actions' })
+  await waitFor(() => expect(picker.textContent).toBe('ALL RECORDS'))
+  expect(h.queryByText('System view')).toBeNull()
+  const menu = viewActions(actions)
+  for (const name of ['Save view', 'Rename view', 'Delete view']) {
     expect(
-      within(status).getByText('System view').classList.contains('ui-badge'),
-    ).toBe(true),
-  )
+      (await menu.findByRole('menuitem', { name })).getAttribute(
+        'aria-disabled',
+      ),
+    ).toBe('true')
+  }
+  fireEvent.keyDown(menu.getByRole('menuitem', { name: 'Save as' }), {
+    key: 'Escape',
+  })
+  flush()
+  await choose(picker, mine.name)
+  expect(picker.textContent).toBe(mine.name)
+  expect(within(picker).queryByRole('img')).toBeNull()
   fireEvent.input(h.getByRole('searchbox'), { target: { value: 'Cable' } })
   flush()
-  const unsaved = within(status).getByText('Unsaved changes')
-  expect(unsaved.classList.contains('ui-badge')).toBe(true)
-  expect(unsaved.getAttribute('data-tone')).toBe('warning')
+  expect(h.queryByText('Unsaved changes')).toBeNull()
+  viewActions(actions)
+  expect(
+    (await menu.findByRole('menuitem', { name: 'Save view' })).getAttribute(
+      'aria-disabled',
+    ),
+  ).not.toBe('true')
+})
+
+test('legacy saved pane states leave the workspace toggle unchanged', async () => {
+  const storage = memory({
+    views: [
+      {
+        id: 'open',
+        name: 'Legacy open',
+        state: { version: 1, controls: { placement: 'top', collapsed: false } },
+      },
+      {
+        id: 'closed',
+        name: 'Legacy closed',
+        state: { version: 1, controls: { collapsed: true } },
+      },
+    ],
+  })
+  const h = render(() => (
+    <TableWorkspace
+      controls="Options"
+      views={{ storage, capture: () => ({ version: 1 }), restore() {} }}
+    >
+      Results
+    </TableWorkspace>
+  ))
+  const toggle = h.getByRole('button', { name: 'Table controls' })
+  const picker = savedPicker(h.container)
+  await waitFor(() => expect(picker.disabled).toBe(false))
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  await choose(picker, 'Legacy open')
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(toggle)
+  flush()
+  await choose(picker, 'Legacy closed')
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(toggle)
+  flush()
+  await choose(picker, 'Legacy open')
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+})
+
+test('puts placement after every controls section', () => {
+  const storage = memory()
+  const h = render(() => (
+    <TableWorkspace
+      controls={<section aria-label="Last section">Options</section>}
+      views={{ storage, capture: () => ({ version: 1 }), restore() {} }}
+    >
+      Results
+    </TableWorkspace>
+  ))
+  const placement = choice(h.container, 'Controls placement')
+  const body = placement.closest('.table-workspace-controls-body')
+  expect(body?.lastElementChild?.contains(placement)).toBe(true)
+  expect(body?.lastElementChild?.previousElementSibling).toBe(
+    h.getByRole('region', { name: 'Last section' }),
+  )
+})
+
+test('the column-order feature saves and restores a keyboard move', async () => {
+  const mine: TableView = {
+    id: 'mine',
+    name: 'My order',
+    state: { version: 1 },
+  }
+  const storage = memory({ views: [mine], defaultId: mine.id })
+  const h = render(() => {
+    const table = createTableCore({
+      source: { ids: () => [], get: () => undefined },
+      columns: [
+        { id: 'name', header: 'Name' },
+        { id: 'status', header: 'Status' },
+      ],
+      features: [
+        columnOrder(),
+        controlsPane(),
+        views({ storage, systemViews: [system] }),
+      ],
+    })
+    return <DisplayTable table={table} />
+  })
+  const picker = await waitFor(() => savedPicker(h.container))
+  await waitFor(() => expect(picker.textContent).toBe(mine.name))
+  const order = () =>
+    h.getAllByRole('columnheader').map((node) => node.dataset.columnHeader)
+  const move = h.getByRole<HTMLButtonElement>('button', {
+    name: 'Move Status column',
+  })
+  const menuElement = document.getElementById(
+    move.getAttribute('aria-controls')!,
+  )
+  Object.defineProperty(menuElement, 'hidePopover', { value() {} })
+  fireEvent.keyDown(move, { key: 'ArrowLeft' })
+  flush()
+  expect(order()).toEqual(['status', 'name'])
+  fireEvent.click(h.getByRole('button', { name: 'Table controls' }))
+  flush()
+  const pane = h.getByRole('complementary', { name: 'Table controls' })
+  const menu = viewActions(
+    within(pane).getByRole('button', { name: 'View actions' }),
+  )
+  fireEvent.keyDown(await menu.findByRole('menuitem', { name: 'Save view' }), {
+    key: 'Enter',
+  })
+  await waitFor(() => expect(storage.save).toHaveBeenCalledOnce())
+  const saved = storage.save.mock.calls[0]![0].state
+  expect(saved.columnOrder).toEqual(['status', 'name'])
+  expect(saved.controls?.collapsed).toBeUndefined()
+  const panePicker = savedPicker(pane)
+  await waitFor(() => expect(panePicker.disabled).toBe(false))
+  await choose(panePicker, /^ALL RECORDS\s*System view$/)
+  expect(order()).toEqual(['name', 'status'])
+  expect(picker.textContent).toBe('ALL RECORDS')
+  await choose(panePicker, mine.name)
+  expect(order()).toEqual(['status', 'name'])
+  expect(picker.textContent).toBe(mine.name)
+})
+
+test('saved views restore group aggregate choices and old views use column defaults', async () => {
+  const legacy: TableView = {
+    ...system,
+    state: { version: 1, grouping: ['status'] },
+  }
+  const mine: TableView = {
+    id: 'mine',
+    name: 'Maximum',
+    state: {
+      ...legacy.state,
+      groupAggregations: { quantity: 'max', date: 'none', status: 'max' },
+    },
+  }
+  const storage = memory({ views: [mine], defaultId: mine.id })
+  const rows = {
+    a: { status: 'Open', quantity: 2, date: '2026-12-04', item: 'A-1' },
+    b: { status: 'Open', quantity: 7, date: '2026-12-07', item: 'A-2' },
+  }
+  const h = render(() => {
+    const table = createTableCore({
+      source: {
+        ids: () => Object.keys(rows),
+        get: (id) => rows[id as keyof typeof rows],
+      },
+      columns: [
+        { id: 'status', accessorKey: 'status', aggregation: { type: 'text' } },
+        {
+          id: 'quantity',
+          accessorKey: 'quantity',
+          aggregation: { type: 'number' },
+        },
+        { id: 'date', accessorKey: 'date', aggregation: { type: 'date' } },
+        { id: 'item', header: 'Item number', accessorKey: 'item' },
+      ],
+      features: [
+        grouping(),
+        controlsPane(),
+        views({ storage, systemViews: [legacy] }),
+      ],
+    })
+    return (
+      <DisplayTable
+        table={table}
+        columnAlignment={{ quantity: 'left' }}
+        formatValue={(value) => `[${String(value)}]`}
+      />
+    )
+  })
+  const summary = (id: string) =>
+    h.container.querySelector(`[data-group-summary="${id}"]`)?.textContent
+  const picker = await waitFor(() => savedPicker(h.container))
+  await waitFor(() => expect(picker.textContent).toBe(mine.name))
+  expect(summary('quantity')).toBe('[7]')
+  expect(summary('date')).toBeUndefined()
+  expect(summary('status')).toBe('[1]')
+  expect(
+    h.container
+      .querySelector('[data-column-header="quantity"]')
+      ?.getAttribute('data-column-alignment'),
+  ).toBe('right')
+  fireEvent.click(h.getByRole('button', { name: 'Table controls' }))
+  flush()
+  const add = await waitFor(() => choice(h.container, 'Add summary'))
+  expect(add.textContent).toBe('Choose a column')
+  expect(choice(h.container, 'quantity summary').textContent).toBe('Max')
+  await choose(add, 'Item number')
+  expect(choice(h.container, 'Item number summary').textContent).toBe(
+    'Distinct count',
+  )
+  expect(summary('item')).toBe('[2]')
+  expect(
+    h.container
+      .querySelector('[data-group-summary="item"]')
+      ?.closest('td')
+      ?.getAttribute('data-column-alignment'),
+  ).toBe('right')
+  fireEvent.click(h.getByRole('button', { name: 'Remove Item number summary' }))
+  flush()
+  expect(summary('item')).toBeUndefined()
+  await choose(picker, /^ALL RECORDS\s*System view$/)
+  expect(summary('quantity')).toBe('[9]')
+  expect(summary('date')).toBe('[2026-12-04] – [2026-12-07]')
+  await choose(picker, mine.name)
+  expect(summary('quantity')).toBe('[7]')
+  expect(summary('date')).toBeUndefined()
 })
 
 test('keeps a filter and its clear button together when placement changes', async () => {
@@ -543,17 +815,20 @@ test('keeps a filter and its clear button together when placement changes', asyn
   })
   const workspace = h.getByRole('region', { name: 'Read-only table' })
   const picker = savedPicker(h.container)
-  await waitFor(() => expect(picker.textContent).toBe('All records'))
+  await waitFor(() => expect(picker.textContent).toBe('ALL RECORDS'))
+  fireEvent.click(h.getByRole('button', { name: 'Table controls' }))
+  flush()
   const product = h.getByRole<HTMLInputElement>('textbox', { name: 'Product' })
-  const clear = h.getByRole('button', { name: 'Clear Product filter' })
   const surface = product.closest('[data-ui-control-surface]')
-  expect(surface?.contains(clear)).toBe(true)
-  await choose(picker, 'Top controls')
+  expect(h.queryByRole('button', { name: 'Clear Product filter' })).toBeNull()
+  await choose(picker, /^TOP CONTROLS\s*System view$/)
   expect(workspace.getAttribute('data-controls-placement')).toBe('top')
   expect(h.getByRole('textbox', { name: 'Product' })).toBe(product)
   fireEvent.input(product, { target: { value: 'Cable' } })
   flush()
   expect(product.value).toBe('Cable')
+  const clear = h.getByRole('button', { name: 'Clear Product filter' })
+  expect(surface?.contains(clear)).toBe(true)
   fireEvent.click(clear)
   flush()
   expect(product.value).toBe('')
@@ -593,5 +868,10 @@ test('a filter binding can normalize a retired value to null', async () => {
     expect(savedPicker(h.container).textContent).toBe('Saved filters'),
   )
   expect(extra()).toBeNull()
-  expect(h.queryByText('Unsaved changes')).toBeNull()
+  const menu = viewActions(h.getByRole('button', { name: 'View actions' }))
+  expect(
+    (await menu.findByRole('menuitem', { name: 'Save view' })).getAttribute(
+      'aria-disabled',
+    ),
+  ).toBe('true')
 })

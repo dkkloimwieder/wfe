@@ -1,9 +1,13 @@
+import {
+  columnFiltersMessages,
+  resolveTableMessageGroup,
+} from './messageDefaults'
 import type { DatePickerMessages } from '../components/dateMessages'
-import { resolveTableMessages, type TableMessages } from './messages'
+import type { TableMessages } from './messages'
 import { restoreTextValue } from '../internal/controlledText'
 import { ControlSurface } from '../internal/controlDecoration'
 import { TableFilter } from './TableFilter'
-import { TableDateFilter } from './TableDateFilter'
+import { TableDateFilterEditor } from './TableDateFilterEditor'
 import type { TableDateRange } from './TableDateFilter'
 import { Icon } from '../components/Icon'
 import {
@@ -13,12 +17,16 @@ import {
   createMemo,
   createSignal,
   untrack,
+  useContext,
 } from 'solid-js'
 import { Button, Input } from '../components/NativeFields'
 import { NumberInput } from '../components/NumberInput'
 import { Select, SelectField } from '../components/Select'
 import { nativeEvents } from '../utils/nativeEvents'
 import type { TableChoice } from './TableChoiceEditor'
+import { TableReferenceFilter } from './TableReferenceFilter'
+import type { TableReferenceFilterConfig } from './referenceFilter'
+import { TableFilterPane, TableFilterPopover } from './TableFilterPane'
 
 export type TableColumnFilterValue =
   | {
@@ -29,9 +37,11 @@ export type TableColumnFilterValue =
   | { operator: 'between'; min?: number; max?: number }
   | { operator: 'empty' | 'not-empty' }
 
-export type TableFilterValue = TableColumnFilterValue | boolean | TableDateRange
+export type TableFilterValue =
+  TableColumnFilterValue | boolean | TableDateRange | readonly string[]
 
 export type TableColumnFilterConfig =
+  | TableReferenceFilterConfig
   | { kind: 'boolean' | 'date-range' }
   | { kind: 'text' | 'number-range'; empty?: boolean }
   | {
@@ -61,7 +71,7 @@ type BaseFilterProps = Omit<
 export type TableColumnFilterProps<
   C extends TableColumnFilterConfig = Exclude<
     TableColumnFilterConfig,
-    { kind: 'boolean' | 'date-range' }
+    { kind: 'boolean' | 'date-range' | 'reference' }
   >,
 > = ConfiguredTableColumnFilterProps<C>
 
@@ -69,7 +79,9 @@ type FilterValueForKind<K> = K extends 'boolean'
   ? boolean
   : K extends 'date-range'
     ? TableDateRange
-    : TableColumnFilterValue
+    : K extends 'reference'
+      ? readonly string[]
+      : TableColumnFilterValue
 
 /** Infer callback payloads from configuration, never from the callback itself. */
 export type ConfiguredTableColumnFilterProps<
@@ -94,15 +106,28 @@ export function TableColumnFilter<const C extends TableColumnFilterConfig>(
     return typeof value === 'boolean' ? String(value) : ''
   })
   const dateRange = createMemo(() => {
+    if (props.config.kind !== 'date-range') return undefined
     const value = props.value
-    return typeof value === 'object' && !('operator' in value)
-      ? value
+    return typeof value === 'object' &&
+      !Array.isArray(value) &&
+      !('operator' in value)
+      ? (value as TableDateRange)
       : undefined
   })
   const operatorValue = createMemo(() => {
     const value = props.value
     return typeof value === 'object' && 'operator' in value ? value : undefined
   })
+  const choiceKind = () =>
+    'choices' in props.config ? props.config.kind : undefined
+  const referenceConfig = () =>
+    props.config.kind === 'reference' ? props.config : undefined
+  const referenceValue = () =>
+    Array.isArray(props.value) ? (props.value as readonly string[]) : undefined
+  const messages = resolveTableMessageGroup(
+    columnFiltersMessages,
+    () => props.messages,
+  )
   return (
     <Show
       when={props.config.kind !== 'boolean'}
@@ -123,17 +148,43 @@ export function TableColumnFilter<const C extends TableColumnFilterConfig>(
       <Show
         when={props.config.kind !== 'date-range'}
         fallback={
-          <TableDateFilter
+          <TableDateFilterEditor
             datePickerMessages={props.datePickerMessages}
             messages={props.messages}
             label={props.label}
+            clearLabel={props.clearLabel}
             value={dateRange()}
             disabled={props.disabled}
             onValueChange={props.onValueChange}
           />
         }
       >
-        <OperatorFilter {...props} value={operatorValue()} />
+        <Show
+          when={referenceConfig()}
+          fallback={
+            <Show
+              when={choiceKind()}
+              keyed
+              fallback={<OperatorFilter {...props} value={operatorValue()} />}
+            >
+              {(kind) => (
+                <ChoiceFilter {...props} value={operatorValue()} kind={kind} />
+              )}
+            </Show>
+          }
+        >
+          {(config) => (
+            <TableReferenceFilter
+              label={props.label}
+              config={config()}
+              clearLabel={props.clearLabel ?? messages.clearFilter(props.label)}
+              placeholder={messages.anyValue}
+              value={referenceValue()}
+              disabled={props.disabled}
+              onValueChange={props.onValueChange}
+            />
+          )}
+        </Show>
       </Show>
     </Show>
   )
@@ -144,27 +195,18 @@ function OperatorFilter(
     value: TableColumnFilterValue | undefined
   },
 ) {
-  const messages = resolveTableMessages(() => props.messages)
+  const inPane = useContext(TableFilterPane)
+  const messages = resolveTableMessageGroup(
+    columnFiltersMessages,
+    () => props.messages,
+  )
   const defaultOperator = () =>
-    props.config.kind === 'text'
-      ? 'contains'
-      : props.config.kind === 'number-range'
-        ? 'between'
-        : props.config.kind === 'tags'
-          ? 'any'
-          : 'in'
+    props.config.kind === 'number-range' ? 'between' : 'contains'
   const [operator, setOperator] = createSignal<
     TableColumnFilterValue['operator']
   >(untrack(() => props.value?.operator ?? defaultOperator()))
   let control: HTMLElement | undefined
   let valueControl: HTMLElement | undefined
-  const choices = () => ('choices' in props.config ? props.config.choices : [])
-  const choiceKind = createMemo(() => {
-    const configuration = props.config
-    return 'choices' in configuration ? configuration.kind : undefined
-  })
-  const selected = () =>
-    props.value && 'values' in props.value ? props.value.values : []
   // Controlled values also reach event and hydration callbacks. Own their memos here.
   const textValue = createMemo(() =>
     props.value && 'value' in props.value ? props.value.value : '',
@@ -172,30 +214,16 @@ function OperatorFilter(
   const rangeValue = createMemo(() =>
     props.value?.operator === 'between' ? props.value : undefined,
   )
-  const selection = () =>
-    choices().filter((choice) => selected().includes(choice.value))
   const operations = () => {
     const options =
-      props.config.kind === 'text'
-        ? [
+      props.config.kind === 'number-range'
+        ? [['between', messages.between]]
+        : [
             ['contains', messages.contains],
             ['equals', messages.equals],
             ['starts-with', messages.startsWith],
             ['not-contains', messages.notContains],
           ]
-        : props.config.kind === 'number-range'
-          ? [['between', messages.between]]
-          : props.config.kind === 'tags'
-            ? [
-                ['any', messages.hasAny],
-                ['all', messages.hasAll],
-              ]
-            : [['in', messages.is]]
-    if ('exclude' in props.config && props.config.exclude)
-      options.push([
-        'not-in',
-        props.config.kind === 'tags' ? messages.hasNone : messages.isNot,
-      ])
     if ('empty' in props.config && props.config.empty)
       options.push(
         ['empty', messages.isEmpty],
@@ -234,29 +262,9 @@ function OperatorFilter(
         >['operator'],
         value: props.value.value,
       })
-    else if (
-      props.value &&
-      'values' in props.value &&
-      ['in', 'not-in', 'any', 'all'].includes(next)
-    )
-      emit({
-        operator: next as Extract<
-          TableColumnFilterValue,
-          { values: string[] }
-        >['operator'],
-        values: props.value.values,
-      })
     else if (props.value?.operator === 'between' && next === 'between')
       emit(props.value)
     else emit(undefined)
-  }
-  function choose(values: string[]) {
-    if (!values.length) emit(undefined)
-    else
-      emit({
-        operator: untrack(operator) as 'in' | 'not-in' | 'any' | 'all',
-        values,
-      })
   }
   let completedComposition: { value: string } | undefined
   function commitText(element: HTMLInputElement) {
@@ -282,17 +290,23 @@ function OperatorFilter(
     setOperator(defaultOperator())
     emit(undefined)
   }
-  return (
-    <div
-      class="table-filter table-column-filter"
-      role="group"
-      aria-label={props.label}
-    >
-      <span class="ui-label">{props.label}</span>
+  const display = () => {
+    const value = props.value
+    if (!value) return ''
+    if ('value' in value) return value.value
+    if (value.operator === 'between') {
+      const { min, max } = value
+      if (min !== undefined && max !== undefined) return `${min} – ${max}`
+      if (min !== undefined) return `${messages.minimum}: ${min}`
+      if (max !== undefined) return `${messages.maximum}: ${max}`
+    }
+    return operations().find(([key]) => key === value.operator)?.[1] ?? ''
+  }
+  const editor = () => (
+    <>
       <ControlSurface class="ui-input-affix">
         <SelectField
           label={messages.filterMatch(props.label)}
-          data-ui-text="system"
           value={operator()}
           disabled={props.disabled}
           ref={(node) => {
@@ -375,72 +389,140 @@ function OperatorFilter(
             }}
           />
         </Show>
-        <Show when={choiceKind()} keyed>
-          {(kind) => {
-            const selectionProps =
-              kind === 'select'
-                ? {
-                    multiple: false as const,
-                    get value() {
-                      return selection()[0] ?? null
-                    },
-                    onChange: (value: TableChoice | null) =>
-                      untrack(() => choose(value ? [value.value] : [])),
-                  }
-                : {
-                    multiple: true as const,
-                    get value() {
-                      return selection()
-                    },
-                    onChange: (values: TableChoice[]) =>
-                      untrack(() => choose(values.map((value) => value.value))),
-                  }
-
-            return (
-              <Select<TableChoice>
-                options={[...choices()]}
-                optionValue="value"
-                optionTextValue="label"
-                optionDisabled="disabled"
-                placeholder={messages.anyValue}
-                disabled={props.disabled}
-                {...selectionProps}
-                itemComponent={(item) => (
-                  <Select.Item item={item.item}>
-                    <Select.ItemLabel>
-                      {item.item.rawValue.label}
-                    </Select.ItemLabel>
-                    <Select.ItemIndicator>
-                      <Icon class="ui-check-mark" name="check" />
-                    </Select.ItemIndicator>
-                  </Select.Item>
-                )}
-              >
-                <Select.Label class="sr-only">{props.label}</Select.Label>
-                <Select.Trigger
-                  ref={(node) => {
-                    valueControl = node
-                  }}
-                >
-                  <Select.Value<TableChoice>>
-                    {(state) =>
-                      state
-                        .selectedOptions()
-                        .map((value) => value.label)
-                        .join(', ')
-                    }
-                  </Select.Value>
-                </Select.Trigger>
-                <Select.Portal>
-                  <Select.Content>
-                    <Select.Listbox />
-                  </Select.Content>
-                </Select.Portal>
-              </Select>
-            )
-          }}
-        </Show>
       </Show>
+    </>
+  )
+  if (inPane) {
+    return (
+      <TableFilterPopover
+        messages={props.messages}
+        label={props.label}
+        clearLabel={props.clearLabel}
+        value={display()}
+        placeholder={messages.anyValue}
+        disabled={props.disabled}
+        onClear={() => {
+          setOperator(defaultOperator())
+          emit(undefined)
+        }}
+      >
+        <div class="table-filter">{editor()}</div>
+      </TableFilterPopover>
+    )
+  }
+  return (
+    <div
+      class="table-filter table-column-filter"
+      role="group"
+      aria-label={props.label}
+    >
+      <span class="ui-label">{props.label}</span>
+      {editor()}
+    </div>
+  )
+}
+
+function ChoiceFilter(
+  props: Omit<ColumnFilterControlProps, 'value'> & {
+    kind: 'select' | 'multi-select' | 'tags'
+    value: TableColumnFilterValue | undefined
+  },
+) {
+  const messages = resolveTableMessageGroup(
+    columnFiltersMessages,
+    () => props.messages,
+  )
+  let trigger: HTMLButtonElement | undefined
+  const choices = () => ('choices' in props.config ? props.config.choices : [])
+  const selection = createMemo(() => {
+    const value = props.value
+    if (!value || !('values' in value)) return []
+    return choices().filter((choice) => value.values.includes(choice.value))
+  })
+  function choose(values: string[]) {
+    if (props.disabled) return
+    props.onValueChange(
+      values.length
+        ? { operator: props.kind === 'tags' ? 'any' : 'in', values }
+        : undefined,
+    )
+  }
+  // The keyed owner keeps the Select's single or multiple mode fixed.
+  const selectionProps =
+    untrack(() => props.kind) === 'select'
+      ? {
+          multiple: false as const,
+          get value() {
+            return selection()[0] ?? null
+          },
+          onChange: (value: TableChoice | null) =>
+            untrack(() => choose(value ? [value.value] : [])),
+        }
+      : {
+          multiple: true as const,
+          get value() {
+            return selection()
+          },
+          onChange: (values: TableChoice[]) =>
+            untrack(() => choose(values.map((value) => value.value))),
+        }
+
+  return (
+    <div
+      class="table-filter table-column-filter"
+      role="group"
+      aria-label={props.label}
+    >
+      <span class="ui-label">{props.label}</span>
+      <ControlSurface class="ui-input-affix table-filter-field">
+        <Select<TableChoice>
+          options={[...choices()]}
+          optionValue="value"
+          optionTextValue="label"
+          optionDisabled="disabled"
+          placeholder={messages.anyValue}
+          disabled={props.disabled}
+          {...selectionProps}
+          itemComponent={(item) => (
+            <Select.Item item={item.item}>
+              <Select.ItemLabel>{item.item.rawValue.label}</Select.ItemLabel>
+              <Select.ItemIndicator>
+                <Icon class="ui-check-mark" name="check" />
+              </Select.ItemIndicator>
+            </Select.Item>
+          )}
+        >
+          <Select.Label class="sr-only">{props.label}</Select.Label>
+          <Select.Trigger ref={(node) => (trigger = node)}>
+            <Select.Value<TableChoice>>
+              {(state) =>
+                state
+                  .selectedOptions()
+                  .map((value) => value.label)
+                  .join(', ')
+              }
+            </Select.Value>
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Content>
+              <Select.Listbox />
+            </Select.Content>
+          </Select.Portal>
+        </Select>
+        <Button
+          class="ui-input-clear"
+          data-ui-action="adornment"
+          aria-label={props.clearLabel ?? messages.clearFilter(props.label)}
+          aria-hidden={props.value ? undefined : 'true'}
+          disabled={props.disabled || !props.value}
+          onClick={() => {
+            trigger?.focus({ preventScroll: true })
+            choose([])
+          }}
+        >
+          <Icon name="cross" />
+        </Button>
+      </ControlSurface>
     </div>
   )
 }
@@ -453,7 +535,10 @@ function NumberBounds(props: {
   onValueChange: (value: TableColumnFilterValue | undefined) => void
   controlRef?: (node: HTMLInputElement) => void
 }) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    columnFiltersMessages,
+    () => props.messages,
+  )
   function change(boundary: 'min' | 'max', value: number | undefined) {
     if (props.disabled) return
     const next = {

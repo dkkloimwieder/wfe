@@ -70,6 +70,10 @@ h2 {
   min-width: 72rem;
 }
 
+.table-page .table-scroll > table col[data-column-width] {
+  width: 9rem;
+}
+
 .dashboard-record-actions {
   display: flex;
   align-items: center;

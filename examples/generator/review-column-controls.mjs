@@ -23,7 +23,7 @@ async function initial(page) {
   ).toHaveCount(0)
   await expect(
     view
-      .getByRole('region', { name: 'Column filters' })
+      .getByRole('region', { name: 'Column filters', includeHidden: true })
       .getByLabel('Actions', { exact: true }),
   ).toHaveCount(0)
   await expect(
@@ -31,7 +31,7 @@ async function initial(page) {
   ).toBeEnabled()
   await expect(
     view
-      .getByRole('region', { name: 'Column filters' })
+      .getByRole('region', { name: 'Column filters', includeHidden: true })
       .getByLabel('Name', { exact: true }),
   ).toHaveCount(1)
 }
@@ -179,7 +179,10 @@ export const columnControlChecks = {
         await expect(sort).toHaveCount(0)
         await expect(
           view
-            .getByRole('region', { name: 'Column filters' })
+            .getByRole('region', {
+              name: 'Column filters',
+              includeHidden: true,
+            })
             .getByLabel('Name', { exact: true }),
         ).toHaveCount(0)
         assert.deepEqual(

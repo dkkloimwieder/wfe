@@ -4,6 +4,14 @@ Import `createTable`, `Table`, and `ReadOnlyTable` from `@wfe/components/table`.
 
 See [Shared Table presentation](../../../../docs/tables.md#shared-table-presentation) for cell and body rendering. See the [workspace guide](../../../../docs/tables.md#table-workspace) for controls, formatting, and saved views.
 
+## Cell selection
+
+Table and ReadOnlyTable enable drag selection, keyboard selection, and copy by default.
+The selection uses displayed data rows and visible columns. Copy uses raw cell values as text.
+Pass `selection={false}` to use the browser's text selection.
+Pass a controller from `createTableSelection` to set your own copy text or selectable cells.
+See the [cell selection guide](../../../../docs/tables.md#table-selection).
+
 ## Controlled pagination
 
 Read the [pagination contract](../../../../docs/tables.md#pagination-and-saved-views). The [read-only example](../../../../examples/README.md#table-read-only) shows controlled pages.

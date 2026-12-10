@@ -7,10 +7,16 @@ import type {
   ChartDescription,
   ChartLayerDescription,
   ChartViewBindings,
+  checkboxField,
   ColumnPresentation,
+  createFormView,
   CustomCellProps,
+  customField,
   CustomFieldProps,
+  dateField,
+  dateTimeField,
   DecimalControlDescription,
+  decimalField,
   DeleteDescription,
   DeleteView,
   DeleteViewBindings,
@@ -21,6 +27,7 @@ import type {
   FormChoice,
   FormDescription,
   FormFieldDescription,
+  FormFieldRenderers,
   FormGroupDescription,
   FormLayoutDescription,
   FormReferenceSource,
@@ -44,15 +51,24 @@ import type {
   LayoutView,
   LayoutViewBindings,
   NumberControlDescription,
+  numberField,
   PanelDescription,
+  passwordField,
   RecordKey,
+  referenceField,
   RepeatedFieldBinding,
   RepeatedFieldDescription,
+  repeatField,
   ScalarFieldDescription,
+  selectField,
+  switchField,
   TableDescription,
   TableView,
   TableViewBindings,
+  textareaField,
+  textField,
   TimeControlDescription,
+  timeField,
   ViewStatus,
 } from '@wfe/generator'
 import type { AllTyped, Assert } from '../assertions.js'
@@ -65,10 +81,16 @@ export type ExportedTypes = Assert<
     ChartDescription: ChartDescription
     ChartLayerDescription: ChartLayerDescription<{ id: string; value: string }>
     ChartViewBindings: ChartViewBindings<{ id: string; value: string }>
+    checkboxField: typeof checkboxField
     ColumnPresentation: ColumnPresentation
+    createFormView: typeof createFormView
     CustomCellProps: CustomCellProps<unknown, unknown>
+    customField: typeof customField
     CustomFieldProps: CustomFieldProps<{ id: string; value: string }, 'value'>
+    dateField: typeof dateField
+    dateTimeField: typeof dateTimeField
     DecimalControlDescription: DecimalControlDescription
+    decimalField: typeof decimalField
     DeleteDescription: DeleteDescription
     DeleteView: typeof DeleteView
     DeleteViewBindings: DeleteViewBindings<string>
@@ -85,6 +107,7 @@ export type ExportedTypes = Assert<
     FormChoice: FormChoice<unknown>
     FormDescription: FormDescription<{ id: string; value: string }>
     FormFieldDescription: FormFieldDescription<{ id: string; value: string }>
+    FormFieldRenderers: FormFieldRenderers
     FormGroupDescription: FormGroupDescription
     FormLayoutDescription: FormLayoutDescription
     FormReferenceSource: FormReferenceSource
@@ -113,8 +136,11 @@ export type ExportedTypes = Assert<
       import('@wfe/generator').LayoutDescription
     >
     NumberControlDescription: NumberControlDescription
+    numberField: typeof numberField
     PanelDescription: PanelDescription
+    passwordField: typeof passwordField
     RecordKey: RecordKey
+    referenceField: typeof referenceField
     RepeatedFieldBinding: RepeatedFieldBinding<
       { id: string; value: string },
       unknown
@@ -123,10 +149,13 @@ export type ExportedTypes = Assert<
       id: string
       value: string
     }>
+    repeatField: typeof repeatField
     ScalarFieldDescription: ScalarFieldDescription<{
       id: string
       value: string
     }>
+    selectField: typeof selectField
+    switchField: typeof switchField
     TableDescription: TableDescription
     TableView: typeof TableView
     TableViewBindings: TableViewBindings<
@@ -134,7 +163,10 @@ export type ExportedTypes = Assert<
       unknown,
       import('@wfe/generator').TableDescription
     >
+    textareaField: typeof textareaField
+    textField: typeof textField
     TimeControlDescription: TimeControlDescription
+    timeField: typeof timeField
     ViewStatus: ViewStatus
   }>
 >

@@ -1,4 +1,5 @@
-import { Field, Label, SelectField } from '@wfe/components'
+import { Field, Label } from '@wfe/components/fields'
+import { SelectField } from '@wfe/components/select'
 import type { ThemePreset } from '@wfe/components/theme'
 import { demoThemeChoices } from './demoAppearance'
 import { isThemePreset } from './settingsRecord'

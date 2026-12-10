@@ -1,5 +1,6 @@
 {
   "importPath": "@wfe/components/context-menu",
+  "sharedPartPaths": ["@wfe/components/dropdown-menu"],
   "purpose": "Show actions for an item when the user opens its context menu.",
   "members": ["ContextMenu"],
   "example": "import { ContextMenu } from '@wfe/components/context-menu'\n\nexport function Example() {\n  return (\n    <ContextMenu>\n      <ContextMenu.Trigger>Actions</ContextMenu.Trigger>\n      <ContextMenu.Portal>\n        <ContextMenu.Content><ContextMenu.Item onSelect={() => {}}>Inspect</ContextMenu.Item></ContextMenu.Content>\n      </ContextMenu.Portal>\n    </ContextMenu>\n  )\n}",

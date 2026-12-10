@@ -15,6 +15,27 @@ export type NativeAggregationFn = (
     readonly getLastValue?: () => unknown
   },
 ) => unknown
+export type NativeAggregate =
+  | 'sum'
+  | 'min'
+  | 'max'
+  | 'mean'
+  | 'median'
+  | 'earliest'
+  | 'latest'
+  | 'range'
+  | 'distinct'
+export type NativeAggregateChoice = NativeAggregate | 'none'
+export type NativeGroupAggregations = Partial<
+  Record<string, NativeAggregateChoice>
+>
+
+export type NativeColumnAggregation = {
+  type: 'number' | 'date' | 'text' | 'record'
+  allowed?: readonly NativeAggregate[]
+  default?: NativeAggregateChoice
+}
+
 export type NativeDisplayItem =
   { kind: 'row'; id: string } | { kind: 'group'; key: string }
 
@@ -28,6 +49,8 @@ export interface NativeColumnDef<T, TMeta = unknown> {
   id: string
   accessorKey?: keyof T
   accessorFn?: (record: T) => unknown
+  /** Supply a separate value for column filtering, such as a displayed record's ID. */
+  filterAccessorFn?: (record: T) => unknown
   /** Reuse a deterministic value within one record's filter/search match.
    * Matcher callbacks must not change accessor inputs or returned values during that match.
    * Defaults to false. Values never survive a match or cross feature passes.
@@ -41,6 +64,8 @@ export interface NativeColumnDef<T, TMeta = unknown> {
   sortMissing?: 'first' | 'last' | false
   /** Return a scalar bucket, such as an application-defined date bucket. */
   getGroupingValue?: (record: T) => NativeGroupValue | undefined
+  /** Enable user choices for group rows. Omit this for a fixed aggregationFn. */
+  aggregation?: NativeColumnAggregation
   aggregationFn?: NativeAggregationFn
   /** Preserve equivalent structured summary results, such as a min/max pair. */
   aggregationEquals?: (previous: unknown, next: unknown) => boolean
@@ -60,6 +85,7 @@ export interface NativeTableState {
   globalFilter: string
   sorting: Array<{ id: string; desc: boolean }>
   grouping: Array<string>
+  groupAggregations: NativeGroupAggregations
   groupSorting: Array<{ depth: number; id: string; desc: boolean }>
   groupExpanded: Record<string, boolean>
   rowSelection: Record<string, boolean>
@@ -95,6 +121,12 @@ export interface NativeTableOptions<
   manualSorting?: boolean
   manualGrouping?: boolean
   manualAggregating?: boolean
+  /** Supply group summary values when manualAggregating is enabled. */
+  getGroupAggregateValue?: (
+    groupKey: string,
+    columnId: string,
+    choice: NativeAggregate | undefined,
+  ) => unknown
   /** Keep pinned source records through filtering. Collapsed groups still hide them. */
   keepPinnedRows?: boolean
   /** Search visible columns by default, or all eligible columns regardless of visibility. */

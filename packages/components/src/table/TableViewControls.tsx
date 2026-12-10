@@ -1,20 +1,27 @@
 import { createSignal, Show } from 'solid-js'
 import { Dialog } from '../components/Dialog'
 import { Badge } from '../components/Display'
-import { DropdownMenu } from '../components/DropdownMenu'
+import {
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../components/DropdownMenu'
 import { FormActions } from '../components/FormLayout'
 import { Icon } from '../components/Icon'
 import { Button, Field, Input, Label } from '../components/NativeFields'
-import { SelectField } from '../components/Select'
-import { iconLock } from '../icons'
+import type { JSX } from '@solidjs/web'
 import type { TableViewsController } from './createTableViews'
-import type { TableMessages } from './messages'
+import type { viewsMessages } from './messageDefaults'
 
 type ViewDialog = 'copy' | 'rename' | 'delete'
 
 export function TableViewControls(props: {
   views: TableViewsController
-  messages: Required<TableMessages>
+  messages: typeof viewsMessages
+  picker: JSX.Element
 }) {
   const views = props.views
   const messages = props.messages
@@ -69,30 +76,19 @@ export function TableViewControls(props: {
       role="group"
       aria-label={messages.savedViews}
     >
-      <SelectField
-        label={messages.savedViews}
-        decoration={false}
-        placeholder={messages.currentView}
-        value={views.selected()?.id ?? ''}
-        disabled={views.busy()}
-        choices={[
-          { value: '', label: messages.currentView },
-          ...views.views().map(({ id, name }) => ({ value: id, label: name })),
-        ]}
-        onValueChange={views.choose}
-      />
-      <DropdownMenu>
-        <DropdownMenu.Trigger
+      {props.picker}
+      <DropdownMenuRoot>
+        <DropdownMenuTrigger
           ref={(node) => {
             actions = node
           }}
         >
           {messages.viewActions}
-          <Icon class="table-view-actions-icon" name="chevron-down" />
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content>
-            <DropdownMenu.Item
+          <Icon name="chevron-down" />
+        </DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <DropdownMenuContent>
+            <DropdownMenuItem
               disabled={views.busy() || !editable() || !views.dirty()}
               onSelect={() => {
                 const selected = views.selected()
@@ -100,55 +96,46 @@ export function TableViewControls(props: {
               }}
             >
               {messages.saveView}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
+            </DropdownMenuItem>
+            <DropdownMenuItem
               disabled={views.busy() || !views.ready()}
               onSelect={() => show('copy')}
             >
               {messages.saveViewAs}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
+            </DropdownMenuItem>
+            <DropdownMenuItem
               disabled={views.busy() || !views.dirty()}
               onSelect={() => views.choose(views.selected()?.id ?? '')}
             >
               {messages.resetView}
-            </DropdownMenu.Item>
-            <DropdownMenu.Separator />
-            <DropdownMenu.Item
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
               disabled={views.busy() || !editable()}
               onSelect={() => show('rename')}
             >
               {messages.renameView}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
+            </DropdownMenuItem>
+            <DropdownMenuItem
               disabled={views.busy() || !editable()}
               onSelect={() => show('delete')}
             >
               {messages.deleteView}
-            </DropdownMenu.Item>
-            <DropdownMenu.Item
+            </DropdownMenuItem>
+            <DropdownMenuItem
               disabled={views.busy() || !views.ready() || !views.selected()}
               onSelect={() => void views.changeDefault()}
             >
               {isDefault()
                 ? messages.clearDefaultView
                 : messages.setDefaultView}
-            </DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenuPortal>
+      </DropdownMenuRoot>
       <span class="table-view-badges" role="status">
-        <Show when={views.locked()}>
-          <Badge>
-            <Icon glyph={iconLock} />
-            {messages.systemView}
-          </Badge>
-        </Show>
         <Show when={isDefault()}>
           <Badge>{messages.defaultView}</Badge>
-        </Show>
-        <Show when={views.dirty()}>
-          <Badge tone="warning">{messages.unsavedView}</Badge>
         </Show>
         <Show when={views.busy()}>
           <span class="sr-only">{messages.viewWorking}</span>

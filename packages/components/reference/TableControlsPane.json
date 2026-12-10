@@ -1,0 +1,7 @@
+{
+  "importPath": "@wfe/components/table/controls-pane",
+  "purpose": "Place table controls beside the results.",
+  "members": ["ControlsPane", "controlsPane"],
+  "example": "import { ControlsPane, TableControlSection } from '@wfe/components/table/controls-pane'\nimport { Input } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <ControlsPane\n      controls={\n        <TableControlSection title=\"Filters\">\n          <Input aria-label=\"Search records\" />\n        </TableControlSection>\n      }\n    >\n      <p>Record results</p>\n    </ControlsPane>\n  )\n}",
+  "exampleLink": "../examples/shared/controls/TableWorkspaceExample.tsx"
+}

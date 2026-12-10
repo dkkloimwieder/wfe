@@ -19,7 +19,7 @@ import {
   type ControlDecorationProps,
 } from '../internal/controlDecoration'
 import { FieldContext } from '../internal/fieldContext'
-import { iconClock } from '../icons'
+import { iconClock } from '../icons/controls'
 import {
   formatTimeInput,
   parseTimeInput,

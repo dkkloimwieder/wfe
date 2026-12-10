@@ -1,5 +1,9 @@
+import {
+  columnFiltersMessages,
+  resolveTableMessageGroup,
+} from './messageDefaults'
 import type { DatePickerMessages } from '../components/dateMessages'
-import { resolveTableMessages, type TableMessages } from './messages'
+import type { TableMessages } from './messages'
 import { DatePicker } from '../components/DatePicker'
 
 /** Date-only boundaries. Empty boundaries do not restrict the range. */
@@ -9,6 +13,7 @@ export type TableDateFilterProps = {
   messages?: Partial<TableMessages>
   datePickerMessages?: Partial<DatePickerMessages>
   label: string
+  clearLabel?: string
   startLabel?: string
   endLabel?: string
   clearStartLabel?: string
@@ -19,7 +24,10 @@ export type TableDateFilterProps = {
 }
 
 export function TableDateFilter(props: TableDateFilterProps) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    columnFiltersMessages,
+    () => props.messages,
+  )
   function change(boundary: 'start' | 'end', value: string) {
     if (props.disabled) return
     const range = { ...props.value, [boundary]: value || undefined }

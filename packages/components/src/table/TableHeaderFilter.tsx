@@ -1,5 +1,8 @@
+import {
+  columnFiltersMessages,
+  resolveTableMessageGroup,
+} from './messageDefaults'
 import type { DatePickerMessages } from '../components/dateMessages'
-import { resolveTableMessages } from './messages'
 import { ownsFocus } from '../internal/ownedFocus'
 import { Icon } from '../components/Icon'
 import {
@@ -9,7 +12,7 @@ import {
   createUniqueId,
   onCleanup,
 } from 'solid-js'
-import { Button } from '../components/NativeFields'
+import { Button } from '../internal/Button'
 import { nativeEvents } from '../utils/nativeEvents'
 import { TableColumnFilter } from './TableColumnFilter'
 import type {
@@ -57,7 +60,10 @@ type TableHeaderFilterComponent = {
 export const TableHeaderFilter: TableHeaderFilterComponent = (
   props: TableHeaderFilterProps,
 ) => {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    columnFiltersMessages,
+    () => props.messages,
+  )
   const canonical = () => props.config !== undefined
   const active = () =>
     canonical() ? props.value !== undefined : Boolean(props.value)
@@ -67,9 +73,11 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
   const popupId = createUniqueId()
   const statusId = createUniqueId()
   const [open, setOpen] = createSignal(false)
+  const [openedOnce, setOpenedOnce] = createSignal(false)
   let trigger: HTMLButtonElement | undefined
   let popup: HTMLDivElement | undefined
   let control: HTMLInputElement | HTMLButtonElement | undefined
+  let waitingForControl: MutationObserver | undefined
 
   function position() {
     if (!trigger || !popup) return
@@ -88,21 +96,41 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
     if (restoreFocus && trigger && !trigger.disabled)
       trigger.focus({ preventScroll: true })
   }
+  function filterControl() {
+    return (
+      (control?.isConnected ? control : undefined) ??
+      popup?.querySelector<HTMLElement>(
+        '.header-filter-popup-body input:not(:disabled)',
+      ) ??
+      popup?.querySelector<HTMLElement>(
+        '.header-filter-popup-body [role=combobox]:not(:disabled), .header-filter-popup-body button:not(:disabled)',
+      )
+    )
+  }
   function toggle() {
     if (props.disabled || !popup) return
     if (popup.matches(':popover-open')) close(true)
     else {
+      const node = popup
       popup.showPopover()
       position()
-      const target =
-        (control?.isConnected ? control : undefined) ??
-        popup.querySelector<HTMLElement>(
-          '.header-filter-popup-body input:not(:disabled)',
-        ) ??
-        popup.querySelector<HTMLElement>(
-          '.header-filter-popup-body [role=combobox]:not(:disabled), .header-filter-popup-body button:not(:disabled)',
-        )
-      target?.focus({ preventScroll: true })
+      const target = filterControl()
+      if (target) target.focus({ preventScroll: true })
+      else {
+        // A date editor can arrive after the native popover takes focus.
+        const previousFocus = node.ownerDocument.activeElement
+        waitingForControl = new MutationObserver(() => {
+          const target = filterControl()
+          if (!target) return
+          waitingForControl?.disconnect()
+          if (!node.matches(':popover-open')) return
+          position()
+          if (node.ownerDocument.activeElement === previousFocus)
+            target.focus({ preventScroll: true })
+        })
+        waitingForControl.observe(node, { childList: true, subtree: true })
+      }
+      setOpenedOnce(true)
     }
   }
   createEffect(
@@ -135,6 +163,7 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
     }
   })
   onCleanup(() => {
+    waitingForControl?.disconnect()
     if (!popup || !trigger) return
     if (ownsFocus(popup) || document.activeElement === trigger)
       props.onRemovalFocus?.()
@@ -175,7 +204,9 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
           },
           nativeEvents<HTMLDivElement>({
             beforetoggle: (event) => {
-              setOpen((event as ToggleEvent).newState === 'open')
+              const opened = (event as ToggleEvent).newState === 'open'
+              if (!opened) waitingForControl?.disconnect()
+              setOpen(opened)
             },
             keydown: (event) => {
               if (
@@ -225,10 +256,12 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
               />
             }
           >
-            <TableColumnFilter
-              {...columnProps()}
-              onEscape={() => close(true)}
-            />
+            <Show when={props.config?.kind !== 'date-range' || openedOnce()}>
+              <TableColumnFilter
+                {...columnProps()}
+                onEscape={() => close(true)}
+              />
+            </Show>
           </Show>
         </div>
       </div>

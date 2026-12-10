@@ -2,7 +2,6 @@ import { createSignal } from 'solid-js'
 import { Button } from '@wfe/components'
 import {
   createTable,
-  createTableSelection,
   ReadOnlyTable,
   TableFormatting,
   TableHeaderName,
@@ -41,11 +40,6 @@ export function MessagesExample() {
       },
     ],
   })
-  const selection = createTableSelection({
-    rows: () => table.getRowIds(),
-    columns: () => table.getVisibleColumns().map((column) => column.id),
-    getText: ({ row, column }) => String(table.getValue(row, column) ?? ''),
-  })
   const [format, setFormat] = createSignal<ValueFormat>('number-plain')
   const [alias, setAlias] = createSignal('Importe')
   const [width, setWidth] = createSignal(160)
@@ -58,7 +52,6 @@ export function MessagesExample() {
       <ReadOnlyTable
         table={table}
         messages={messages()}
-        selection={selection}
         pagination={{
           hasPrevious: false,
           hasNext: true,

@@ -193,7 +193,7 @@ export {
   Trigger,
 }
 
-export const DropdownMenu = Object.assign(Root, {
+export const DropdownMenu = /* @__PURE__ */ Object.assign(Root, {
   Arrow,
   CheckboxItem,
   Content,

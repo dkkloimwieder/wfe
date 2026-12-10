@@ -209,6 +209,13 @@
   inline-size: var(--ui-clear-icon-size, 14px);
   block-size: var(--ui-clear-icon-size, 14px);
 }
+:where([data-ui])
+  :is(
+    button.ui-input-clear,
+    button[data-slot='reference-select-clear']
+  )[aria-hidden='true'] {
+  visibility: hidden;
+}
 :where([data-ui]) .choice-control > button.choice-toggle {
   padding-inline: max(0px, calc((var(--ui-control-height, 32px) - 17px) / 2));
 }

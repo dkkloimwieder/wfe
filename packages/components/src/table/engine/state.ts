@@ -1,4 +1,4 @@
-import { createStore, reconcile, untrack } from 'solid-js'
+import { createSignal, createStore, untrack } from 'solid-js'
 import type {
   NativeStateCallbacks,
   NativeStateSetters,
@@ -12,39 +12,99 @@ export function resolveUpdater<T>(updater: Updater<T>, previous: T): T {
     : updater
 }
 
+type StateSlot<T> = readonly [
+  read: () => T,
+  write: (updater: Updater<T>) => void,
+]
+
+function signalSlot<T>(initial: T, snapshot: (value: T) => T): StateSlot<T> {
+  const [value, setValue] = createSignal<T>(() => snapshot(initial), {
+    ownedWrite: true,
+  })
+  return [
+    value,
+    (updater) => {
+      setValue((previous) => snapshot(resolveUpdater(updater, previous)))
+    },
+  ]
+}
+
+function keyedSlot<T>(
+  initial: Record<string, T>,
+): StateSlot<Record<string, T>> {
+  const [value, setValue] = createStore({ ...initial })
+  return [
+    () => value,
+    (updater) =>
+      setValue((draft) => {
+        const next = resolveUpdater(updater, draft)
+        for (const id of Object.keys(draft))
+          if (!Object.hasOwn(next, id)) delete draft[id]
+        for (const [id, item] of Object.entries(next)) draft[id] = item
+      }),
+  ]
+}
+
+function listSlot<T>(
+  initial: T[],
+  update: (draft: T[], next: T[]) => void,
+): StateSlot<T[]> {
+  const [value, setValue] = createStore(initial)
+  return [
+    () => value,
+    (updater) =>
+      setValue((draft) => {
+        // Draft reads include earlier setter calls in the same batch.
+        const next = resolveUpdater(updater, draft)
+        update(draft, next)
+        draft.length = next.length
+      }),
+  ]
+}
+
+function keyedListSlot<T extends object, K>(
+  initial: T[],
+  key: (entry: T) => K,
+): StateSlot<T[]> {
+  return listSlot(
+    initial.map((entry) => ({ ...entry })),
+    (draft, next) => {
+      const available = new Map<K, T[]>()
+      for (const entry of draft) {
+        const id = key(entry)
+        const entries = available.get(id)
+        if (entries) entries.push(entry)
+        else available.set(id, [entry])
+      }
+      // Snapshot entry fields before moving proxies. Filter values stay opaque.
+      const entries = next.map((entry) => ({ ...entry }))
+      for (const [index, entry] of entries.entries()) {
+        const previous = available.get(key(entry))?.shift()
+        if (previous) Object.assign(previous, entry)
+        draft[index] = previous ?? entry
+      }
+    },
+  )
+}
+
 export function createNativeState(
   options: NativeStateCallbacks & {
     initialState?: Partial<NativeTableState>
     state?: Partial<NativeTableState>
   },
 ) {
-  const defaults: NativeTableState = {
-    columnFilters: [],
-    globalFilter: '',
-    sorting: [],
-    grouping: [],
-    groupSorting: [],
-    groupExpanded: {},
-    rowSelection: {},
-    expanded: {},
-    columnVisibility: {},
-    columnOrder: [],
-    columnPinning: { start: [], end: [] },
-    columnSizing: {},
-    rowPinning: { top: [], bottom: [] },
-  }
-  // Only the initial state is a snapshot. Controlled getters stay live below.
-  const [internal, setInternal] = createStore({
-    ...defaults,
-    ...untrack(() => options.initialState),
-  })
+  const initial = untrack(() => options.initialState)
   const state = {} as NativeTableState
   const setters = {} as NativeStateSetters
-  function install<K extends keyof NativeTableState>(key: K) {
+
+  function install<K extends keyof NativeTableState>(
+    key: K,
+    [value, update]: StateSlot<NativeTableState[K]>,
+  ) {
     const name = `${key[0]!.toUpperCase()}${key.slice(1)}`
     Object.defineProperty(state, key, {
       enumerable: true,
-      get: () => options.state?.[key] ?? internal[key],
+      get: () => options.state?.[key] ?? value(),
     })
     Object.defineProperty(setters, `set${name}`, {
       enumerable: true,
@@ -52,78 +112,63 @@ export function createNativeState(
         const callback = options[
           `on${name}Change` as keyof NativeStateCallbacks
         ] as ((update: Updater<NativeTableState[K]>) => void) | undefined
-        if (options.state?.[key] === undefined) {
-          // Draft reads include earlier writes in this batch. Reading the
-          // committed public state here would lose consecutive updater calls.
-          setInternal((draft) => {
-            const previous = draft[key]
-            const next = resolveUpdater(updater, previous)
-            if (key === 'columnFilters') {
-              const filters = next as NativeTableState['columnFilters']
-              // Keep the array and unchanged entries in the Solid store.
-              // Filter values remain opaque and retain replacement semantics.
-              for (let index = 0; index < filters.length; index++) {
-                const filter = filters[index]!
-                const current = draft.columnFilters[index]
-                if (current?.id === filter.id) current.value = filter.value
-                else draft.columnFilters[index] = filter
-              }
-              draft.columnFilters.length = filters.length
-            } else if (key === 'sorting') {
-              const sorting = (next as NativeTableState['sorting']).map(
-                ({ id, desc }) => ({ id, desc }),
-              )
-              reconcile(sorting, 'id')(draft.sorting)
-            } else if (key === 'columnOrder') {
-              const order = next as NativeTableState['columnOrder']
-              for (let index = 0; index < order.length; index++)
-                draft.columnOrder[index] = order[index]!
-              draft.columnOrder.length = order.length
-            } else if (key === 'grouping') {
-              const grouping = next as NativeTableState['grouping']
-              for (let index = 0; index < grouping.length; index++)
-                draft.grouping[index] = grouping[index]!
-              draft.grouping.length = grouping.length
-            } else if (key === 'groupSorting') {
-              // Updaters can reorder live store entries. Capture their scalar
-              // fields before changing those same entries through the draft.
-              const sorting = (next as NativeTableState['groupSorting']).map(
-                ({ depth, id, desc }) => ({ depth, id, desc }),
-              )
-              for (let index = 0; index < sorting.length; index++) {
-                const sort = sorting[index]!
-                const current = draft.groupSorting[index]
-                if (current) {
-                  current.depth = sort.depth
-                  current.id = sort.id
-                  current.desc = sort.desc
-                } else draft.groupSorting[index] = sort
-              }
-              draft.groupSorting.length = sorting.length
-            } else if (key === 'columnVisibility') {
-              const visibility = next as NativeTableState['columnVisibility']
-              for (const id of Object.keys(draft.columnVisibility))
-                if (!Object.hasOwn(visibility, id))
-                  delete draft.columnVisibility[id]
-              Object.assign(draft.columnVisibility, visibility)
-            } else if (key === 'columnSizing') {
-              const sizing = next as NativeTableState['columnSizing']
-              for (const id of Object.keys(draft.columnSizing))
-                if (!Object.hasOwn(sizing, id)) delete draft.columnSizing[id]
-              Object.assign(draft.columnSizing, sizing)
-            } else if (key === 'groupExpanded') {
-              const expanded = next as NativeTableState['groupExpanded']
-              for (const id of Object.keys(draft.groupExpanded))
-                if (!(id in expanded)) delete draft.groupExpanded[id]
-              Object.assign(draft.groupExpanded, expanded)
-            } else Object.assign(draft, { [key]: next })
-          })
-        }
+        if (options.state?.[key] === undefined) update(updater)
         callback?.(updater)
       },
     })
   }
-  for (const key of Object.keys(defaults) as Array<keyof NativeTableState>)
-    install(key)
+
+  install(
+    'columnFilters',
+    keyedListSlot(initial?.columnFilters ?? [], (entry) => entry.id),
+  )
+  install(
+    'globalFilter',
+    signalSlot(initial?.globalFilter ?? '', (value) => value),
+  )
+  install(
+    'sorting',
+    keyedListSlot(initial?.sorting ?? [], (entry) => entry.id),
+  )
+  install(
+    'grouping',
+    listSlot(initial?.grouping?.slice() ?? [], (draft, next) => {
+      for (const [index, id] of next.slice().entries()) draft[index] = id
+    }),
+  )
+  install('groupAggregations', keyedSlot(initial?.groupAggregations ?? {}))
+  install(
+    'groupSorting',
+    keyedListSlot(initial?.groupSorting ?? [], (entry) => entry.depth),
+  )
+  install('groupExpanded', keyedSlot(initial?.groupExpanded ?? {}))
+  install(
+    'rowSelection',
+    signalSlot(initial?.rowSelection ?? {}, (value) => ({ ...value })),
+  )
+  install(
+    'expanded',
+    signalSlot(initial?.expanded ?? {}, (value) => ({ ...value })),
+  )
+  install('columnVisibility', keyedSlot(initial?.columnVisibility ?? {}))
+  install(
+    'columnOrder',
+    signalSlot(initial?.columnOrder ?? [], (value) => value.slice()),
+  )
+  install(
+    'columnPinning',
+    signalSlot(
+      initial?.columnPinning ?? { start: [], end: [] },
+      ({ start, end }) => ({ start: start.slice(), end: end.slice() }),
+    ),
+  )
+  install('columnSizing', keyedSlot(initial?.columnSizing ?? {}))
+  install(
+    'rowPinning',
+    signalSlot(
+      initial?.rowPinning ?? { top: [], bottom: [] },
+      ({ top, bottom }) => ({ top: top.slice(), bottom: bottom.slice() }),
+    ),
+  )
   return { state, setters }
 }

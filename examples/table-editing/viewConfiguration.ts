@@ -1,24 +1,10 @@
 import * as z from 'zod/mini'
+import { summaryNames } from './aggregates'
 import type { EditingModel } from './model'
 
 const strings = z.array(z.string())
 const sort = z.strictObject({ id: z.string(), desc: z.boolean() })
-const summary = z.enum([
-  'none',
-  'count',
-  'filled',
-  'empty',
-  'distinct',
-  'first',
-  'last',
-  'sum',
-  'min',
-  'max',
-  'mean',
-  'median',
-  'range',
-  'span',
-])
+const summary = z.enum(summaryNames)
 const configurationSchema = z.strictObject({
   version: z.literal(1),
   columnFilters: z.array(z.strictObject({ id: z.string(), value: z.string() })),

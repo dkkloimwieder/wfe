@@ -161,6 +161,18 @@ The fixture attaches browser behavior to server-rendered components. Its Gantt c
 
 Run `node examples/hydration/run.mjs` to build both bundles and open a temporary preview for the browser cases. Use the delivery flags in [Browser cases](#browser-cases).
 
+## inventory
+
+Browse inventory and transactions for two warehouses. Filter or sort the Inventory table, or search by inventory number. Select an inventory number to open its record. Use History and Trace to find transactions and related inventory records.
+
+Use the table toolbar on the Inventory or Inventory record page to open a posting drawer. The example uses in-memory data and a short delay. Reload the page to reset inventory and transactions.
+
+The inventory, transaction, and effects tables use `DisplayTable` with selected table features. The controls start closed. Open the controls to load the filter editors. The posting preview uses `DisplayTable` without interactive features.
+
+Preview with `pnpm exec vite --config examples/inventory/vite.config.ts`. Open `http://127.0.0.1:7810/`.
+
+Build with `pnpm exec vite build --config examples/inventory/vite.config.ts`. When the preview is running, use `node examples/inventory/run.mjs` to run the Chromium cases.
+
 ## issue-tracker
 
 Plan and track the Inventory MVP through Issues, Board, Milestones, and Documents. The tracker keeps its records in memory.

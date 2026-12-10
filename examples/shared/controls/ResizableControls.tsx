@@ -41,7 +41,7 @@ export function ResizableControls() {
   const [placement, setPlacement] = createSignal<'left' | 'right' | 'top'>(
     'left',
   )
-  const [collapsed, setCollapsed] = createSignal(false)
+  const [collapsed, setCollapsed] = createSignal(true)
   const [resizable, setResizable] = createSignal(true)
   let accept = true
   const requests: number[] = []

@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.0.20 (2026-12-09)
+
+- Import `createTableCore` and `DisplayTable` from `@wfe/components/table/core` for display-only tables.
+- Add features through separate Table entry points such as `table/sort`, `table/column-filters`, `table/controls-pane`, and `table/grouping`.
+- Start with the table controls pane closed.
+- Open the table controls pane to find the saved view picker and view actions.
+- Show system views in uppercase with a lock icon.
+- Use multi-select `ReferenceSelect` filters to match record columns by ID.
+- Pick values directly in choice filters without an Is operator.
+- Show Any for an empty choice filter.
+- Show up to 10 rows in select and reference lists before they scroll.
+- Place group columns at the left edge of the table.
+- Use Add summary to choose a column to summarize.
+- Choose Sum, Min, Max, Mean, or Median for number columns.
+- Choose Earliest, Latest, or Range for date columns.
+- Use Distinct count for other columns.
+- Keep the selected summaries in saved views.
+- Align number cells, headers, and totals to the right.
+- Show the open controls pane with a primary-colored toggle icon.
+- Browse inventory records and transactions in the inventory example.
+- The inventory production build uses four JavaScript chunks.
+- Load inventory posting tools on demand.
+- Import Dashboard, Icon, FormLayout, and other components from their own package entry points.
+- Use `createFormView` from `@wfe/generator/form` to include only the field renderers that a form uses.
+- Add an accessible icon to a select option with `SelectChoice.icon`.
+- Import dropdown menu parts by name.
+
+`pnpm check` passed. The full unit suite passed 2,048 tests in 209 files. The Chromium dashboard runner passed all 33 cases with zero Solid diagnostics, console warnings, or errors.
+
 ## v0.0.19 (2026-12-07)
 
 - Add `DecimalInput` for exact decimal text. It keeps trailing zeros and applies bounds without rounding.

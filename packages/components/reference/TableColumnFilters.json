@@ -1,0 +1,15 @@
+{
+  "importPath": "@wfe/components/table/column-filters",
+  "purpose": "Filter records with column controls and search.",
+  "members": [
+    "TableFilter",
+    "TableDateFilter",
+    "TableColumnFilter",
+    "TableHeaderFilter",
+    "columnFilters",
+    "stagedFilters"
+  ],
+  "example": "import { createSignal } from 'solid-js'\nimport { TableFilter } from '@wfe/components/table/column-filters'\n\nexport function Example() {\n  const [filter, setFilter] = createSignal('')\n  return <TableFilter label=\"Product\" value={filter()} onValueChange={setFilter} />\n}",
+  "exampleLink": "../examples/inventory/Tables.tsx",
+  "notes": "Use `stagedFilters` to apply column filters and search together."
+}

@@ -292,6 +292,9 @@ export async function reviewResizable(page, api) {
   const tableHandle = workspace.getByRole('separator')
   const panel = workspace.locator('.table-workspace-controls')
   const results = workspace.locator('.table-workspace-results')
+  await workspace
+    .getByRole('button', { name: 'Table controls', exact: true })
+    .click()
   await page.locator('#resize-table-filter').fill('Retained criteria draft')
   await workspace.evaluate((node) => {
     window.retainedResizeTableNodes = [

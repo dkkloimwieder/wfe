@@ -4,12 +4,13 @@ import { test } from 'node:test'
 import { createRoot } from 'solid-js'
 import { createTable, nativeAggregations } from '@wfe/components/table'
 import * as components from '@wfe/components'
+import * as dropdownMenu from '@wfe/components/dropdown-menu'
 import * as markdown from '@wfe/components/markdown'
 
 test('JSX packages keep ordered exports and separate module graphs', async () => {
   for (const [name, count] of [
-    ['components', 54], // Includes the opt-in decimal-input and reference-select entries.
-    ['generator', 4], // The agent bridge and JSON screens use opt-in imports.
+    ['components', 84], // Includes the table core and opt-in feature entries.
+    ['generator', 5], // The agent bridge and JSON screens use opt-in imports.
     ['shell', 1],
   ]) {
     const root = new URL(`../packages/${name}/`, import.meta.url)
@@ -168,16 +169,42 @@ async function inspectComponentGraph(entry, inspect, dynamic = false) {
   return seen.size
 }
 
-test('the root entry has no dynamic import in its module graph', async () => {
+test('the root entry module graph excludes Markdown and the Markdown editor', async () => {
   for (const entry of ['index.js', 'index.jsx', 'server/index.js']) {
-    const size = await inspectComponentGraph(entry, (href, code) => {
-      assert.ok(!new URL(href).pathname.match(/\/markdown(?:-editor)?\//), href)
-      assert.ok(
-        !/\bimport\s*\(\s*['"`]\./.test(code),
-        `${href} splits single-file builds of the root entry`,
-      )
-    })
+    const size = await inspectComponentGraph(
+      entry,
+      (href) => {
+        assert.doesNotMatch(new URL(href).pathname, /\/markdown(?:-editor)?\//)
+      },
+      true,
+    )
     assert.ok(size > 100, `${entry} reaches its components`)
+  }
+})
+
+test('dashboard and table features avoid the drag engine and compatibility preset', async () => {
+  for (const path of [
+    'layout/Dashboard',
+    'layout/SidebarGroup',
+    'layout/SidebarLink',
+    'table/core',
+    'table/column-order',
+    'table/column-filters',
+    'table/controls-pane',
+    'table/views',
+  ]) {
+    for (const entry of [
+      path + '.js',
+      path + '.jsx',
+      'server/' + path + '.js',
+    ]) {
+      await inspectComponentGraph(entry, (href) => {
+        assert.doesNotMatch(
+          new URL(href).pathname,
+          /\/(?:dnd|dnd-kit)\/|\/table\/ReadOnlyTable\.jsx?$/,
+        )
+      })
+    }
   }
 })
 
@@ -270,8 +297,28 @@ test('form package exposes its built entry and declarations', async () => {
 
 test('private generator exposes declarations and a valid package entry', async () => {
   const generator = await import('@wfe/generator')
-  for (const name of ['FormView', 'TableView', 'LayoutView', 'GridView'])
-    assert.equal(typeof generator[name], 'function')
+  for (const name of [
+    'FormView',
+    'TableView',
+    'LayoutView',
+    'GridView',
+    'createFormView',
+    'checkboxField',
+    'customField',
+    'dateField',
+    'dateTimeField',
+    'decimalField',
+    'numberField',
+    'passwordField',
+    'referenceField',
+    'repeatField',
+    'selectField',
+    'switchField',
+    'textField',
+    'textareaField',
+    'timeField',
+  ])
+    assert.equal(typeof generator[name], 'function', name)
   for (const name of [
     'AgentFormView',
     'ScreenView',
@@ -301,6 +348,21 @@ test('private generator exposes declarations and a valid package entry', async (
   assert.equal(manifest.private, true)
   for (const file of Object.values(manifest.exports['.']))
     await access(new URL('../packages/generator/' + file, import.meta.url))
+})
+
+test('named dropdown menu parts share the compound implementations', () => {
+  for (const part of [
+    'Arrow',
+    'Group',
+    'ItemIndicator',
+    'ItemLabel',
+    'RadioGroup',
+    'Sub',
+  ]) {
+    const named = dropdownMenu[`DropdownMenu${part}`]
+    assert.equal(typeof named, 'function', part)
+    assert.equal(named, dropdownMenu.DropdownMenu[part], part)
+  }
 })
 
 test('the standalone agent registry has its own build entry and types', async () => {

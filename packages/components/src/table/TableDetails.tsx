@@ -1,9 +1,11 @@
-import { resolveTableMessages, type TableMessages } from './messages'
+import { detailsMessages, resolveTableMessageGroup } from './messageDefaults'
+import type { TableMessages } from './messages'
 import { Show, createContext, useContext, onCleanup, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { Button } from '../components/NativeFields'
 import { DisclosureIndicator } from '../components/DisclosureIndicator'
 import { ownsFocus } from '../internal/ownedFocus'
+import { useGroupColumns } from './displayColumns'
 
 const TableDetailContext = createContext(false)
 export const useTableDetail = () => useContext(TableDetailContext)
@@ -30,7 +32,10 @@ export function TableDetailToggle(props: {
   children?: JSX.Element
   ref?: (element: HTMLButtonElement) => void
 }) {
-  const messages = resolveTableMessages(() => props.messages)
+  const messages = resolveTableMessageGroup(
+    detailsMessages,
+    () => props.messages,
+  )
   return (
     <Button
       class="sub-table-toggle ui-disclosure-trigger"
@@ -61,11 +66,13 @@ export function TableDetailRow(props: {
   id: string
   rowId: string
   expanded: boolean
+  /** The span before the display adds any grouping columns. */
   columnSpan: number
   children: JSX.Element
   ref?: (element: HTMLTableRowElement) => void
   restoreFocus?: () => HTMLElement | undefined
 }) {
+  const groupColumns = useGroupColumns()
   function Content() {
     let element: HTMLTableRowElement | undefined
     onCleanup(() => {
@@ -112,7 +119,7 @@ export function TableDetailRow(props: {
           props.ref?.(node)
         }}
       >
-        <td colspan={props.columnSpan}>
+        <td colspan={props.columnSpan + groupColumns().length}>
           <TableDetailContext value={true}>{props.children}</TableDetailContext>
         </td>
       </tr>

@@ -7,8 +7,11 @@
   }
   :scope .sub-table-toggle {
     inline-size: var(
-      --ui-subtable-toggle-size,
-      calc(var(--ui-table-control-height, 26px) - 2px)
+      --_ui-table-disclosure-inline-size,
+      var(
+        --ui-subtable-toggle-size,
+        calc(var(--ui-table-control-height, 26px) - 2px)
+      )
     );
     block-size: var(
       --ui-subtable-toggle-size,
@@ -105,11 +108,9 @@
 /* Embedded actions are frameless without decoration. */
 @scope ([data-ui-tokens]:not([data-ui-decoration])) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
-    /* Each selector keeps the specificity of the group-heading action. */
     :scope[data-ui-tokens] .sub-table-toggle:is(*, button),
     :scope[data-ui-tokens] .table-page-action:is(*, button),
     :scope[data-ui-tokens] [data-ui-action='header']:is(*, button),
-    :scope .group-heading button[data-group-toggle],
     :scope[data-ui-tokens] .ui-sidebar-context-parent:is(*, button),
     :scope[data-ui-tokens] .ui-calendar-navigation > button,
     :scope[data-ui-tokens] .ui-calendar td button,
@@ -122,7 +123,6 @@
     :scope[data-ui-tokens] .sub-table-toggle:is(*, button),
     :scope[data-ui-tokens] .table-page-action:is(*, button),
     :scope[data-ui-tokens] [data-ui-action='header']:is(*, button),
-    :scope .group-heading button[data-group-toggle],
     :scope[data-ui-tokens] .ui-calendar-navigation > button,
     :scope[data-ui-tokens] .ui-datetime-back:is(*, button) {
       background: transparent;

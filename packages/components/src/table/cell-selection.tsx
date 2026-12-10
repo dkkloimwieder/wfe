@@ -1,0 +1,157 @@
+import {
+  cellSelectionMessages,
+  resolveTableMessageGroup,
+} from './messageDefaults'
+import { TableControlSection } from './TableControlSection'
+import { Button } from '../components/NativeFields'
+import { Show, createEffect, createSignal, untrack } from 'solid-js'
+import type { DisplayColumn, DisplayCell } from './DisplayTable'
+import type { TableFeature, TableFeatureContext } from './tableFeature'
+import { tableSelectionEvents } from './tableSelectionEvents'
+import {
+  createTableViewSelection,
+  type TableSelection,
+} from './createTableSelection'
+import type { TableMessages } from './messages'
+
+export { createTableSelection } from './createTableSelection'
+export type {
+  TableSelection,
+  TableSelectionOptions,
+  TableSelectionCell,
+  TableSelectionRange,
+} from './createTableSelection'
+
+export function cellSelection<
+  C extends DisplayColumn,
+  V extends DisplayCell<C>,
+>(
+  configuration: {
+    messages?: Partial<TableMessages>
+    selection?: TableSelection | boolean
+    rows?: () => readonly string[]
+  } = {},
+): TableFeature<C, V> {
+  return (table) => createCellSelection(table, configuration)
+}
+
+export function createCellSelection<C extends DisplayColumn>(
+  table: TableFeatureContext<C>,
+  configuration: {
+    messages?: Partial<TableMessages>
+    selection?: TableSelection | boolean
+    rows?: () => readonly string[]
+  },
+) {
+  const messages = resolveTableMessageGroup(
+    cellSelectionMessages,
+    () => configuration.messages,
+  )
+  const selection = createTableViewSelection(
+    table,
+    configuration.rows ?? table.getRowIds,
+    () => configuration.selection,
+  )
+  const [element, setElement] = createSignal<HTMLTableElement>()
+  let binding: ReturnType<typeof tableSelectionEvents> | undefined
+  createEffect(
+    () => {
+      const node = element()
+      return node ? { node, selection: selection() } : undefined
+    },
+    (state) => {
+      if (!state?.selection) return
+      const { node, selection } = state
+      binding = untrack(() => tableSelectionEvents(node, selection))
+      return () => {
+        binding?.dispose()
+        binding = undefined
+      }
+    },
+  )
+  createEffect(
+    () => element() && selection()?.bounds,
+    () => untrack(() => binding?.paint()),
+  )
+  return {
+    selection,
+    element,
+    elementRef: setElement,
+    display: {
+      get tabIndex() {
+        return selection() ? 0 : -1
+      },
+      get description() {
+        return selection() ? messages.selectionKeyboardHelp : undefined
+      },
+    },
+    beforeTable: () => (
+      <Show when={selection()} keyed>
+        {(controller) => (
+          <output class="sr-only" aria-live="polite" data-ui-text="system">
+            {messages.selectionCount(
+              controller.rowCount,
+              controller.columnCount,
+            )}
+          </output>
+        )}
+      </Show>
+    ),
+  }
+}
+
+export function cellSelectionControls<
+  C extends DisplayColumn,
+  V extends DisplayCell<C>,
+>(configuration: {
+  selection: () => TableSelection | undefined
+  focus: () => void
+  messages?: Partial<TableMessages>
+}): TableFeature<C, V> {
+  return () => {
+    const { selection } = configuration
+    const messages = resolveTableMessageGroup(
+      cellSelectionMessages,
+      () => configuration.messages,
+    )
+    const selectAndFocus = (operation: () => void) => {
+      operation()
+      configuration.focus()
+    }
+    return {
+      controls: () => (
+        <Show when={selection()} keyed>
+          {(selection) => (
+            <TableControlSection title={messages.selection}>
+              <p>{messages.selectionHelp}</p>
+              <div class="table-selection-actions">
+                <Button onClick={() => selectAndFocus(selection.selectRow)}>
+                  {messages.selectRows}
+                </Button>
+                <Button onClick={() => selectAndFocus(selection.selectColumn)}>
+                  {messages.selectColumns}
+                </Button>
+                <Button onClick={() => selectAndFocus(selection.selectAll)}>
+                  {messages.selectAll}
+                </Button>
+                <Button onClick={() => selectAndFocus(selection.clear)}>
+                  {messages.clearSelection}
+                </Button>
+              </div>
+            </TableControlSection>
+          )}
+        </Show>
+      ),
+      footer: () => (
+        <Show when={selection()?.range}>
+          {' '}
+          ·{' '}
+          {messages.selectionSummary(
+            selection()!.rowCount,
+            selection()!.columnCount,
+          )}
+        </Show>
+      ),
+    }
+  }
+}

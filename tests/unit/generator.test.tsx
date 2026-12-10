@@ -395,6 +395,9 @@ for (const mode of [
     if (mode === 'replace-control') {
       setInvalid(true)
       flush()
+      expectUnitErrors(
+        'Error: Generator: remount field "name" to replace its control',
+      )
     }
     expect(mounted.getByRole('alert').textContent).toContain('Generator:')
     expect(mounted.queryByLabelText('Name')).toBeNull()
@@ -830,6 +833,8 @@ test('generated tables forward application-controlled pane size without replacin
     )
   })
   const cell = mounted.getByText('Ada')
+  fireEvent.click(mounted.getByRole('button', { name: 'Table controls' }))
+  flush()
   const handle = mounted.getByRole('separator', { name: 'Table controls' })
   expect(requests).not.toHaveBeenCalled()
   fireEvent.keyDown(handle, { key: 'ArrowRight' })

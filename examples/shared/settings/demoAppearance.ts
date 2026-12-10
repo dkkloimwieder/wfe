@@ -27,8 +27,8 @@ export function previewScheme(
   return (['monochrome', 'light', 'dark'] as const)[Number(value)]
 }
 
-export function useDemoAppearance() {
-  const preset = useDemoSetting('theme', 'default')
+export function useDemoAppearance(defaultPreset: ThemePreset = 'default') {
+  const preset = useDemoSetting('theme', defaultPreset)
   const savedScheme = useDemoSetting('scheme', undefined)
   const [systemDark, setSystemDark] = createSignal(false)
   const [failure, setFailure] = createSignal('')

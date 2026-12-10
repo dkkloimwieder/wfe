@@ -60,40 +60,54 @@ export function createTableFilterDraft<T, M>(
     onApply?: (criteria: TableFilterCriteria) => void
   } = {},
 ) {
+  return createFilterDraft(
+    () => table.state,
+    (value, previous) => {
+      if (options.onApply) {
+        options.onApply(value)
+        return
+      }
+      if (!sameColumns(value.columnFilters, previous.columnFilters))
+        table.setColumnFilters(value.columnFilters)
+      if (value.globalFilter !== previous.globalFilter)
+        table.setGlobalFilter(value.globalFilter)
+    },
+    () => Boolean(options.live),
+  )
+}
+
+export function createFilterDraft(
+  applied: () => TableFilterCriteria,
+  onApply: (value: TableFilterCriteria, previous: TableFilterCriteria) => void,
+  live: () => boolean = () => false,
+) {
   const snapshot = (): TableFilterCriteria => ({
-    columnFilters: table.state.columnFilters.map(({ id, value }) => ({
+    columnFilters: applied().columnFilters.map(({ id, value }) => ({
       id,
       value,
     })),
-    globalFilter: table.state.globalFilter,
+    globalFilter: applied().globalFilter,
   })
   const [draft, setDraft] = createSignal(snapshot)
   const changed = createMemo(() => {
     const value = draft()
     return (
-      value.globalFilter !== table.state.globalFilter ||
-      !sameColumns(value.columnFilters, table.state.columnFilters)
+      value.globalFilter !== applied().globalFilter ||
+      !sameColumns(value.columnFilters, applied().columnFilters)
     )
   })
   function applyCriteria(
     value: TableFilterCriteria,
-    previous: TableFilterCriteria = table.state,
+    previous: TableFilterCriteria = applied(),
   ) {
     const columnFilters = value.columnFilters.map(({ id, value }) => ({
       id,
       value,
     }))
-    if (options.onApply) {
-      options.onApply({ columnFilters, globalFilter: value.globalFilter })
-      return
-    }
-    if (!sameColumns(columnFilters, previous.columnFilters))
-      table.setColumnFilters(columnFilters)
-    if (value.globalFilter !== previous.globalFilter)
-      table.setGlobalFilter(value.globalFilter)
+    onApply({ columnFilters, globalFilter: value.globalFilter }, previous)
   }
   function update(change: (old: TableFilterCriteria) => TableFilterCriteria) {
-    if (!options.live) {
+    if (!live()) {
       setDraft(change)
       return
     }
@@ -139,7 +153,7 @@ export function createTableFilterDraft<T, M>(
     },
     clear() {
       const value = { columnFilters: [], globalFilter: '' }
-      if (options.live) update(() => value)
+      if (live()) update(() => value)
       else {
         setDraft(value)
         applyCriteria(value)
