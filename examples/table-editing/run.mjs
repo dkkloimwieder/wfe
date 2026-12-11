@@ -2236,16 +2236,6 @@ await withArtifactRun(
         (event) => !expectedFanIn(event) && event.code !== 'HOT_SCOPE_TIME',
       )
       assert.deepEqual(report.diagnostics, [])
-      await start(8)
-      await edit().click()
-      await input().fill('Example draft')
-      await page.screenshot({
-        path: await artifactPath(
-          'table-editing-fixture.png',
-          process.env.BENCH_SCREENSHOT,
-        ),
-        fullPage: true,
-      })
       await call('stop')
       await settle()
       assert.deepEqual(report.errors, [])

@@ -19,12 +19,18 @@ export async function dialogCases({ page, url, record, press, settle }) {
         document.activeElement?.getAttribute('aria-label') ||
         document.activeElement?.textContent,
     )
-  const styles = () =>
-    page.evaluate(() => ({
-      pointer: document.body.style.pointerEvents,
-      bodyOverflow: document.body.style.overflow,
-      rootOverflow: document.documentElement.style.overflow,
-    }))
+  const documentLocks = () =>
+    page.evaluate(() => {
+      const styles = [document.body, document.documentElement].map((node) =>
+        getComputedStyle(node),
+      )
+      return {
+        scrolling: styles.some(({ overflowY }) =>
+          ['hidden', 'clip'].includes(overflowY),
+        ),
+        pointer: styles.some(({ pointerEvents }) => pointerEvents === 'none'),
+      }
+    })
   await record(
     'dialogs: custom elements, names, focus trapping and Escape preserve the page layout',
     async () => {
@@ -37,14 +43,8 @@ export async function dialogCases({ page, url, record, press, settle }) {
       assert.equal(await main().getAttribute('aria-modal'), 'true')
       const title = await main().getAttribute('aria-labelledby')
       const description = await main().getAttribute('aria-describedby')
-      assert.equal(
-        await page.locator(`[id="${title}"]`).textContent(),
-        'Edit details',
-      )
-      assert.equal(
-        await page.locator(`[id="${description}"]`).textContent(),
-        'The application owns these values.',
-      )
+      assert.equal(await main().locator(`[id="${title}"]`).count(), 1)
+      assert.equal(await main().locator(`[id="${description}"]`).count(), 1)
       assert.equal(await focused(), 'Dialog name')
       assert.deepEqual(await page.locator('#reserved').boundingBox(), bounds)
       await page
@@ -278,9 +278,9 @@ export async function dialogCases({ page, url, record, press, settle }) {
     'dialogs: force-mounted closed content preserves DOM without document locks or Escape ownership',
     async () => {
       await open()
-      const before = await styles()
+      const before = await documentLocks()
       await configure({ forceMount: true })
-      assert.deepEqual(await styles(), before)
+      assert.deepEqual(await documentLocks(), before)
       assert.equal(await main().count(), 0)
       await trigger().click()
       await settle()
@@ -292,7 +292,7 @@ export async function dialogCases({ page, url, record, press, settle }) {
         .fill('Keep draft')
       await page.getByRole('button', { name: 'Done', exact: true }).click()
       await settle()
-      assert.deepEqual(await styles(), before)
+      assert.deepEqual(await documentLocks(), before)
       assert.equal(
         await page.evaluate(
           () =>
@@ -321,16 +321,9 @@ export async function dialogCases({ page, url, record, press, settle }) {
     'dialogs: content scrolls while the page locks and disposal restores document state',
     async () => {
       await open()
-      const before = await styles()
+      const before = await documentLocks()
       await configure({ long: true, open: true })
-      assert.equal(
-        await page.evaluate(() =>
-          [document.body, document.documentElement].some(
-            (node) => getComputedStyle(node).overflowY === 'hidden',
-          ),
-        ),
-        true,
-      )
+      assert.equal((await documentLocks()).scrolling, true)
       await main().evaluate((node) => {
         node.scrollTop = 300
       })
@@ -338,7 +331,7 @@ export async function dialogCases({ page, url, record, press, settle }) {
       await page.evaluate(() => window.dialogFixture.stop())
       await settle()
       assert.equal(await page.locator('.ui-dialog-portal').count(), 0)
-      assert.deepEqual(await styles(), before)
+      assert.deepEqual(await documentLocks(), before)
       assert.equal((await read()).cleanups, 1)
       const requests = (await read()).requests
       await press('Escape')

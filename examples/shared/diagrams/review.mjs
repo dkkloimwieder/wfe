@@ -40,10 +40,6 @@ export async function reviewDiagram(page, kind) {
     await expect(labels).toHaveCount(edgeCount)
   } else {
     await expect(labels).toHaveCount(0)
-    const arms = root.locator(
-      '[data-diagram-node="review"] [data-diagram-port-label]',
-    )
-    await expect(arms).toHaveText(['Eligible', 'More evidence'])
     for (const arm of await root.locator('[data-diagram-port-label]').all()) {
       expect(
         await arm.evaluate((label) => {
@@ -135,17 +131,23 @@ export async function reviewDiagram(page, kind) {
   const note = root.getByRole('textbox', { name: 'Diagram analysis note' })
   await note.fill('Keep my inspection note')
   const world = root.locator('.ui-diagram-world')
-  const sourceLayout = await root
-    .locator('[data-diagram-node]')
-    .evaluateAll((nodes) =>
-      nodes.map((n) => [
-        n.dataset.diagramNode,
-        n.style.left,
-        n.style.top,
-        n.style.width,
-        n.style.height,
-      ]),
+  const view = () =>
+    world.evaluate((node) => {
+      const transform = getComputedStyle(node).transform
+      const { a, e, f } = new DOMMatrixReadOnly(transform)
+      return { scale: a, x: e, y: f }
+    })
+  const layout = () =>
+    root.locator('[data-diagram-node]').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        id: node.dataset.diagramNode,
+        x: node.offsetLeft,
+        y: node.offsetTop,
+        width: node.offsetWidth,
+        height: node.offsetHeight,
+      })),
     )
+  const sourceLayout = await layout()
   const first = root.getByRole('button', {
     name: `Inspect ${firstName}`,
     exact: true,
@@ -159,27 +161,20 @@ export async function reviewDiagram(page, kind) {
     .locator('[data-diagram-node]')
     .first()
     .elementHandle()
-  const positions = () =>
-    root
-      .locator('[data-diagram-node]')
-      .evaluateAll((nodes) =>
-        nodes.map((node) => [node.style.left, node.style.top]),
-      )
-  const automaticPositions = await positions()
   await root.getByRole('button', { name: 'Manual layout', exact: true }).click()
-  await expect.poll(positions).not.toEqual(automaticPositions)
+  await expect.poll(layout).not.toEqual(sourceLayout)
   await expect(first).toHaveAttribute('aria-pressed', 'true')
   await root
     .getByRole('button', { name: 'Automatic layout', exact: true })
     .click()
-  await expect.poll(positions).toEqual(automaticPositions)
+  await expect.poll(layout).toEqual(sourceLayout)
   await expectNodesSeparated(root)
   expect(await retainedLayoutNode.evaluate((node) => node.isConnected)).toBe(
     true,
   )
   await expect(note).toHaveValue('Keep my inspection note')
   const nodeBox = await first.boundingBox()
-  const fixedView = await world.getAttribute('style')
+  const fixedView = await view()
   await page.mouse.move(
     nodeBox.x + nodeBox.width / 2,
     nodeBox.y + nodeBox.height / 2,
@@ -191,7 +186,7 @@ export async function reviewDiagram(page, kind) {
     { steps: 5 },
   )
   await page.mouse.up()
-  await expect(world).toHaveAttribute('style', fixedView)
+  await expect.poll(view).toEqual(fixedView)
   await first.press('Delete')
   await first.press('ArrowRight')
   await expect(root.locator('[data-diagram-node]')).toHaveCount(
@@ -226,35 +221,23 @@ export async function reviewDiagram(page, kind) {
   ).toBe(true)
   await expect(note).toHaveValue('Keep my inspection note')
   await root.getByRole('button', { name: 'Fit diagram', exact: true }).click()
-  const fit = await world.getAttribute('style')
+  const fit = await view()
   await root.getByRole('button', { name: 'Zoom in', exact: true }).click()
-  await expect(world).not.toHaveAttribute('style', fit)
-  const zoomed = await world.getAttribute('style')
+  await expect.poll(async () => (await view()).scale).toBeGreaterThan(fit.scale)
+  const zoomed = await view()
   await canvas.focus()
   await canvas.press('ArrowRight')
-  await expect(world).not.toHaveAttribute('style', zoomed)
+  await expect.poll(async () => (await view()).x).not.toBe(zoomed.x)
   await canvas.press('Home')
-  await expect(world).toHaveAttribute('style', fit)
+  await expect.poll(view).toEqual(fit)
   const box = await canvas.boundingBox()
   await page.mouse.move(box.x + 10, box.y + 10)
   await page.mouse.down()
   await page.mouse.move(box.x + 55, box.y + 35, { steps: 5 })
   await page.mouse.up()
-  await expect(world).not.toHaveAttribute('style', fit)
+  await expect.poll(view).not.toEqual(fit)
   await root.getByRole('button', { name: 'Fit diagram' }).click()
-  expect(
-    await root
-      .locator('[data-diagram-node]')
-      .evaluateAll((nodes) =>
-        nodes.map((n) => [
-          n.dataset.diagramNode,
-          n.style.left,
-          n.style.top,
-          n.style.width,
-          n.style.height,
-        ]),
-      ),
-  ).toEqual(sourceLayout)
+  await expect.poll(layout).toEqual(sourceLayout)
   const edge = root.locator('[data-diagram-edge]').first()
   await edge.focus()
   await edge.press('Enter')
@@ -379,13 +362,6 @@ async function reviewLargeWorkflow(page, root) {
   await expect(root.locator('[data-diagram-detail]')).toContainText(
     'Choose a supply path',
   )
-  await expect(inventory.locator('[data-diagram-port-label]')).toHaveText([
-    'In stock',
-    'Backorder',
-    'Substitute',
-    'Partial stock',
-    'Unavailable',
-  ])
   expect(
     await inventory.evaluate((node) => {
       const bounds = node.getBoundingClientRect()

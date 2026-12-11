@@ -1,5 +1,4 @@
 import { loadPage } from '../shared/browser/runner.mjs'
-import { artifactPath } from '../../scripts/artifacts.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
@@ -105,15 +104,6 @@ export async function iconCases({ page, url, record, settle }) {
         assert.ok(triangles[1].x > 4 && Math.abs(triangles[1].y) < 0.01)
         assert.ok(triangles[2].x < -4 && Math.abs(triangles[2].y) < 0.01)
       }
-      for (const zoom of [1, 1.25, 1.5]) {
-        await page
-          .locator('main')
-          .evaluate((node, zoom) => (node.style.zoom = String(zoom)), zoom)
-        await page.screenshot({
-          path: await artifactPath(`wfe-triangles-${zoom}.png`),
-        })
-      }
-      await page.locator('main').evaluate((node) => (node.style.zoom = ''))
       await page.emulateMedia({ forcedColors: 'active' })
 
       await expect(page.getByLabel('Native caret')).toHaveCSS(
@@ -127,9 +117,6 @@ export async function iconCases({ page, url, record, settle }) {
           .evaluate((node) => getComputedStyle(node, '::after').content),
         'none',
       )
-      await page.screenshot({
-        path: await artifactPath('wfe-triangles-forced.png'),
-      })
 
       await page.emulateMedia({ forcedColors: 'none' })
     },

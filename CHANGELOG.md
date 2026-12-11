@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.0.22 (2026-12-11)
+
+- Run `pnpm gate` before a commit. It runs `pnpm check`, three gallery shards, and the inventory, issue tracker and dashboard cases at the same time, and it finishes in under 10 minutes.
+- Theme Explorer is not part of `pnpm gate`, `pnpm check:changed` or default qualification. Run it for milestone releases with `node examples/theme-explorer/run.mjs` or `pnpm test:qualification --milestone`.
+- Runners take no screenshots and compare no images or static text. They check interface behavior only.
+- A change to a shared variant style, such as `decoration.css`, runs three gallery cases in `pnpm check:changed`.
+- Runners reuse a running preview only if it serves this checkout in the needed mode.
+- The event calendar month grid keeps focus on the More button after Escape closes the overflow popup.
+- Breadcrumbs no longer overflow by 4px on narrow screens.
+
 ## v0.0.21 (2026-12-11)
 
 - Toasts use a close icon button in the upper corner. The icon is neutral at rest and uses the hover color on hover and keyboard focus.

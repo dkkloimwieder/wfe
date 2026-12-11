@@ -3,7 +3,16 @@ import { expect } from '@playwright/test'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import { expectSamePickerAnchor, pickerBounds } from './time-cases.mjs'
 
-export async function eventCalendarCases({ url, record, reviewPage }) {
+export async function eventCalendarCases({
+  url,
+  record,
+  reviewPage,
+  representative = false,
+}) {
+  // Layout and palette cases still use every preset. Repeat the editing
+  // workflows for each input path and direction within two of those presets.
+  const reviewsDirection = (preset, direction) =>
+    !representative || preset === (direction === 'ltr' ? 'default' : 'clean')
   const open = async (page, phone = false, preset = 'default', scheme = 1) => {
     await page.setViewportSize(
       phone ? { width: 390, height: 820 } : { width: 1440, height: 960 },
@@ -848,6 +857,7 @@ export async function eventCalendarCases({ url, record, reviewPage }) {
 
   for (const preset of reviewPresetIds) {
     for (const dir of ['ltr', 'rtl']) {
+      if (!reviewsDirection(preset, dir)) continue
       const scheduling = (name, run, phone = false) =>
         record(`event-calendar: editing repair ${name} ${preset} ${dir}`, () =>
           reviewPage(async (page) => {
@@ -1232,6 +1242,7 @@ export async function eventCalendarCases({ url, record, reviewPage }) {
 
   for (const preset of reviewPresetIds) {
     for (const direction of ['ltr', 'rtl']) {
+      if (!reviewsDirection(preset, direction)) continue
       await record(
         `event-calendar: the focused event moves in all views in ${preset} ${direction}`,
         () =>
@@ -1488,6 +1499,7 @@ export async function eventCalendarCases({ url, record, reviewPage }) {
   for (const preset of reviewPresetIds) {
     for (const view of ['Month', 'Week', 'Day']) {
       const dir = view === 'Month' && preset === 'default' ? 'ltr' : 'rtl'
+      if (!reviewsDirection(preset, dir)) continue
       await record(
         `event-calendar: drag creates from empty time in ${view} ${preset} ${dir}`,
         () =>
@@ -1723,6 +1735,7 @@ export async function eventCalendarCases({ url, record, reviewPage }) {
 
   for (const preset of reviewPresetIds) {
     for (const dir of ['ltr', 'rtl']) {
+      if (!reviewsDirection(preset, dir)) continue
       for (const phone of [false, true]) {
         await record(
           `event-calendar: touch scrolling and editing ${preset} on ${phone ? 'a phone' : 'desktop'} in ${dir}`,

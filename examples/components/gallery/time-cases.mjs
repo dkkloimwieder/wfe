@@ -3,7 +3,13 @@ import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
-export async function galleryTimeCases({ page, url, record, reviewPage }) {
+export async function galleryTimeCases({
+  page,
+  url,
+  record,
+  reviewPage,
+  representative = false,
+}) {
   await record(
     'gallery: standalone TimeClock responds to input and respects state',
     async () => {
@@ -101,7 +107,7 @@ export async function galleryTimeCases({ page, url, record, reviewPage }) {
       await expect(time.getByRole('slider')).toBeFocused()
     },
   )
-  for (const preset of reviewPresetIds) {
+  for (const [index, preset] of reviewPresetIds.entries()) {
     await record(`gallery: ${preset} time picker near the window edge`, () =>
       reviewPage(
         async (page) => {
@@ -116,7 +122,7 @@ export async function galleryTimeCases({ page, url, record, reviewPage }) {
           })
           await trigger.evaluate((node) => {
             // Put the trigger at the lower window edge in a narrow field.
-            Object.assign(node.closest('.ui-time-picker').style, {
+            Object.assign(node.closest('.ui-input-affix').style, {
               position: 'fixed',
               inset: 'auto 0 0 auto',
               width: '110px',
@@ -167,6 +173,9 @@ export async function galleryTimeCases({ page, url, record, reviewPage }) {
     )
 
     for (const phone of [false, true]) {
+      // Keep each preset and both input paths. The compact picker still
+      // exercises both placement directions on the chosen viewport.
+      if (representative && phone !== (index % 2 === 1)) continue
       await record(
         `gallery: ${preset} datetime stages stay in place on ${phone ? 'phone' : 'desktop'}`,
         async () => {
@@ -262,8 +271,8 @@ export async function galleryTimeCases({ page, url, record, reviewPage }) {
               name: 'Open Datetime (clock) date and time picker',
             })
             await trigger.evaluate((node, upward) => {
-              const picker = node.closest('.ui-datetime-picker')
-              Object.assign(picker.style, {
+              // The picker uses display: contents. Position its visible field.
+              Object.assign(node.closest('.ui-input-affix').style, {
                 position: 'fixed',
                 insetInlineStart: '24px',
                 [upward ? 'bottom' : 'top']: '24px',

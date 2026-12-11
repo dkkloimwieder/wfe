@@ -17,6 +17,7 @@ export function selectsQualification(paths) {
   )
 }
 
+// The coverage inventory includes stages that run only for a milestone.
 export function qualificationStages(output, { wamn = false } = {}) {
   const stage = (name, args, env = {}) => ({ name, args, env })
   const stages = [
@@ -37,11 +38,14 @@ export function qualificationStages(output, { wamn = false } = {}) {
       'examples/analytics/paging.test.mjs',
     ]),
     stage('theme-browser', ['exec', 'node', 'examples/theme/run.mjs']),
-    stage('theme-explorer-browser', [
-      'exec',
-      'node',
-      'examples/theme-explorer/run.mjs',
-    ]),
+    {
+      ...stage('theme-explorer-browser', [
+        'exec',
+        'node',
+        'examples/theme-explorer/run.mjs',
+      ]),
+      milestone: true,
+    },
     stage('chart-imports', ['exec', 'node', 'scripts/check-chart-imports.mjs']),
     stage('engine-imports', [
       'exec',
@@ -354,16 +358,14 @@ async function main() {
     root,
     process.env.QUALIFICATION_OUTPUT ?? 'test-results/runs',
   )
-  if (args.includes('--plan')) {
-    console.log(
-      JSON.stringify(
-        qualificationStages(resolve(output, '<unique-run>'), {
-          wamn: args.includes('--wamn'),
-        }),
-        null,
-        2,
-      ),
+  const wamn = args.includes('--wamn')
+  const milestone = args.includes('--milestone')
+  const plan = (directory) =>
+    qualificationStages(directory, { wamn }).filter(
+      (stage) => !stage.milestone || milestone,
     )
+  if (args.includes('--plan')) {
+    console.log(JSON.stringify(plan(resolve(output, '<unique-run>')), null, 2))
     return
   }
   return withArtifactRun(
@@ -378,9 +380,7 @@ async function main() {
     },
     async (artifacts) => {
       const output = artifacts.directory
-      const stages = qualificationStages(output, {
-        wamn: args.includes('--wamn'),
-      })
+      const stages = plan(output)
       const report = { stages: [] }
       const env = qualificationEnvironment()
       for (const stage of stages) {

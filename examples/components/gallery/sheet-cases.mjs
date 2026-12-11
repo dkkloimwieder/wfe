@@ -82,10 +82,16 @@ function handleStyle(handle) {
   })
 }
 
-export async function sheetCases({ url, record, reviewPage }) {
+export async function sheetCases({
+  url,
+  record,
+  reviewPage,
+  representative = false,
+}) {
   const touchPage = { viewport: phone, hasTouch: true, isMobile: true }
-  for (const preset of reviewPresetIds) {
+  for (const [index, preset] of reviewPresetIds.entries()) {
     for (const scheme of [1, 2]) {
+      if (representative && scheme !== (index % 2) + 1) continue
       await record(
         `gallery: Sheet grip shares the DragHandle style in ${preset} scheme ${scheme}`,
         () =>

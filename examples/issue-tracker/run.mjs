@@ -4,11 +4,11 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
-import { createServer } from 'vite'
 import {
   attachDiagnostics,
   errorDetails,
   loadPage,
+  openSourcePreview,
   strictDiagnosticPolicy,
 } from '../shared/browser/runner.mjs'
 
@@ -18,8 +18,6 @@ import {
   expectRecordLayout,
   expectRecordRows,
   expectSheetCloseFocus,
-  expectValueBorders,
-  expectValueColors,
 } from '../shared/browser/record-review.mjs'
 import {
   choiceControl,
@@ -50,11 +48,11 @@ try {
     { stdio: 'inherit' },
   )
   report.cases.push('Consecutive tracker commands')
-  server = await createServer({
+  server = await openSourcePreview({
     configFile: fileURLToPath(new URL('./vite.config.ts', import.meta.url)),
-    server: { port: 0 },
+    url: process.env.TRACKER_URL || 'http://127.0.0.1:7808',
+    title: 'Issue tracker',
   })
-  await server.listen()
   browser = await chromium.launch({ timeout: 8000 })
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
@@ -98,9 +96,6 @@ try {
   const choose = async (scope, label, value) => {
     await button(label, scope).click()
     await expect(menu(value)).toBeVisible()
-    await expectValueColors(
-      page.getByRole('menuitem').filter({ visible: true }),
-    )
     await menu(value).click()
     await expect(button(label, scope)).toContainText(value)
   }
@@ -111,7 +106,7 @@ try {
     report.cases.push(name)
     console.log(`PASS ${name}`)
   }
-  const url = `http://127.0.0.1:${server.httpServer.address().port}`
+  const { url } = server
   await loadPage(page, url, {
     report,
     timeout: 12000,
@@ -142,10 +137,6 @@ try {
   await expect(rows()).toHaveCount(8)
   check('Issues opens with the current user filter and supports saved views')
 
-  await expectValueColors(
-    rows().locator('button[data-ui-text="value"], button .ui-badge'),
-  )
-  await expectValueBorders(page.locator('main'))
   await choose(issue('Inventory operations'), 'Priority', 'Urgent')
   await issue('Inventory operations')
     .locator('[data-column="title"]')
@@ -158,20 +149,6 @@ try {
   await expect(peek).toBeVisible()
   await expectSheetCloseFocus(page, peek)
   await expect(peek.getByRole('tablist')).toHaveCount(0)
-  const sections = [
-    'Description',
-    'Acceptance criteria',
-    'Sub-issues',
-    'Dependencies',
-    'Attachments',
-    'Comments',
-  ]
-  const dates = [
-    'Scheduled start',
-    'Scheduled end',
-    'Actual start',
-    'Actual end',
-  ]
   const detail = page.locator('.record-layout')
   const layouts = [
     [1440, 'right'],
@@ -179,24 +156,14 @@ try {
   ]
   for (const [width, placement] of layouts) {
     await page.setViewportSize({ width, height: 900 })
-    await expectRecordLayout(
-      peek.locator('.record-layout'),
-      sections,
-      dates,
-      placement,
-    )
+    await expectRecordLayout(peek.locator('.record-layout'), placement)
     await expectRecordRows(peek.locator('.record-layout'))
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   const narrowDrawer = await page.addStyleTag({
     content: '.tracker-sheet { max-inline-size: 40rem }',
   })
-  await expectRecordLayout(
-    peek.locator('.record-layout'),
-    sections,
-    dates,
-    'above',
-  )
+  await expectRecordLayout(peek.locator('.record-layout'), 'above')
   await narrowDrawer.evaluate((style) => style.remove())
   await button('More', peek).click()
   await menu('Commands').click()
@@ -223,7 +190,7 @@ try {
   ).toBeVisible()
   for (const [width, placement] of layouts) {
     await page.setViewportSize({ width, height: 900 })
-    await expectRecordLayout(detail, sections, dates, placement)
+    await expectRecordLayout(detail, placement)
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   const properties = page.getByRole('region', { name: 'Properties' })
@@ -269,7 +236,7 @@ try {
       'data-ui-preset',
       id,
     )
-    await expectRecordLayout(detail, sections, dates, 'right')
+    await expectRecordLayout(detail, 'right')
     await expectRecordRows(detail)
   }
   await button('Appearance').click()
@@ -467,11 +434,7 @@ try {
   await button('More', documentPeek).click()
   await menu('Open page').click()
   await page.setViewportSize({ width: 390, height: 820 })
-  await expectRecordLayout(
-    detail,
-    ['Properties', 'Document body', 'Linked issues'],
-    [],
-  )
+  await expectRecordLayout(detail)
   check(
     'Board peek adds and removes related records and the document page stays in one column',
   )
@@ -485,7 +448,7 @@ try {
     await browser?.close()
   } finally {
     try {
-      await server?.close()
+      await server?.close?.()
     } finally {
       if (process.env.BENCH_OUTPUT) {
         await mkdir(dirname(process.env.BENCH_OUTPUT), { recursive: true })

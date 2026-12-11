@@ -1,23 +1,22 @@
-import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { reviewPresetSchemes } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 import { reviewStatistics } from '../../shared/charts/statistics-review.mjs'
 export async function statisticsCases({ url, record, reviewPage }) {
-  for (const preset of reviewPresetIds)
-    for (const scheme of [1, 2])
-      await record(`gallery: statistics ${preset} scheme ${scheme}`, () =>
-        reviewPage(async (page) => {
-          await page.setViewportSize({
-            width: scheme === 2 ? 390 : 1280,
-            height: 1000,
-          })
-          await loadPage(
-            page,
-            `${url}?gallery=chart-statistics&preset=${preset}&scheme=${scheme}`,
-          )
-          await reviewStatistics(page)
-        }),
-      )
+  for (const { preset, scheme } of reviewPresetSchemes)
+    await record(`gallery: statistics ${preset} scheme ${scheme}`, () =>
+      reviewPage(async (page) => {
+        await page.setViewportSize({
+          width: scheme === 2 ? 390 : 1280,
+          height: 1000,
+        })
+        await loadPage(
+          page,
+          `${url}?gallery=chart-statistics&preset=${preset}&scheme=${scheme}`,
+        )
+        await reviewStatistics(page)
+      }),
+    )
   await record(
     'gallery: statistics disposal removes tooltip and callbacks',
     () =>

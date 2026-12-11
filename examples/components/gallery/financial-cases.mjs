@@ -1,23 +1,22 @@
-import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { reviewPresetSchemes } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 import { reviewFinancial } from '../../shared/charts/financial-review.mjs'
 export async function financialCases({ url, record, reviewPage }) {
-  for (const preset of reviewPresetIds)
-    for (const scheme of [1, 2])
-      await record(`gallery: financial ${preset} scheme ${scheme}`, () =>
-        reviewPage(async (page) => {
-          await page.setViewportSize({
-            width: scheme === 2 ? 390 : 1280,
-            height: 1000,
-          })
-          await loadPage(
-            page,
-            `${url}?gallery=chart-financial&preset=${preset}&scheme=${scheme}`,
-          )
-          await reviewFinancial(page)
-        }),
-      )
+  for (const { preset, scheme } of reviewPresetSchemes)
+    await record(`gallery: financial ${preset} scheme ${scheme}`, () =>
+      reviewPage(async (page) => {
+        await page.setViewportSize({
+          width: scheme === 2 ? 390 : 1280,
+          height: 1000,
+        })
+        await loadPage(
+          page,
+          `${url}?gallery=chart-financial&preset=${preset}&scheme=${scheme}`,
+        )
+        await reviewFinancial(page)
+      }),
+    )
   await record('gallery: financial disposal closes details and callbacks', () =>
     reviewPage(async (page) => {
       await loadPage(page, `${url}?gallery=chart-financial`)

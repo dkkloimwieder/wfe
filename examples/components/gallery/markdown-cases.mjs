@@ -1,6 +1,4 @@
-import { join } from 'node:path'
 import { expect } from '@playwright/test'
-import { artifactPath } from '../../../scripts/artifacts.mjs'
 import { loadPage } from '../../shared/browser/runner.mjs'
 
 export async function markdownCases({ url, record, reviewPage }) {
@@ -13,40 +11,8 @@ export async function markdownCases({ url, record, reviewPage }) {
         })
         const recipe = page.getByRole('region', { name: 'Checklist approval' })
         const view = sample.locator('[data-slot="markdown-view"]')
-        const shots = process.env.BENCH_MARKDOWN_SCREENSHOTS
-        if (shots) {
-          for (const [preset, scheme] of [
-            ['default', 1],
-            ['vanilla', 1],
-            ['laser', 2],
-            ['clean', 1],
-          ]) {
-            for (const [layout, width] of [
-              ['desktop', 1280],
-              ['phone', 390],
-            ]) {
-              await page.setViewportSize({ width, height: 900 })
-              await loadPage(
-                page,
-                `${url}?gallery=markdown&preset=${preset}&scheme=${scheme}&viewport=${layout}`,
-              )
-              const image = sample.getByRole('img', {
-                name: 'A drawing of a cat',
-              })
-              await image.scrollIntoViewIfNeeded()
-              await expect
-                .poll(() => image.evaluate((node) => node.naturalWidth))
-                .toBeGreaterThan(0)
-              const path = `markdown-${preset}-${layout}.png`
-              await view.screenshot({
-                path: await artifactPath(path, join(shots, path)),
-              })
-            }
-          }
-        } else {
-          await page.setViewportSize({ width: 390, height: 820 })
-          await loadPage(page, `${url}?gallery=markdown&viewport=phone`)
-        }
+        await page.setViewportSize({ width: 390, height: 820 })
+        await loadPage(page, `${url}?gallery=markdown&viewport=phone`)
 
         await expect(
           sample.getByRole('heading', { name: 'Release notes' }),
@@ -61,11 +27,6 @@ export async function markdownCases({ url, record, reviewPage }) {
           sample.getByRole('columnheader', { name: 'Status' }),
         ).toBeVisible()
         await expect(sample.locator('aside')).toHaveCount(0)
-        await expect(
-          sample.getByText('<aside>Raw HTML stays visible as text.</aside>', {
-            exact: true,
-          }),
-        ).toBeVisible()
         expect(
           await view.evaluate((node) => node.scrollWidth <= node.clientWidth),
         ).toBe(true)

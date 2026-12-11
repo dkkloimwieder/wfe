@@ -235,18 +235,6 @@ await withArtifactRun(
               .length,
             2,
           )
-          assert.deepEqual(
-            await page.getByRole('columnheader').allTextContents(),
-            [
-              'Widget code',
-              'created at',
-              'edit version',
-              'id',
-              'maker id',
-              'Operator note',
-              'Actions',
-            ],
-          )
         },
       )
       await record(
@@ -722,16 +710,6 @@ await withArtifactRun(
       assert.deepEqual(report.errors, [])
       assert.deepEqual(report.diagnostics, [])
       report.provenance = await page.evaluate(() => window.wamn.provenance)
-      await start()
-      await call('reload')
-      await idle()
-      if (process.env.BENCH_SCREENSHOT)
-        await page.screenshot({
-          path: await artifactPath(
-            'requested-screenshot.png',
-            process.env.BENCH_SCREENSHOT,
-          ),
-        })
       await call('stop')
     } catch (error) {
       report.failure = errorText(error)

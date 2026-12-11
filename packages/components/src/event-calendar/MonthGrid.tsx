@@ -247,7 +247,9 @@ export function MonthGrid(props: {
         viewport = node
       }}
       onFocusIn={(event) => {
-        lastFocused = event.target as HTMLElement
+        // Solid also delivers focus events from the overflow portal here.
+        const target = event.target as HTMLElement
+        if (viewport.contains(target)) lastFocused = target
       }}
       onFocusOut={(event) => {
         if (

@@ -21,18 +21,15 @@ Run `pnpm check:changed` while you work.
 Pass file paths to limit the scope.
 Add `--dry-run` to see the plan.
 
-Before you commit, run `pnpm check` and the five browser runners, one at a time.
-
-- Run Theme Explorer with `node examples/theme-explorer/run.mjs`.
-- Run the gallery with `node examples/components/run.mjs`.
-- Run inventory with `node examples/inventory/run.mjs`.
-- Run the issue tracker with `node examples/issue-tracker/run.mjs`.
-- Run the dashboard with `node examples/dashboard/run.mjs`.
+Before you commit, run `pnpm gate`.
+After the package build, the gate runs the remaining repository checks alongside the Chromium suites.
+Three gallery shards share one build and run alongside inventory, the issue tracker, and the dashboard.
+Theme Explorer runs only for milestone releases.
 
 See the [qualification guide](docs/qualification.md) for browser setup.
 See the [examples guide](examples/README.md) for build commands and preview URLs.
 
-`pnpm check` runs the full repository gate.
+Use `pnpm check` for the format, lint, build, and repository test checks.
 It type-checks every unit test with the package compiler rules.
 It includes the unit suite and runs Node test files serially.
 This gate includes server rendering and documentation contracts after the package build.
@@ -44,7 +41,7 @@ Do not assert exact colors, fonts, shadows, decoration, or cosmetic sizes in aut
 Review appearance in the browser. Keep containment and hit tests that protect interaction on different screen sizes.
 Run source and built-package cases when exports or runtime behavior change.
 Include rendering, hydration, accessibility, and cleanup checks when the change affects those contracts.
-Run heavy checks serially and keep first-failure reports.
+Run standalone qualification suites serially and keep first-failure reports.
 Treat timings as advisory on a shared host.
 Keep current review servers available until replacement previews pass.
 

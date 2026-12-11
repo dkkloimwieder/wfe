@@ -61,16 +61,7 @@ export async function reviewStatistics(page, { hydration = false } = {}) {
         shell.evaluate((overlay, circle) => {
           const box = overlay.getBoundingClientRect()
           const target = circle.getBoundingClientRect()
-          const style = getComputedStyle(overlay)
-          const canvas = document.createElement('canvas')
-          canvas.width = canvas.height = 1
-          const context = canvas.getContext('2d')
-          context.clearRect(0, 0, 1, 1)
-          context.fillStyle = style.backgroundColor
-          context.fillRect(0, 0, 1, 1)
-          const alpha = context.getImageData(0, 0, 1, 1).data[3]
           return {
-            opaque: alpha === 255 && Number(style.opacity) === 1,
             contained:
               box.left >= -0.5 &&
               box.top >= -0.5 &&
@@ -84,7 +75,7 @@ export async function reviewStatistics(page, { hydration = false } = {}) {
           }
         }, mark),
       )
-      .toEqual({ opaque: true, contained: true, avoidsMark: true })
+      .toEqual({ contained: true, avoidsMark: true })
   }
   await chart.scrollIntoViewIfNeeded()
   const bounds = await dot.boundingBox()

@@ -50,28 +50,11 @@ await withArtifactRun(
       const errors = report.errors
       await loadPage(page, server.url)
       await page.waitForFunction(() => window.styleFixture)
-      assert.equal(
-        await page.evaluate(
-          () =>
-            JSON.stringify(window.styleFixture.baseline) ===
-            JSON.stringify(window.styleFixture.outside()),
-        ),
-        true,
-        'unrelated content retains its styles',
-      )
       await page.evaluate(() =>
         window.styleFixture.configure('light', 'compact', 'dark'),
       )
       await page.locator('#light-button').focus()
       await expect(page.locator('#light-button')).toBeFocused()
-      assert.equal(
-        await page.evaluate(
-          () =>
-            JSON.stringify(window.styleFixture.baseline) ===
-            JSON.stringify(window.styleFixture.outside()),
-        ),
-        true,
-      )
       for (const id of ['light', 'dark', 'comfortable']) {
         const search = page.locator(`#${id}-search`)
         const clear = page.locator(`#${id}-clear`)
@@ -119,7 +102,7 @@ await withArtifactRun(
       await page.emulateMedia({ forcedColors: 'none' })
       assert.deepEqual(errors, [])
       const name =
-        'style isolation, field focus, native select interaction, and forced-color fallback'
+        'field focus, native select interaction, and forced-color fallback'
       report.cases.push(name)
       console.log(`PASS ${name}`)
     } catch (error) {

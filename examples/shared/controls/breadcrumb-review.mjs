@@ -48,11 +48,12 @@ export async function reviewBreadcrumbs(page, api) {
   await expect(link).toBeFocused()
   assert.equal((await read()).refs, 1)
   await page.setViewportSize({ width: 390, height: 844 })
-  assert.equal(
-    await page
-      .locator('#breadcrumb-review')
-      .evaluate((node) => node.scrollWidth <= node.clientWidth),
-    true,
-  )
+  await expect
+    .poll(() =>
+      page
+        .locator('#breadcrumb-review')
+        .evaluate((node) => node.scrollWidth <= node.clientWidth),
+    )
+    .toBe(true)
   await page.setViewportSize({ width: 1280, height: 720 })
 }

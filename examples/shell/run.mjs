@@ -309,10 +309,6 @@ await withArtifactRun(
           assert.ok(geometry.table.width >= geometry.main.width - 2)
           assert.ok(geometry.table.height >= geometry.main.height - 2)
           assert.equal(geometry.overflow, false)
-          await page.screenshot({
-            path: await artifactPath('wfe-shell-wide.png'),
-            fullPage: true,
-          })
           await menu('Observation detail').click()
         },
       )
@@ -351,10 +347,6 @@ await withArtifactRun(
               () => document.documentElement.scrollWidth <= innerWidth,
             ),
           )
-          await page.screenshot({
-            path: await artifactPath('wfe-shell-phone.png'),
-            fullPage: true,
-          })
         },
       )
       await run(

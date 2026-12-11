@@ -65,12 +65,28 @@ import { browserSmokeCases } from './browser-smoke.mjs'
 import { runGalleryStress } from './gallery/stress.mjs'
 
 const smoke = process.argv.includes('--browser-smoke')
+const gate = process.argv.includes('--gate')
 const workload = !smoke && process.env.BENCH_WORKLOAD === '1'
 const captureDiagnostics = smoke || workload
 
 if (process.argv.includes('--gallery-stress')) {
   await runGalleryStress()
   process.exit(process.exitCode)
+}
+
+const shardName = process.env.BENCH_SHARD
+let shard
+if (shardName) {
+  const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shardName)
+  const index = Number(match?.[1])
+  const count = Number(match?.[2])
+  if (
+    !Number.isSafeInteger(index) ||
+    !Number.isSafeInteger(count) ||
+    index > count
+  )
+    throw new Error('BENCH_SHARD must be i/N with 1 <= i <= N')
+  shard = { index, count }
 }
 
 await withArtifactRun(
@@ -90,15 +106,8 @@ await withArtifactRun(
       errors: [],
       warnings: [],
       timing: [],
-      // Contrast below target is a finding. It never fails a case or the run.
-      contrastFindings: [],
     }
-    const reportContrast = (finding) => {
-      report.contrastFindings.push(finding)
-      console.log(
-        `CONTRAST ${finding.case}: ${finding.pair} ${finding.ratio.toFixed(2)}:1, target ${finding.target}:1`,
-      )
-    }
+    if (shard) report.shard = shardName
     let browser, server
     const activeDiagnostics = new Set()
     const output = artifacts.reportPath
@@ -190,6 +199,7 @@ await withArtifactRun(
         report.moduleAudit = true
         server = await startStaticServer({
           assets,
+          cacheBuiltAssets: gate,
           onServerError: (error) => {
             report.serverErrors ??= []
             report.serverErrors.push(error)
@@ -198,6 +208,7 @@ await withArtifactRun(
         url = server.url
       }
       url = url.replace(/\/$/, '')
+      if (shard && server) report.serverUrl = url
       browser = await launchBrowser({
         chromium,
         launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
@@ -304,7 +315,7 @@ await withArtifactRun(
         const target = await createPage(options)
         await withCleanup(async () => {
           try {
-            await work(target)
+            await work(target, () => reviewFocus(target))
             await reviewFocus(target)
           } catch (error) {
             let timer
@@ -398,13 +409,22 @@ await withArtifactRun(
         )
         await settle()
       }
+      let caseIndex = 0
+      const eligible = new Set()
       async function record(name, work) {
+        const index = caseIndex++
         if (
           (smoke
             ? !browserSmokeCases.includes(name)
             : process.env.BENCH_SCENARIOS === '0') ||
           (casePattern && !casePattern.test(name))
         ) {
+          report.skipped.push(name)
+          return
+        }
+        eligible.add(name)
+        // Interleave registrations so long groups spread across the shards.
+        if (shard && index % shard.count !== shard.index - 1) {
           report.skipped.push(name)
           return
         }
@@ -443,15 +463,20 @@ await withArtifactRun(
         record,
         settle,
         reviewPage,
-        reportContrast,
+        representative: gate,
       })
-      await eventCalendarCases({ url, record, reviewPage })
+      await eventCalendarCases({
+        url,
+        record,
+        reviewPage,
+        representative: gate,
+      })
       await logViewportCases({ url, record, reviewPage })
       await markdownCases({ url, record, reviewPage })
       await markdownEditorCases({ url, record, reviewPage })
       await attachmentCases({ url, record, reviewPage })
       await localeCases({ url, record, reviewPage })
-      await sheetCases({ url, record, reviewPage })
+      await sheetCases({ url, record, reviewPage, representative: gate })
       await localizedNumberCases({ url, record, reviewPage })
       await oneTimeCodeCases({ url, record, reviewPage })
       await avatarHoverCardCases({ url, record, reviewPage })
@@ -668,9 +693,6 @@ await withArtifactRun(
           await settle()
           assert.equal(await page.evaluate(() => scrollY), top)
           assert.equal((await read()).drafts.R0001.expanded, true)
-          await page.screenshot({
-            path: await artifactPath('table-popup-desktop.png'),
-          })
           await option('High').click()
           await settle()
           const state = await read()
@@ -951,9 +973,6 @@ await withArtifactRun(
               ),
               true,
             )
-            await page.screenshot({
-              path: await artifactPath('table-popup-mobile.png'),
-            })
           }, [
             {
               name: 'popup viewport',
@@ -984,18 +1003,12 @@ await withArtifactRun(
           assert.equal(await page.locator('.popup-content').count(), 0)
         },
       )
-      if (
-        casePattern &&
-        process.env.BENCH_SCENARIOS !== '0' &&
-        !report.selected.length
-      )
+      if (casePattern && process.env.BENCH_SCENARIOS !== '0' && !eligible.size)
         throw new Error(
           `No component cases matched ${process.env.BENCH_CASE_PATTERN}`,
         )
       if (smoke && !casePattern) {
-        const skipped = browserSmokeCases.filter(
-          (name) => !report.selected.includes(name),
-        )
+        const skipped = browserSmokeCases.filter((name) => !eligible.has(name))
         assert.deepEqual(
           skipped,
           [],

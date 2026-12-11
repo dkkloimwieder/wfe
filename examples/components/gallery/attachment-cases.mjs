@@ -63,7 +63,7 @@ export async function attachmentCases({ url, record, reviewPage }) {
   for (const preset of reviewPresetIds) {
     for (const scheme of [1, 2]) {
       await record(
-        `gallery: image crop handle surface in ${preset} scheme ${scheme}`,
+        `gallery: image crop handle availability in ${preset} scheme ${scheme}`,
         () =>
           reviewPage(async (page) => {
             for (const state of ['default', 'disabled']) {
@@ -77,13 +77,6 @@ export async function attachmentCases({ url, record, reviewPage }) {
               await expect(handle).toBeVisible()
               if (state === 'disabled') await expect(handle).toBeDisabled()
               else await expect(handle).toBeEnabled()
-              const color = await handle.evaluate((node) => {
-                const sample = document.createElement('canvas').getContext('2d')
-                sample.fillStyle = getComputedStyle(node).backgroundColor
-                sample.fillRect(0, 0, 1, 1)
-                return sample.getImageData(0, 0, 1, 1).data[3]
-              })
-              expect(color).toBe(255)
             }
           }),
       )

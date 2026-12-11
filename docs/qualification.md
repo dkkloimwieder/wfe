@@ -40,8 +40,11 @@ This command records the current sizes in `tests/size-baseline.json`.
 ## Run the commit gate
 
 ```sh
-pnpm check
+pnpm gate
 ```
+
+The gate runs the repository checks below and the Chromium suites for the gallery, inventory, the issue tracker, and the dashboard.
+Run `pnpm check` for the repository checks alone.
 
 | Command               | Coverage                                                                |
 | --------------------- | ----------------------------------------------------------------------- |
@@ -58,7 +61,21 @@ pnpm check
 | `pnpm test:contracts` | TypeScript examples in Markdown and separate type contracts.            |
 | `pnpm test`           | Node repository and tooling tests. Node runs these files one at a time. |
 
-The gate runs these stages in order and stops on failure. The [coverage inventory](../scripts/coverage-inventory.mjs) lists example runners, type projects, Markdown fences, and type contracts. Its test detects missing entries and changed fence counts. The documentation compiler reports each source path and fence number.
+Formatting, lint, and integrity checks run together. The package build runs next. The remaining repository checks run alongside the browser stage. Each browser runner stops at its first failure, and the other runners continue.
+
+The gate builds the gallery and dashboard once each, after the package build. Three gallery shards share the gallery build. Each shard runs a separate process with its own Chromium browser and local server port. Inventory, the issue tracker, and the dashboard run in parallel with the gallery. Inventory and the issue tracker use local previews if available.
+
+To rerun a gallery shard, use an existing gallery build from the gate.
+Set `BENCH_SHARD=i/N`, where `N` is the number of shards and `i` starts at 1.
+Cases cycle through the shards in registration order.
+
+```sh
+NODE_ENV=production BENCH_SHARD=2/3 node examples/components/run.mjs --gate
+```
+
+Run Theme Explorer only for milestone releases with `node examples/theme-explorer/run.mjs`.
+
+The coverage inventory lists example runners, type projects, Markdown fences, and type contracts. Its test detects missing entries and changed fence counts. The documentation compiler reports each source path and fence number. [Coverage inventory](../scripts/coverage-inventory.mjs)
 
 ## Run serial qualification
 
@@ -98,7 +115,7 @@ The Node boundary jobs run the commit gate and direct source test. See the [CI w
 
 Each qualification run creates a directory under `test-results/runs/qualification` for its logs, browser reports, and stage summary. Set `QUALIFICATION_OUTPUT` to select a different parent directory. Each invocation still creates a separate run directory.
 
-Shared browser runners create `manifest.json` and `report.json` under `test-results/runs`. The manifest records revision, execution settings, runtime and browser information, and outcome. Screenshots and requested heap captures use the same run directory. Sync uses its own report writer. Choose a fresh path for any explicit capture destination because the runner rejects an existing file.
+Shared browser runners create `manifest.json` and `report.json` under `test-results/runs`. The manifest records revision, execution settings, runtime and browser information, and outcome. The runner stores requested heap captures in the same directory. Sync uses its own report writer. Choose a fresh path for any explicit capture destination because the runner rejects an existing file.
 
 GitHub Actions uploads `test-results/runs` after qualification, including on failure. Local runs keep earlier reports.
 

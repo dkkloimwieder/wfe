@@ -202,10 +202,6 @@ await withArtifactRun(
             (node) => window.tileOriginalNodes.tile === node,
           ),
         )
-        await page.screenshot({
-          path: await artifactPath('wfe-status-tiles-wide.png'),
-          fullPage: true,
-        })
       })
       await run(
         'long text wraps or truncates within tiles while full text remains available',
@@ -262,10 +258,6 @@ await withArtifactRun(
               nodes.map((node) => node.getBoundingClientRect().width),
             )
           assert.ok(widths.every((width) => width <= 390))
-          await page.screenshot({
-            path: await artifactPath('wfe-status-tiles-phone.png'),
-            fullPage: true,
-          })
         },
       )
       await run(

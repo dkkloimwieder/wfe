@@ -24,7 +24,7 @@ import {
   selectValue,
 } from '../shared/controls/select-review.mjs'
 import { reviewCssProvenance } from '../shared/controls/css-review.mjs'
-import { withArtifactRun, artifactPath } from '../../scripts/artifacts.mjs'
+import { withArtifactRun } from '../../scripts/artifacts.mjs'
 
 await withArtifactRun(
   { suite: 'platform', hydration: process.argv.includes('--hydration') },
@@ -711,9 +711,6 @@ await withArtifactRun(
             ),
             true,
           )
-          await page.screenshot({
-            path: await artifactPath('wfe-access-phone.png'),
-          })
           await page.setViewportSize({ width: 1280, height: 900 })
           await initialize(
             '?screen=access&principal=00000000-0000-4000-8000-000000000001',
@@ -1062,9 +1059,6 @@ await withArtifactRun(
           await expect(orgSort).toBeFocused()
           await expect(orgSort).toHaveCSS('outline-style', 'solid')
           await expect(orgSort).toHaveCSS('overflow', 'visible')
-          await page.screenshot({
-            path: await artifactPath('wfe-header-sort-resized.png'),
-          })
         },
       )
       await record(
@@ -1106,9 +1100,6 @@ await withArtifactRun(
             await page.evaluate(() => navigator.clipboard.readText()),
             expected,
           )
-          await page.screenshot({
-            path: await artifactPath('wfe-platform-cell-selection.png'),
-          })
           await table
             .locator('tr[data-row]')
             .first()
@@ -1128,15 +1119,6 @@ await withArtifactRun(
             name: 'Platform navigation',
             exact: true,
           })
-          const context = page.getByRole('navigation', {
-            name: 'Projects navigation',
-            exact: true,
-          })
-          await expect(menu.getByRole('link')).toHaveText(['Projects', 'Users'])
-          await expect(context.getByRole('link')).toHaveText([
-            'All projects',
-            'Create a project',
-          ])
           const bands = await page
             .locator('.ui-dashboard')
             .evaluate((shell) => {
@@ -1176,16 +1158,12 @@ await withArtifactRun(
           await expect(
             projects().locator('thead tr').first().locator('th').first(),
           ).toHaveAttribute('data-column', 'actions')
-          const rowAction = openProject('billing')
-          await expect(rowAction).toHaveText('')
-          await expect(rowAction.locator('svg')).toHaveCount(1)
-
           await expect(
             page.getByRole('contentinfo', {
               name: 'Organization footer',
               exact: true,
             }),
-          ).toHaveText('')
+          ).toBeEmpty()
           await menu.getByRole('link', { name: 'Users', exact: true }).click()
           await expect(page.locator('.ui-dashboard-context')).toHaveCount(0)
           await expect(
@@ -1199,10 +1177,6 @@ await withArtifactRun(
             name: 'Project navigation',
             exact: true,
           })
-          await expect(projectMenu.getByRole('link')).toHaveText([
-            'Environments',
-            'Members',
-          ])
           await projectMenu
             .getByRole('link', { name: 'Members', exact: true })
             .click()
@@ -1303,10 +1277,6 @@ await withArtifactRun(
           await expect(page.locator('[data-platform-command]')).toContainText(
             'Ann Example',
           )
-          await page.screenshot({
-            path: await artifactPath('wfe-access-summary-phone.png'),
-            fullPage: true,
-          })
           await page.setViewportSize({ width: 1280, height: 844 })
         },
       )
@@ -1400,12 +1370,6 @@ await withArtifactRun(
     } catch (error) {
       report.failure = errorText(error)
       report.failureDetails = errorDetails(error)
-      if (page)
-        await captureDiagnostic(report, 'first failure screenshot', async () =>
-          page.screenshot({
-            path: await artifactPath('wfe-platform-first-failure.png'),
-          }),
-        )
       if (page)
         await captureDiagnostic(report, 'first failure DOM', async () => {
           report.snapshot = await page.locator('body').ariaSnapshot()

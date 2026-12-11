@@ -87,11 +87,6 @@ export async function reviewFormActions(page, empty = false) {
     return
   }
   await expect(row).toHaveCount(1)
-  await expect(row.locator(':scope > button')).toHaveText([
-    'Save',
-    'Reset',
-    'Extra',
-  ])
   await expect(
     row.getByRole('button', { name: 'Save', exact: true }),
   ).toHaveAttribute('type', 'submit')

@@ -479,7 +479,7 @@ node examples/platform/generate-result-schemas.mjs --check
 ### Theme explorer variants
 
 The explorer shows the rest, hover, focus, pressed, disabled, invalid, and selected states for the chosen group. It loads only that group.
-`force-states.ts` applies the states. `variant-groups.json` lists the groups. `variant-parity.mjs` and `variant-audit.mjs` compare computed styles in both modes.
+`force-states.ts` applies the states. `variant-groups.json` lists the groups. `variant-parity.mjs` exercises hit targets and keyboard focus in both modes.
 
 The token panel distinguishes base, mode, density, preset, and application values. The “Show only tokens that a block overrides” control filters the list.
 See the [token base](../docs/theme.md#token-base) for the override rule.

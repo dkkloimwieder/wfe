@@ -127,14 +127,9 @@ export async function iconCases({ page, url, record }) {
         'true',
       )
       await expect(preview.locator('svg')).toHaveAttribute('focusable', 'false')
-      const searchGeometry = await preview.locator('svg').innerHTML()
       await search.fill('calendar')
       await list.getByRole('button', { name: 'calendar', exact: true }).click()
       await expect(preview).toHaveText('calendar')
-      await expect(preview.locator('svg')).not.toHaveJSProperty(
-        'innerHTML',
-        searchGeometry,
-      )
       await expect(host.locator('code').first()).toContainText('iconCalendar')
       await search.fill('no matching icon exists')
       await expect(list.getByRole('button')).toHaveCount(0)

@@ -245,10 +245,6 @@ await withArtifactRun(
             await page.evaluate(() => window.gridFixture.requests().length),
             4,
           )
-          await page.screenshot({
-            path: await artifactPath('wfe-grid-wide.png'),
-            fullPage: true,
-          })
         },
       )
       await run(
@@ -288,16 +284,6 @@ await withArtifactRun(
           assert.ok(geometry.width <= 390)
           assert.equal(geometry.overflow, true)
           assert.equal(geometry.documentOverflow, false)
-          await page
-            .getByRole('region', { name: 'Record capabilities' })
-            .evaluate((region) => {
-              region.scrollLeft = 0
-              region.scrollTop = 0
-            })
-          await page.screenshot({
-            path: await artifactPath('wfe-grid-phone.png'),
-            fullPage: true,
-          })
         },
       )
       await run(

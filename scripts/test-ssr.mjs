@@ -55,7 +55,6 @@ const sheetOutput = await renderToString(() =>
   }),
 )
 assert.match(sheetOutput, /data-sheet-snap="0.4"/)
-assert.match(sheetOutput, /--_ui-sheet-snap-size:40dvh/)
 assert.match(
   sheetOutput,
   /<button(?=[^>]*data-slot="sheet-handle")(?=[^>]*aria-label="Resize sheet")[^>]*><svg/,

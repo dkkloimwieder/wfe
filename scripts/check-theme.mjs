@@ -8,6 +8,10 @@ const source = join(root, 'packages/components/src')
 
 /** Style sheets that may name a preset. Everything else reads tokens only. */
 export const presetSheets = ['tokens.css']
+// Sketchy decoration has a preset-specific ring. Keep that selector in its
+// own sheet so it follows the decoration scope and cascade.
+const sketchyDecoration =
+  /^\s*(?::scope(?:\[data-ui-preset='default'\]|:not\(\[data-ui-preset='default'\]\))|:where\(:scope\[data-ui-preset='default'\]\))(?:\s*\{)?\s*$/
 
 /** Forced-color keywords are deliberate fallbacks, not drift. */
 const systemColors =
@@ -65,7 +69,11 @@ export function inspectTheme(files, scripts = []) {
         })
       if (
         /data-ui-preset/.test(line) &&
-        !presetSheets.includes(file.split('/').pop())
+        !presetSheets.includes(file.split('/').pop()) &&
+        !(
+          file === 'packages/components/src/styles/decoration.css' &&
+          sketchyDecoration.test(line)
+        )
       )
         problems.push({
           kind: 'preset-selector',

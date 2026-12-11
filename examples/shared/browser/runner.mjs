@@ -1,8 +1,17 @@
 import { currentArtifacts } from '../../../scripts/artifacts.mjs'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { dirname, extname, resolve, sep } from 'node:path'
+import { tmpdir } from 'node:os'
+import { dirname, extname, join, resolve, sep } from 'node:path'
 import { inspect } from 'node:util'
 import { chromium as defaultChromium, firefox, webkit } from '@playwright/test'
 
@@ -117,15 +126,89 @@ const mime = {
 const contained = (root, file) =>
   file !== root && file.startsWith(root.endsWith(sep) ? root : root + sep)
 
+export async function findPreview(
+  url,
+  title,
+  {
+    modulePath = '/main.tsx',
+    sourcePath = 'packages/components/src/styles/styles.css',
+  } = {},
+) {
+  if (!url) return
+  try {
+    const options = { signal: AbortSignal.timeout(1500), redirect: 'error' }
+    const response = await fetch(url, options)
+    const html = await response.text()
+    if (
+      !response.ok ||
+      !html.includes(`<title>${title}</title>`) ||
+      !html.includes('src="/@vite/client"')
+    )
+      return
+
+    // Vite rewrites the shared source import to an absolute file path.
+    const file = await realpath(
+      new URL(`../../../${sourcePath}`, import.meta.url),
+    )
+    const path = file.replaceAll(sep, '/').replace(/^\//, '')
+    const importPath = JSON.stringify(`/@fs/${path}`).slice(0, -1)
+    const module = await fetch(new URL(modulePath, url), options)
+    const code = await module.text()
+    if (
+      module.ok &&
+      (code.includes(`${importPath}"`) || code.includes(`${importPath}?`))
+    )
+      return url
+  } catch {
+    // The runner can use its own server when the preview is unavailable.
+  }
+}
+
+export async function openSourcePreview({ configFile, url, title }) {
+  const existing = await findPreview(url, title)
+  if (existing) return { url: existing }
+
+  const { createServer } = await import('vite')
+  const cacheDir = await mkdtemp(join(tmpdir(), 'wfe-preview-'))
+  let server, preview
+  const close = () =>
+    withCleanup(
+      () => server?.close(),
+      [
+        {
+          name: 'Vite cache',
+          close: () => rm(cacheDir, { recursive: true, force: true }),
+        },
+      ],
+    )
+  return withCleanup(async () => {
+    server = await createServer({
+      configFile,
+      cacheDir,
+      server: { host: '127.0.0.1', port: 0 },
+    })
+    await server.listen()
+    preview = { url: server.resolvedUrls.local[0], close }
+    return preview
+  }, [
+    {
+      name: 'source preview startup',
+      close: () => !preview && close(),
+    },
+  ])
+}
+
 /** Serve only real files below one asset root; the suite owns SSR/query interpretation. */
 export async function startStaticServer({
   assets,
+  cacheBuiltAssets = false,
   renderIndex,
   onServerError = () => {},
   createHttpServer = createServer,
 }) {
   const lexicalRoot = resolve(assets)
   const actualRoot = await realpath(lexicalRoot)
+  const builtAssets = new Map()
   const server = createHttpServer(async (request, response) => {
     let phase = 'request'
     response.on('error', (error) =>
@@ -173,6 +256,17 @@ export async function startStaticServer({
         }
       }
       phase = 'asset'
+      const immutable =
+        cacheBuiltAssets && /^\/assets\/[^/]+-[\w-]{8}\.[\w]+$/.test(pathname)
+      const cached = immutable && builtAssets.get(file)
+      if (cached) {
+        response.setHeader(
+          'Cache-Control',
+          'public, max-age=31536000, immutable',
+        )
+        response.end(cached)
+        return
+      }
       const actual = await realpath(file)
       if (!contained(actualRoot, actual)) {
         response.writeHead(403).end()
@@ -183,6 +277,13 @@ export async function startStaticServer({
         return
       }
       const body = await readFile(actual)
+      if (immutable) {
+        builtAssets.set(file, body)
+        response.setHeader(
+          'Cache-Control',
+          'public, max-age=31536000, immutable',
+        )
+      }
       phase = 'body'
       response.end(body)
     } catch (error) {

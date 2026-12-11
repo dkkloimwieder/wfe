@@ -11076,6 +11076,11 @@
           "name": "FieldValue",
           "props": [
             {
+              "name": "align",
+              "type": "\"end\" | \"start\"",
+              "required": false
+            },
+            {
               "name": "aria-describedby",
               "type": "string | RemoveAttribute",
               "required": false

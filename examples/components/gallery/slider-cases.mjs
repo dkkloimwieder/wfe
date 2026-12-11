@@ -1,86 +1,83 @@
-import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import { reviewPresetSchemes } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 
 export async function sliderCases({ url, record, reviewPage }) {
-  for (const preset of reviewPresetIds)
-    for (const scheme of [1, 2]) {
-      await record(
-        `gallery: sliders ${preset} scheme ${scheme} preserve accepted values and focus`,
-        () =>
-          reviewPage(async (page) => {
-            await page.setViewportSize({
-              width: scheme === 2 ? 390 : 1280,
-              height: 900,
-            })
-            const route = `${url}?gallery=sliders&preset=${preset}&scheme=${scheme}`
-            await loadPage(page, route)
-            const volume = page.getByRole('slider', {
-              name: 'Volume',
-              exact: true,
-            })
-            await volume.focus()
-            await volume.press('ArrowRight')
-            await expect(volume).toHaveAttribute('aria-valuenow', '31')
-            await expect(page.locator('[data-slider-commit]')).toHaveText(
-              'Volume 31',
-            )
-            await expect(volume).toBeFocused()
-            const lower = page.getByRole('slider', {
-              name: 'Operating range Minimum',
-              exact: true,
-            })
-            const upper = page.getByRole('slider', {
-              name: 'Operating range Maximum',
-              exact: true,
-            })
-            await lower.press('End')
-            await expect(lower).toHaveAttribute('aria-valuenow', '80')
-            await expect(upper).toHaveAttribute('aria-valuemin', '80')
-            await upper.press('Home')
-            await expect(upper).toHaveAttribute('aria-valuenow', '80')
-            await page
-              .getByRole('button', { name: 'Submit slider values' })
-              .click()
-            await expect(page.getByLabel('Slider form result')).toHaveText(
-              'Volume 31; range 80 to 80',
-            )
-            await page
-              .getByText('Accept slider changes', { exact: true })
-              .click()
-            const committed = await page
-              .locator('[data-slider-commit]')
-              .textContent()
-            await volume.press('End')
-            await expect(page.locator('[data-slider-request]')).toHaveText(
-              'Volume 100',
-            )
-            await expect(volume).toHaveAttribute('aria-valuenow', '31')
-            await expect(volume).toBeFocused()
-            await expect(page.locator('[data-slider-commit]')).toHaveText(
-              committed,
-            )
-            await loadPage(page, route + '&state=readonly')
-            const readonly = page.getByRole('slider', {
-              name: 'Volume',
-              exact: true,
-            })
-            await readonly.press('End')
-            await expect(readonly).toHaveAttribute('aria-readonly', 'true')
-            await expect(readonly).toHaveAttribute('aria-valuenow', '30')
-            await loadPage(page, route + '&state=disabled')
-            await expect(
-              page.getByRole('slider', { name: 'Volume', exact: true }),
-            ).toHaveAttribute('aria-disabled', 'true')
-            await page
-              .getByRole('button', { name: 'Submit slider values' })
-              .click()
-            await expect(page.getByLabel('Slider form result')).toHaveText(
-              'Volume omitted; range omitted',
-            )
-          }),
-      )
-    }
+  for (const { preset, scheme } of reviewPresetSchemes) {
+    await record(
+      `gallery: sliders ${preset} scheme ${scheme} preserve accepted values and focus`,
+      () =>
+        reviewPage(async (page) => {
+          await page.setViewportSize({
+            width: scheme === 2 ? 390 : 1280,
+            height: 900,
+          })
+          const route = `${url}?gallery=sliders&preset=${preset}&scheme=${scheme}`
+          await loadPage(page, route)
+          const volume = page.getByRole('slider', {
+            name: 'Volume',
+            exact: true,
+          })
+          await volume.focus()
+          await volume.press('ArrowRight')
+          await expect(volume).toHaveAttribute('aria-valuenow', '31')
+          await expect(page.locator('[data-slider-commit]')).toHaveText(
+            'Volume 31',
+          )
+          await expect(volume).toBeFocused()
+          const lower = page.getByRole('slider', {
+            name: 'Operating range Minimum',
+            exact: true,
+          })
+          const upper = page.getByRole('slider', {
+            name: 'Operating range Maximum',
+            exact: true,
+          })
+          await lower.press('End')
+          await expect(lower).toHaveAttribute('aria-valuenow', '80')
+          await expect(upper).toHaveAttribute('aria-valuemin', '80')
+          await upper.press('Home')
+          await expect(upper).toHaveAttribute('aria-valuenow', '80')
+          await page
+            .getByRole('button', { name: 'Submit slider values' })
+            .click()
+          await expect(page.getByLabel('Slider form result')).toHaveText(
+            'Volume 31; range 80 to 80',
+          )
+          await page.getByText('Accept slider changes', { exact: true }).click()
+          const committed = await page
+            .locator('[data-slider-commit]')
+            .textContent()
+          await volume.press('End')
+          await expect(page.locator('[data-slider-request]')).toHaveText(
+            'Volume 100',
+          )
+          await expect(volume).toHaveAttribute('aria-valuenow', '31')
+          await expect(volume).toBeFocused()
+          await expect(page.locator('[data-slider-commit]')).toHaveText(
+            committed,
+          )
+          await loadPage(page, route + '&state=readonly')
+          const readonly = page.getByRole('slider', {
+            name: 'Volume',
+            exact: true,
+          })
+          await readonly.press('End')
+          await expect(readonly).toHaveAttribute('aria-readonly', 'true')
+          await expect(readonly).toHaveAttribute('aria-valuenow', '30')
+          await loadPage(page, route + '&state=disabled')
+          await expect(
+            page.getByRole('slider', { name: 'Volume', exact: true }),
+          ).toHaveAttribute('aria-disabled', 'true')
+          await page
+            .getByRole('button', { name: 'Submit slider values' })
+            .click()
+          await expect(page.getByLabel('Slider form result')).toHaveText(
+            'Volume omitted; range omitted',
+          )
+        }),
+    )
+  }
   await record(
     'gallery: sliders trusted touch and RTL keyboard keep bounded values',
     () =>

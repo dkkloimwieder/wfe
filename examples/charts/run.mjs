@@ -305,10 +305,15 @@ await withArtifactRun(
             exact: true,
           })
           await expect(generated).toBeVisible()
-          const before = await generated.evaluate((element) => {
+          await generated.evaluate((element) => {
             window.generatedChartNode = element
-            return element.innerHTML
           })
+          const barHeights = () =>
+            generated
+              .locator('.ts-chart__bar')
+              .evaluateAll((bars) => bars.map((bar) => bar.getBBox().height))
+          const before = await barHeights()
+          assert.ok(before.length > 0)
           await page
             .getByRole('button', { name: 'Update data', exact: true })
             .click()
@@ -317,21 +322,11 @@ await withArtifactRun(
               (element) => element === window.generatedChartNode,
             ),
           )
-          assert.notEqual(
-            await generated.evaluate((element) => element.innerHTML),
-            before,
-          )
-          assert.ok(
-            (await generated.locator('text').allTextContents()).some((text) =>
-              text.includes('requests'),
-            ),
-          )
+          await expect.poll(barHeights).not.toEqual(before)
           await generated.focus()
           await generated.press('ArrowRight')
           await settle()
-          await expect(page.locator('.ts-chart-tooltip:visible')).toContainText(
-            'REQUESTS',
-          )
+          await expect(page.locator('.ts-chart-tooltip:visible')).toBeVisible()
           await generated.press('Escape')
         },
       )

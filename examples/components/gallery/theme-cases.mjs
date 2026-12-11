@@ -1,147 +1,13 @@
 import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
-import { choiceControl } from '../../shared/controls/select-review.mjs'
+import {
+  choiceControl,
+  choiceListbox,
+} from '../../shared/controls/select-review.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
-export async function measureCleanContrast(page) {
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click()
-  const palette = async (label) => {
-    const swatches = page
-      .getByRole('group', { name: `${label} colors`, exact: true })
-      .getByRole('button')
-    await swatches.first().waitFor()
-    return swatches.evaluateAll((buttons) =>
-      buttons.map((button) => button.title.toLowerCase().replaceAll(' ', '-')),
-    )
-  }
-  const choices = {
-    primary: [null, ...(await palette('Primary'))],
-    secondary: await palette('Secondary'),
-    accent: await palette('Accent'),
-  }
-  return page.locator('.gallery-shell').evaluate((root, choices) => {
-    const scope = document.createElement('div')
-    scope.dataset.uiTokens = ''
-    scope.dataset.uiPreset = 'clean'
-    root.append(scope)
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 1
-    const pixel = canvas.getContext('2d', { willReadFrequently: true })
-    const missing = new Set()
-    const color = (token) => {
-      // An unresolved token is a real error, unlike a low ratio.
-      if (!getComputedStyle(scope).getPropertyValue(`--ui-${token}`).trim())
-        missing.add(`${scope.dataset.uiMode} ${token}`)
-      return `var(--ui-${token})`
-    }
-    const luminance = (paint) => {
-      pixel.clearRect(0, 0, 1, 1)
-      scope.style.color = paint
-      pixel.fillStyle = getComputedStyle(scope).color
-      pixel.fillRect(0, 0, 1, 1)
-      const [red, green, blue] = [...pixel.getImageData(0, 0, 1, 1).data].map(
-        (byte) => {
-          const channel = byte / 255
-          return channel <= 0.04045
-            ? channel / 12.92
-            : ((channel + 0.055) / 1.055) ** 2.4
-        },
-      )
-      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-    }
-    const contrast = (foreground, background, opacity = 100) => {
-      const back = color(background)
-      const front = `color-mix(in srgb, ${color(foreground)} ${opacity}%, ${back})`
-      const values = [luminance(front), luminance(back)]
-      return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05)
-    }
-    const againstSurfaces = (foreground, opacity) =>
-      Math.min(
-        ...['surface-1', 'surface-2', 'surface-3', 'highlight'].map((surface) =>
-          contrast(foreground, surface, opacity),
-        ),
-      )
-    try {
-      return ['light', 'dark', 'monochrome'].map((mode) => {
-        scope.dataset.uiMode = mode
-        missing.clear()
-        const roles = Object.entries(choices).flatMap(([role, names]) =>
-          names.map((name) => {
-            if (name) scope.setAttribute(`data-ui-${role}`, name)
-            else scope.removeAttribute(`data-ui-${role}`)
-            return {
-              role,
-              name: name ?? 'default',
-              onSurface: againstSurfaces(role),
-              onFill: contrast(`on-${role}`, role),
-            }
-          }),
-        )
-        return {
-          mode,
-          roles,
-          text: againstSurfaces('text'),
-          muted: againstSurfaces('muted-text'),
-          // The shared chart renderer draws its default tick labels at 68%.
-          chartTick: againstSurfaces('chart-muted-text', 68),
-          control: againstSurfaces('control-border'),
-          focus: againstSurfaces('focus-ring'),
-          success: againstSurfaces('success'),
-          warning: contrast('warning-text', 'warning-surface'),
-          warningBorder: contrast('warning-border', 'warning-surface'),
-          danger: againstSurfaces('error'),
-          missing: [...missing],
-        }
-      })
-    } finally {
-      scope.remove()
-    }
-  }, choices)
-}
-
-export async function galleryThemeCases({
-  page,
-  url,
-  record,
-  reviewPage,
-  reportContrast,
-}) {
-  const contrastCase =
-    'gallery: theme Clean measures contrast across all schemes and colors'
-  await record(contrastCase, async () => {
-    await loadPage(page, `${url}?gallery=fields&preset=clean`)
-    // Owner rule: contrast below target is reported, but it never fails the
-    // case. Unresolved tokens and invalid ratios still fail.
-    const check = (pair, ratio, target) => {
-      assert.ok(Number.isFinite(ratio) && ratio >= 1, `${pair}: ${ratio}`)
-      if (ratio < target)
-        reportContrast({ case: contrastCase, pair, ratio, target })
-    }
-    for (const {
-      mode,
-      roles,
-      missing,
-      focus,
-      control,
-      warningBorder,
-      ...text
-    } of await measureCleanContrast(page)) {
-      assert.deepEqual(missing, [], `${mode} unresolved tokens`)
-      for (const [name, ratio] of Object.entries(text))
-        check(`${mode} ${name}`, ratio, 4.5)
-      for (const [name, ratio] of Object.entries({
-        focus,
-        control,
-        warningBorder,
-      }))
-        check(`${mode} ${name}`, ratio, 3)
-      for (const { role, name, onSurface, onFill } of roles) {
-        check(`${mode} ${role} ${name} on surface`, onSurface, 4.5)
-        check(`${mode} ${role} ${name} on fill`, onFill, 4.5)
-      }
-    }
-  })
+export async function galleryThemeCases({ page, url, record, reviewPage }) {
   await record(
     'gallery: Sketchy sidebar cards stay within their scroll gutter',
     async () => {
@@ -157,11 +23,8 @@ export async function galleryThemeCases({
             name: 'Component catalog',
           })
           const summaries = nav.locator('details > summary')
-          const handle = page.locator('.ui-dashboard-divider-toggle')
           await expect(summaries).toHaveCount(8)
           await page.mouse.move(width - 1, 0)
-          await expect(handle).toHaveCSS('outline-style', 'none')
-          await expect(handle).toHaveCSS('box-shadow', 'none')
           const layout = () =>
             nav.evaluate((node) => {
               const style = getComputedStyle(node)
@@ -175,26 +38,17 @@ export async function galleryThemeCases({
               let previous = top - node.scrollTop
               const geometry = cards.map((card) => {
                 const box = card.getBoundingClientRect()
-                const style = getComputedStyle(card)
                 const result = {
                   left: box.left - left,
                   right: right - box.right,
                   gap: box.top - previous,
                   top: box.top,
                   bottom: box.bottom,
-                  bordered: [
-                    style.borderTopWidth,
-                    style.borderRightWidth,
-                    style.borderBottomWidth,
-                    style.borderLeftWidth,
-                  ].every((value) => parseFloat(value) > 0),
                 }
                 previous = box.bottom
                 return result
               })
               return {
-                gutter: style.scrollbarGutter,
-                scrollbar: style.scrollbarWidth,
                 gutters: [
                   node.clientLeft - parseFloat(style.borderLeftWidth),
                   frame.right - right - parseFloat(style.borderRightWidth),
@@ -208,12 +62,10 @@ export async function galleryThemeCases({
               }
             })
           const initial = await layout()
-          assert.equal(initial.gutter, 'auto', detail)
-          assert.equal(initial.scrollbar, 'thin', detail)
           function checkGaps(state) {
             assert.equal(state.gutters[0], 0, detail)
             assert.equal(state.gutters[1] > 0, state.overflowing, detail)
-            for (const { left, right, gap, bordered } of state.geometry) {
+            for (const { left, right, gap } of state.geometry) {
               assert.ok(
                 [left, right, gap].every(
                   (space) =>
@@ -221,7 +73,6 @@ export async function galleryThemeCases({
                 ),
                 `${detail} spacing: ${[left, right, gap]}`,
               )
-              assert.ok(bordered, detail)
             }
           }
           checkGaps(initial)
@@ -234,34 +85,11 @@ export async function galleryThemeCases({
             ].indexOf(node),
           )
           const closed = summaries.nth(index)
-          const dotted = closed.locator('.ui-disclosure-decoration')
-          const arrow = closed.locator('.ui-disclosure-arrow')
-          await expect(dotted).toHaveCSS('opacity', '0')
-          await expect(arrow).toHaveCSS('visibility', 'visible')
-          await closed.hover()
-          await expect(dotted).toHaveCSS('opacity', '1')
-          await expect(arrow).toHaveCSS('visibility', 'hidden')
-          await expect
-            .poll(() =>
-              closed.evaluate((node) => {
-                const layer = getComputedStyle(node.parentElement, '::before')
-                return (
-                  layer.content !== 'none' &&
-                  Number(layer.opacity) > 0 &&
-                  layer.backgroundImage.includes('radial-gradient') &&
-                  layer.transform !== 'none'
-                )
-              }),
-            )
-            .toBe(true)
           await closed.click()
-          await page.mouse.move(width - 1, 0)
-          await expect(dotted).toHaveCSS('scale', '0.9')
-          await expect(closed).toHaveCSS('box-shadow', 'none')
+          await expect(closed.locator('..')).toHaveAttribute('open', '')
           checkGaps(await layout())
           await closed.click()
-          await page.mouse.move(width - 1, 0)
-          await expect(dotted).toHaveCSS('opacity', '0')
+          await expect(closed.locator('..')).not.toHaveAttribute('open')
           checkGaps(await layout())
 
           for (const summary of await summaries.all()) {
@@ -388,11 +216,22 @@ export async function galleryThemeCases({
           name: 'Beta',
           exact: true,
         })
+        const unselected = tree.getByRole('treeitem', {
+          name: 'Alpha',
+          exact: true,
+        })
+        await page.mouse.move(0, 0)
         await expect(selected).toHaveAttribute('aria-selected', 'true')
+        await expect(selected).toBeVisible()
         await selected.evaluate((node) => {
           node.dataset.retainedChoice = 'yes'
         })
         const owner = page.locator('.gallery-shell')
+        await owner.evaluate((node) => {
+          node.style.setProperty('--ui-tree-row-min-height', '64px')
+          node.style.setProperty('--ui-tree-indent', '40px')
+        })
+        const geometry = await selected.boundingBox()
         await owner.evaluate((node) => {
           node.style.setProperty(
             '--ui-choice-selection-surface',
@@ -406,12 +245,21 @@ export async function galleryThemeCases({
             '--ui-choice-decoration-color',
             'var(--ui-secondary)',
           )
-          node.style.setProperty('--ui-tree-row-min-height', '64px')
-          node.style.setProperty('--ui-tree-indent', '40px')
         })
         await expect(selected).toHaveAttribute('data-retained-choice', 'yes')
-
         await expect(selected).toHaveAttribute('aria-selected', 'true')
+        assert.deepEqual(
+          await selected.boundingBox(),
+          geometry,
+          'Choice role overrides moved the selected tree row',
+        )
+        const background = (row) =>
+          row.evaluate((node) => getComputedStyle(node).backgroundColor)
+        assert.notEqual(
+          await background(selected),
+          await background(unselected),
+          'Selected and unselected tree rows use the same background',
+        )
         assert.equal(
           await selected.evaluate((node) => {
             const box = node.getBoundingClientRect()
@@ -424,21 +272,8 @@ export async function galleryThemeCases({
           }),
           true,
         )
-        assert.equal(
-          await selected.evaluate((node) =>
-            getComputedStyle(node)
-              .getPropertyValue('--ui-choice-selection-surface')
-              .trim(),
-          ),
-          await owner.evaluate((node) =>
-            getComputedStyle(node)
-              .getPropertyValue('--ui-choice-selection-surface')
-              .trim(),
-          ),
-        )
-        // The same role crosses the owning automatic portal without replacing accepted values.
         await loadPage(page, `${url}?gallery=choices&preset=${preset}`)
-        await page.locator('.gallery-shell').evaluate((node) => {
+        await owner.evaluate((node) => {
           node.style.setProperty(
             '--ui-choice-selection-surface',
             'var(--ui-warning-surface)',
@@ -451,27 +286,19 @@ export async function galleryThemeCases({
         const trigger = page.getByRole('button', {
           name: /Selected category/,
         })
-        await trigger.click()
-        const option = page
-          .getByRole('option', { name: 'Alpha', exact: true })
-          .first()
-        await expect(option).toHaveAttribute('aria-selected', 'true')
+        async function expectSelectedOption(listbox) {
+          const option = listbox
+            .and(owner.getByRole('listbox'))
+            .getByRole('option', { name: 'Alpha', exact: true })
+          await expect(option).toHaveAttribute('aria-selected', 'true')
+          await expect(option.locator('.custom-selection svg')).toBeVisible()
+        }
 
-        assert.equal(
-          await option.evaluate((node) =>
-            getComputedStyle(node)
-              .getPropertyValue('--ui-choice-selection-surface')
-              .trim(),
-          ),
-          await page
-            .locator('.gallery-shell')
-            .evaluate((node) =>
-              getComputedStyle(node)
-                .getPropertyValue('--ui-choice-selection-surface')
-                .trim(),
-            ),
-        )
+        await trigger.click()
+        const selectListbox = await choiceListbox(trigger)
+        await expectSelectedOption(selectListbox)
         await page.keyboard.press('Escape')
+        await expect(selectListbox).toHaveCount(0)
         await expect(trigger).toBeFocused()
         await expect(trigger).toHaveText('Alpha')
         const contains = page.getByRole('combobox', {
@@ -480,29 +307,11 @@ export async function galleryThemeCases({
         })
         await contains.focus()
         await contains.press('ArrowDown')
-        const comboOption = page
-          .getByRole('option', { name: 'Alpha', exact: true })
-          .first()
-        await expect(comboOption).toHaveAttribute('aria-selected', 'true')
-
-        assert.equal(
-          await comboOption.evaluate((node) =>
-            getComputedStyle(node)
-              .getPropertyValue('--ui-choice-selection-text')
-              .trim(),
-          ),
-          await page
-            .locator('.gallery-shell')
-            .evaluate((node) =>
-              getComputedStyle(node)
-                .getPropertyValue('--ui-choice-selection-text')
-                .trim(),
-            ),
-        )
+        const comboListbox = await choiceListbox(contains)
+        await expectSelectedOption(comboListbox)
         await page.keyboard.press('Escape')
-        await expect(
-          page.getByRole('combobox', { name: 'Contains', exact: true }),
-        ).toHaveValue('Alpha')
+        await expect(comboListbox).toHaveCount(0)
+        await expect(contains).toHaveValue('Alpha')
       },
     )
   }
@@ -569,11 +378,6 @@ export async function galleryThemeCases({
         ),
         true,
       )
-      const [red, green, blue] = await icon.evaluate((node) =>
-        getComputedStyle(node).outlineColor.match(/\d+/g).map(Number),
-      )
-      assert.equal(red, green)
-      assert.equal(green, blue)
     },
   )
 

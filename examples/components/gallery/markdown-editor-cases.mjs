@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
-import { join } from 'node:path'
 import { expect } from '@playwright/test'
-import { artifactPath } from '../../../scripts/artifacts.mjs'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import { cancelRemove } from '../../shared/browser/record-review.mjs'
 
@@ -265,52 +263,6 @@ export async function markdownEditorCases({ url, record, reviewPage }) {
         ).toBeFocused()
         assert.deepEqual(requests, [])
         assert.deepEqual(await page.evaluate(() => window.editorFindings), [])
-
-        const shots = process.env.BENCH_MARKDOWN_EDITOR_SCREENSHOTS
-        if (!shots) return
-        for (const [preset, scheme] of [
-          ['default', 1],
-          ['vanilla', 1],
-          ['laser', 2],
-          ['clean', 1],
-        ]) {
-          for (const [layout, width] of [
-            ['desktop', 1280],
-            ['phone', 390],
-          ]) {
-            await page.setViewportSize({ width, height: 900 })
-            await loadPage(
-              page,
-              `${editorUrl}&preset=${preset}&scheme=${scheme}&viewport=${layout}`,
-              { ready: () => sampleBody.waitFor() },
-            )
-            await expect(sampleBody).toHaveAttribute('contenteditable', 'true')
-            const image = sampleBody.getByRole('img', {
-              name: 'A drawing of a cat',
-            })
-            await image.scrollIntoViewIfNeeded()
-            await expect
-              .poll(() => image.evaluate((node) => node.naturalWidth))
-              .toBeGreaterThan(0)
-            const file = `markdown-editor-${preset}-${layout}.png`
-            await sample.screenshot({
-              path: await artifactPath(file, join(shots, file)),
-            })
-            if (preset === 'default' && layout === 'desktop') {
-              await sample
-                .getByRole('button', { name: 'Markdown', exact: true })
-                .click()
-              const source = 'markdown-editor-sketchy-textarea.png'
-              await sample.screenshot({
-                path: await artifactPath(source, join(shots, source)),
-              })
-            }
-            assert.deepEqual(
-              await page.evaluate(() => window.editorFindings),
-              [],
-            )
-          }
-        }
       }),
   )
   await record('gallery: markdown editor image uploads', () =>
@@ -394,7 +346,6 @@ export async function markdownEditorCases({ url, record, reviewPage }) {
       await expect(
         compact.getByRole('button', { name: 'Add images' }),
       ).toHaveCount(0)
-      await uploadScreenshot(sample, 'markdown-editor-uploads.png')
       await checkDiagnostics()
     }),
   )
@@ -557,12 +508,4 @@ async function uploadDiagnostics(page) {
     )
     assert.deepEqual(findings, [])
   }
-}
-
-async function uploadScreenshot(target, name) {
-  const folder = process.env.BENCH_MARKDOWN_UPLOAD_SCREENSHOTS
-  if (folder)
-    await target.screenshot({
-      path: await artifactPath(name, join(folder, name)),
-    })
 }

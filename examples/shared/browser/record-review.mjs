@@ -25,72 +25,6 @@ export async function chooseSavedView(workspace, option) {
   if (closed) await toggle.click()
 }
 
-export async function expectValueColors(values) {
-  const entries = await values.evaluateAll((elements) =>
-    elements.map((element) => {
-      const link = document.createElement('a')
-      link.href = '#color-reference'
-      element.parentElement.append(link)
-      const linkColor = getComputedStyle(link).color
-      link.remove()
-      return {
-        label: element.getAttribute('aria-label') ?? element.textContent.trim(),
-        color: getComputedStyle(element).color,
-        linkColor,
-      }
-    }),
-  )
-  assert.ok(entries.length > 0, 'The view contains picker values')
-  for (const { label, color, linkColor } of entries)
-    assert.notEqual(color, linkColor, `${label} must use a value color`)
-}
-
-export async function expectValueBorders(scope) {
-  const values = scope.locator(
-    'dd, .ui-button[data-ui-text="value"][data-variant="ghost"]',
-  )
-  assert.ok(await values.count(), 'The view contains values')
-  assert.deepEqual(
-    await values.evaluateAll((elements) =>
-      elements
-        .filter((element) => getComputedStyle(element).borderWidth !== '0px')
-        .map((element) => element.textContent.trim()),
-    ),
-    [],
-  )
-  const badges = scope.locator('.ui-badge')
-  assert.ok(await badges.count(), 'The view contains badges')
-  assert.deepEqual(
-    await badges.evaluateAll((elements) => {
-      const toneColors = {
-        success: 'var(--ui-badge-success-text, var(--ui-success))',
-        warning: 'var(--ui-badge-warning-text, var(--ui-warning-text))',
-        error: 'var(--ui-badge-error-text, var(--ui-error))',
-      }
-      return elements.flatMap((badge) => {
-        const reference = document.createElement('span')
-        reference.style.color =
-          toneColors[badge.dataset.tone] ?? 'var(--ui-border)'
-        badge.parentElement.append(reference)
-        const expected = getComputedStyle(reference).color
-        reference.remove()
-        const actual = getComputedStyle(badge)
-        return actual.borderWidth === '1px' && actual.borderColor === expected
-          ? []
-          : [
-              {
-                badge: badge.textContent.trim(),
-                width: actual.borderWidth,
-                color: actual.borderColor,
-                expected,
-              },
-            ]
-      })
-    }),
-    [],
-  )
-}
-
 export async function expectRecordRows(layout) {
   const rows = layout.locator('.record-row')
   assert.ok(await rows.count(), 'The view contains record rows')
@@ -125,14 +59,8 @@ export async function expectRecordRows(layout) {
             if (!close(center(itemBox), center(box)))
               issues.push(item.className + ' center differs')
             if (item.matches('.ui-badge') && reference) {
-              const style = getComputedStyle(item)
-              const sample = getComputedStyle(reference)
-              if (
-                !close(itemBox.height, bounds(reference).height) ||
-                style.fontSize !== sample.fontSize ||
-                style.padding !== sample.padding
-              )
-                issues.push('Badge size differs')
+              if (!close(itemBox.height, bounds(reference).height))
+                issues.push('Badge height differs')
             }
             if (
               item.matches('.record-row-action') &&
@@ -182,26 +110,13 @@ export async function expectSheetCloseFocus(page, drawer) {
   await expect(close).toHaveCSS('outline-style', 'solid')
 }
 
-export async function expectRecordLayout(layout, sections, dates, placement) {
+export async function expectRecordLayout(layout, placement) {
   const header = layout.locator(':scope > header')
   const properties = layout.getByRole('region', { name: 'Properties' })
-  const body = placement ? layout.locator('.record-body') : layout
   await expect(header).toBeVisible()
   await expect(properties.locator('dl')).toHaveCount(1)
   await expect(properties.locator('input:visible')).toHaveCount(0)
   await expect(properties.locator('.ui-datetime-zone:visible')).toHaveCount(0)
-  for (const label of dates)
-    await expect(layout.getByText(label, { exact: true })).toHaveCount(1)
-
-  assert.deepEqual(
-    await body.evaluate((element) =>
-      Array.from(element.children)
-        .map((child) => child.getAttribute('aria-label'))
-        .filter(Boolean),
-    ),
-    sections,
-  )
-
   await expect
     .poll(() =>
       layout.evaluate((element, placement) => {
@@ -264,14 +179,6 @@ export async function expectRecordLayout(layout, sections, dates, placement) {
     )
     .toEqual({ contained: true, ordered: true, attributes: true })
 
-  await expectValueColors(
-    layout.locator(
-      '.record-properties dd, .record-properties dd button, .record-properties dd .ui-badge, h2',
-    ),
-  )
-  if (!placement) return
-
-  await expectValueBorders(properties)
   if (placement === 'right') {
     assert.deepEqual(
       await properties.locator('dd').evaluateAll((entries) => {

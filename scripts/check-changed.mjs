@@ -7,6 +7,13 @@ import { parseArgs } from 'node:util'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const codeFile = /\.(?:[cm]?[jt]s|[jt]sx)$/i
 const relatedFile = /\.(?:[cm]?[jt]s|[jt]sx|css|json)$/i
+const inputDecoration =
+  '^gallery: input decoration preserves controls and native submission$'
+const sketchyTabs =
+  '^gallery: Sketchy selected tabs keep their hit targets and keyboard focus$'
+const tableTitle =
+  '^table title: long titles preserve controls and contained scrolling$'
+const variantCases = [inputDecoration, sketchyTabs, tableTitle].join('|')
 
 // Case titles sometimes name the fixture or the behavior instead of the export.
 const galleryComponents = new Map(
@@ -16,6 +23,7 @@ const galleryComponents = new Map(
     Calendar: '^gallery: calendar ranges',
     Checkbox: '^booleans:',
     CollapsibleSection: '^gallery: sidebar edges and sections',
+    ColorPicker: inputDecoration,
     Combobox: '^choices:',
     CommandPalette: '^gallery: .* commands, search and context ownership',
     DatePicker: '^gallery: calendar ranges|^gallery: dates stays contained',
@@ -38,6 +46,7 @@ const galleryComponents = new Map(
     StepList: '^gallery: blocks-create-tenant stays contained',
     SummaryList: '^gallery: blocks-user-detail stays contained',
     Switch: '^booleans:',
+    Tabs: `^tabs:|${sketchyTabs}`,
     TimeSelection: '^gallery: linked time range',
     ValueDisplay: '^gallery: blocks-user-account stays contained',
     choiceContent: '^choices:',
@@ -47,14 +56,6 @@ const galleryComponents = new Map(
   }),
 )
 
-const themeComponents = new Map([
-  ['CollapsibleSection', '^Sketchy sections show the dotted indicator'],
-  ['ColorPicker', '^Variants draw one focus ring'],
-  ['DateRangePicker', '^Sketchy date ranges use invalid field decoration'],
-  ['NativeFields', '^Variants give row fields one height'],
-  ['Tabs', '^Table and tabs respond inside the explorer'],
-])
-
 const galleryStyles = new Map(
   Object.entries({
     buttons: '^fields: (?:button|icon)|^overlay buttons:',
@@ -62,6 +63,7 @@ const galleryStyles = new Map(
     charts: '^gallery: chart-(?:layers|data|polar) stays contained',
     'choice-selection': '^choices:|^gallery: reference search',
     clock: '\\bTimeClock\\b',
+    'color-picker': inputDecoration,
     'command-palette': galleryComponents.get('CommandPalette'),
     components:
       '^icons:|^choices: icon and text|^booleans: checked and mixed|^dialogs: Sheet |^overlays: Popover custom|^display: Toast opens|^gallery: sliders trusted',
@@ -95,24 +97,16 @@ const variantStyles = new Set([
   'tokens',
 ])
 
-const runners = {
-  gallery: {
-    file: 'examples/components/run.mjs',
-    patternKey: 'BENCH_CASE_PATTERN',
-    urlKey: 'BENCH_URL',
-    defaultUrl: 'http://127.0.0.1:7792',
-    env: {
-      BENCH_SOURCE_SERVER: '1',
-      BENCH_SCENARIOS: '1',
-      BENCH_WORKLOAD: '',
-      BENCH_CONTINUE: '',
-    },
-  },
-  'theme explorer': {
-    file: 'examples/theme-explorer/run.mjs',
-    patternKey: 'THEME_CASE_PATTERN',
-    urlKey: 'THEME_URL',
-    defaultUrl: 'http://127.0.0.1:7899',
+const galleryRunner = {
+  file: 'examples/components/run.mjs',
+  patternKey: 'BENCH_CASE_PATTERN',
+  urlKey: 'BENCH_URL',
+  defaultUrl: 'http://127.0.0.1:7792',
+  env: {
+    BENCH_SOURCE_SERVER: '1',
+    BENCH_SCENARIOS: '1',
+    BENCH_WORKLOAD: '',
+    BENCH_CONTINUE: '',
   },
 }
 
@@ -152,28 +146,22 @@ function namePattern(name) {
   return `\\b${pattern}${name.endsWith('s') ? '' : 's?'}\\b`
 }
 
-function browserCases(path) {
+function galleryCasePattern(path) {
   const component =
     /^packages\/components\/src\/components\/([a-z][a-z0-9]*)\.tsx$/i.exec(
       path,
     )?.[1]
-  if (component) {
-    const theme = themeComponents.get(component)
-    const gallery = galleryComponents.get(component) ?? namePattern(component)
-    return component === 'ColorPicker'
-      ? { 'theme explorer': theme }
-      : { gallery, 'theme explorer': theme }
-  }
+  if (component)
+    return galleryComponents.get(component) ?? namePattern(component)
 
   const style =
     /^packages\/components\/src\/styles\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\.css$/.exec(
       path,
     )?.[1]
-  if (!style) return {}
-  if (variantStyles.has(style)) return { 'theme explorer': '^Variants ' }
-  if (style === 'color-picker')
-    return { 'theme explorer': themeComponents.get('ColorPicker') }
-  return { gallery: galleryStyles.get(style) ?? namePattern(style) }
+  if (style)
+    return variantStyles.has(style)
+      ? variantCases
+      : (galleryStyles.get(style) ?? namePattern(style))
 }
 
 function typeChecks(paths) {
@@ -239,22 +227,18 @@ function makePlan(files) {
     })
   steps.push(...typeChecks(related))
 
-  const cases = files.map(({ path }) => ({
-    path,
-    patterns: browserCases(path),
-  }))
-  for (const [name, runner] of Object.entries(runners)) {
-    const inputs = cases.filter(({ patterns }) => patterns[name])
-    if (!inputs.length) continue
-    const pattern = [
-      ...new Set(inputs.map(({ patterns }) => patterns[name])),
-    ].join('|')
+  const inputs = files
+    .map(({ path }) => ({ path, pattern: galleryCasePattern(path) }))
+    .filter(({ pattern }) => pattern)
+  if (inputs.length) {
+    const runner = galleryRunner
+    const pattern = [...new Set(inputs.map(({ pattern }) => pattern))].join('|')
     steps.push({
       command: 'node',
       args: [runner.file],
       env: { [runner.patternKey]: pattern },
       runner,
-      reason: `Run ${name} cases for ${inputs.map(({ path }) => path).join(', ')}.`,
+      reason: `Run gallery cases for ${inputs.map(({ path }) => path).join(', ')}.`,
     })
   }
   return steps
@@ -270,25 +254,22 @@ function previewUrl(runner) {
 
 async function browserEnv(runner) {
   const url = previewUrl(runner)
-  let available = false
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(1500) })
-    available = response.ok
-    await response.body?.cancel()
-  } catch {
-    // An unavailable preview falls back to a server owned by the runner.
-  }
+  const { findPreview } = await import('../examples/shared/browser/runner.mjs')
+  const preview = await findPreview(url, 'Component gallery', {
+    modulePath: '/gallery/Gallery.tsx',
+    sourcePath: 'packages/components/src/index.ts',
+  })
   console.log(
-    available
-      ? `Using preview ${url}.`
-      : `Starting a local server because ${url} did not answer successfully.`,
+    preview
+      ? `Using source preview ${preview}.`
+      : `Starting a local server. ${url} did not serve a source preview for this checkout.`,
   )
   return {
     NODE_ENV: 'development',
     BENCH_DISTRIBUTION: '',
     BENCH_DEVELOPMENT: '',
     ...runner.env,
-    [runner.urlKey]: available ? url : '',
+    [runner.urlKey]: preview ?? '',
   }
 }
 
@@ -322,7 +303,7 @@ async function main() {
     console.log(`   ${reason}`)
     if (runner)
       console.log(
-        `   Reuse ${previewUrl(runner)} if available. Otherwise start a local server.`,
+        `   Reuse ${previewUrl(runner)} if it serves this checkout in source mode. Otherwise start a local server.`,
       )
   }
   if (values['dry-run']) return 0

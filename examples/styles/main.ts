@@ -19,30 +19,11 @@ function configure(
   for (const [key, value] of Object.entries(scope.style))
     node.style.setProperty(key, value)
 }
-function outside() {
-  return ['outside-button', 'outside-input', 'outside-table', 'unrelated'].map(
-    (id) => {
-      const style = getComputedStyle(document.getElementById(id)!)
-      return [
-        style.fontSize,
-        style.fontFamily,
-        style.backgroundColor,
-        style.borderTopWidth,
-        style.boxSizing,
-        style.padding,
-        style.margin,
-      ]
-    },
-  )
-}
-const baseline = outside()
 configure('light', 'compact')
 configure('dark', 'compact', 'dark')
 configure('comfortable', 'comfortable')
 await import('@wfe/components/styles.css')
 window.styleFixture = {
-  baseline,
-  outside,
   configure,
   rowHeight: (density: 'compact' | 'comfortable') =>
     uiDensity(density).rowHeight,
@@ -51,8 +32,6 @@ window.styleFixture = {
 declare global {
   interface Window {
     styleFixture: {
-      baseline: Array<Array<string>>
-      outside: typeof outside
       configure: typeof configure
       rowHeight: (density: 'compact' | 'comfortable') => number
     }

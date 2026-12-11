@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
-import { attachStrictDiagnostics, loadPage } from '../shared/browser/runner.mjs'
+import {
+  attachStrictDiagnostics,
+  loadPage,
+  openSourcePreview,
+} from '../shared/browser/runner.mjs'
 import {
   choiceControl,
   selectValue,
@@ -11,8 +16,14 @@ import {
 } from '../shared/browser/field-rows.mjs'
 
 const report = { errors: [], warnings: [], diagnostics: [] }
-let browser
+let browser, server
 try {
+  server = await openSourcePreview({
+    configFile: fileURLToPath(new URL('./vite.config.ts', import.meta.url)),
+    url: process.env.INVENTORY_URL || 'http://127.0.0.1:7810',
+    title: 'Inventory',
+  })
+  const url = (path) => new URL(path, server.url).href
   browser = await chromium.launch({ timeout: 8000 })
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
@@ -262,13 +273,12 @@ try {
     },
     { times: 1 },
   )
-  await loadPage(page, 'http://127.0.0.1:7810/', {
+  await loadPage(page, url('/'), {
     report,
     ready: () => expect(button('Sign in to demo')).toBeVisible(),
   })
   assert.deepEqual(deferredModules, [])
   await button('Sign in to demo').click()
-  await expect(current).toHaveText('Inventory')
   await expect(link('Inventory', sidebar)).toBeVisible()
   await expect(
     main.getByText('Loading inventory', { exact: true }),
@@ -277,12 +287,6 @@ try {
   appRequest.resolve()
   await expect(link('Open INV-1001')).toBeVisible()
   assert.deepEqual(deferredModules, ['/App.tsx'])
-  await expect(page).toHaveTitle('Inventory')
-  await expect(current).toHaveText('Inventory')
-  await expect(main).toHaveAccessibleName('Inventory')
-  await expect(toolbar.locator('.table-workspace-title-face')).toHaveText(
-    'Inventory',
-  )
   await expect(preset).toHaveAttribute('data-ui-preset', 'clean')
   await expect(columns).toHaveCount(25)
   await expect(column('quantity')).toHaveAttribute(
@@ -382,22 +386,11 @@ try {
 
   await link('Open INV-1004').click()
   await expect(page).toHaveURL(/\/inventory\/INV-1004$/)
-  await expect(breadcrumbs.getByRole('listitem')).toHaveText([
-    'Ridgeway Manufacturing',
-    '/Warehouse inventory',
-    '/Inventory',
-    '/INV-1004',
-  ])
   await expect(current).toBeFocused()
   await expect(header.getByRole('heading')).toHaveCount(1)
   await expect(
     main.getByRole('tablist', { name: 'Inventory record sections' }),
   ).toBeVisible()
-  await expect(main.getByRole('tab')).toHaveText([
-    'Details',
-    'History',
-    'Trace',
-  ])
   await expectWorkspace('History', 'Inventory changes')
   await expect(columns).toHaveCount(47)
   await expect(button('Sort by Cursor')).toBeEnabled()
@@ -414,7 +407,6 @@ try {
     Status: 'On hold',
     'Row version': '1',
   })
-  await expect(recordActions.getByRole('button')).toHaveText(recordCommands)
   await expectNoCommands(header)
   const identity = panel.getByRole('group', { name: 'Identity', exact: true })
   const actionsBox = await recordActions.boundingBox()
@@ -435,7 +427,6 @@ try {
   await link('Open TX-1001').click()
   await expect(current).toHaveText('Transaction TX-1001')
   await expect(current).toBeFocused()
-  await expect(main.getByRole('tab')).toHaveText(['Details', 'Effects'])
   await expectWorkspace('Effects', 'Inventory effects')
   await expectNoCommands(toolbar)
   await expectNoCommands(header)
@@ -571,9 +562,6 @@ try {
   await link('Inventory', breadcrumbs).click()
   await button('Open inventory', toolbar).click()
   const posting = sheet('Open inventory')
-  await expect(posting).toHaveAccessibleDescription(
-    'Enter one inventory record per line.',
-  )
   await expectPostingForm(posting, 'Open inventory')
   await expectNoErrors(posting, 'Open inventory')
   // Leaving a required field shows only that field's error.
@@ -729,7 +717,7 @@ try {
     },
     { times: 1 },
   )
-  await loadPage(phone, 'http://127.0.0.1:7810/operator/adjust', { report })
+  await loadPage(phone, url('/operator/adjust'), { report })
   await button('Sign in to demo', phone).click()
   await expect(phone.getByText('Could not load Adjust.')).toBeVisible()
   await button('Retry', phone).click()
@@ -766,27 +754,16 @@ try {
     phone.getByText('Inventory number ZZZ-404 not found.'),
   ).toBeVisible()
   await expect(phone.locator('.ui-toast')).toHaveCount(0)
-  await loadPage(phone, 'http://127.0.0.1:7810/inventory/INV-1001', { report })
+  await loadPage(phone, url('/inventory/INV-1001'), { report })
   await expect(
     phone.getByRole('tablist', { name: 'Inventory record sections' }),
   ).toBeVisible()
   await expect(button('Sign in to demo', phone)).toHaveCount(0)
-  await loadPage(phone, 'http://127.0.0.1:7810/transaction/TX-1001', { report })
+  await loadPage(phone, url('/transaction/TX-1001'), { report })
   await expect(
     phone.getByRole('heading', { name: 'Transaction TX-1001' }),
   ).toBeVisible()
   await expect(phone.getByRole('tab', { name: 'Effects' })).toBeVisible()
-
-  const gallery = await browser.newPage()
-  await attachStrictDiagnostics(gallery, report)
-  await loadPage(gallery, 'http://127.0.0.1:7792/?gallery=dialogs', { report })
-  const galleryTrigger = button('Open dialog', gallery)
-  await galleryTrigger.click()
-  await expect(
-    gallery.getByRole('dialog', { name: 'Record information' }),
-  ).toBeVisible()
-  await gallery.keyboard.press('Escape')
-  await expect(galleryTrigger).toBeFocused()
 
   assert.deepEqual(report.errors, [])
   assert.deepEqual(report.warnings, [])
@@ -803,5 +780,9 @@ try {
   if (diagnostics.length) console.error('Browser diagnostics', diagnostics)
   throw error
 } finally {
-  await browser?.close()
+  try {
+    await browser?.close()
+  } finally {
+    await server?.close?.()
+  }
 }

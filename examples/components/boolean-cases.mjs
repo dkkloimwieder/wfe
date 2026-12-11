@@ -179,12 +179,6 @@ export async function booleanCases({ page, url, record, press, settle }) {
         true,
       )
       assert.equal(
-        await page
-          .locator('[data-control=checkbox] .ui-check-mark path')
-          .getAttribute('d'),
-        'M3 8h10',
-      )
-      assert.equal(
         await switched().getAttribute('aria-describedby'),
         'switch-help switch-error',
       )

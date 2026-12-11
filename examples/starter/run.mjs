@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
@@ -96,23 +95,11 @@ await withArtifactRun({ suite: 'starter' }, async (artifacts) => {
                 .click()
               await expect(theme).toHaveAttribute('data-ui-preset', preset)
               await expect(theme).toHaveAttribute('data-ui-mode', mode)
-              const screenshots = process.env.STARTER_SCREENSHOTS
-              const capture = (name) =>
-                screenshots &&
-                page.screenshot({
-                  path: join(
-                    screenshots,
-                    `starter-${preset}-${mode}-${width}-${name}.png`,
-                  ),
-                  animations: 'disabled',
-                })
-              await capture('appearance')
               await appearance.click()
               await expect(settings).toBeHidden()
               await expect(
                 page.getByRole('heading', { name: 'Project profile' }),
               ).toBeVisible()
-              await capture('project')
               await open('?screen=invalid&bindings=project')
               const alert = page.getByRole('alert')
               await expect(alert.locator('li')).toHaveCount(1)
@@ -123,7 +110,6 @@ await withArtifactRun({ suite: 'starter' }, async (artifacts) => {
                   () => document.documentElement.scrollWidth <= innerWidth,
                 ),
               )
-              await capture('invalid')
             }
           }
         }

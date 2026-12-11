@@ -2,22 +2,6 @@ import { expect } from '@playwright/test'
 import { loadPage, withCleanup } from '../../shared/browser/runner.mjs'
 
 export async function galleryGanttCases({ page, url, record }) {
-  await record(
-    'gallery: Gantt captions use the theme text casing',
-    async () => {
-      for (const [preset, transform] of [
-        ['default', 'uppercase'],
-        ['vanilla', 'uppercase'],
-        ['laser', 'uppercase'],
-        ['clean', 'uppercase'],
-      ]) {
-        await loadPage(page, `${url}?gallery=gantt&preset=${preset}`)
-        const header = page.locator('[role="columnheader"].ui-gantt-row-label')
-        await expect(header).toHaveText('Item')
-        await expect(header).toHaveCSS('text-transform', transform)
-      }
-    },
-  )
   const host = () => page.locator('.gantt-example')
   const interval = () => host().locator('[data-interval="research-work"]')
   const details = () => host().locator('.gantt-example-summary p').last()

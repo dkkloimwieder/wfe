@@ -190,10 +190,6 @@ await withArtifactRun(
               () => document.documentElement.scrollWidth <= innerWidth,
             ),
           ).toBe(true)
-          await page.screenshot({
-            path: `/tmp/wfe-tree-${suffix || 'source'}-${preset}-${width}.png`,
-            fullPage: true,
-          })
           await button('Toggle dark mode').click()
         }
         report.cases.push(`${preset}: light wide and dark narrow layout`)

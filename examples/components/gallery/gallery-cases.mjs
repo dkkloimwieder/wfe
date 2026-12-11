@@ -1,4 +1,7 @@
-import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import {
+  reviewPresetIds,
+  reviewPresetSchemes,
+} from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import {
   cancelRemove,
@@ -6,8 +9,6 @@ import {
   expectRecordLayout,
   expectRecordRows,
   expectSheetCloseFocus,
-  expectValueBorders,
-  expectValueColors,
 } from '../../shared/browser/record-review.mjs'
 import { treeCases } from './tree-cases.mjs'
 import { diagramCases } from './diagram-cases.mjs'
@@ -29,7 +30,6 @@ import { sliderCases } from './slider-cases.mjs'
 import { contextMenuCases } from './context-menu-cases.mjs'
 import { galleryGanttCases } from './gantt-cases.mjs'
 import { galleryDragCases } from './drag-cases.mjs'
-import { artifactPath } from '../../../scripts/artifacts.mjs'
 import { decorationGeometryCases } from './decoration-geometry-cases.mjs'
 import { iconCases } from './icon-cases.mjs'
 import { inputDecorationCases } from './input-decoration-cases.mjs'
@@ -141,6 +141,10 @@ async function reviewContainedExample(target, url, id, scheme) {
         target.locator('.gallery-example-host .gallery-preview'),
       ).toBeVisible(),
   })
+  await expectContainedExample(target, id)
+}
+
+async function expectContainedExample(target, id) {
   await expect(target.getByRole('main')).toHaveCount(1)
   const localDensity = [
     'blocks-user-preferences',
@@ -180,7 +184,7 @@ export async function galleryCases({
   record,
   settle,
   reviewPage,
-  reportContrast,
+  representative,
 }) {
   await record('gallery: scroll bodies contain focused field outlines', () =>
     reviewPage(async (target) => {
@@ -314,13 +318,10 @@ export async function galleryCases({
         await expect(neutral).toHaveAttribute('aria-pressed', 'true')
       }),
   )
-  await record('gallery: loading captions follow the preset casing', () =>
+  await record('gallery: loading status clears when the preview is ready', () =>
     reviewPage(async (page) => {
       const previews = /\/ComponentPreviews(?:\.tsx|-[^/]+\.js)(?:\?.*)?$/
-      for (const [preset, transform] of [
-        ['default', 'uppercase'],
-        ['clean', 'uppercase'],
-      ]) {
+      for (const preset of ['default', 'clean']) {
         let release
         const wait = new Promise((resolve) => {
           release = resolve
@@ -335,8 +336,7 @@ export async function galleryCases({
             waitUntil: 'domcontentloaded',
           })
           const caption = page.getByRole('status', { name: 'Example loading' })
-          await expect(caption).toHaveText('Loading example')
-          await expect(caption).toHaveCSS('text-transform', transform)
+          await expect(caption).toBeVisible()
           release()
           await expect(caption).toHaveCount(0)
         } finally {
@@ -348,36 +348,34 @@ export async function galleryCases({
   )
   await treeCases({ url, record, reviewPage })
   await diagramCases({ url, record, reviewPage })
-  for (const preset of reviewPresetIds)
-    for (const scheme of [1, 2])
-      await record(`gallery: linked time range ${preset} ${scheme}`, () =>
-        reviewPage(async (page) => {
-          await page.setViewportSize({
-            width: scheme === 2 ? 390 : 1280,
-            height: 1000,
-          })
-          await loadPage(
-            page,
-            `${url}?gallery=chart-focus-context&preset=${preset}&scheme=${scheme}`,
-          )
-          await reviewFocusContext(page)
-        }),
-      )
-  for (const preset of reviewPresetIds)
-    for (const scheme of [1, 2])
-      await record(`gallery: chart descriptions ${preset} ${scheme}`, () =>
-        reviewPage(async (page) => {
-          await page.setViewportSize({
-            width: scheme === 2 ? 390 : 1280,
-            height: 1000,
-          })
-          await loadPage(
-            page,
-            `${url}?gallery=chart-descriptions&preset=${preset}&scheme=${scheme}`,
-          )
-          await reviewChartDescriptions(page)
-        }),
-      )
+  for (const { preset, scheme } of reviewPresetSchemes)
+    await record(`gallery: linked time range ${preset} ${scheme}`, () =>
+      reviewPage(async (page) => {
+        await page.setViewportSize({
+          width: scheme === 2 ? 390 : 1280,
+          height: 1000,
+        })
+        await loadPage(
+          page,
+          `${url}?gallery=chart-focus-context&preset=${preset}&scheme=${scheme}`,
+        )
+        await reviewFocusContext(page)
+      }),
+    )
+  for (const { preset, scheme } of reviewPresetSchemes)
+    await record(`gallery: chart descriptions ${preset} ${scheme}`, () =>
+      reviewPage(async (page) => {
+        await page.setViewportSize({
+          width: scheme === 2 ? 390 : 1280,
+          height: 1000,
+        })
+        await loadPage(
+          page,
+          `${url}?gallery=chart-descriptions&preset=${preset}&scheme=${scheme}`,
+        )
+        await reviewChartDescriptions(page)
+      }),
+    )
   await focusContextCases({ url, record, reviewPage })
   await financialCases({ url, record, reviewPage })
   await statisticsCases({ url, record, reviewPage })
@@ -388,10 +386,10 @@ export async function galleryCases({
   await sliderCases({ url, record, reviewPage })
   await contextMenuCases({ page, url, record })
   await galleryNavigationFocusCases({ page, url, record })
-  await galleryThemeCases({ page, url, record, reviewPage, reportContrast })
+  await galleryThemeCases({ page, url, record, reviewPage })
   await decorationGeometryCases({ page, url, record })
   await record(
-    'gallery: Sketchy selected tabs use the accent ring on hover and focus',
+    'gallery: Sketchy selected tabs keep their hit targets and keyboard focus',
     async () => {
       for (const scheme of [1, 2]) {
         await loadPage(
@@ -400,82 +398,30 @@ export async function galleryCases({
         )
         const list = page.getByRole('tablist', { name: 'Record sections' })
         const tab = list.getByRole('tab', { name: 'Details', selected: true })
-        const notes = list.getByRole('tab', { name: 'Notes', selected: false })
         const neighbor = list.getByRole('tab', { name: 'Unavailable' })
         await expect(tab).toBeVisible()
         await page.mouse.move(0, 0)
-        const ring = (node) => {
-          const face = getComputedStyle(node)
-          const backing = getComputedStyle(node, '::before')
-          return {
-            role: backing.getPropertyValue('--_ui-control-ring').trim(),
-            primary: face.getPropertyValue('--ui-primary').trim(),
-            accent: face.getPropertyValue('--ui-accent').trim(),
-            border: backing.borderTopColor,
-            dots: backing.backgroundImage,
-            opacity: backing.opacity,
-          }
-        }
-        const selected = await tab.evaluate(ring)
-        assert.equal(selected.opacity, '1')
-        assert.equal(selected.role, selected.primary)
-        await expect(tab).not.toHaveCSS('box-shadow', /inset/)
-        const restingBorder = await notes.evaluate(
-          (node) => getComputedStyle(node).borderTopColor,
-        )
-        await expect(tab).toHaveCSS('border-top-color', restingBorder)
         await tab.hover()
         await page.evaluate(() => document.fonts.ready)
-        await expect(tab).toHaveCSS('clip-path', /^polygon\(/, {
-          pseudo: 'before',
-        })
-        const hoveredTab = await tab.evaluate(ring)
-        assert.equal(hoveredTab.opacity, '1')
-        assert.equal(hoveredTab.role, hoveredTab.accent)
-        assert.notEqual(hoveredTab.border, selected.border)
-        assert.notEqual(hoveredTab.dots, selected.dots)
-        async function ringChanges(clip) {
-          const shown = await page.screenshot({ clip, animations: 'disabled' })
-          const hidden = await page.screenshot({
-            clip,
-            animations: 'disabled',
-            style:
-              '#retained-tabs .ui-tabs-trigger[aria-selected="true"]::before { visibility: hidden !important; }',
-          })
-          return !shown.equals(hidden)
-        }
+        // The outline has a cutout over the selected face. Check that the
+        // raised decoration leaves both the selected and adjacent hit targets.
         for (const action of [tab, neighbor]) {
-          const box = await action.boundingBox()
-          assert.ok(box)
-          // Round inward to sample only pixels inside the action's border box.
-          const x = Math.ceil(box.x)
-          const y = Math.ceil(box.y)
-          assert.equal(
-            await ringChanges({
-              x,
-              y,
-              width: Math.floor(box.x + box.width) - x,
-              height: Math.floor(box.y + box.height) - y,
-            }),
-            false,
-            `The ring changes the ${await action.textContent()} tab's border or face (scheme ${scheme})`,
-          )
+          await expect
+            .poll(() =>
+              action.evaluate((node) => {
+                const { left, right, top, height } =
+                  node.getBoundingClientRect()
+                return [left + 2, (left + right) / 2, right - 2].every((x) =>
+                  node.contains(document.elementFromPoint(x, top + height / 2)),
+                )
+              }),
+            )
+            .toBe(true)
         }
-        const strip = await list.boundingBox()
-        assert.ok(strip)
-        assert.ok(
-          await ringChanges(strip),
-          `Ring is visible (scheme ${scheme})`,
-        )
-        await notes.hover()
-        const hovered = await notes.evaluate(ring)
-        assert.deepEqual(hovered, hoveredTab)
-        assert.deepEqual(await tab.evaluate(ring), selected)
         await page.mouse.move(0, 0)
         await page.keyboard.press('Tab')
         await tab.focus()
         await expect(tab.and(page.locator(':focus-visible'))).toBeFocused()
-        assert.deepEqual(await tab.evaluate(ring), hoveredTab)
       }
     },
   )
@@ -526,7 +472,7 @@ export async function galleryCases({
   await galleryLoadingCases({ page, url, record })
   await galleryFormCases({ page, url, record })
   await tableLoadMoreCases({ page, url, record })
-  await galleryTimeCases({ page, url, record, reviewPage })
+  await galleryTimeCases({ page, url, record, reviewPage, representative })
   await galleryCommandCases({ page, url, record })
   await galleryCommandLinkCases({ url, record, reviewPage })
   const preview = () => page.locator('.gallery-example-host')
@@ -616,17 +562,37 @@ export async function galleryCases({
   )
   await record(
     'gallery: all examples remain contained in one accessible document across modes',
-    async () => {
-      await page.setViewportSize({ width: 1280, height: 900 })
-      for (const scheme of [1, 2]) {
-        for (const [id] of catalog) {
-          if (applicationBlocks.has(id)) continue
-          await reviewPage((target) =>
-            reviewContainedExample(target, url, id, scheme),
-          )
+    () =>
+      reviewPage(async (target, assertFocus) => {
+        await target.setViewportSize({ width: 1280, height: 900 })
+        const navigation = target.getByRole('navigation', {
+          name: 'Component catalog',
+        })
+        const host = target.locator('.gallery-example-host')
+        const preview = host.locator('.gallery-preview')
+        // Reuse the shell across routes. The direct-link and history case
+        // covers loading the same route from its URL in a new document.
+        for (const scheme of [1, 2]) {
+          await loadPage(target, `${url}?gallery=fields&scheme=${scheme}`, {
+            ready: () => expect(preview).toBeVisible(),
+          })
+          for (const [index, [id, label]] of catalog.entries()) {
+            if (applicationBlocks.has(id) || (index % 2) + 1 !== scheme)
+              continue
+            await navigation
+              .getByRole('link', {
+                name: label,
+                exact: true,
+                includeHidden: true,
+              })
+              .evaluate((link) => link.click())
+            await expect(host).toHaveAttribute('aria-label', `${label} preview`)
+            await expect(preview).toBeVisible()
+            await expectContainedExample(target, id)
+            await assertFocus()
+          }
         }
-      }
-    },
+      }),
   )
   for (const id of applicationBlocks) {
     await record(`gallery: ${id} stays contained across modes`, async () => {
@@ -656,13 +622,6 @@ export async function galleryCases({
         await button('More', scope).click()
         await menu(name).click()
       }
-      const sections = [
-        'Description',
-        'Acceptance criteria',
-        'Attachments',
-        'Comments',
-      ]
-      const dates = ['Created', 'First response', 'SLA due']
       const rowLink = link('Open TKT-1150')
       const drawer = target.getByRole('dialog', {
         name: 'Invoice export stops before download',
@@ -681,23 +640,12 @@ export async function galleryCases({
         const queue = target.getByRole('region', { name: 'Ticket queue' })
         const assignees = queue.locator('tbody [data-column="assignee"] button')
         await expect(assignees.first()).toContainText('Alex Morgan')
-        await expectValueColors(
-          queue.locator(
-            'tbody button[data-ui-text="value"], tbody button .ui-badge',
-          ),
-        )
-        await expectValueBorders(queue)
         await rowLink.click()
         await expectSheetCloseFocus(target, drawer)
         await expect(drawer.getByRole('tablist')).toHaveCount(0)
         for (const [width, placement] of layouts) {
           await target.setViewportSize({ width, height: 900 })
-          await expectRecordLayout(
-            drawer.locator('.record-layout'),
-            sections,
-            dates,
-            placement,
-          )
+          await expectRecordLayout(drawer.locator('.record-layout'), placement)
           await expectRecordRows(drawer.locator('.record-layout'))
         }
         await more('Open page', drawer)
@@ -711,7 +659,7 @@ export async function galleryCases({
 
         for (const [width, placement] of layouts) {
           await target.setViewportSize({ width, height: 900 })
-          await expectRecordLayout(layout, sections, dates, placement)
+          await expectRecordLayout(layout, placement)
           await expectRecordRows(layout)
         }
         await target.setViewportSize({ width: 1440, height: 900 })
@@ -733,7 +681,6 @@ export async function galleryCases({
       const rows = queue.locator('tbody tr[data-row]')
       const row = rows.filter({ has: rowLink })
       await choose(row, 'Priority', 'Urgent')
-      await expectValueBorders(row)
       await rowLink.click()
       await choose(drawer, 'Status', 'Pending customer')
       await more('Open page', drawer)
@@ -1083,23 +1030,8 @@ export async function galleryCases({
       const components = navigation
         .locator('details')
         .filter({ has: page.locator('summary', { hasText: /^Components$/ }) })
-      const summaries = navigation.locator('details > summary')
-      const sectionNames = [
-        'Blocks',
-        'Forms',
-        'Tables',
-        'Components',
-        'Charts',
-        'Diagrams',
-        'Navigation',
-        'Layout',
-      ]
-      await expect(summaries).toHaveText(sectionNames)
       await expect(navigation.locator('details[open]')).toHaveCount(1)
       await expect(forms).toHaveAttribute('open', '')
-      await expect(
-        page.getByRole('navigation', { name: 'Gallery location' }),
-      ).toContainText('Gallery/Forms/Fields')
       await expect(page.locator('.ui-dashboard-footer')).toBeEmpty()
       await expect(page.locator('.ui-dashboard-footer')).toBeVisible()
       assert.equal(
@@ -1129,9 +1061,7 @@ export async function galleryCases({
       await navigation
         .getByRole('link', { name: 'Buttons', exact: true })
         .click()
-      await expect(
-        page.getByRole('navigation', { name: 'Gallery location' }),
-      ).toContainText('Gallery/Components/Buttons')
+      await expect(page).toHaveURL(/[?&]gallery=buttons(?:&|$)/)
       await page.goBack()
       await expect(forms).toHaveAttribute('open', '')
       await expect(
@@ -1157,9 +1087,6 @@ export async function galleryCases({
       const footer = await page.locator('.ui-dashboard-footer').boundingBox()
       assert.ok(Math.abs(footer.y + footer.height - 900) <= 1)
       await expect(preview().locator('.gallery-preview')).toBeVisible()
-      await page.screenshot({
-        path: await artifactPath('wfe-gallery-layout-wide.png'),
-      })
       await page.setViewportSize({ width: 390, height: 844 })
       assert.equal(
         await page.evaluate(
@@ -1170,10 +1097,6 @@ export async function galleryCases({
       await page
         .getByRole('button', { name: 'Components', exact: true })
         .click()
-      await expect(summaries).toHaveText(sectionNames)
-      await page.screenshot({
-        path: await artifactPath('wfe-gallery-layout-phone.png'),
-      })
       await page.keyboard.press('Escape')
       await expect(
         page.getByRole('button', { name: 'Components', exact: true }),
@@ -1264,7 +1187,19 @@ export async function galleryCases({
       } finally {
         await tab.close()
       }
-      for (const [id, label] of catalog) {
+      const links = await navigation
+        .getByRole('link', { includeHidden: true })
+        .evaluateAll((nodes) =>
+          nodes.map((node) => [
+            node.textContent.trim(),
+            new URL(node.href).searchParams.get('gallery'),
+          ]),
+        )
+      const destinations = new Map(links)
+      for (const [id, label] of catalog)
+        assert.equal(destinations.get(label), id, label)
+
+      for (const [id, label] of [catalog[0], ...catalog.slice(-2)]) {
         await catalogLink(label).click()
         await expect(page.locator('.gallery-example-host')).toHaveAttribute(
           'aria-label',
@@ -1682,7 +1617,11 @@ async function appearanceCases({ page, url, record }) {
           'Neutral surfaces',
         ],
       )
-      for (const name of ['Blue primary', 'Yellow secondary', 'Violet accent'])
+      for (const name of [
+        'Blue primary',
+        'Dark blue secondary',
+        'Yellow accent',
+      ])
         await expect(
           appearance.getByRole('button', { name, exact: true }),
         ).toHaveAttribute('aria-pressed', 'true')

@@ -275,7 +275,6 @@ try {
     await expectShapes(100_000)
     await page.getByRole('button', { name: 'Apply 100 changes' }).click()
     await expectShapes(100_010)
-    await page.screenshot({ path: '/tmp/wfe-sync-100k.png', fullPage: false })
   })
   await run('returning to 10,000 rows rebuilds both shapes', async () => {
     await page.getByRole('button', { name: '10,000 rows' }).click()
