@@ -10,6 +10,7 @@ Table and ReadOnlyTable enable drag selection, keyboard selection, and copy by d
 The selection uses displayed data rows and visible columns. Copy uses raw cell values as text.
 Pass `selection={false}` to use the browser's text selection.
 Pass a controller from `createTableSelection` to set your own copy text or selectable cells.
+Add the `cellSelection` feature from `table/cell-selection` to a table core.
 See the [cell selection guide](../../../../docs/tables.md#table-selection).
 
 ## Controlled pagination

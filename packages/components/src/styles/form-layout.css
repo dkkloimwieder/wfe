@@ -117,13 +117,14 @@
     overflow-wrap: anywhere;
   }
   :where([data-ui]) .ui-form-repeat-row > .ui-form-layout > .ui-form-grid {
-    /* Each field shares the control, help, and error tracks for its row. */
+    /* Each field shares the control, error, and help tracks for its row.
+       Errors sit directly under the control, and hints follow them. */
     grid-template-rows:
       [control] auto
-      [picker-help] auto
-      [field-help] auto
       [control-error] auto
       [field-error] auto
+      [picker-help] auto
+      [field-help] auto
       [row-error] auto;
     row-gap: 0;
 

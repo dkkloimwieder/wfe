@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
+/** Choose a saved view in the controls pane. The table header has no view picker. */
+export async function chooseSavedView(workspace, option) {
+  const header = workspace.locator('.table-workspace-header')
+  await expect(
+    header.getByRole('button', { name: /^Saved view / }),
+  ).toHaveCount(0)
+  const toggle = header.getByRole('button', {
+    name: 'Table controls',
+    exact: true,
+  })
+  const closed = (await toggle.getAttribute('aria-expanded')) !== 'true'
+  if (closed) await toggle.click()
+  await workspace
+    .getByRole('complementary', { name: 'Table controls', exact: true })
+    .getByRole('group', { name: 'Saved view', exact: true })
+    .getByRole('button', { name: /^Saved view / })
+    .click()
+  await workspace
+    .page()
+    .getByRole('option', { name: option, exact: true })
+    .click()
+  if (closed) await toggle.click()
+}
+
 export async function expectValueColors(values) {
   const entries = await values.evaluateAll((elements) =>
     elements.map((element) => {

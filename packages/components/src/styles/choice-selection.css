@@ -125,6 +125,9 @@
 
     &:where(.popup-option):focus-visible {
       outline-style: var(--ui-menu-option-outline, revert);
+      /* Keep the browser ring width, so the outline does not depend on which
+         rule supplies the focus state. */
+      outline-width: 1px;
     }
 
     &:is(:disabled, [data-disabled], [aria-disabled='true']) {

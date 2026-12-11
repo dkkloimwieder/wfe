@@ -132,6 +132,11 @@ Action and submit labels are optional and default to the operation ID.
 Explicit labels and existing table header-alias precedence remain unchanged.
 The field list defines display order unless named groups provide that order.
 Optional [form layout](forms.md#form-layout) metadata supplies named groups, columns, and field spans.
+An optional description title names the form and appears as its heading.
+Without a title, the form uses the description ID as its accessible name.
+Pass `aria-labelledby` with the ID of an existing heading, such as a Sheet title, to name the form from that element.
+The form then omits its own title heading and `aria-label`.
+A blank value is a configuration error. In development, FormView warns when an ID names no element.
 An application supplies one existing `FormContract<T>` from `@wfe/form`.
 That contract supplies accepted values, errors, pending state, reset, cancellation, and submission.
 Its original application bindings still own value acceptance, defaults, validation, and submission callbacks.
@@ -152,6 +157,7 @@ Use a custom field for decimal edits if the field type lists fixed string values
 Set an explicit empty policy for a number or decimal field that accepts `undefined` or `null`.
 If the field allows `undefined`, use `empty: 'undefined'`. If the field allows `null`, use `empty: 'null'`.
 If the field requires a string or number, the policy defaults to `empty: 'reject'`.
+A decimal field of type `string` can set `empty: 'blank'`. Empty text then stores `''` and shows no input error, so `bindings.validation` decides when a required value is missing.
 Invalid drafts block FormView submission before application validation.
 
 Decimal controls work in repeated rows. Read-only decimal fields show the accepted value through `FieldValue`.
@@ -201,6 +207,17 @@ EntryPanel forms retain their separate full-width `EntryPanelActions` layout.
 Applications handle asynchronous extra actions and supply their own pending or error presentation.
 Disabled and read-only bindings remain application decisions.
 A required flag supplies field semantics and does not replace application validation.
+
+Set `bindings.validation` to an accessor that returns `FormErrors` for the current values.
+FormView uses these errors to decide when each message shows:
+
+- A field error shows after the user leaves that field. Focus that moves to a popup outside the form or to a form action does not count.
+- Submit shows every field, row, and form error, focuses the first invalid field, and does not call the form.
+- A form error shows after a submit attempt, in the shared error alert above the form actions.
+- A successful submission hides the messages again until the user leaves a field or submits.
+
+Errors that `validate` or `onSubmit` returns show at once and take precedence over bound errors for the same field.
+Put each message on the field that the user must change. Use the form error only for a problem that belongs to no field.
 
 #### Tables
 
@@ -356,6 +373,7 @@ Read the [tile guide](display.md#status-tiles) and [example](../examples/README.
 Fields and columns accept the shared `ValueFormat` names through `format`.
 These include `date`, `datetime`, `boolean-symbol`, and `short-hash`.
 Optional `formatOptions` supplies `locale`, `dateFormat`, `timeFormat`, and `timeZone` through the existing shared contract.
+Fields and detail fields also accept `align` with `start` or `end` for the value display. Numbers and number formats align at the end without it.
 Runtime descriptions reject unknown configuration keys and nontext configuration values.
 Date-only values retain their calendar day. Datetime values use the configured zone, with UTC as the default.
 The `browser` zone resolves after hydration through the existing timezone helper.

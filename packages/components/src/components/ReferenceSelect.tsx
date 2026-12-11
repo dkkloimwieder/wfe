@@ -40,6 +40,8 @@ const referenceSelectMessages: Readonly<Required<ReferenceSelectMessages>> = {
 }
 
 const noSelection: readonly ReferenceSelectOption[] = []
+// Unmeasured rows use this height, so the list end can move by a few pixels.
+const rowEstimate = 32
 
 export type ReferenceSelectProps<Multiple extends boolean = false> = {
   options: readonly ReferenceSelectOption[]
@@ -408,7 +410,7 @@ function ReferenceList(props: {
       return keys()
     },
     getScrollElement: () => viewport ?? null,
-    estimateSize: () => 32,
+    estimateSize: () => rowEstimate,
     initialRect: { width: 0, height: 320 },
   })
   const optionId = (index: number) =>
@@ -429,7 +431,7 @@ function ReferenceList(props: {
   function loadAtEnd(node: HTMLDivElement) {
     if (
       node.clientHeight > 0 &&
-      node.scrollHeight - node.scrollTop - node.clientHeight <= 1
+      node.scrollHeight - node.scrollTop - node.clientHeight < rowEstimate
     )
       props.onLoadMore()
   }
@@ -471,19 +473,27 @@ function ReferenceList(props: {
             return (
               <Show when={items().getItem(key)}>
                 {(item) => (
-                  <Combobox.Item
-                    as="div"
-                    id={optionId(item().index)}
-                    item={item()}
+                  // The row contains the option spacing, so its measured
+                  // height is the full row pitch.
+                  <div
+                    class="popup-virtual-row"
                     ref={(node) => (element = node)}
-                    onMouseDown={(event) => {
-                      if (props.keepInputFocus && event.button === 0)
-                        event.preventDefault()
-                    }}
                   >
-                    <Combobox.ItemLabel>{item().textValue}</Combobox.ItemLabel>
-                    <Combobox.ItemIndicator />
-                  </Combobox.Item>
+                    <Combobox.Item
+                      as="div"
+                      id={optionId(item().index)}
+                      item={item()}
+                      onMouseDown={(event) => {
+                        if (props.keepInputFocus && event.button === 0)
+                          event.preventDefault()
+                      }}
+                    >
+                      <Combobox.ItemLabel>
+                        {item().textValue}
+                      </Combobox.ItemLabel>
+                      <Combobox.ItemIndicator />
+                    </Combobox.Item>
+                  </div>
                 )}
               </Show>
             )

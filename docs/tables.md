@@ -273,7 +273,7 @@ Use `ReadOnlyTable.pagination` for application-supplied page availability, count
 
 For server results, use manual processing. Handle sort and filter requests in the application. Use `clientPagination` for the rows already in the controller. It uses zero-based pages and a list of positive page sizes.
 
-Supply `views` to show a saved view picker in the table header. Open the controls pane to find a second picker beside View actions. The pane starts closed by default. It keeps its open or closed state when you switch views. A version 1 snapshot stores table settings such as column order and pane placement. The placement selector is the last control in the pane.
+Supply `views` to add a saved view picker and View actions to the controls pane. The pane starts closed by default. It keeps its open or closed state when you switch views. A version 1 snapshot stores table settings such as column order and pane placement. The placement selector is the last control in the pane.
 
 ReadOnlyTable captures table state and accepts hooks for extra criteria and formatting. For TableWorkspace, supply capture and restore callbacks. Users can select system views and set them as defaults. Rename and Delete apply to user views. Save view becomes available after a user changes a user view.
 
@@ -551,6 +551,8 @@ The default converts raw cell values to text and copies null or undefined values
 ### Import
 
 Import `Table`, `ReadOnlyTable`, or `createTableSelection` from `@wfe/components/table`.
+A table core has no cell selection by default. Import `cellSelection` from `@wfe/components/table/cell-selection` and add it to the core features.
+Set `controls: true` to add the selection section to the controls pane and the selection count to the footer, as ReadOnlyTable does. For example, pass `features: [controlsPane(), cellSelection({ controls: true })]` to `createTableCore`.
 
 ### Custom selection
 
@@ -619,6 +621,7 @@ The application decides whether hidden, filtered, or unloaded records remain eli
 For example, selecting record B for an application action can coexist with a copied cell range from record A.
 Clearing the copied range leaves B selected. Clearing `rowSelection` leaves A's copied range intact.
 `createTableSelection.selectRow()` selects cells for copying. It does not call a row's `toggleSelected()` method.
+For the browser Copy command, a cell range selects a hidden copy of the selected cell text next to the table. The visible row text between the cells is not selected. The copy event still writes the logical text of the whole range.
 
 ### Application ownership
 

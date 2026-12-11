@@ -135,11 +135,29 @@
   block-size: var(--ui-disclosure-height);
 }
 
-/* Choice lists */
+/* The list height adds the option spacing to a length. The registration reads
+   a unitless 0 as a length, so the sum stays valid for any token value. */
+@property --ui-option-margin-y {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* Choice lists. The option spacing sits above each option and at the list
+   end, so Select and the virtual ReferenceSelect list share one geometry. */
 [data-ui-tokens] .popup-listbox {
   scroll-padding: var(--ui-listbox-padding, auto);
+  padding-block-end: var(--ui-option-margin-y, 0);
+  /* Ten rows with their spacing fit before the list scrolls. */
+  max-height: calc(
+    10 * (var(--ui-row-height, 32px) + var(--ui-option-margin-y)) +
+      var(--ui-option-margin-y)
+  );
 }
-[data-ui-tokens] :is(.popup-option, .ui-tree-item) {
+[data-ui-tokens] .popup-option {
+  margin-block: var(--ui-option-margin-y, 0) 0;
+}
+[data-ui-tokens] .ui-tree-item {
   margin-block: var(--ui-option-margin-y, 0);
 }
 
@@ -163,7 +181,18 @@
       :not(.popup-trigger, .ui-dashboard-divider-toggle)
     ),
     .choice-toggle,
-    .ui-context-trigger,
+    /* A context area that wraps controls is not an action itself. */
+    .ui-context-trigger:where(
+        :not(
+            :has(
+              .ui-button,
+              [data-ui-control-surface],
+              [data-ui-action],
+              a[href],
+              table
+            )
+          )
+      ),
     .ui-breadcrumbs-link,
     .ui-dashboard-menu > a,
     .ui-dashboard-navigation a[href],
@@ -178,6 +207,7 @@
   --_ui-action-hover: 0 0 transparent;
   --_ui-action-hover-fill: none;
   --_ui-action-open: 0 0 transparent;
+  --_ui-action-invalid: 0 0 transparent;
   --_ui-action-decoration-opacity: 0;
   --_ui-menu-action-fill: initial;
   --_ui-menu-action-state-text: initial;
@@ -282,6 +312,8 @@
         [aria-selected='true'],
         [aria-current='page'],
         [data-ui-active='true'],
+        :where(details[data-ui-active='true']:not(.ui-sidebar-group-panel))
+          > summary,
         :where(
           :is(.ui-dashboard-menu > a, .ui-dashboard-navigation a[href]):is(
             [aria-current]:not([aria-current='false'], [aria-current='']),
@@ -341,13 +373,19 @@
         [aria-current='page'],
         [data-ui-active='true'],
         :where(details[data-ui-active='true']:not(.ui-sidebar-group-panel))
-          > summary
+          > summary,
+        :where(
+          [aria-invalid='true'],
+          [data-invalid],
+          .ui-toggle-group[data-invalid] *
+        )
       ) {
         box-shadow: var(
           --_ui-menu-action-shadow,
           var(--_ui-action-selected),
           var(--_ui-action-hover),
-          var(--_ui-action-open)
+          var(--_ui-action-open),
+          var(--_ui-action-invalid)
         );
       }
 
@@ -371,6 +409,8 @@
         .ui-toggle-group[data-invalid] *
       ) {
         border-color: var(--ui-error, #9d251e);
+        /* A borderless preset marks the error with a shadow instead. */
+        --_ui-action-invalid: var(--ui-action-invalid-shadow, 0 0 transparent);
 
         &.ui-toggle-button[aria-pressed='true']:not(
             :disabled,
@@ -482,14 +522,17 @@
       color: var(--ui-disabled-text, #919191);
       background-color: var(
         --_ui-field-surface,
-        var(--ui-field-rest-fill, var(--ui-muted-surface, #fcfcfd))
+        var(
+          --ui-field-rest-fill,
+          var(--_ui-field-layer-fill, var(--ui-muted-surface, #fcfcfd))
+        )
       );
     }
 
     &:is([data-readonly], :has(:is(input, textarea)[readonly])) {
       background-color: var(
         --ui-field-rest-fill,
-        var(--ui-muted-surface, #fcfcfd)
+        var(--_ui-field-layer-fill, var(--ui-muted-surface, #fcfcfd))
       );
       --_ui-field-inset: var(
         --ui-state-readonly-shadow,
@@ -539,7 +582,10 @@
     .filter-input,
     .choice-control
   ) {
-  background-color: var(--ui-field-rest-fill, var(--ui-control-surface));
+  background-color: var(
+    --ui-field-rest-fill,
+    var(--_ui-field-layer-fill, var(--ui-control-surface))
+  );
 }
 
 :where([data-ui-tokens])
@@ -683,6 +729,11 @@
     &:is([data-disabled], [aria-disabled='true']) {
       color: var(--ui-disabled-text, #919191);
       border-color: var(--ui-disabled-border, #f0f0f0);
+
+      /* A borderless thumb shows the disabled state with its fill. */
+      &:where(.ui-slider-thumb) {
+        --_ui-slider-thumb-fill: var(--ui-slider-disabled-thumb-fill);
+      }
     }
 
     &:is([data-readonly], [aria-readonly='true']) {

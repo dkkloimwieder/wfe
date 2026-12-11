@@ -47,10 +47,15 @@
   --ui-flat-control-border-width: initial;
   --ui-field-rest-fill: initial;
   --ui-field-hover-surface: initial;
+  --ui-field-rest-tint: initial;
+  --ui-field-hover-tint: initial;
   --ui-field-child-fill: initial;
   --ui-field-error-text: initial;
   --ui-slider-thumb-fill: initial;
   --ui-slider-invalid-thumb-fill: initial;
+  --ui-slider-disabled-thumb-fill: initial;
+  --ui-action-invalid-shadow: initial;
+  --ui-field-open-fill: initial;
   --ui-file-drag-outline: initial;
   --ui-field-invalid-underline: initial;
   --ui-column-header-divider-width: initial;
@@ -116,13 +121,13 @@
   --ui-primary-dark: #4dabf7;
   --ui-on-primary-light: #ffffff;
   --ui-on-primary-dark: #000000;
-  --ui-secondary-light: #1971c2;
-  --ui-secondary-dark: #4dabf7;
+  --ui-secondary-light: #1864ab;
+  --ui-secondary-dark: #339af0;
   --ui-on-secondary-light: #ffffff;
   --ui-on-secondary-dark: #000000;
-  --ui-accent-light: #1971c2;
-  --ui-accent-dark: #4dabf7;
-  --ui-on-accent-light: #ffffff;
+  --ui-accent-light: #fcc419;
+  --ui-accent-dark: #ffe066;
+  --ui-on-accent-light: #000000;
   --ui-on-accent-dark: #000000;
   --ui-primary: var(--ui-primary-light);
   --ui-on-primary: var(--ui-on-primary-light);
@@ -404,7 +409,7 @@
   --ui-disclosure-width: 12px;
   --ui-disclosure-height: 16px;
   --ui-listbox-padding: initial;
-  --ui-option-margin-y: 0;
+  --ui-option-margin-y: 0px;
 }
 
 /* Plain presentation, dark mode */
@@ -620,17 +625,17 @@
 
 /* Clean */
 :where([data-ui-tokens][data-ui-preset='clean']) {
-  --ui-surface-1: #dcdcdb;
+  --ui-surface-1: #eeeeed;
   --ui-surface-2: #ffffff;
   --ui-surface-3: #fafafa;
-  --ui-surface-4: #efefed;
-  --ui-secondary-light: #145b9d;
-  --ui-secondary-dark: #4dabf7;
+  --ui-surface-4: #f4f4f3;
+  --ui-secondary-light: #1864ab;
+  --ui-secondary-dark: #339af0;
   --ui-on-secondary-light: #ffffff;
   --ui-on-secondary-dark: #000000;
-  --ui-accent-light: #145b9d;
-  --ui-accent-dark: #4dabf7;
-  --ui-on-accent-light: #ffffff;
+  --ui-accent-light: #fcc419;
+  --ui-accent-dark: #ffe066;
+  --ui-on-accent-light: #000000;
   --ui-on-accent-dark: #000000;
   --ui-canvas-surface: var(--ui-surface-1);
   --ui-main-surface: var(--ui-canvas-surface);
@@ -677,12 +682,15 @@
   --ui-control-border: var(--_ui-forced-control-border-color, #737373);
   --ui-inline-action-border-width: 0px;
   --ui-flat-control-border-width: 0px;
-  --ui-field-rest-fill: rgb(0 0 0 / 9%);
-  --ui-field-hover-surface: rgb(0 0 0 / 14.46%);
+  --ui-field-rest-tint: #000 9%;
+  --ui-field-hover-tint: #000 14.46%;
   --ui-field-child-fill: transparent;
   --ui-field-error-text: #a60020;
   --ui-slider-thumb-fill: var(--ui-control-border);
   --ui-slider-invalid-thumb-fill: var(--ui-error);
+  --ui-slider-disabled-thumb-fill: var(--ui-disabled-border);
+  --ui-action-invalid-shadow: var(--ui-field-invalid-underline);
+  --ui-field-open-fill: var(--ui-inline-action-pressed-fill);
   --ui-file-drag-outline: var(--ui-focus-width) solid var(--ui-focus-ring);
   --ui-field-invalid-underline: inset 0 -2px var(--ui-error);
   --ui-column-header-divider-width: var(--_ui-forced-border-width, 0px);
@@ -758,7 +766,7 @@
   --ui-focus-ring: var(--ui-text);
   --ui-gantt-resize-focus: var(--ui-focus-ring);
   --ui-focus-width: 2px;
-  --ui-error: #d60020;
+  --ui-error: #c2001d;
   --ui-warning-border: #a48a49;
   --ui-overlay: rgb(250 250 250 / 72%);
   --ui-popup-shadow:
@@ -785,8 +793,8 @@
   --ui-chart-series-3: #4dabf7;
   --_ui-clean-border-color: #3f3f3f;
   --ui-action-hover-overlay: rgb(255 255 255 / 8%);
-  --ui-field-rest-fill: rgb(255 255 255 / 10%);
-  --ui-field-hover-surface: rgb(255 255 255 / 17.2%);
+  --ui-field-rest-tint: #fff 10%;
+  --ui-field-hover-tint: #fff 17.2%;
   --ui-field-error-text: initial;
   --ui-action-pressed-overlay: rgb(255 255 255 / 13%);
   --ui-badge-success-text: var(--ui-success);
@@ -797,6 +805,11 @@
   --ui-error: #ec7a72;
   --ui-overlay: rgb(10 10 10 / 72%);
   --ui-popup-shadow: 0 2px 4px -1px #0008, 0 9px 22px -6px #000c;
+}
+
+/* Clean, light mode */
+:where([data-ui-tokens][data-ui-preset='clean'][data-ui-mode='light']) {
+  --ui-success: #336b47;
 }
 
 /* Clean default primary */

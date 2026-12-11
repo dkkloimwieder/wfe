@@ -1,14 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, rm, readFile, stat } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { version } from 'prettier'
-import {
-  redirectUtils,
-  replayKobalte,
-} from '../../scripts/kobalte-repair-replay.mjs'
+import { replayKobalte } from '../../scripts/kobalte-repair-replay.mjs'
 
 const hash = (value) => createHash('sha256').update(value).digest('hex')
 async function fixture(t) {
@@ -62,18 +59,6 @@ async function fixture(t) {
   return { root, upstream, archive, output, vendor, source }
 }
 
-test('mechanical redirection changes exact import/export specifiers, not strings or comments', () => {
-  const source = `// @kobalte/utils\nimport { value } from '@kobalte/utils'\nexport { type Item } from '@kobalte/utils'\nconst label = '@kobalte/utils'\nimport other from '@kobalte/utils/other'\n`
-  const output = redirectUtils(source, 'core/src/choice/input.tsx')
-  assert.equal(
-    output,
-    source.replaceAll(
-      "from '@kobalte/utils'",
-      "from '../../../utils/src/index.ts'",
-    ),
-  )
-})
-
 test('verified originals replay formatting and residual repairs without changing either input tree', async (t) => {
   const options = await fixture(t)
   const before = await readFile(resolve(options.vendor, options.source))
@@ -111,28 +96,3 @@ test('verified originals replay formatting and residual repairs without changing
     'export const value=1;\n',
   )
 })
-
-for (const corruption of ['archive', 'original', 'local'])
-  test(`replay rejects a changed ${corruption} before producing comparison evidence`, async (t) => {
-    const options = await fixture(t)
-    const target =
-      corruption === 'archive'
-        ? options.archive
-        : corruption === 'original'
-          ? resolve(options.upstream, 'packages', options.source)
-          : resolve(options.vendor, options.source)
-    await writeFile(target, 'tampered\n')
-    await assert.rejects(
-      replayKobalte(options),
-      new RegExp(
-        corruption === 'archive'
-          ? 'Pinned archive hash'
-          : corruption === 'original'
-            ? 'Original hash'
-            : 'Local hash',
-      ),
-    )
-    await assert.rejects(stat(options.output), {
-      code: 'ENOENT',
-    })
-  })

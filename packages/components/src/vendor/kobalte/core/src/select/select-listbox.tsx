@@ -75,8 +75,8 @@ export function SelectListbox<
       virtualized={context.isVirtualized()}
       autoFocus={context.autoFocus()}
       shouldSelectOnPressUp
-      shouldFocusOnHover
-      pointerHoverEnabled={context.isOpen()}
+      allowsDifferentPressOrigin
+      shouldFocusOnHover={context.isOpen()}
       shouldFocusWrap={context.shouldFocusWrap()}
       disallowTypeAhead={context.disallowTypeAhead()}
       aria-labelledby={context.listboxAriaLabelledBy()}

@@ -573,6 +573,8 @@
 :where([data-ui])
   .ui-dashboard-navigation:has(> .ui-sidebar-group, > .ui-sidebar-group-panel) {
   --_ui-sidebar-gap: var(--ui-control-padding-y, 4px);
+  /* The rail edges equal the section gap. Section decoration fits in it. */
+  --_ui-scroll-decoration-clearance: 0px;
   --_ui-dashboard-drawer-display: flex;
   flex-direction: column;
   --_ui-scroll-padding: var(--_ui-sidebar-gap);

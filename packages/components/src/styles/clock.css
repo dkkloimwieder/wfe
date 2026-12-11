@@ -87,7 +87,8 @@
   inline-size: 100%;
   min-inline-size: 0;
   text-align: center;
-  font-size: var(--ui-heading-font-size, 14px);
+  /* The hour and minute inputs use the field font size. */
+  font-size: var(--ui-font-size, 12px);
   font-variant-numeric: tabular-nums;
 }
 :where([data-ui]) .ui-time-clock-unit[data-active] input {

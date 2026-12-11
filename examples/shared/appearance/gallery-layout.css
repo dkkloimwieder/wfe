@@ -115,6 +115,10 @@ body[data-gallery-page] {
 .gallery-preview[data-gallery-fill] {
   padding: 0;
 }
+/* Actions above a fill table keep room for their decoration. */
+.gallery-table > .example-actions {
+  padding: var(--ui-gap, 8px);
+}
 .gallery-table,
 .gallery-example-fill {
   display: flex;

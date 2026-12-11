@@ -1,5 +1,5 @@
 :where([data-ui]).ui-file-input {
-  --_ui-file-input-fill: var(--ui-field-rest-fill);
+  --_ui-file-input-fill: var(--ui-field-rest-fill, var(--_ui-field-layer-fill));
   position: relative;
   display: grid;
   gap: var(--ui-gap, 8px);
@@ -62,7 +62,10 @@
   :where([data-ui]).ui-file-input[data-dragging] {
     --_ui-file-input-fill: var(
       --ui-field-hover-surface,
-      var(--ui-field-rest-fill)
+      var(
+        --_ui-field-layer-hover,
+        var(--ui-field-rest-fill, var(--_ui-field-layer-fill))
+      )
     );
     outline: var(--ui-file-drag-outline, none);
     outline-offset: var(--ui-focus-offset, 0px);

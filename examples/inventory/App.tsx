@@ -7,12 +7,11 @@ import {
   Switch,
 } from 'solid-js'
 import { EmptyState } from '@wfe/components/display'
-import { DashboardHeaderActions } from '@wfe/components/dashboard'
 import { ChunkBoundary, ChunkLoading, inventoryChunk } from './ChunkBoundary'
 import { PostingDrawer } from './PostingDrawer'
 import { operatorPages } from './routes'
 import type { Navigate, Route } from './routes'
-import { InventoryTable, PostingActions, TransactionsTable } from './Tables'
+import { InventoryTable, TransactionsTable } from './Tables'
 import type { OpenPosting } from './Tables'
 import { createInventory, delayedRead } from './store'
 
@@ -66,21 +65,6 @@ export function App(props: {
 
   return (
     <>
-      <Show when={canRead() && route().type === 'record'}>
-        <DashboardHeaderActions>
-          <div class="inventory-record-actions">
-            <Show when={activeRecord()}>
-              {(row) => (
-                <PostingActions
-                  recordPage
-                  rows={[row()]}
-                  openPosting={openPosting}
-                />
-              )}
-            </Show>
-          </div>
-        </DashboardHeaderActions>
-      </Show>
       <Switch fallback={<EmptyState>Page not found.</EmptyState>}>
         <Match when={!canRead()}>
           <EmptyState>You do not have access to inventory.</EmptyState>

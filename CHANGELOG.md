@@ -1,5 +1,55 @@
 # Changelog
 
+## v0.0.21 (2026-12-11)
+
+- Toasts use a close icon button in the upper corner. The icon is neutral at rest and uses the hover color on hover and keyboard focus.
+- Pass a nonblank `aria-labelledby` to `FormView` to name the form from an existing heading, such as a Sheet title. The form then shows no title heading of its own. A blank value is a configuration error. In development, an ID that names no element shows a warning.
+- Each inventory posting form takes its name from its Sheet title.
+- Find the saved view picker and view actions only in the table controls pane. The table header no longer shows a view picker.
+- `TablePaneViews` no longer has `toolbar`, and `actions` is required. A custom `bindViews` feature from `TableFeatureSlots` no longer renders content in the table header.
+- Table headers give their actions the free width and place the title at the end, with or without saved views.
+- `ReferenceSelect` and `Select` lists share one option spacing rule, so both have the same row pitch and edge spacing. `ReferenceSelect` measures that spacing as part of each row, so keyboard focus and the list end use the real row positions. The next page loads when you scroll to within one row of the list end.
+- Sidebar rails with section groups keep edges equal to the section gap in decorated presets.
+- Select and reference lists fit 10 rows with their option spacing before they scroll.
+- `LogViewport` and other measured virtual lists keep the visible row in place when rows above it measure after older rows load.
+- In the light Clean preset, success and error text use darker colors (`#336b47` and `#c2001d`) that keep 4.5:1 contrast on the Clean canvas.
+- In the light Clean preset, the main background is lighter. Surface 1 changes from `#dcdcdb` to `#eeeeed`.
+- In the light Clean preset, surface 4 changes from `#efefed` to `#f4f4f3`. Row hover, selected rows, menu items, the selected sidebar link and disabled fills use this color. It stays between the white panes and the main background.
+- Clean fields paint an opaque fill. Each field mixes the `--ui-field-rest-tint` and `--ui-field-hover-tint` colors into the surface of its own layer, such as the content, a pane, a popup or a Sheet. The field keeps the same contrast on every layer, and no layer shows through it. Clean no longer sets `--ui-field-rest-fill` or `--ui-field-hover-surface`. Set them to use one fill on every layer.
+- In decorated presets, table header action rings tilt like other action rings.
+- In decorated presets, every ring paints whole and on top. A shown ring rises above its neighbors, with its own face cut out. The theme measures each tilted ring and pulls in only the sides that a clipping edge or a painted layer would cut or cover, such as a cell, a sticky header, a band, a scroll area or a drawer edge. It measures again after layout, content and scroll changes, and on hover and focus.
+- In decorated presets, menu items, options, sidebar links and buttons inside fields use the same tilted ring as buttons. A context trigger that wraps other controls gets no ring and does not light the fields inside it.
+- In decorated presets, the tilt moves the side of a tall ring by at most 1px and the end of a wide ring by at most 3px, so large rings fit the gap around them. Buttons and one-line fields keep their tilt. Sidebar section rings extend 2px past the section, inside the 4px rail.
+- In decorated presets, the time clock face shows a round ring on hover and focus. Event calendar dates, row detail toggles and diagram node titles fill their cell or node, so they show a flat ring inside it, as small calendar days do.
+- In decorated presets, a fieldset section ring covers the whole fieldset when the fieldset is taller than its content. A ring whose control is out of view keeps its full size until the control shows again.
+- In decorated presets, an entry panel of content size keeps 8px of room around its surface for the surface ring.
+- In decorated presets, hover and keyboard focus show the ring in the accent color, and a selected or pressed control, such as a toggle or the current tab, shows it in the primary color without an extra box outline. Hover and focus take precedence over selection. A checked table row shows no ring at rest.
+- The default accent color is Yellow and the default secondary color is Dark blue. The example apps use the same defaults.
+- Kobalte sources update from 2.0.0-alpha.4 to `@kobalte/core` 2.1.0 and Utils 2.0.0. Local repairs that 2.1.0 now covers are removed, such as the read-only Select trigger, Menu and Select hover focus, collection focus and scrolling, and Combobox announcements.
+- Run `pnpm check:changed` to check only changed files: formatting, lint, related unit tests, the package type check and the matching browser cases. Add `--dry-run` to print the plan.
+- The unit and Node test suites keep one short test per public behavior. They drop from about 1,700 tests in 251 files to about 115 tests in 35 files.
+- Read-only field values and native selects center one line of text in the control height, as inputs do.
+- Set `bindings.validation` on `FormView` to supply errors from the current values. A field shows its error after the user leaves the field or tries to submit. Submit shows every error, focuses the first invalid field, and does not call the form. Form-level errors use the shared error alert.
+- Set `empty: 'blank'` on a decimal field of type `string` to store empty text as `''` without an input error.
+- Inventory posting forms require a reason, a business time, and the action value. Each error shows under its field after the user leaves the field or presses Post. Quantities start blank.
+- In the Clean preset, an open field and the summary of an active collapsible section show the pressed fill. An invalid toggle group shows the field error underline, and a disabled slider thumb uses the disabled fill.
+- In `NumberInput` and `DecimalInput`, Escape restores a changed draft first. If there is no draft to restore, Escape reaches the parent, for example to close a table filter popover.
+- Set `controls: true` on the `cellSelection` feature to add the selection section to the controls pane and the selection count to the footer. A table core registers `cellSelection` to draw cell selection on drag.
+- The inventory, transaction, effects, and posting preview tables use cell selection again. A drag draws the selection outline and no longer selects page text.
+- Inventory record actions appear at the top of the Details tab. The app header and the History, Trace, and Effects tables no longer show posting commands. Open inventory appears only on the Inventory table.
+- Trace inventory runs the trace before the table controls open. A status after the button names the result, or says that no related records were found. Trace shows the traced record first and then records by distance, with Depth and Direction after Inventory number.
+- In the plain presets, a framed field such as an input with buttons, a number input or a date picker has the same height as a select or a value display. The frame border is part of the control height.
+- A `Select` trigger inside a compound control, such as a table filter field, is a part of that control. Only the outer frame paints the field border and decoration.
+- A field error sits directly under its control. Help text, such as the time zone of a date and time picker, follows the error. Repeated rows use the same order.
+- `NumberInput` and `DecimalInput` align their value at the end. `FieldValue` aligns numbers and number formats at the end, and its new `align` prop sets the alignment. Set `align` on a generator field or detail field to align its value display.
+- A cell range selects a hidden copy of the selected cell text for the browser Copy command. It no longer selects the visible text of the rows between the cells.
+- In the plain presets, sidebar links keep 4px from the section edges and 4px between links. The link text lines up with the section title.
+- Breadcrumbs line up the first crumb with a plain page title.
+- Clock hour and minute inputs use the field font size.
+- The table page size select has the table control height in every preset.
+- The issue tracker record page shows a breadcrumb trail. New issue and inline edit forms show a field error for an empty title instead of the browser message.
+- An unknown inventory number on an operator screen is an error on the scan field instead of a notification.
+
 ## v0.0.20 (2026-12-09)
 
 - Import `createTableCore` and `DisplayTable` from `@wfe/components/table/core` for display-only tables.

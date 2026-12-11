@@ -91,6 +91,16 @@
   min-width: 0;
   text-align: center;
 }
+/* Table header actions use the free width, and the title sits at the end. */
+:where([data-ui]) .table-workspace > .table-workspace-header {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+:where([data-ui])
+  .table-workspace
+  > .table-workspace-header
+  > .table-workspace-title {
+  max-inline-size: 40vw;
+}
 :where([data-ui]) .table-workspace-title-face {
   height: var(--ui-control-height, 32px);
   max-width: 100%;
@@ -884,6 +894,11 @@
   width: auto;
   flex: none;
 }
+/* The page size select has the table control height in every preset. */
+:where([data-ui]) .table-pagination .table-page-size {
+  block-size: var(--ui-table-control-height, 26px);
+  padding-block: 0;
+}
 
 :where([data-ui]) .table-page-previous {
   transform: rotate(180deg);
@@ -905,12 +920,6 @@
   outline: none;
 }
 
-:where([data-ui]) .table-workspace[data-table-views] > .table-workspace-header {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-:where([data-ui]) .table-workspace[data-table-views] .table-workspace-title {
-  max-inline-size: 40vw;
-}
 :where([data-ui]) .table-view-controls,
 :where([data-ui]) .table-view-badges {
   display: flex;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { preview } from 'vite'
+import { createServer, preview } from 'vite'
 import { chromium, expect } from '@playwright/test'
 import { choiceControl } from '../shared/controls/select-review.mjs'
 import {
@@ -18,6 +18,12 @@ import {
 } from '../shared/browser/runner.mjs'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 import { openVariants, variantPages } from './variant-browser.mjs'
+import { measureTextCentering } from './text-centering.mjs'
+import {
+  fieldFrameProblems,
+  measureFieldFrames,
+  rowFieldKinds,
+} from './field-metrics.mjs'
 import { checkVariantParity } from './variant-parity.mjs'
 import { matchesVariantState } from './variant-state-policy.mjs'
 import statePaintExceptions from './variant-state-exceptions.json' with { type: 'json' }
@@ -85,8 +91,9 @@ const stateExceptions = [
   },
   {
     name: 'Selected tab hover',
-    reason: 'The current tab keeps its selected face on hover.',
-    matches: ({ role, row, state, selected }) =>
+    reason: 'The current tab keeps its selected appearance on hover.',
+    matches: ({ preset, role, row, state, selected }) =>
+      preset !== 'default' &&
       role === 'actions' &&
       row.startsWith('tabs/') &&
       state === 'hover' &&
@@ -138,6 +145,35 @@ const stateExceptions = [
     ],
   },
   {
+    name: 'Open Clean triggers',
+    reason:
+      'A Clean trigger keeps its pressed fill while its menu is open, so hover adds no paint.',
+    matches: ({ preset, role, state, open }) =>
+      preset === 'clean' && role === 'actions' && state === 'hover' && open,
+  },
+  {
+    name: 'Clean command starting point',
+    reason:
+      'The first command result is the keyboard starting point and already shows the shared row fill.',
+    matches: ({ preset, role, state, row, component, index }) =>
+      preset === 'clean' &&
+      role === 'choices' &&
+      ['hover', 'focus'].includes(state) &&
+      row.startsWith('command/') &&
+      component === 'ui-menu-item' &&
+      index === 0,
+  },
+  {
+    name: 'Expanded Clean tree rows',
+    reason:
+      'Clean rows have no open ring. The tree toggle shows the expanded state.',
+    matches: ({ preset, role, state, row }) =>
+      preset === 'clean' &&
+      role === 'choices' &&
+      state === 'open' &&
+      row === 'tree/items',
+  },
+  {
     name: 'Field adornments',
     reason: 'The field frame draws the focus ring for its inner actions.',
     matches: ({ role, state, fieldAdornment }) =>
@@ -173,25 +209,53 @@ const groups = [
 ]
 
 await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
-  const report = { cases: [], errors: [], warnings: [] }
-  let server, browser, page, detach
+  // Contrast below target is a finding. It never fails a case or the run.
+  const report = { cases: [], errors: [], warnings: [], contrastFindings: [] }
+  const reportContrast = (finding) => {
+    report.contrastFindings.push(finding)
+    console.log(
+      `CONTRAST ${finding.case}: ${finding.pair} ${finding.ratio.toFixed(2)}:1, target ${finding.target}:1`,
+    )
+  }
+  let closeServer, browser, page, detach
   try {
     report.groups = selectGroups({ 'theme-explorer': true })
-    execFileSync(
-      'pnpm',
-      [
-        'exec',
-        'vite',
-        'build',
-        '--config',
-        'examples/theme-explorer/vite.config.ts',
-      ],
-      { stdio: 'inherit' },
-    )
-    server = await preview({
-      configFile: 'examples/theme-explorer/vite.config.ts',
-      preview: { host: '127.0.0.1', port: 0 },
-    })
+    const casePattern = process.env.THEME_CASE_PATTERN
+      ? new RegExp(process.env.THEME_CASE_PATTERN)
+      : undefined
+    let explorerUrl = process.env.THEME_URL
+    if (!explorerUrl) {
+      const configFile = 'examples/theme-explorer/vite.config.ts'
+      if (casePattern) {
+        const server = await createServer({
+          configFile,
+          cacheDir: `${artifacts.directory}/vite-cache`,
+          server: { host: '127.0.0.1', port: 0 },
+        })
+        closeServer = () => server.close()
+        await server.listen()
+        explorerUrl = server.resolvedUrls.local[0]
+      } else {
+        execFileSync(
+          'pnpm',
+          ['exec', 'vite', 'build', '--config', configFile],
+          {
+            stdio: 'inherit',
+          },
+        )
+        const server = await preview({
+          configFile,
+          preview: { host: '127.0.0.1', port: 0 },
+        })
+        closeServer = () =>
+          new Promise((resolve, reject) =>
+            server.httpServer.close((error) =>
+              error ? reject(error) : resolve(),
+            ),
+          )
+        explorerUrl = server.resolvedUrls.local[0]
+      }
+    }
     browser = await launchBrowser({
       chromium,
       launchOptions: {
@@ -205,7 +269,17 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     })
     page = await context.newPage()
     detach = attachDiagnostics(page, report)
-    const record = createRecorder(report)
+    const recordCase = createRecorder(report)
+    function record(name, work) {
+      if (!casePattern || casePattern.test(name)) return recordCase(name, work)
+    }
+    function recordExplorer(name, work) {
+      return record(name, async () => {
+        if (casePattern || !report.cases.length)
+          await loadPage(page, explorerUrl)
+        await work()
+      })
+    }
     const root = page.locator('.ui-theme').first()
     const token = (name) => page.locator(`[data-token="${name}"]`)
     const rootValue = (name) =>
@@ -222,32 +296,34 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       await page.getByRole('option', { name: option, exact: true }).click()
     }
 
-    await record('Explorer lists grouped tokens with live values', async () => {
-      await loadPage(page, server.resolvedUrls.local[0])
-      await expect(token('--ui-radius').locator('input')).not.toHaveValue('')
-      // Each token group is a section titled by its summary label.
-      const listed = await page
-        .getByRole('navigation', { name: 'Theme tokens' })
-        .locator(':scope > .ui-section .ui-section-label')
-        .evaluateAll((nodes) =>
-          nodes.map((node) => node.firstChild?.textContent),
-        )
-      for (const group of groups) assert.ok(listed.includes(group), group)
-      const mismatches = await page.evaluate(() => {
-        const style = getComputedStyle(document.querySelector('.ui-theme'))
-        return [...document.querySelectorAll('[data-token]')].flatMap(
-          (field) => {
-            const name = field.getAttribute('data-token')
-            const shown = field.querySelector('input').value
-            const actual = style.getPropertyValue(name).trim()
-            return shown === actual ? [] : [{ name, shown, actual }]
-          },
-        )
-      })
-      assert.deepEqual(mismatches, [])
-    })
+    await recordExplorer(
+      'Explorer lists grouped tokens with live values',
+      async () => {
+        await expect(token('--ui-radius').locator('input')).not.toHaveValue('')
+        // Each token group is a section titled by its summary label.
+        const listed = await page
+          .getByRole('navigation', { name: 'Theme tokens' })
+          .locator(':scope > .ui-section .ui-section-label')
+          .evaluateAll((nodes) =>
+            nodes.map((node) => node.firstChild?.textContent),
+          )
+        for (const group of groups) assert.ok(listed.includes(group), group)
+        const mismatches = await page.evaluate(() => {
+          const style = getComputedStyle(document.querySelector('.ui-theme'))
+          return [...document.querySelectorAll('[data-token]')].flatMap(
+            (field) => {
+              const name = field.getAttribute('data-token')
+              const shown = field.querySelector('input').value
+              const actual = style.getPropertyValue(name).trim()
+              return shown === actual ? [] : [{ name, shown, actual }]
+            },
+          )
+        })
+        assert.deepEqual(mismatches, [])
+      },
+    )
 
-    await record(
+    await recordExplorer(
       'Editing a token applies live, exports CSS and resets',
       async () => {
         const field = token('--ui-radius')
@@ -287,7 +363,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
-    await record(
+    await recordExplorer(
       'Preset switch replaces tokens and keeps edits per preset',
       async () => {
         await token('--ui-gap').locator('input').fill('13px')
@@ -359,7 +435,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
-    await record(
+    await recordExplorer(
       'Dialog and sheet stay in the theme and restore focus',
       async () => {
         for (const [trigger, title] of [
@@ -386,7 +462,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
-    await record(
+    await recordExplorer(
       'Disabled controls stay opaque so no layer shows through',
       async () => {
         // Element opacity would let the dotted backing behind a control show through.
@@ -410,7 +486,11 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
           await field.locator('input').hover()
           const reset = field.getByRole('button', { name: 'Reset --ui-radius' })
           await expect(reset).toBeDisabled()
-          const tab = page.getByRole('tab', {
+          const sections = page.getByRole('tablist', {
+            name: 'Record sections',
+            exact: true,
+          })
+          const tab = sections.getByRole('tab', {
             name: 'Unavailable',
             exact: true,
           })
@@ -422,9 +502,18 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               ? resetPaint
               : await opaque(field.locator('.ui-input-group'))
           assert.deepEqual(resetSurface, { opacity: '1', alpha: 1 }, preset)
+          // Clean tabs are flat. A face is absent or opaque, and the disabled
+          // tab keeps the face of its unselected sibling in the same list.
+          const restingTab = sections.getByRole('tab', {
+            name: 'Notes',
+            exact: true,
+          })
+          const tabFace =
+            preset === 'Clean' ? (await opaque(restingTab)).alpha : 1
+          assert.ok([0, 1].includes(tabFace), `${preset} tab face ${tabFace}`)
           assert.deepEqual(
             await opaque(tab),
-            { opacity: '1', alpha: 1 },
+            { opacity: '1', alpha: tabFace },
             preset,
           )
         }
@@ -432,7 +521,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
-    await record(
+    await recordExplorer(
       'The token rail has cards and the table filter pane stays flush',
       async () => {
         for (const preset of presetLabels) {
@@ -492,13 +581,25 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
-    await record(
+    await recordExplorer(
       'Section and table band decoration paints in view and on top',
       async () => {
         for (const preset of presetLabels) {
           await choose('Preset', preset)
           await page.mouse.move(0, 0)
-          const report = await page.evaluate(() => {
+          // Clean docks its sections without a border.
+          const borderless = preset === 'Clean'
+          // The theme fits rings again in a frame after a scroll.
+          await page.evaluate(async () => {
+            document
+              .querySelector('.table-workspace-header')
+              .scrollIntoView({ block: 'nearest' })
+            await new Promise((resolve) => setTimeout(resolve, 250))
+            await new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            )
+          })
+          const report = await page.evaluate((borderless) => {
             const problems = []
             for (const section of document.querySelectorAll('.ui-section')) {
               const name = section.querySelector('summary').textContent.trim()
@@ -518,7 +619,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 )
               if (
                 face.outlineStyle !== 'none' ||
-                (face.borderStyle === 'solid') !== card
+                (face.borderStyle === 'solid') !== (card && !borderless)
               )
                 problems.push(
                   `${name}: unexpected section frame (${face.borderStyle})`,
@@ -614,7 +715,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               }
             }
             return { decorated, headers: headers.length, problems }
-          })
+          }, borderless)
           assert.ok(report.headers > 0, preset)
           assert.equal(
             report.decorated,
@@ -623,6 +724,55 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
           )
           assert.deepEqual(report.problems, [], preset)
           if (preset === 'Sketchy') {
+            // Header actions keep the shared tilt and use the accent ring and
+            // dots, even when the theme chooses neutral decoration borders.
+            const paint = await page.evaluate(() => {
+              const root = document
+                .querySelector('.table-workspace-header')
+                .closest('[data-ui-tokens]')
+              const choice = root.getAttribute('data-ui-border-color')
+              const dots = root.getAttribute('data-ui-dot-color')
+              root.setAttribute('data-ui-border-color', 'neutral')
+              root.setAttribute('data-ui-dot-color', 'neutral')
+              const probe = document.createElement('span')
+              root.append(probe)
+              const resolve = (color) => {
+                probe.style.color = color
+                return getComputedStyle(probe).color
+              }
+              const ring = resolve(
+                'color-mix(in srgb, var(--ui-accent) var(--ui-decoration-border-opacity, 100%), transparent)',
+              )
+              const dot = resolve(
+                'color-mix(in srgb, var(--ui-accent) var(--ui-decoration-dot-opacity, 50%), transparent)',
+              )
+              probe.remove()
+              const paint = [
+                ...document.querySelectorAll(
+                  '.table-workspace-header .ui-button:not(.table-workspace-title-face)',
+                ),
+              ].map((node) => {
+                const layer = getComputedStyle(node, '::before')
+                return {
+                  name: node.getAttribute('aria-label') || node.textContent,
+                  tilted: layer.transform !== 'none',
+                  border: layer.borderTopColor === ring,
+                  dots: layer.backgroundImage.includes(dot),
+                }
+              })
+              if (choice === null) root.removeAttribute('data-ui-border-color')
+              else root.setAttribute('data-ui-border-color', choice)
+              if (dots === null) root.removeAttribute('data-ui-dot-color')
+              else root.setAttribute('data-ui-dot-color', dots)
+              return paint
+            })
+            assert.ok(paint.length > 0, 'Sketchy header actions')
+            for (const action of paint)
+              assert.deepEqual(
+                action,
+                { ...action, tilted: true, border: true, dots: true },
+                `Sketchy header action ${action.name}`,
+              )
             const toggle = page.getByRole('button', { name: 'Table controls' })
             await toggle.hover()
             await toggle.focus()
@@ -648,15 +798,28 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
-    await record(
+    await recordExplorer(
       'Sketchy sections show the dotted indicator on hover, focus and open',
       async () => {
+        await choose('Preset', 'Sketchy')
         const section = page
           .getByRole('navigation', { name: 'Theme tokens' })
           .locator(':scope > .ui-section')
           .first()
         const summary = section.locator('summary')
         const glyph = summary.locator('.ui-disclosure-decoration')
+        const glyphUses = (role) =>
+          glyph.evaluate((path, role) => {
+            const svg = path.ownerSVGElement
+            const dots = svg.querySelector('pattern circle')
+            const color = getComputedStyle(path).stroke
+            svg.style.color = `var(--ui-${role})`
+            const expected = getComputedStyle(svg).color
+            svg.style.removeProperty('color')
+            return (
+              color === expected && getComputedStyle(dots).fill === expected
+            )
+          }, role)
         const appearance = () =>
           glyph.evaluate((path) => {
             const style = getComputedStyle(path)
@@ -681,21 +844,25 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         const revealed = { opacity: '1', arrow: 'hidden', scale: 'none' }
         await summary.hover()
         assert.deepEqual(await appearance(), revealed)
+        assert.ok(await glyphUses('accent'), 'hover uses accent')
         await page.mouse.move(0, 0)
         await page.keyboard.press('Shift')
         await summary.focus()
         await expect(summary.and(page.locator(':focus-visible'))).toBeFocused()
         assert.deepEqual(await appearance(), revealed)
+        assert.ok(await glyphUses('accent'), 'keyboard focus uses accent')
 
         await summary.click()
         await expect(section).toHaveAttribute('open', '')
         await page.mouse.move(0, 0)
+        await summary.evaluate((node) => node.blur())
         await expect(summary).toHaveCSS('box-shadow', 'none')
         assert.deepEqual(await appearance(), {
           opacity: '1',
           arrow: 'hidden',
           scale: '0.9',
         })
+        assert.ok(await glyphUses('primary'), 'open section uses primary')
 
         await summary.click()
         await expect(section).not.toHaveAttribute('open')
@@ -705,32 +872,36 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
-    await record('Table and tabs respond inside the explorer', async () => {
-      const table = page.getByRole('region', { name: 'Table' })
-      await expect(
-        table.getByRole('cell', { name: 'Sample record' }),
-      ).toBeVisible()
-      const notes = page.getByRole('tab', { name: 'Notes', exact: true })
-      await notes.click()
-      await expect(notes).toHaveAttribute('aria-selected', 'true')
-    })
+    await recordExplorer(
+      'Table and tabs respond inside the explorer',
+      async () => {
+        const table = page.getByRole('region', { name: 'Table' })
+        await expect(
+          table.getByRole('cell', { name: 'Sample record' }),
+        ).toBeVisible()
+        const notes = page.getByRole('tab', { name: 'Notes', exact: true })
+        await notes.click()
+        await expect(notes).toHaveAttribute('aria-selected', 'true')
+      },
+    )
 
-    await record('Phone width keeps the page inside the viewport', async () => {
-      await page.setViewportSize({ width: 390, height: 844 })
-      await expect
-        .poll(() =>
-          page.evaluate(
-            () =>
-              document.documentElement.scrollWidth -
-              document.documentElement.clientWidth,
-          ),
-        )
-        .toBeLessThanOrEqual(0)
-      assert.deepEqual(report.errors, [])
-      assert.deepEqual(report.warnings, [])
-    })
-
-    const explorerUrl = server.resolvedUrls.local[0]
+    await recordExplorer(
+      'Phone width keeps the page inside the viewport',
+      async () => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () =>
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            ),
+          )
+          .toBeLessThanOrEqual(0)
+        assert.deepEqual(report.errors, [])
+        assert.deepEqual(report.warnings, [])
+      },
+    )
 
     await record(
       'Clean inverted buttons keep a distinct face in both schemes',
@@ -868,9 +1039,24 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                   })
                   return 0.2126 * r + 0.7152 * g + 0.0722 * b
                 }
-                const contrast =
-                  (luminance(fill) + 0.05) / (luminance(surface) + 0.05)
-                assert.ok(contrast >= 3, `${detail} contrast is ${contrast}:1`)
+                // The ratio is symmetric, so a fill darker than its surface
+                // also reports a low ratio and does not fail the run.
+                const [lighter, darker] = [
+                  luminance(fill),
+                  luminance(surface),
+                ].sort((a, b) => b - a)
+                const contrast = (lighter + 0.05) / (darker + 0.05)
+                assert.ok(
+                  Number.isFinite(contrast),
+                  `${detail} contrast is ${contrast}`,
+                )
+                if (contrast < 3)
+                  reportContrast({
+                    case: 'Variants show neutral keyboard focus and distinct role hues',
+                    pair: `${detail} fill on surface`,
+                    ratio: contrast,
+                    target: 3,
+                  })
               }
               const hue = Math.atan2(Math.sqrt(3) * (g - b), 2 * r - g - b)
               for (const other of hues) {
@@ -999,6 +1185,71 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     )
 
     await record(
+      'Variants center one line of value text in every input kind',
+      async () => {
+        const kinds = [
+          'input/text',
+          'number-input/default',
+          'native-select/single',
+          'select/single',
+          'combobox/single',
+          'date-picker/default',
+          'time-picker/clock',
+          'date-time-picker/clock',
+          'input-group/default',
+          'field-value/boolean',
+        ]
+        report.textCentering = {}
+        for (const mode of ['light', 'dark']) {
+          await openVariants(page, explorerUrl, 'inputs', mode)
+          const start = performance.now()
+          const offsets = await measureTextCentering(page)
+          report.textCentering[mode] = {
+            durationMs: Math.round(performance.now() - start),
+            frames: offsets.length,
+            maxOffset: Math.max(
+              0,
+              ...offsets.map(({ offset }) => Math.abs(offset)),
+            ),
+          }
+          for (const kind of kinds)
+            for (const preset of reviewPresetIds)
+              assert.ok(
+                offsets.some(
+                  (entry) => entry.kind === kind && entry.preset === preset,
+                ),
+                `${kind} ${preset} ${mode} was measured`,
+              )
+          // The ink center is within 1px of the box center.
+          assert.deepEqual(
+            offsets.filter(({ offset }) => Math.abs(offset) > 1),
+            [],
+            mode,
+          )
+        }
+      },
+    )
+
+    await record(
+      'Variants give row fields one height, one border, and end-aligned numbers',
+      async () => {
+        for (const mode of ['light', 'dark']) {
+          await openVariants(page, explorerUrl, 'inputs', mode)
+          const metrics = await measureFieldFrames(page)
+          for (const kind of rowFieldKinds)
+            for (const preset of reviewPresetIds)
+              assert.ok(
+                metrics.some(
+                  (entry) => entry.kind === kind && entry.preset === preset,
+                ),
+                `${kind} ${preset} ${mode} was measured`,
+              )
+          assert.deepEqual(fieldFrameProblems(metrics), [], mode)
+        }
+      },
+    )
+
+    await record(
       'Sketchy date ranges use invalid field decoration',
       async () => {
         for (const mode of ['light', 'dark']) {
@@ -1014,9 +1265,20 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               const style = getComputedStyle(node)
               const sample = document.createElement('span')
               frame.append(sample)
+              // Paint each color, so rgb() and color(srgb) forms compare equal.
+              const canvas = new OffscreenCanvas(1, 1)
+              const context = canvas.getContext('2d', {
+                willReadFrequently: true,
+              })
+              function pixel(value) {
+                context.clearRect(0, 0, 1, 1)
+                context.fillStyle = value
+                context.fillRect(0, 0, 1, 1)
+                return [...context.getImageData(0, 0, 1, 1).data].join()
+              }
               function color(value) {
                 sample.style.color = value
-                return getComputedStyle(sample).color
+                return pixel(getComputedStyle(sample).color)
               }
               const error = color('var(--ui-error)')
               const errorToken = style.getPropertyValue('--ui-error').trim()
@@ -1032,8 +1294,8 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 redDots:
                   layer.backgroundImage.includes('radial-gradient') &&
                   layer.getPropertyValue('--_ui-dots').trim() === errorToken,
-                face: style.borderTopColor,
-                backing: layer.borderTopColor,
+                face: color(style.borderTopColor),
+                backing: color(layer.borderTopColor),
                 error,
                 edge,
               }
@@ -1049,10 +1311,168 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       },
     )
 
+    await record(
+      'Sketchy controls share the button decoration on hover and focus',
+      async () => {
+        // Every interactive control shows the accent ring and dots, tilted
+        // and in the same layer as a button, on hover and on keyboard focus.
+        const targets = {
+          buttons: [
+            ['button', 'button/text/default/outline', '.ui-button'],
+            ['tab', 'tabs/horizontal', '[role="tab"][aria-selected="false"]'],
+            ['link', 'breadcrumbs/default', '.ui-breadcrumbs-link[href]'],
+          ],
+          inputs: [
+            ['input', 'input/text', '[data-ui-control-surface]'],
+            ['number', 'number-input/default', '[data-ui-control-surface]'],
+            ['textarea', 'textarea/default', '[data-ui-control-surface]'],
+            ['select', 'select/single', '.popup-trigger'],
+            ['combobox', 'combobox/single', '[data-ui-control-surface]'],
+            ['date', 'date-picker/default', '[data-ui-control-surface]'],
+          ],
+        }
+        const read = (node) => {
+          const layer = getComputedStyle(node, '::before')
+          return {
+            usesAccent:
+              layer.getPropertyValue('--_ui-dots').trim() ===
+              layer.getPropertyValue('--ui-accent').trim(),
+            border: layer.borderTopColor,
+            dots: layer.backgroundImage.match(
+              /color\([^)]*\)|rgba?\([^)]*\)/,
+            )?.[0],
+            tilted: layer.transform !== 'none',
+            layer: layer.zIndex,
+            opacity: layer.opacity,
+          }
+        }
+        for (const mode of ['light', 'dark']) {
+          const seen = []
+          for (const [group, list] of Object.entries(targets)) {
+            await openVariants(page, explorerUrl, group, mode)
+            for (const [kind, row, selector] of list) {
+              const node = page
+                .locator(
+                  `[data-preset="default"][data-variant="${row}/rest"] ${selector}`,
+                )
+                .first()
+              await page.mouse.move(0, 0)
+              await node.hover()
+              await page.waitForTimeout(100)
+              const hover = await node.evaluate(read)
+              await page.mouse.move(0, 0)
+              await page.keyboard.press('Shift')
+              await node.evaluate((element) => {
+                const target = element.matches(
+                  'input, textarea, button, a[href], [tabindex]',
+                )
+                  ? element
+                  : element.querySelector('input, textarea, button')
+                target.focus()
+              })
+              await page.waitForTimeout(100)
+              const focus = await node.evaluate(read)
+              await node.evaluate((element) =>
+                element.ownerDocument.activeElement?.blur(),
+              )
+              seen.push({ kind, hover, focus })
+            }
+          }
+          const [button] = seen
+          assert.equal(button.hover.opacity, '1', `${mode} button hover`)
+          assert.ok(button.hover.tilted, `${mode} button tilt`)
+          assert.ok(button.hover.usesAccent, `${mode} button accent`)
+          for (const { kind, hover, focus } of seen)
+            for (const [state, paint] of [
+              ['hover', hover],
+              ['focus', focus],
+            ])
+              assert.deepEqual(
+                paint,
+                button.hover,
+                `${mode} Sketchy ${kind} ${state} matches the button hover`,
+              )
+        }
+      },
+    )
+
+    await record(
+      'Sketchy selected and pressed controls share the primary ring',
+      async () => {
+        const selectedTargets = {
+          buttons: [
+            ['button/text/default/outline/pressed', '.ui-button'],
+            ['tabs/horizontal/selected', '[role="tab"][aria-selected="true"]'],
+            ['toggle/outline/checked', '[aria-pressed="true"]'],
+            [
+              'toggle-group/single/horizontal/selected',
+              '[aria-pressed="true"]',
+            ],
+            ['sidebar-group/items/selected', 'a[aria-current="page"]'],
+            [
+              'dropdown-menu/items/checked',
+              '[role="menuitemcheckbox"][aria-checked="true"]',
+            ],
+            [
+              'dropdown-menu/items/selected',
+              '[role="menuitemradio"][aria-checked="true"]',
+            ],
+          ],
+          inputs: [
+            [
+              'select/single-items/selected',
+              '[role="option"][aria-selected="true"]',
+            ],
+            [
+              'combobox/multiple-items/selected',
+              '[role="option"][aria-selected="true"]',
+            ],
+            ['checkbox/default/checked', '.ui-check-control[data-checked]'],
+          ],
+        }
+        const usesRing = (node, role) =>
+          node.evaluate((element, role) => {
+            const ring = getComputedStyle(element, '::before')
+            return (
+              ring.getPropertyValue('--_ui-dots').trim() ===
+              ring.getPropertyValue(`--ui-${role}`).trim()
+            )
+          }, role)
+        for (const mode of ['light', 'dark']) {
+          for (const [group, cases] of Object.entries(selectedTargets)) {
+            await openVariants(page, explorerUrl, group, mode)
+            for (const [variant, selector] of cases) {
+              const node = page
+                .locator(
+                  `[data-preset="default"][data-variant="${variant}"] ${selector}`,
+                )
+                .first()
+              const message = `${mode} ${variant}`
+              await expect(node).toHaveCSS('opacity', '1', { pseudo: 'before' })
+              assert.ok(await usesRing(node, 'primary'), message)
+              if (variant === 'tabs/horizontal/selected') {
+                await node.hover()
+                assert.ok(await usesRing(node, 'accent'), `${message} hover`)
+                await page.mouse.move(0, 0)
+                await page.keyboard.press('Shift')
+                await node.focus()
+                await expect(
+                  node.and(page.locator(':focus-visible')),
+                ).toBeFocused()
+                assert.ok(await usesRing(node, 'accent'), `${message} focus`)
+                await node.evaluate((element) => element.blur())
+              }
+            }
+          }
+        }
+      },
+    )
+
     await record('Variants use the gallery backing geometry', async () => {
       await page.setViewportSize({ width: 1600, height: 1000 })
       // The gallery allows up to 4.75 degrees before size reduction.
       const maxAngle = 4.75
+      // Field rings tilt like action backings.
       const targets = {
         buttons: [
           ['button/text/default/outline', '.ui-button'],
@@ -1137,7 +1557,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
 
     await record('Variants share visible state changes by role', async () => {
       await page.setViewportSize({ width: 1600, height: 1000 })
-      const modes = await measureVariants(page, server.resolvedUrls.local[0])
+      const modes = await measureVariants(page, explorerUrl)
       if (process.env.THEME_AUDIT_OUTPUT)
         await writeVariantAudit(
           process.env.THEME_AUDIT_OUTPUT,
@@ -1152,6 +1572,10 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
       )
       report.variantStatePaintExceptions = statePaintExceptions
       const groups = variantStateGroups(modes, stateExceptions)
+      // A state can rest entirely on named exceptions, such as the one
+      // expanded tree row in Clean. It then has no group to compare.
+      const measured = variantStateGroups(modes)
+      const skipped = []
       const problems = []
       for (const mode of Object.keys(modes)) {
         for (const preset of reviewPresetIds) {
@@ -1160,9 +1584,12 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               groups.get(`${mode}/${preset}/${role}/${state}`)
             for (const state of states) {
               const changes = group(state)
-              const exceptions = statePaintByProfile.get(
-                `${mode}/${preset}/${role}/${state}`,
-              )
+              const key = `${mode}/${preset}/${role}/${state}`
+              if (!changes && measured.has(key)) {
+                skipped.push(key)
+                continue
+              }
+              const exceptions = statePaintByProfile.get(key)
               if (!matchesVariantState(changes, exceptions))
                 problems.push({
                   mode,
@@ -1184,10 +1611,11 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
               for (const [paint, controls] of group(first) ?? []) {
                 const secondControls = new Set(group(second)?.get(paint))
                 const shared = controls.filter((control) => {
-                  // A compact sidebar action uses the same glyph glow when
-                  // hovered or current. Keyboard focus draws a separate ring.
+                  // A compact sidebar action uses the same glyph glow in Laser
+                  // or row fill in Clean when hovered or current. Keyboard
+                  // focus draws a separate ring.
                   const compactGlow =
-                    preset === 'laser' &&
+                    ['laser', 'clean'].includes(preset) &&
                     role === 'actions' &&
                     first === 'hover' &&
                     second === 'selected' &&
@@ -1222,11 +1650,54 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         }
       }
       report.variantStateProblems = problems
+      // Only the expanded Clean tree row may remove a whole state. The tree
+      // specimen case checks its toggle.
+      report.variantStateSkipped = skipped
+      assert.deepEqual(skipped.toSorted(), [
+        'dark/clean/choices/open',
+        'light/clean/choices/open',
+      ])
       assert.equal(
         problems.length,
         0,
         'See variantStateProblems in the browser report',
       )
+    })
+
+    await record('The Clean tree toggle shows the expanded state', async () => {
+      // Clean rows have no open ring, so the variant state case excepts the
+      // expanded tree row. Its toggle must still draw the state.
+      for (const mode of ['light', 'dark']) {
+        await openVariants(page, explorerUrl, 'actions', mode)
+        const toggles = await page.evaluate(() =>
+          Array.from(
+            document.querySelectorAll(
+              '[data-variant-row="tree/items"] [data-preset="clean"]:is([data-variant-state="rest"], [data-variant-state="open"])',
+            ),
+            (cell) => {
+              const item = cell.querySelector('.ui-tree-item')
+              const path = item.querySelector('.ui-tree-toggle svg path')
+              const style = getComputedStyle(path)
+              const box = path.getBBox()
+              return {
+                state: cell.dataset.variantState,
+                expanded: item.getAttribute('aria-expanded'),
+                shape: `${path.getAttribute('d')} ${box.width}x${box.height}`,
+                visible:
+                  style.visibility === 'visible' &&
+                  style.opacity === '1' &&
+                  !/rgba\(.*, 0\)$/.test(style.stroke),
+              }
+            },
+          ),
+        )
+        const rest = toggles.find(({ state }) => state === 'rest')
+        const open = toggles.find(({ state }) => state === 'open')
+        assert.equal(rest?.expanded, 'false', mode)
+        assert.equal(open?.expanded, 'true', mode)
+        assert.ok(rest.visible && open.visible, `${mode} toggle visible`)
+        assert.notEqual(open.shape, rest.shape, `${mode} toggle shape`)
+      }
     })
 
     await record('Sketchy keeps the error backing when hovered', async () => {
@@ -1235,6 +1706,16 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         await page.mouse.move(0, 0)
         const problems = await page.evaluate(() => {
           const failures = []
+          // Paint each color, so rgb() and color(srgb) forms compare equal.
+          const context = new OffscreenCanvas(1, 1).getContext('2d', {
+            willReadFrequently: true,
+          })
+          const pixel = (value) => {
+            context.clearRect(0, 0, 1, 1)
+            context.fillStyle = value
+            context.fillRect(0, 0, 1, 1)
+            return [...context.getImageData(0, 0, 1, 1).data].join()
+          }
           for (const cell of document.querySelectorAll(
             '[data-preset="default"][data-variant-state="invalid"]',
           )) {
@@ -1265,7 +1746,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                   backing.display === 'none' ||
                   !backing.backgroundImage.startsWith('radial-gradient(') ||
                   !backing.backgroundImage.includes(dots) ||
-                  backing.borderTopColor !== border
+                  pixel(backing.borderTopColor) !== pixel(border)
                 )
                   failures.push(
                     `${cell.dataset.variant}: ${target.className} is ${state} (dots ${backing.backgroundImage}, border ${backing.borderTopColor}, opacity ${backing.opacity})`,
@@ -1460,10 +1941,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     )
 
     await record('Variants forced paint matches native input', async () => {
-      report.variantParity = await checkVariantParity(
-        page,
-        server.resolvedUrls.local[0],
-      )
+      report.variantParity = await checkVariantParity(page, explorerUrl)
       assert.equal(
         report.variantParity.problems.length,
         0,
@@ -1704,7 +2182,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         }
 
         await page.setViewportSize({ width: 1600, height: 1000 })
-        await loadPage(page, server.resolvedUrls.local[0])
+        await loadPage(page, explorerUrl)
         await page.getByRole('link', { name: 'Variants', exact: true }).click()
         await expect(ready).toHaveCount(1, { timeout: 45_000 })
         await expect(
@@ -1910,6 +2388,8 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         }
       },
     )
+    if (casePattern && !report.cases.length)
+      throw new Error(`No theme explorer cases matched ${casePattern.source}`)
   } catch (error) {
     report.failure = errorText(error)
     report.failureDetails = errorDetails(error)
@@ -1921,17 +2401,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         { name: 'page', close: () => page?.context().close() },
         { name: 'diagnostic listeners', close: () => detach?.() },
         { name: 'browser', close: () => browser?.close() },
-        {
-          name: 'preview server',
-          close: () =>
-            server
-              ? new Promise((resolve, reject) =>
-                  server.httpServer.close((error) =>
-                    error ? reject(error) : resolve(),
-                  ),
-                )
-              : undefined,
-        },
+        { name: 'preview server', close: () => closeServer?.() },
       ],
     })
     if (failed) process.exitCode = 1

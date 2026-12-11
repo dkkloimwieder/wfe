@@ -194,8 +194,13 @@ export function createNumericInput<
   onCleanup(() => {
     disposed = true
   })
-  const inputProps: InputProps & { 'data-ui-invalid-input': '' | undefined } = {
+  const inputProps: InputProps & {
+    'data-ui-invalid-input': '' | undefined
+    'data-ui-align': 'end'
+  } = {
     type: 'text',
+    // Numbers align at the end, as in table cells.
+    'data-ui-align': 'end',
     get dir() {
       return dir()
     },
@@ -284,9 +289,19 @@ export function createNumericInput<
     onKeyDown(event) {
       if (callHandler(event, props.onKeyDown) || event.isComposing) return
       if (event.key === 'Escape') {
+        options.stopAction?.()
+        // With no draft to restore, Escape reaches a parent such as a popover.
+        // A valid draft that spells the accepted value, such as 27.0 for 27,
+        // has nothing to restore.
+        const text = draft()
+        const accepted = options.draftText(options.accepted())
+        if (
+          text === accepted ||
+          (!issue() && options.draftText(options.parse(text)) === accepted)
+        )
+          return
         event.preventDefault()
         event.stopPropagation()
-        options.stopAction?.()
         reset()
         return
       }

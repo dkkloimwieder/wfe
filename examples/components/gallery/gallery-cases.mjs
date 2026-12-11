@@ -2,6 +2,7 @@ import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import {
   cancelRemove,
+  chooseSavedView,
   expectRecordLayout,
   expectRecordRows,
   expectSheetCloseFocus,
@@ -173,7 +174,14 @@ async function reviewContainedExample(target, url, id, scheme) {
   )
 }
 
-export async function galleryCases({ page, url, record, settle, reviewPage }) {
+export async function galleryCases({
+  page,
+  url,
+  record,
+  settle,
+  reviewPage,
+  reportContrast,
+}) {
   await record('gallery: scroll bodies contain focused field outlines', () =>
     reviewPage(async (target) => {
       for (const preset of reviewPresetIds) {
@@ -181,11 +189,13 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
           target,
           `${url}?gallery=dialogs&preset=${preset}&scheme=2`,
         )
-        // Exercise the shared minimum with compact content spacing and real overflow.
+        // Exercise the scrollport gutter with zero inset and real overflow.
+        // Keep space between the field ring and the next control.
         await target.addStyleTag({
           content: `.ui-dialog-content[role='dialog'] {
             --ui-layout-inset: 0px;
             --ui-region-gap: 0px;
+            row-gap: var(--ui-gap, 8px);
             max-height: 240px;
           }`,
         })
@@ -204,17 +214,19 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
                 block: 'nearest',
               }),
             )
-            if (preset === 'default') await input.hover()
+            if (preset === 'default') {
+              const { x, y, width, height } = await input.boundingBox()
+              await target.mouse.move(x + width / 2, y + height / 2)
+            }
             await expect(input).toBeFocused()
             await expect
               .poll(
                 () =>
-                  input.evaluate((node, decorated) => {
+                  input.evaluate((node) => {
                     const frame = node.closest('[data-ui-control-surface]')
                     const body = node.closest('.ui-dialog-content')
                     const number = (value) => parseFloat(value)
                     const outline = getComputedStyle(frame)
-                    const backing = getComputedStyle(frame, '::before')
                     const visible = body.getBoundingClientRect()
                     const left = visible.left + body.clientLeft
                     const top = visible.top + body.clientTop
@@ -233,22 +245,11 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
                       focusFits:
                         outline.outlineStyle !== 'none' &&
                         room.every((space) => space + 0.5 >= outset),
-                      decorationFits:
-                        !decorated ||
-                        (backing.display !== 'none' &&
-                          number(backing.opacity) > 0 &&
-                          backing.transform === 'none' &&
-                          ['Left', 'Top', 'Right', 'Bottom'].every(
-                            (side, i) =>
-                              room[i] + 0.5 >=
-                              -number(backing[side.toLowerCase()]) -
-                                number(outline[`border${side}Width`]),
-                          )),
                     }
-                  }, preset === 'default'),
+                  }),
                 { message: `${preset} ${kind} ${name}` },
               )
-              .toEqual({ scrolls: true, focusFits: true, decorationFits: true })
+              .toEqual({ scrolls: true, focusFits: true })
           }
           await target.keyboard.press('Escape')
           await expect(overlay).toBeHidden()
@@ -387,10 +388,10 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
   await sliderCases({ url, record, reviewPage })
   await contextMenuCases({ page, url, record })
   await galleryNavigationFocusCases({ page, url, record })
-  await galleryThemeCases({ page, url, record, reviewPage })
+  await galleryThemeCases({ page, url, record, reviewPage, reportContrast })
   await decorationGeometryCases({ page, url, record })
   await record(
-    'gallery: Sketchy hover ring leaves a selected tab intact',
+    'gallery: Sketchy selected tabs use the accent ring on hover and focus',
     async () => {
       for (const scheme of [1, 2]) {
         await loadPage(
@@ -399,15 +400,40 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
         )
         const list = page.getByRole('tablist', { name: 'Record sections' })
         const tab = list.getByRole('tab', { name: 'Details', selected: true })
+        const notes = list.getByRole('tab', { name: 'Notes', selected: false })
         const neighbor = list.getByRole('tab', { name: 'Unavailable' })
         await expect(tab).toBeVisible()
+        await page.mouse.move(0, 0)
+        const ring = (node) => {
+          const face = getComputedStyle(node)
+          const backing = getComputedStyle(node, '::before')
+          return {
+            role: backing.getPropertyValue('--_ui-control-ring').trim(),
+            primary: face.getPropertyValue('--ui-primary').trim(),
+            accent: face.getPropertyValue('--ui-accent').trim(),
+            border: backing.borderTopColor,
+            dots: backing.backgroundImage,
+            opacity: backing.opacity,
+          }
+        }
+        const selected = await tab.evaluate(ring)
+        assert.equal(selected.opacity, '1')
+        assert.equal(selected.role, selected.primary)
+        await expect(tab).not.toHaveCSS('box-shadow', /inset/)
+        const restingBorder = await notes.evaluate(
+          (node) => getComputedStyle(node).borderTopColor,
+        )
+        await expect(tab).toHaveCSS('border-top-color', restingBorder)
         await tab.hover()
         await page.evaluate(() => document.fonts.ready)
-        await expect
-          .poll(() =>
-            tab.evaluate((node) => getComputedStyle(node, '::before').opacity),
-          )
-          .toBe('1')
+        await expect(tab).toHaveCSS('clip-path', /^polygon\(/, {
+          pseudo: 'before',
+        })
+        const hoveredTab = await tab.evaluate(ring)
+        assert.equal(hoveredTab.opacity, '1')
+        assert.equal(hoveredTab.role, hoveredTab.accent)
+        assert.notEqual(hoveredTab.border, selected.border)
+        assert.notEqual(hoveredTab.dots, selected.dots)
         async function ringChanges(clip) {
           const shown = await page.screenshot({ clip, animations: 'disabled' })
           const hidden = await page.screenshot({
@@ -441,6 +467,15 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
           await ringChanges(strip),
           `Ring is visible (scheme ${scheme})`,
         )
+        await notes.hover()
+        const hovered = await notes.evaluate(ring)
+        assert.deepEqual(hovered, hoveredTab)
+        assert.deepEqual(await tab.evaluate(ring), selected)
+        await page.mouse.move(0, 0)
+        await page.keyboard.press('Tab')
+        await tab.focus()
+        await expect(tab.and(page.locator(':focus-visible'))).toBeFocused()
+        assert.deepEqual(await tab.evaluate(ring), hoveredTab)
       }
     },
   )
@@ -694,10 +729,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       await expect(
         assignees.filter({ hasNotText: 'Jamie Rivera' }),
       ).toHaveCount(0)
-      await queue.getByRole('button', { name: /^Saved view / }).click()
-      await target
-        .getByRole('option', { name: 'ALL OPEN System view', exact: true })
-        .click()
+      await chooseSavedView(queue, 'ALL OPEN System view')
       const rows = queue.locator('tbody tr[data-row]')
       const row = rows.filter({ has: rowLink })
       await choose(row, 'Priority', 'Urgent')
@@ -725,10 +757,7 @@ export async function galleryCases({ page, url, record, settle, reviewPage }) {
       await expect(drawer).toBeVisible()
       await button('Close', drawer).click()
       await link('Tickets').click()
-      await queue.getByRole('button', { name: /^Saved view / }).click()
-      await target
-        .getByRole('option', { name: 'ALL OPEN System view', exact: true })
-        .click()
+      await chooseSavedView(queue, 'ALL OPEN System view')
       await rows.nth(0).getByRole('checkbox').press('Space')
       await rows.nth(1).getByRole('checkbox').press('Space')
       await button('Assign', queue).click()

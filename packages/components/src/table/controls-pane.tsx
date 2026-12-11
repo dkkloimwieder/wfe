@@ -507,7 +507,6 @@ export function ControlsPane(
       data-controls-open={open() ? '' : undefined}
       data-controls-collapsed={collapsed() ? '' : undefined}
       data-controls-placement={placement()}
-      data-table-views={views?.active() ? '' : undefined}
       ref={[
         (node: HTMLElement) => {
           workspace = node
@@ -577,7 +576,6 @@ export function ControlsPane(
                   </IconButton>
                 )}
               </Show>
-              {views?.toolbar()}
               <Show when={props.controlsHeader} keyed>
                 {(actions) => actions}
               </Show>
@@ -609,7 +607,7 @@ export function ControlsPane(
                 {props.closeLabel ?? messages.closeControls}
               </Button>
               <div class="table-workspace-controls-body">
-                <Show when={renderControls()}>{views?.actions?.()}</Show>
+                <Show when={renderControls()}>{views?.actions()}</Show>
                 {controls()}
                 <Show when={renderControls()}>{views?.controls()}</Show>
               </div>

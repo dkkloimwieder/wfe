@@ -25,6 +25,7 @@ import { columnOrder } from '@wfe/components/table/column-order'
 import { columnVisibility } from '@wfe/components/table/column-visibility'
 import { controlsPane } from '@wfe/components/table/controls-pane'
 import type { TableControlsHandle } from '@wfe/components/table/controls-pane'
+import { cellSelection } from '@wfe/components/table/cell-selection'
 import { clientPagination } from '@wfe/components/table/client-pagination'
 import type { TableClientPagination } from '@wfe/components/table/client-pagination'
 import { grouping } from '@wfe/components/table/grouping'
@@ -295,7 +296,6 @@ type InventoryTableDisplayProps<Row> = {
   columns: readonly NativeColumnDef<Row>[]
   title: string
   views: TableViewsOptions
-  class?: string
   toolbarLayout?: 'wrap'
   toolbarActions?: JSX.Element
   bulkActions?: JSX.Element
@@ -360,9 +360,7 @@ function InventoryTableDisplay<Row extends { id: string }>(
   let controls: TableControlsHandle | undefined
   const features: TableFeature<CoreColumn<Row>, CoreCell<Row>>[] = [
     controlsPane({
-      get class() {
-        return ['table-component', props.class]
-      },
+      class: 'table-component',
       get resultsHeader() {
         return props.title
       },
@@ -434,11 +432,13 @@ function InventoryTableDisplay<Row extends { id: string }>(
       }),
     )
   } else
+    // The count matches the paged tables, which show shown/total.
     features.push((table) => ({
       footer: () =>
-        `${table.getRowIdsBefore('sort').length}/${table.getSourceIds().length} records`,
+        `${table.getRowIdsBefore('sort').length}/${table.getSourceIds().length}`,
     }))
   if (untrack(() => props.rowSelection)) features.push(rowSelection(props))
+  features.push(cellSelection({ controls: true }))
   const table = createTableCore({
     get columns() {
       return props.columns
@@ -593,7 +593,7 @@ const recordColumns = inventoryColumns<InventoryRow>(recordHeaders, [
   'rowVersion',
 ])
 const recordWidths = inventoryWidths(recordColumns, {
-  id: '10rem',
+  id: '12rem',
   item: '9rem',
   itemName: '14rem',
   quantity: '7rem',
@@ -738,7 +738,6 @@ export function InventoryTable(props: {
   return (
     <InventoryTableDisplay
       title="Inventory"
-      class="inventory-command-table"
       rows={result.value() ?? []}
       columns={recordColumns}
       views={recordViews}
@@ -1051,9 +1050,16 @@ export function EffectTable(props: {
         : view
   const columns = inventoryColumns<EffectRow>(
     {
+      // Trace leads with each record's distance and direction.
+      ...(view === 'Trace'
+        ? {
+            inventory: effectHeaders.inventory,
+            depth: 'Depth',
+            direction: 'Direction',
+          }
+        : {}),
       ...effectHeaders,
       ...(view === 'History' ? { cursor: 'Cursor' } : {}),
-      ...(view === 'Trace' ? { direction: 'Direction', depth: 'Depth' } : {}),
     },
     [
       'line',
@@ -1157,7 +1163,6 @@ export function EffectTable(props: {
   return (
     <InventoryTableDisplay
       title={title}
-      class={props.toolbar ? 'inventory-command-table' : undefined}
       rows={props.effects}
       columns={configuredColumns}
       views={effectViews[view]}
@@ -1172,6 +1177,7 @@ export function EffectTable(props: {
         quantityAfter: 'right',
         quantityDelta: 'right',
         line: 'right',
+        reference: 'right',
         depth: 'right',
         actionId: 'right',
         reasonId: 'right',

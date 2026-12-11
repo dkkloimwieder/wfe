@@ -32,13 +32,26 @@ import type {
   ScalarFieldRenderers,
 } from './scalarField'
 import { preserveReorderFocus } from './reorderFocus'
-import { For, Show, createMemo, createUniqueId, untrack } from 'solid-js'
+import {
+  DEV,
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  flush,
+  untrack,
+} from 'solid-js'
+import { InlineAlert } from '@wfe/components/display'
 import { FormGrid, FieldGroup, FormActions } from '@wfe/components/form-layout'
 import { nativeEvents } from '@wfe/components/events'
 import type { Accessor, Component } from 'solid-js'
+import { isServer } from '@solidjs/web'
 import type { JSX } from '@solidjs/web'
 import type {
   FormContract,
+  FormErrors,
   FormScalar,
   FormShape,
   FormRowErrors,
@@ -106,6 +119,7 @@ export function createFormView(renderers: FormFieldRenderers) {
 
 type RuntimeBindings<T extends object & FormShape<T>> = {
   form: FormContract<T>
+  validation?: Accessor<FormErrors<T>>
   submitDisabled?: Accessor<boolean>
   submitHidden?: Accessor<boolean>
   submitIcon?: Component
@@ -119,6 +133,55 @@ type RuntimeBindings<T extends object & FormShape<T>> = {
   disabled?: (field: Extract<keyof T, string>) => boolean
   readOnly?: (field: Extract<keyof T, string>) => boolean
   status?: Accessor<ViewStatus>
+}
+
+type RowErrorMap = Readonly<Record<string, FormRowErrors<RuntimeRow>>>
+const fieldPath = (key: string) => JSON.stringify(['field', key])
+const rowPath = (key: string, row: string, child: string) =>
+  JSON.stringify(['row', key, row, child])
+const ownValue = <Value,>(
+  record: Readonly<Record<string, Value>> | undefined,
+  key: string,
+) => (record && Object.hasOwn(record, key) ? record[key] : undefined)
+function hasValidationErrors(value: unknown) {
+  const errors = value as
+    Readonly<{ fields?: object; form?: string; rows?: object }> | undefined
+  if (!errors) return false
+  const rows = errors.rows as
+    Readonly<Record<string, RowErrorMap | undefined>> | undefined
+  return (
+    Boolean(errors.form) ||
+    Object.values(errors.fields ?? {}).some(Boolean) ||
+    Object.values(rows ?? {}).some((field) =>
+      Object.values(field ?? {}).some(
+        (row) => row.row || Object.values(row.fields ?? {}).some(Boolean),
+      ),
+    )
+  )
+}
+/** The first control in a marked field or the first invalid draft, in document order. */
+function firstInvalidControl(
+  element: HTMLFormElement,
+  draft: HTMLInputElement | undefined,
+) {
+  const field = Array.from(
+    element.querySelectorAll<HTMLElement>('.ui-field[data-invalid]'),
+  ).find((node) => node.closest('form') === element)
+  const control = Array.from(
+    field?.querySelectorAll<HTMLElement>(
+      'input, select, textarea, button, [tabindex]',
+    ) ?? [],
+  ).find(
+    (node) =>
+      node.tabIndex >= 0 &&
+      !node.matches(':disabled, [type="hidden"]') &&
+      !node.closest('[aria-hidden="true"]'),
+  )
+  if (!control || !draft) return control ?? draft
+  return control.compareDocumentPosition(draft) &
+    Node.DOCUMENT_POSITION_PRECEDING
+    ? draft
+    : control
 }
 
 function invalidInput(element: HTMLFormElement | undefined) {
@@ -226,13 +289,107 @@ function renderFormView<
     validateActions(value.actions ?? [], bindings().actions, value.submit)
     return value
   })
-  const fieldError = (key: keyof T) =>
-    form.errors.fields && Object.hasOwn(form.errors.fields, key)
-      ? form.errors.fields[key]
-      : undefined
+  // A supplied ID list replaces the title as the form's name. It must name something.
+  const labelledBy = createMemo(() => {
+    const value: unknown = props['aria-labelledby']
+    requireValue(
+      value === undefined ||
+        (typeof value === 'string' && Boolean(value.trim())),
+      'invalid aria-labelledby for the form',
+    )
+    return value
+  })
+  // Bound validation stays hidden until the user leaves a field or tries to submit.
+  const [touched, setTouched] = createSignal<ReadonlySet<string>>(new Set())
+  const [attempted, setAttempted] = createSignal(false)
+  const shown = (path: string) => attempted() || touched().has(path)
+  const validation = () => bindings().validation?.()
+  const fieldError = (key: keyof T) => {
+    const submitted = ownValue(
+      form.errors.fields as Readonly<Record<string, string>> | undefined,
+      key as string,
+    )
+    if (submitted) return submitted
+    const checked = ownValue(
+      validation()?.fields as Readonly<Record<string, string>> | undefined,
+      key as string,
+    )
+    return checked && shown(fieldPath(key as string)) ? checked : undefined
+  }
+  const formError = () =>
+    form.errors.form || (attempted() ? validation()?.form : undefined)
+  // Submission errors win. Bound row errors follow each row field's visibility.
+  const rowErrors = (key: string): RowErrorMap | undefined => {
+    const submitted = ownValue(
+      form.errors.rows as Readonly<Record<string, RowErrorMap>> | undefined,
+      key,
+    )
+    const checked = ownValue(
+      validation()?.rows as Readonly<Record<string, RowErrorMap>> | undefined,
+      key,
+    )
+    if (!checked) return submitted
+    const rows = new Set([
+      ...Object.keys(checked),
+      ...Object.keys(submitted ?? {}),
+    ])
+    return Object.fromEntries(
+      Array.from(rows, (row) => {
+        const own = ownValue(submitted, row)
+        const bound = ownValue(checked, row)
+        const fields = Object.fromEntries([
+          ...Object.entries(bound?.fields ?? {}).filter(
+            ([child, message]) => message && shown(rowPath(key, row, child)),
+          ),
+          ...Object.entries(own?.fields ?? {}).filter(([, message]) => message),
+        ])
+        return [
+          row,
+          { fields, row: own?.row || (attempted() ? bound?.row : undefined) },
+        ]
+      }),
+    )
+  }
+  function touch(event: FocusEvent & { currentTarget: HTMLFormElement }) {
+    const element = event.currentTarget
+    const next = event.relatedTarget as Node | null
+    // Focus in a popup outside the form, such as a list box, keeps the field active.
+    if (next && !element.contains(next)) return
+    // A form action decides on its own. A message must not move the button under the pointer.
+    if (
+      next instanceof Element &&
+      next.closest('.ui-form-actions')?.closest('form') === element
+    )
+      return
+    const target = event.target as Element | null
+    const field = target?.closest<HTMLElement>('[data-generator-field]')
+    if (!field || field.closest('form') !== element || field.contains(next))
+      return
+    const key = field.dataset.generatorField!
+    const row = field.closest<HTMLElement>('[data-generator-row]')
+    const group = row?.parentElement?.closest<HTMLElement>(
+      '[data-generator-field]',
+    )
+    const paths =
+      row && group && group.closest('form') === element
+        ? [
+            rowPath(
+              group.dataset.generatorField!,
+              row.dataset.generatorRow!,
+              key,
+            ),
+            fieldPath(group.dataset.generatorField!),
+          ]
+        : [fieldPath(key)]
+    setTouched((previous) =>
+      paths.every((path) => previous.has(path))
+        ? previous
+        : new Set([...previous, ...paths]),
+    )
+  }
   agent?.form(() => ({
     name: description().title ?? identity,
-    error: form.errors.form,
+    error: formError(),
     phase: form.phase,
     pending: form.pending || !!bindings().status?.().loading,
     hasSecrets: description().fields.some((description) => {
@@ -250,17 +407,43 @@ function renderFormView<
   }))
   let element: HTMLFormElement | undefined
   const submit = () => form.submit()
+  async function submitChecked() {
+    const outcome = await submit()
+    // A successful submission starts the next draft without visible validation.
+    if (outcome.status === 'success') {
+      setTouched(new Set<string>())
+      setAttempted(false)
+    }
+  }
+  if (DEV && !isServer)
+    createEffect(
+      labelledBy,
+      (value) => {
+        const missing = (value?.trim().split(/\s+/) ?? []).filter(
+          (id) => !element?.ownerDocument.getElementById(id),
+        )
+        if (missing.length)
+          console.warn(
+            `[wfe] FormView: aria-labelledby names no element with ID ${missing.map((id) => `"${id}"`).join(', ')}. Render the named element or remove aria-labelledby.`,
+          )
+      },
+      // This client-only check must leave the server's hydration IDs intact.
+      { transparent: true },
+    )
   const formEvents = nativeEvents<HTMLFormElement>({
     submit: (event) => {
       event.preventDefault()
       if (!description().submit || submitDisabled() || submitHidden()) return
-      const invalid = invalidInput(event.currentTarget)
-      if (invalid) {
-        invalid.focus()
+      setAttempted(true)
+      const draft = invalidInput(event.currentTarget)
+      if (draft || hasValidationErrors(validation())) {
+        flush()
+        firstInvalidControl(event.currentTarget, draft)?.focus()
         return
       }
-      void submit()
+      void submitChecked()
     },
+    focusout: touch,
   })
   function FieldView(fieldProps: { field: FormFieldDescription<T> }) {
     const field = () =>
@@ -310,17 +493,7 @@ function renderFormView<
         adapter={{
           rows: () => form.values[key] as readonly RuntimeRow[],
           error: () => fieldError(key),
-          errors: () => {
-            const rows = form.errors.rows as
-              | Readonly<
-                  Record<
-                    string,
-                    Readonly<Record<string, FormRowErrors<RuntimeRow>>>
-                  >
-                >
-              | undefined
-            return rows && Object.hasOwn(rows, key) ? rows[key] : undefined
-          },
+          errors: () => rowErrors(key),
           binding: () => ownProperty(bindings().repeated, key),
           request,
           disabled,
@@ -420,21 +593,20 @@ function renderFormView<
       class="ui-form"
       id={domId}
       data-generator-view={description().id}
-      aria-label={description().title ?? description().id}
+      aria-label={
+        labelledBy() ? undefined : (description().title ?? description().id)
+      }
+      aria-labelledby={labelledBy()}
       aria-busy={
         form.pending || bindings().status?.().loading ? 'true' : 'false'
       }
       novalidate
-      ref={
-        agent
-          ? (node) => {
-              element = node
-              formEvents(node)
-            }
-          : formEvents
-      }
+      ref={(node) => {
+        element = node
+        formEvents(node)
+      }}
     >
-      <Show when={description().title}>
+      <Show when={!labelledBy() && description().title}>
         <h2 data-ui-text="system">{description().title}</h2>
       </Show>
       <Show
@@ -468,11 +640,17 @@ function renderFormView<
           </For>
         </FormGrid>
       </Show>
-      <Show when={form.errors.form}>
-        <p role="alert">{form.errors.form}</p>
+      <Show when={formError()}>
+        {(error) => (
+          <InlineAlert announce="assertive" tone="error">
+            {error()}
+          </InlineAlert>
+        )}
       </Show>
       <Show when={form.phase === 'error'}>
-        <p role="alert">{messages.formActionFailed}</p>
+        <InlineAlert announce="assertive" tone="error">
+          {messages.formActionFailed}
+        </InlineAlert>
       </Show>
       <StatusView messages={props.messages} status={bindings().status} />
       <Show when={description().submit || description().actions?.length}>

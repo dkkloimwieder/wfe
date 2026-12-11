@@ -39,7 +39,7 @@ export type RuntimeScalarField = FieldPresentation & { field: string } & (
     | DateTimeControlDescription
     | TimeControlDescription
     | ((NumberControlDescription | DecimalControlDescription) & {
-        empty?: 'reject' | 'null' | 'undefined'
+        empty?: 'reject' | 'blank' | 'null' | 'undefined'
       })
   )
 export type RuntimeCustomField = Component<
@@ -122,7 +122,8 @@ export function validateScalarDescription(field: RuntimeScalarField) {
   if (control === 'number' || control === 'decimal')
     requireValue(
       field.empty === undefined ||
-        ['reject', 'null', 'undefined'].includes(field.empty),
+        ['reject', 'null', 'undefined'].includes(field.empty) ||
+        (control === 'decimal' && field.empty === 'blank'),
       numericFieldError(field),
     )
   if (control === 'decimal')
@@ -330,6 +331,7 @@ export function ScalarField(
               : props.adapter.value()
           }
           format={referenceSource ? undefined : checkedField().format}
+          align={checkedField().align}
           locale={checkedField().formatOptions?.locale}
           dateFormat={checkedField().formatOptions?.dateFormat}
           timeFormat={checkedField().formatOptions?.timeFormat}

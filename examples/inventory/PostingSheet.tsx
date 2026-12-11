@@ -13,6 +13,7 @@ import { SelectField } from '@wfe/components/select'
 import { Tabs } from '@wfe/components/tabs'
 import { createTableCore, DisplayTable } from '@wfe/components/table/core'
 import type { NativeColumnDef } from '@wfe/components/table/core'
+import { cellSelection } from '@wfe/components/table/cell-selection'
 import { useToaster } from '@wfe/components/toast'
 import { createForm } from '@wfe/form'
 import {
@@ -39,6 +40,7 @@ import {
   itemLabel,
   locations,
   planPosting,
+  postingErrors,
   quantityLabel,
   reasons,
   responseTime,
@@ -109,12 +111,17 @@ function useReferences() {
 const reasonChoices = choices(reasons.map(({ name }) => name))
 const revisions = choices(['A', 'B', 'C'])
 const headerFields = [
-  { field: 'businessTime', label: 'Business time', control: 'datetime' },
+  {
+    field: 'businessTime',
+    label: 'Business time',
+    control: 'datetime',
+    required: true,
+  },
   { field: 'memo', label: 'Memo', control: 'custom', span: 'full' },
 ] as const
 const inventoryLineFields = [
   { field: 'id', label: 'Inventory number', control: 'text' },
-  { field: 'now', label: 'Quantity now', control: 'text' },
+  { field: 'now', label: 'Quantity now', control: 'text', align: 'end' },
 ] as const
 const openLineFields = [
   { field: 'item', label: 'Item', control: 'reference', required: true },
@@ -131,6 +138,7 @@ const openLineFields = [
     field: 'quantity',
     label: 'Quantity',
     control: 'decimal',
+    empty: 'blank',
     min: '0',
     maxFractionDigits: 4,
     required: true,
@@ -138,7 +146,6 @@ const openLineFields = [
 ] as const
 
 function postingDescription(command: Command) {
-  const needsReason = command === 'Adjust' || command === 'Status'
   const destinationFields =
     command === 'Move' || command === 'Split'
       ? ([
@@ -172,6 +179,7 @@ function postingDescription(command: Command) {
             {
               field: 'quantity',
               control: 'decimal',
+              empty: 'blank',
               min: '0',
               maxFractionDigits: 4,
               required: true,
@@ -188,7 +196,7 @@ function postingDescription(command: Command) {
         field: 'reason',
         label: 'Reason',
         control: 'select',
-        required: needsReason,
+        required: true,
       },
       ...headerFields,
       ...destinationFields,
@@ -218,7 +226,8 @@ const blankLine = (id: string): PostingLine => ({
   quantity: '',
 })
 
-function inventoryLine(row: InventoryRow, command: Command): PostingLine {
+// Every quantity starts blank, so the user enters each posted amount.
+function inventoryLine(row: InventoryRow): PostingLine {
   return {
     id: row.id,
     item: row.item,
@@ -227,7 +236,7 @@ function inventoryLine(row: InventoryRow, command: Command): PostingLine {
     type: row.type,
     status: row.status,
     now: quantityLabel(row),
-    quantity: command === 'Adjust' ? row.quantity : '',
+    quantity: '',
   }
 }
 
@@ -284,6 +293,7 @@ function PostingPreview(props: { rows: readonly Preview[]; message?: string }) {
   const table = createTableCore({
     columns: previewColumns,
     source: { ids: () => [...rows().keys()], get: (id) => rows().get(id) },
+    features: [cellSelection()],
   })
   return (
     <div
@@ -318,6 +328,7 @@ function PostingPreview(props: { rows: readonly Preview[]; message?: string }) {
 
 export function PostingSheet(props: {
   command: Command
+  titleId: string
   rows: readonly InventoryRow[]
   store: Inventory
   close: () => void
@@ -357,9 +368,7 @@ export function PostingSheet(props: {
     memo: '',
     destination:
       (command === 'Split' ? rows[0]?.locationId : mergeAnchor?.id) ?? '',
-    lines: isOpen
-      ? [blankLine('1')]
-      : rows.map((row) => inventoryLine(row, command)),
+    lines: isOpen ? [blankLine('1')] : rows.map((row) => inventoryLine(row)),
   }
   const [values, setValues] = createSignal(defaults)
   const [candidateId, setCandidateId] = createSignal('')
@@ -372,7 +381,6 @@ export function PostingSheet(props: {
         label: `${row.id} · ${quantityLabel(row)}`,
       }))
   })
-  const [error, setError] = createSignal('')
   let postedId: string | undefined
   const toaster = useToaster()
   const reference = useReferences()
@@ -386,12 +394,22 @@ export function PostingSheet(props: {
       () => `New inventory ${nextId++}`,
     )
   })
+  // Field errors belong on their fields. Only a remaining refusal is a form error.
+  const validation = createMemo(() => {
+    const draft = values()
+    const errors = postingErrors(command, postingRows(draft), draft)
+    const fieldsValid =
+      !Object.keys(errors.fields ?? {}).length &&
+      !Object.keys(errors.rows?.lines ?? {}).length
+    const result = preview()
+    return fieldsValid && typeof result === 'string'
+      ? { ...errors, form: result }
+      : errors
+  })
   const previewMessage = () => {
     const result = preview()
-    return typeof result === 'string' ? result : undefined
+    return typeof result === 'string' && validation().form ? result : undefined
   }
-  const requiredReasonMissing = () =>
-    (command === 'Adjust' || command === 'Status') && !values().reason
   const previewRows = createMemo(() => {
     const result = preview()
     return typeof result === 'string'
@@ -411,14 +429,8 @@ export function PostingSheet(props: {
           ? { ...next, destination: mergeAnchor.id }
           : next,
       )
-      setError('')
     },
-    validate: (next) => {
-      setError('')
-      if ((command === 'Adjust' || command === 'Status') && !next.reason)
-        return { fields: { reason: 'Select a reason.' } }
-      return {}
-    },
+    validate: (next) => postingErrors(command, postingRows(next), next),
     onSubmit: async (draft, { signal }) => {
       const result = await props.store.post(
         command,
@@ -426,10 +438,8 @@ export function PostingSheet(props: {
         draft,
         signal,
       )
-      if (typeof result === 'string') {
-        setError(result)
-        return { ok: false, errors: {} }
-      }
+      if (typeof result === 'string')
+        return { ok: false, errors: { form: result } }
       if (!result) return { ok: false, errors: {} }
       postedId = result.id
       return { ok: true }
@@ -445,7 +455,7 @@ export function PostingSheet(props: {
       !mergeChoices().some((choice) => choice.value === id)
     )
       return
-    form.setValue('lines', [...values().lines, inventoryLine(row, command)])
+    form.setValue('lines', [...values().lines, inventoryLine(row)])
     setCandidateId('')
   }
 
@@ -505,6 +515,7 @@ export function PostingSheet(props: {
         </Show>
         <FormView
           description={posting}
+          aria-labelledby={props.titleId}
           messages={{
             addRow: 'Add line',
             removeRow: 'Remove line',
@@ -513,19 +524,8 @@ export function PostingSheet(props: {
           bindings={{
             form,
             disabled: () => form.pending,
-            submitDisabled: () =>
-              requiredReasonMissing() || Boolean(previewMessage()),
+            validation,
             fields: { memo: PostingMemo },
-            status: () => {
-              const result = preview()
-              return {
-                error:
-                  error() ||
-                  (form.dirty && typeof result === 'string'
-                    ? result
-                    : undefined),
-              }
-            },
             actions: {
               cancel: {
                 run: props.close,
@@ -536,10 +536,7 @@ export function PostingSheet(props: {
               reason: () => [
                 {
                   value: '',
-                  label:
-                    command === 'Adjust' || command === 'Status'
-                      ? 'Select a reason'
-                      : 'None',
+                  label: 'Select a reason',
                 },
                 ...reasonChoices,
               ],

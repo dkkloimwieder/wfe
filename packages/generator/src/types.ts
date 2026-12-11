@@ -26,7 +26,7 @@ import type {
   ReadOnlyTable,
   TableWorkspaceProps,
 } from '@wfe/components/table'
-import type { FormContract, FormScalar, FormShape } from '@wfe/form'
+import type { FormContract, FormErrors, FormScalar, FormShape } from '@wfe/form'
 import type { GeneratorControlMessageProps } from './controlMessages'
 import type { GeneratorMessageProps } from './messages'
 
@@ -98,7 +98,7 @@ type NumericControl<V, Value, Description> = [
   ? Value extends Exclude<V, null | undefined>
     ? Description &
         ([V] extends [Value]
-          ? { empty?: 'reject' }
+          ? { empty?: 'reject' | (Value extends string ? 'blank' : never) }
           : | (undefined extends V ? { empty: 'undefined' } : never)
             | (null extends V ? { empty: 'null' } : never))
     : never
@@ -127,6 +127,8 @@ export type FieldPresentation = Readonly<{
   label?: string
   format?: ValueFormat
   formatOptions?: Readonly<ValueFormatOptions>
+  /** The value display alignment. Numbers and number formats align at the end. */
+  align?: 'start' | 'end'
   help?: string
   required?: boolean
   secret?: boolean
@@ -289,6 +291,12 @@ export type FormViewBindings<
   D extends FormDescription<T>,
 > = Readonly<{
   form: FormContract<T>
+  /**
+   * Errors that the application computes from the current values.
+   * A field shows its error after the user leaves the field or tries to submit.
+   * A form error shows after a submit attempt. Any error blocks view submission.
+   */
+  validation?: Accessor<FormErrors<T>>
   submitDisabled?: Accessor<boolean>
   submitHidden?: Accessor<boolean>
   submitIcon?: Component
@@ -309,6 +317,12 @@ export type FormViewProps<
   GeneratorControlMessageProps & {
     description: D
     bindings: FormViewBindings<T, D>
+    /**
+     * ID of an existing element that names the form, such as a dialog title.
+     * When set, the form omits its own title heading and `aria-label`.
+     * A blank value is a configuration error.
+     */
+    'aria-labelledby'?: string
   }
 
 export type ColumnPresentation = Readonly<{
@@ -426,6 +440,8 @@ export type DetailFieldDescription<T extends object> = Readonly<{
   help?: string
   format?: ValueFormat
   formatOptions?: Readonly<ValueFormatOptions>
+  /** The value alignment. Numbers and number formats align at the end. */
+  align?: 'start' | 'end'
   span?: FormSpan
 }>
 export type DetailDescription<T extends object> = Readonly<{

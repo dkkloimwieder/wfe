@@ -133,7 +133,10 @@
 :where([data-ui]) textarea:is([readonly], :disabled),
 :where([data-ui]) select:disabled,
 :where([data-ui]) .popup-trigger:is([data-readonly], [data-disabled]) {
-  background-color: var(--ui-field-rest-fill, var(--ui-muted-surface, #fcfcfd));
+  background-color: var(
+    --ui-field-rest-fill,
+    var(--_ui-field-layer-fill, var(--ui-muted-surface, #fcfcfd))
+  );
 }
 :where([data-ui])
   .popup-trigger[data-readonly]:where(

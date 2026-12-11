@@ -1,6 +1,6 @@
 import { isServer } from '@solidjs/web'
 import type { ValidComponent } from '@solidjs/web'
-import { createEffect, merge, omit, Show, untrack } from 'solid-js'
+import { createEffect, omit, Show, untrack } from 'solid-js'
 
 import {
   type ElementOf,
@@ -42,33 +42,27 @@ export function FormControlErrorMessage<T extends ValidComponent = 'div'>(
 ) {
   const context = useFormControlContext()
 
-  const mergedProps = merge(
-    {
-      id: untrack(() => context.generateId('error-message')),
-    },
-    props as FormControlErrorMessageProps,
-  )
+  const defaultId = untrack(() => context.generateId('error-message'))
+  const id = () => props.id ?? defaultId
 
-  const others = omit(mergedProps, 'forceMount')
+  const others = omit(props, 'id', 'forceMount')
 
   const isInvalid = () => context.validationState() === 'invalid'
 
-  if (isServer) {
-    const id = isInvalid() ? others.id! : undefined
-    if (id) context.registerErrorMessage(id)
+  if (isServer && isInvalid()) {
+    const errorId = id()
+    if (errorId) context.registerErrorMessage(errorId)
   }
-  createEffect(
-    () => others.id,
-    (id) => {
-      if (!id) return
-      return context.registerErrorMessage(id)
-    },
-  )
+  createEffect(id, (id) => {
+    if (!id) return
+    return context.registerErrorMessage(id)
+  })
 
   return (
-    <Show when={mergedProps.forceMount || isInvalid()}>
+    <Show when={props.forceMount || isInvalid()}>
       <Polymorphic<FormControlErrorMessageRenderProps>
         as="div"
+        id={id()}
         {...context.dataset()}
         {...others}
       />

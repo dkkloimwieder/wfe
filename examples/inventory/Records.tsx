@@ -1,6 +1,6 @@
 import { createSignal, createUniqueId, For, Show } from 'solid-js'
 import { Button, Field, FieldValue, Input, Label } from '@wfe/components/fields'
-import { FieldGroup, FormGrid } from '@wfe/components/form-layout'
+import { FieldGroup, FormActions, FormGrid } from '@wfe/components/form-layout'
 import { NumberInput } from '@wfe/components/number-input'
 import { SelectField } from '@wfe/components/select'
 import { Tabs } from '@wfe/components/tabs'
@@ -14,7 +14,13 @@ import {
   historyEffects,
   traceEffects,
 } from './store'
-import type { Direction, Inventory, InventoryRow, Transaction } from './store'
+import type {
+  Direction,
+  Inventory,
+  InventoryRow,
+  TraceEffect,
+  Transaction,
+} from './store'
 
 function RecordFields(props: {
   title: string
@@ -26,7 +32,15 @@ function RecordFields(props: {
         {(field) => (
           <Field readonly>
             <Label>{field()[0]}</Label>
-            <FieldValue value={field()[1]} />
+            <FieldValue
+              value={field()[1]}
+              // Quantities and other number text align at the end.
+              align={
+                /^[-+]?\d[\d,.]*$/.test(String(field()[1] ?? ''))
+                  ? 'end'
+                  : undefined
+              }
+            />
           </Field>
         )}
       </For>
@@ -34,9 +48,20 @@ function RecordFields(props: {
   )
 }
 
-function InventoryDetails(props: { row: InventoryRow }) {
+function InventoryDetails(props: {
+  row: InventoryRow
+  openPosting: OpenPosting
+}) {
   return (
     <FormGrid>
+      {/* Record actions act on this record, above its details. */}
+      <FormActions role="group" aria-label="Record actions">
+        <PostingActions
+          recordPage
+          rows={[props.row]}
+          openPosting={props.openPosting}
+        />
+      </FormActions>
       <RecordFields
         title="Identity"
         fields={[
@@ -86,21 +111,44 @@ function InventoryDetails(props: { row: InventoryRow }) {
   )
 }
 
+type TraceRequest = { direction: Direction; other: string; depth: number }
+
+function plural(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? '' : 's'}`
+}
+
+function traceSummary(
+  id: string,
+  request: TraceRequest,
+  effects: readonly TraceEffect[],
+) {
+  const steps = plural(request.depth, 'step')
+  if (request.direction === 'Between records') {
+    if (!effects.length)
+      return `${id} and ${request.other} are not linked within ${steps}.`
+    const distance = Math.max(...effects.map(({ depth }) => depth))
+    return `${id} links to ${request.other} in ${plural(distance, 'step')}.`
+  }
+  const related = new Set(
+    effects.flatMap(({ inventory }) => (inventory === id ? [] : [inventory])),
+  ).size
+  const direction = request.direction.toLowerCase()
+  return related
+    ? `Found ${plural(related, 'related record')} ${direction} within ${steps}.`
+    : `No related records ${direction} within ${steps}. Showing ${id} only.`
+}
+
 function Trace(props: {
   store: Inventory
   row: InventoryRow
   navigate: Navigate
-  openPosting: OpenPosting
 }) {
   const [direction, setDirection] = createSignal<Direction>('Backward')
   const [other, setOther] = createSignal('')
   const [depth, setDepth] = createSignal<number | undefined>(12)
+  const [invalid, setInvalid] = createSignal<string>()
   const formId = createUniqueId()
-  const [request, setRequest] = createSignal<{
-    direction: Direction
-    other: string
-    depth: number
-  }>({
+  const [request, setRequest] = createSignal<TraceRequest>({
     direction: 'Backward',
     other: '',
     depth: 12,
@@ -111,17 +159,42 @@ function Trace(props: {
       criteria.direction === 'Between records' &&
       !props.store.record(criteria.other)
     )
-      return { error: 'The other inventory number was not found.', effects: [] }
+      return {
+        error: 'The other inventory number was not found.',
+        effects: [],
+      }
+    const effects = traceEffects(
+      props.store.transactions(),
+      props.row.id,
+      criteria.direction,
+      criteria.other,
+      criteria.depth,
+    )
     return {
-      effects: traceEffects(
-        props.store.transactions(),
-        props.row.id,
-        criteria.direction,
-        criteria.other,
-        criteria.depth,
-      ),
+      effects,
+      summary: traceSummary(props.row.id, criteria, effects),
     }
   })
+  // The criteria live in the deferred controls pane, so the toolbar button
+  // reads the signals instead of relying on the form element.
+  const trace = () => {
+    if (result.pending()) return
+    const steps = depth()
+    const target = other().trim().toUpperCase()
+    if (
+      steps === undefined ||
+      !Number.isInteger(steps) ||
+      steps < 0 ||
+      steps > 32
+    )
+      setInvalid('Enter a depth from 0 to 32 in Table controls.')
+    else if (direction() === 'Between records' && !target)
+      setInvalid('Enter the other inventory number in Table controls.')
+    else {
+      setInvalid(undefined)
+      setRequest({ direction: direction(), other: target, depth: steps })
+    }
+  }
 
   return (
     <EffectTable
@@ -133,10 +206,23 @@ function Trace(props: {
       navigate={props.navigate}
       toolbar={
         <>
-          <PostingActions rows={[props.row]} openPosting={props.openPosting} />
-          <Button type="submit" form={formId} disabled={result.pending()}>
+          {/* Pending runs are ignored, so the button keeps focus. */}
+          <Button
+            type="submit"
+            form={formId}
+            onClick={(event) => {
+              event.preventDefault()
+              trace()
+            }}
+          >
             Trace inventory
           </Button>
+          <span class="inventory-trace-status" role="status">
+            {invalid() ??
+              (result.pending()
+                ? 'Tracing inventory…'
+                : result.value()?.summary)}
+          </span>
         </>
       }
       extraFilters={
@@ -145,20 +231,7 @@ function Trace(props: {
           aria-label="Trace inventory"
           onSubmit={(event) => {
             event.preventDefault()
-            const steps = depth()
-            if (
-              result.pending() ||
-              steps === undefined ||
-              !Number.isInteger(steps) ||
-              steps < 0 ||
-              steps > 32
-            )
-              return
-            setRequest({
-              direction: direction(),
-              other: other().trim().toUpperCase(),
-              depth: steps,
-            })
+            trace()
           }}
         >
           <FormGrid columns={1}>
@@ -212,7 +285,7 @@ export function InventoryRecord(props: {
         <Tabs.Trigger value="trace">Trace</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="details">
-        <InventoryDetails row={props.row} />
+        <InventoryDetails row={props.row} openPosting={props.openPosting} />
       </Tabs.Content>
       <Tabs.Content value="history" padding="none">
         <EffectTable
@@ -220,21 +293,10 @@ export function InventoryRecord(props: {
           effects={history.value() ?? []}
           pending={history.pending()}
           navigate={props.navigate}
-          toolbar={
-            <PostingActions
-              rows={[props.row]}
-              openPosting={props.openPosting}
-            />
-          }
         />
       </Tabs.Content>
       <Tabs.Content value="trace" padding="none">
-        <Trace
-          store={props.store}
-          row={props.row}
-          navigate={props.navigate}
-          openPosting={props.openPosting}
-        />
+        <Trace store={props.store} row={props.row} navigate={props.navigate} />
       </Tabs.Content>
     </Tabs>
   )

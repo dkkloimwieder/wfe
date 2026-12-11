@@ -9,6 +9,7 @@ import {
   ContextMenu,
   DropdownMenu,
   Field,
+  FieldError,
   FormActions,
   FormGrid,
   Icon,
@@ -352,10 +353,19 @@ function TextDraft(props: {
   const [value, setValue] = createSignal(untrack(() => props.value))
   const [valid, setValid] = createSignal(true)
   const [message, setMessage] = createSignal('')
+  // Field errors show after the field loses focus or after a save attempt.
+  const [checked, setChecked] = createSignal(false)
+  const missing = () =>
+    !props.markdown && !props.optional && !value().trim()
+      ? `Enter a ${props.label.toLowerCase()}.`
+      : undefined
+  const error = () => (checked() ? missing() : undefined)
+  let input: HTMLInputElement | undefined
   const images = untrack(() => props.images?.(setValue))
   return (
     <FormGrid
       as="form"
+      novalidate
       aria-label={`Edit ${props.label.toLowerCase()}`}
       tabindex={props.markdown ? -1 : undefined}
       ref={(node) => {
@@ -367,6 +377,11 @@ function TextDraft(props: {
       }}
       onSubmit={(event) => {
         event.preventDefault()
+        setChecked(true)
+        if (missing()) {
+          input?.focus()
+          return
+        }
         if (!valid()) return
         const result = props.onSave(value())
         if (!result.ok) {
@@ -390,18 +405,21 @@ function TextDraft(props: {
       <Show
         when={props.markdown}
         fallback={
-          <Field required={!props.optional}>
+          <Field required={!props.optional} invalid={Boolean(error())}>
             <Label>{props.label}</Label>
             <Input
-              ref={(node) =>
+              ref={(node) => {
+                input = node
                 queueMicrotask(() => {
                   if (node.isConnected) node.focus({ preventScroll: true })
                 })
-              }
+              }}
               required={!props.optional}
               value={value()}
               onValueChange={setValue}
+              onBlur={() => setChecked(true)}
             />
+            <FieldError>{error()}</FieldError>
           </Field>
         }
       >
@@ -700,13 +718,23 @@ export function CreateDialog(props: {
     const [description, setDescription] = createSignal('')
     const [message, setMessage] = createSignal('')
     const [valid, setValid] = createSignal(true)
+    // The title error shows after the field loses focus or after a submit.
+    const [checked, setChecked] = createSignal(false)
+    const missing = () => (title().trim() ? undefined : 'Enter a title.')
+    const titleError = () => (checked() ? missing() : undefined)
     const draft = props.draft()
     return (
       <FormGrid
         as="form"
+        novalidate
         aria-label={props.label}
         onSubmit={(event) => {
           event.preventDefault()
+          setChecked(true)
+          if (missing()) {
+            titleInput?.focus()
+            return
+          }
           if (!valid()) return
           const result = draft.save(title(), description())
           if (!result.ok) {
@@ -728,7 +756,7 @@ export function CreateDialog(props: {
           </>
         }
       >
-        <Field required>
+        <Field required invalid={Boolean(titleError())}>
           <Label>Title</Label>
           <Input
             ref={(node) => {
@@ -737,7 +765,9 @@ export function CreateDialog(props: {
             required
             value={title()}
             onValueChange={setTitle}
+            onBlur={() => setChecked(true)}
           />
+          <FieldError>{titleError()}</FieldError>
         </Field>
         <MarkdownInput
           label={props.descriptionLabel ?? 'Description'}

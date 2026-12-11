@@ -19,8 +19,9 @@ export async function choiceCases({ page, url, record, press, settle }) {
     async () => {
       await page.setViewportSize({ width: 1280, height: 1000 })
       await open()
+      // Lists show up to 10 rows before they scroll.
       await configure({
-        options: Array.from({ length: 12 }, (_, i) => ({
+        options: Array.from({ length: 10 }, (_, i) => ({
           id: `item-${i}`,
           label: `Item ${i}`,
         })),
@@ -45,6 +46,16 @@ export async function choiceCases({ page, url, record, press, settle }) {
       const fitting = await measure()
       assert.ok(fitting.height > 0)
       assert.ok(fitting.scroll <= fitting.height + 1)
+      await configure({
+        options: Array.from({ length: 12 }, (_, i) => ({
+          id: `item-${i}`,
+          label: `Item ${i}`,
+        })),
+      })
+      await settle()
+      const capped = await measure()
+      assert.ok(capped.scroll > capped.height)
+      assert.ok(Math.abs(capped.height - fitting.height) <= 1)
       await page.setViewportSize({ width: 1280, height: 400 })
       await configure({
         options: Array.from({ length: 100 }, (_, i) => ({

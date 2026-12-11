@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal, createUniqueId } from 'solid-js'
 import { Sheet } from '@wfe/components/sheet'
 import { ChunkBoundary, inventoryChunk } from './ChunkBoundary'
 import { commandTitle } from './routes'
@@ -20,6 +20,7 @@ export function PostingDrawer(props: {
   const [selectedCount, setSelectedCount] = createSignal(
     () => props.rows.length,
   )
+  const titleId = `inventory-posting-title-${createUniqueId()}`
   let drawer: HTMLElement | undefined
   let canClose = () => true
   const editorControl = () =>
@@ -44,7 +45,7 @@ export function PostingDrawer(props: {
           initialFocus={() => editorControl() ?? drawer}
           restoreFocus={props.restoreFocus}
         >
-          <Sheet.Title>{commandTitle(props.command)}</Sheet.Title>
+          <Sheet.Title id={titleId}>{commandTitle(props.command)}</Sheet.Title>
           <Sheet.Description>
             {props.command === 'inventory.open'
               ? 'Enter one inventory record per line.'
@@ -58,6 +59,7 @@ export function PostingDrawer(props: {
             {({ PostingSheet }) => (
               <PostingSheet
                 command={props.command}
+                titleId={titleId}
                 rows={props.rows}
                 store={props.store}
                 close={props.close}

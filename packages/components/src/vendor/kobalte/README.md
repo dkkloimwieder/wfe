@@ -1,9 +1,11 @@
 # Owned Kobalte subset
 
-This directory contains 215 source modules for the owned controls and their shared Kobalte Core and Utils dependencies.
-The origin is revision `ba6b1df04eeeb3e6cce050e9fce7004e1237bae8` from the Kobalte `solid2` branch, dated October 29, 2026 (`@kobalte/core` 2.0.0-alpha.4).
+This directory contains 216 source modules for the owned controls and their shared Kobalte Core and Utils dependencies.
+Kobalte released `@kobalte/core` 2.1.0 on December 5, 2026, with `@kobalte/utils` 2.0.0.
+The source archive uses release tag revision `57b4800ba4c52c9009b69f81965006e088e98d41`.
+Its Git metadata identifies source commit `4103ef51725c10985834b609a4410bd1e33ef962`.
 `provenance.json` records the original and local SHA-256 for each source and license.
-The copied originals match archive SHA-256 `a8622922ae889a70f8a65d7ec441be805218908bd0cd563fed1250b9794e0947`.
+The copied originals match archive SHA-256 `bb046520e4c337ad80f451968a1f7293be9b439f2c0672f8690188a44c364b79`.
 The root, Core, and Utils licenses remain unchanged.
 Original third-party attribution comments remain in their source files.
 This subset retains module barrels and their type dependencies. It does not claim a minimal browser bundle.
@@ -36,7 +38,7 @@ Repository formatting replaces upstream formatting.
 Focus handlers use `untrack` when synchronous DOM events read current state.
 Combobox initial snapshots and imperative effect callbacks also use explicit untracked reads.
 Effect computation functions retain their tracked dependencies.
-Selectable collections scroll their own viewport instead of the document.
+Selectable collections use upstream scrolling within their own viewport.
 Menu focus traps preserve focus already established inside the menu before delayed initial focus runs.
 This prevents an earlier empty focusable snapshot from moving focus off the first item.
 Caller initial-focus callbacks still run before the preservation guard.
@@ -87,7 +89,6 @@ Dismissable layers ignore Escape during text composition.
 The strict type pass makes implicit undefined returns explicit in the keyboard delegate.
 It preserves known nonempty array accesses and guards missing collection keys and touch entries.
 Dependency iteration avoids unchecked array access.
-Combobox now returns its plural option-count announcement instead of discarding that string.
 Combobox active-descendant and list page-navigation lookups also compare exact `data-key` values.
 Quoted and backslash keys remain valid identities without CSS escaping or selector interpretation.
 A focused source test covers zero, one, and multiple results.
@@ -144,6 +145,32 @@ Solid, Solid Primitives, Floating UI, and internationalized number formatting re
 No installed Kobalte module supplies the library implementation.
 Beads `table-gd3.6.7.9` retains the earlier repair evidence and upstream retirement scope.
 
+## Revision 57b4800 update
+
+Beads `wfe-w2y.232` updates Core from 2.0.0-alpha.4 to 2.1.0.
+The release changes 33 previously captured originals. It also supplies the new Utils scrolling dependency.
+The original and local hashes cover every captured source and license.
+
+- Upstream now returns plural Combobox counts (#830) and supplies the Breadcrumbs defaults (#781).
+- Upstream includes the Select pruning read guard (#786). The owned close recovery already covers that fix's trigger read.
+- Select uses upstream read-only trigger guards (#800) and only moves focus on hover while open (#803). The shared listbox still filters repeat pointer coordinates.
+- Menu items and submenu triggers use upstream open-state guards (#801). The submenu still clears timers on disposal and reads state inside `untrack`.
+- Selection takes the focused item key from the event target before Solid publishes the write (#827). Tabs use the shared focus handler again.
+- The upstream `scrollIntoView` utility replaces local collection scrolling. Both call sites still compare option keys as strings.
+- The installed event listener primitive reserves a server owner, as required by upstream commit `3716445`. It replaces the local collection listener effect.
+
+The capture keeps its existing Checkbox API, deferred native reset, and server field registration.
+Native Combobox inputs use the upstream lowercase attributes. Custom `as` components keep `autoComplete` and `spellCheck`.
+Field labels, descriptions, and errors now use the upstream default when a caller supplies an undefined ID.
+The local field adapter still records rendered IDs and leaves error announcements to callers.
+Upstream registers a dismissal layer when its element arrives (#780).
+The local effect also releases the layer when closed content stays mounted.
+Tabs keep generated associations because the public wrappers use generated IDs. The upstream reactive ID maps support custom IDs in Kobalte's own parts.
+
+The existing capture excludes CheckboxGroup, PasswordInput, ColorPicker, and ColorSwatchPicker.
+It also excludes the new upstream form and tree facilities and their imports.
+The workspace pins already cover the captured imports.
+
 ## Revision ba6b1df update
 
 Beads `wfe-0dj.13` moved the origin from `e9d426d438b7c9ea0cc81bd1133831a20cd5fcae` (September 24, 2026) to `ba6b1df04eeeb3e6cce050e9fce7004e1237bae8`.
@@ -179,14 +206,14 @@ The form-control hydration change (#746) conflicts with the local server registr
 - Upstream registers parts on the client during rendering. The local parts register in effects, and `internal/fieldRendering.tsx` renders the field after its siblings register.
 - Upstream adds `role="alert"` to error messages. The local message stays without an implicit live region. This matches `FieldError` and the generator's rule that applications choose announcements. Callers can still pass `role="alert"`.
 
-Open upstream pull requests against `solid2` were reviewed on November 19, 2026. None is merged, and none is applied here:
+On November 19, 2026, these pull requests were open and the ba6b1df capture excluded them:
 
 - #770 would scroll only the collection container. It would replace the local viewport-only scrolling in `selection/create-selectable-collection.ts` and the related Utils change.
 - #780 would register a dismissable layer when its reference is set. The local reference and enabled effect in `dismissable-layer/dismissable-layer.tsx` already does this. The local enabled gating and owned events would remain.
 - #762 would link Tabs panels to their triggers on the first render and in server output. It would replace the local generated-ID association in `tabs/tabs-root.tsx`, `tabs-content.tsx`, and `tabs-trigger.tsx`.
 - #782 (Accordion) and #771 (Resizable) change no captured file.
 
-[The provenance manifest](./provenance.json) records the later ports of Breadcrumbs defaults from #781 and the two Select read guards from #786. It also records the local Menu and Listbox ID and ref repairs.
+The provenance manifest records the earlier ports of Breadcrumbs defaults and Select read guards. It also records the retained Menu and Listbox ID and ref repairs. [Provenance manifest](./provenance.json)
 
 ## Server field associations
 
@@ -204,10 +231,10 @@ Explicit IDs, caller descriptions, conditional messages, and custom label tags k
 Tag detection reads its initial fallback through `untrack` and tracks later ref and fallback changes in its effect.
 Select triggers use the field label when the listbox label has not registered yet.
 
-Collection scroll listeners use an explicit shared effect and the external `makeEventListener` primitive.
-The effect occupies the same position in server and client owners.
+Collection scroll listeners use the external `createEventListener` primitive.
+The primitive reserves the same owner position on the server and client.
 The primitive releases its listener when the target changes or the owner closes.
-This avoids the combobox hydration mismatch caused by a listener helper that returned before declaring its server effect.
+This preserves the position of the Combobox owners that follow the listener.
 
 ## Integrity
 
@@ -259,7 +286,7 @@ The existing integrity commands require unchanged license bytes and declared ext
 
 | Source                                      | Origin                           | License                   | Inventory                                                              |
 | ------------------------------------------- | -------------------------------- | ------------------------- | ---------------------------------------------------------------------- |
-| Kobalte Core and Utils                      | Revision recorded above          | Three unchanged MIT files | 215 source files in `provenance.json`                                  |
+| Kobalte Core and Utils                      | Revision recorded above          | Three unchanged MIT files | 216 source files in `provenance.json`                                  |
 | Virtual engine                              | `@tanstack/virtual-core` 3.17.11 | Unchanged MIT file        | Three sources in [virtual provenance](../virtual-core/provenance.json) |
 | Generic Core helpers                        | Repository-owned source          | Repository MIT license    | `components/src/internal`, outside the vendor directory                |
 | Styled controls, Table, and virtual binding | Repository-owned source          | Repository MIT license    | `components/src`, outside the virtual vendor directory                 |
@@ -279,8 +306,7 @@ Applications create the native engine and pass it to Table presentation.
 
 ## Repair locations
 
-The generated comparison patch records every local file difference, including formatting and import changes.
-All 215 Kobalte sources differ from their originals, but that count does not represent 215 behavior repairs.
+The generated comparison patch records formatting, import paths, compiler changes, and behavior repairs.
 The source families below locate the behavior changes described earlier.
 
 | Repair                                                                             | Source locations                                                                                                                                   |
@@ -355,8 +381,8 @@ These measurements establish a baseline rather than a feature-removal decision.
 Obtain the exact Kobalte revision from the recorded archive URL:
 
 ```sh
-curl --fail --location --output /tmp/table-kobalte-pinned.tgz https://codeload.github.com/kobaltedev/kobalte/tar.gz/ba6b1df04eeeb3e6cce050e9fce7004e1237bae8
-echo 'a8622922ae889a70f8a65d7ec441be805218908bd0cd563fed1250b9794e0947  /tmp/table-kobalte-pinned.tgz' | sha256sum --check
+curl --fail --location --output /tmp/table-kobalte-pinned.tgz https://codeload.github.com/kobaltedev/kobalte/tar.gz/57b4800ba4c52c9009b69f81965006e088e98d41
+echo 'bb046520e4c337ad80f451968a1f7293be9b439f2c0672f8690188a44c364b79  /tmp/table-kobalte-pinned.tgz' | sha256sum --check
 mkdir -p /tmp/table-kobalte-pinned
 tar -xzf /tmp/table-kobalte-pinned.tgz --directory=/tmp/table-kobalte-pinned --strip-components=1
 ```
@@ -436,7 +462,7 @@ The [Tabs contract](../../../../../docs/navigation.md#tabs) records the reviewed
 ## Breadcrumbs extraction
 
 Breadcrumbs adds its root, separator, context, and translation source from the same pinned origin.
-The reviewed Solid 2 branch contains identical originals for these four files.
+The 2.1.0 release includes the default separator and translation fix from #781.
 The public list and item wrappers use native ordered-list semantics through the repaired owned element renderer.
 Native anchors retain their destinations, keyboard behavior, and application-supplied handlers.
 Current-page text stays noninteractive and exposes `aria-current`.

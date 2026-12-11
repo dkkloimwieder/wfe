@@ -64,3 +64,25 @@ export function decorationAngles(
     samples[2] * options.taperY * reduction(w, options.taperReduction),
   ]
 }
+
+/**
+ * Limits how far the tilt moves a ring edge, so a tall or wide ring fits the
+ * gap around it. The sides move at most `side` px and the ends at most `end`
+ * px. Buttons and one-line fields stay under both limits and keep their tilt.
+ */
+export function limitDecorationShift(
+  width: number,
+  height: number,
+  angles: DecorationSamples,
+  side = 1,
+  end = 3,
+): DecorationSamples {
+  const limit = (half: number, shift: number) =>
+    half <= shift ? 90 : (Math.asin(shift / half) * 180) / Math.PI
+  const most = Math.min(
+    limit(Math.max(1, height) / 2, side),
+    limit(Math.max(1, width) / 2, end),
+  )
+  const rotation = Math.sign(angles[0]) * Math.min(Math.abs(angles[0]), most)
+  return [rotation, angles[1], angles[2]]
+}

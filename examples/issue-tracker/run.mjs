@@ -14,6 +14,7 @@ import {
 
 import {
   cancelRemove,
+  chooseSavedView,
   expectRecordLayout,
   expectRecordRows,
   expectSheetCloseFocus,
@@ -89,15 +90,11 @@ try {
   const menu = (name) => page.getByRole('menuitem', { name, exact: true })
   const rows = () => page.locator('main tr[data-row]')
   const issue = (title) => rows().filter({ has: link(`Open ${title}`) })
-  const preset = async (name) => {
-    await page.getByRole('button', { name: /^Saved view / }).click()
-    await page
-      .getByRole('option', {
-        name: `${name.toUpperCase()} System view`,
-        exact: true,
-      })
-      .click()
-  }
+  const preset = (name) =>
+    chooseSavedView(
+      page.locator('main .table-workspace').first(),
+      `${name.toUpperCase()} System view`,
+    )
   const choose = async (scope, label, value) => {
     await button(label, scope).click()
     await expect(menu(value)).toBeVisible()
@@ -213,7 +210,17 @@ try {
   await menu('Open page').click()
   await expect(peek).toHaveCount(0)
   await expect(page).toHaveURL(/\/issues\/[^/?]+$/)
-  await expect(page.getByText('ISS000001', { exact: true })).toHaveCount(1)
+  await expect(
+    page.getByRole('main').getByText('ISS000001', { exact: true }),
+  ).toHaveCount(1)
+  // A record page shows its trail, as the inventory record does.
+  const trail = page.getByRole('navigation', { name: 'Tracker location' })
+  await expect(
+    trail.getByRole('link', { name: 'Issues', exact: true }),
+  ).toBeVisible()
+  await expect(
+    trail.getByRole('heading', { name: 'ISS000001', exact: true }),
+  ).toBeVisible()
   for (const [width, placement] of layouts) {
     await page.setViewportSize({ width, height: 900 })
     await expectRecordLayout(detail, sections, dates, placement)
@@ -318,7 +325,20 @@ try {
   await button('New issue').click()
   const creation = page.getByRole('dialog', { name: 'New issue', exact: true })
   const title = creation.getByRole('textbox', { name: 'Title', exact: true })
+  // An empty title shows no error on open. After the user leaves the field
+  // or submits, it shows the field error, not the native browser bubble.
+  await expect(title).not.toHaveAttribute('aria-invalid', 'true')
   await creation.getByRole('switch', { name: 'Create more' }).press('Space')
+  await button('Create issue', creation).click()
+  await expect(title).toHaveAttribute('aria-invalid', 'true')
+  await expect(title).toBeFocused()
+  await expect(
+    creation.getByText('Enter a title.', { exact: true }),
+  ).toBeVisible()
+  assert.equal(
+    await creation.locator('form').evaluate((form) => form.noValidate),
+    true,
+  )
   for (const name of ['First quick issue', 'Second quick issue']) {
     await title.fill(name)
     await button('Create issue', creation).click()

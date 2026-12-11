@@ -9,6 +9,7 @@ export function tableSelectionEvents(
   selection: TableSelection,
 ) {
   const viewport = table.closest<HTMLElement>('.table-scroll') ?? table
+  const workspace = table.closest('.table-workspace')
   const document = table.ownerDocument,
     window = document.defaultView!
   const mirror = nativeSelectionMirror(table, interactive)
@@ -33,6 +34,12 @@ export function tableSelectionEvents(
       return
     const value = { row: row.dataset.row, column: cell.dataset.column }
     return selection.contains(value) ? value : undefined
+  }
+  function insideRange(target: EventTarget | null) {
+    if (!(target instanceof Element) || target.closest(interactive))
+      return false
+    const value = point(target)
+    return value !== undefined && selection.cellState(value) !== undefined
   }
   function clearCell(cell: HTMLElement) {
     cell.removeAttribute('data-cell-selection')
@@ -131,6 +138,11 @@ export function tableSelectionEvents(
   function down(event: PointerEvent) {
     if (event.target instanceof Element && event.target.closest(interactive))
       mirror.release()
+    if (event.button === 2 && insideRange(event.target)) {
+      // Keep focus and selection through the secondary press.
+      event.preventDefault()
+      return
+    }
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -148,13 +160,37 @@ export function tableSelectionEvents(
     event.preventDefault()
     keyboardReveal = false
     stop()
-    document.getSelection()?.removeAllRanges()
+    if (!mirror.owns()) document.getSelection()?.removeAllRanges()
     table.focus({ preventScroll: true })
     selection.select(value, event.shiftKey)
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY }
     viewport.setPointerCapture(event.pointerId)
     window.addEventListener('blur', stop)
     document.addEventListener('visibilitychange', visibility)
+  }
+  function outside(event: PointerEvent) {
+    const target = event.target
+    if (
+      event.button !== 0 ||
+      !selection.range ||
+      event.composedPath().includes(table) ||
+      (workspace &&
+        target instanceof Element &&
+        target
+          .closest('.table-selection-actions')
+          ?.closest('.table-workspace') === workspace)
+    )
+      return
+    selection.clear()
+    mirror.release()
+  }
+  function contextmenu(event: MouseEvent) {
+    if (event.defaultPrevented || !insideRange(event.target)) return
+    if (!mirror.owns()) {
+      table.focus({ preventScroll: true })
+      if (!mirror.owns()) paint()
+    }
+    mirror.placeUnderPointer(event.clientX, event.clientY)
   }
   function move(event: PointerEvent) {
     if (!drag || event.pointerId !== drag.id) return
@@ -259,7 +295,10 @@ export function tableSelectionEvents(
     if (
       event.defaultPrevented ||
       !event.clipboardData ||
-      !eventOwned(event) ||
+      !(
+        eventOwned(event) ||
+        (event.target instanceof Node && mirror.holds(event.target))
+      ) ||
       !selection.range ||
       (!document.getSelection()?.isCollapsed && !mirror.owns())
     )
@@ -285,13 +324,15 @@ export function tableSelectionEvents(
     pointercancel: finish,
     lostpointercapture: finish,
     keydown: key,
-    copy,
+    contextmenu,
     focusin: (event: FocusEvent) => {
       if (event.target === table) paint()
     },
   }
   for (const [name, handler] of Object.entries(handlers))
     viewport.addEventListener(name, handler as EventListener)
+  document.addEventListener('pointerdown', outside, true)
+  document.addEventListener('copy', copy)
   table.setAttribute('data-table-selection', '')
   paint()
   return {
@@ -301,6 +342,8 @@ export function tableSelectionEvents(
       stop()
       observer.disconnect()
       mirror.dispose()
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('copy', copy)
       for (const [name, handler] of Object.entries(handlers))
         viewport.removeEventListener(name, handler as EventListener)
       table.removeAttribute('data-table-selection')

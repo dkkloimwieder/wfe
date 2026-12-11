@@ -132,10 +132,19 @@ export async function checkVariantParity(page, url) {
     })
     await normalizeVariantBacking(page)
     await page.addStyleTag({
+      // Each state sits in a different part of the grid. Compare the authored
+      // inset with the same fit on both specimens. The geometry cases check
+      // how the ring fits its actual neighbors and scroll container.
       content: `
         [data-variants-page] *, [data-variants-page] *::before, [data-variants-page] *::after {
           transition: none;
           animation: none;
+        }
+        .variant-sample *::before {
+          --_ui-decoration-fit-top: 0px !important;
+          --_ui-decoration-fit-right: 0px !important;
+          --_ui-decoration-fit-bottom: 0px !important;
+          --_ui-decoration-fit-left: 0px !important;
         }
       `,
     })

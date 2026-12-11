@@ -1,3 +1,122 @@
+/* A field tint mixes into the surface of the layer that holds the field. The
+   fill stays opaque, and a field keeps the same contrast on every layer. Each
+   layer below names the surface that it paints. */
+:where([data-ui-tokens]),
+:where([data-ui])
+  :where(
+    .ui-collapsible,
+    .ui-field-group,
+    .table-scroll,
+    .column-filters,
+    .grouping-controls
+  ) {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-surface)
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-surface)
+  );
+}
+:where([data-ui])
+  :where(
+    .ui-dashboard-header,
+    .ui-dashboard-navigation,
+    .ui-dashboard-context,
+    .ui-dashboard-footer,
+    .ui-dashboard-panel,
+    .ui-activity-list,
+    .ui-kanban-column,
+    .ui-resizable-pane,
+    .table-workspace-header,
+    .table-workspace-summary,
+    .table-workspace-controls
+  ) {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-pane-surface)
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-pane-surface)
+  );
+}
+:where([data-ui])
+  :where(
+    .popup-content,
+    .header-filter-popup,
+    .column-move-menu,
+    .ui-dialog-content,
+    .ui-popover,
+    .ui-menu,
+    .ui-tooltip,
+    .ui-toast,
+    .ui-command-palette-surface
+  ) {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-popup-surface)
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-popup-surface)
+  );
+}
+:where([data-ui]) :where(.ui-kanban-board, .ui-entry-panel) {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-canvas-surface)
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-canvas-surface)
+  );
+}
+:where([data-ui]) :where(.table-workspace, .ui-dashboard-main) {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-main-surface, var(--ui-canvas-surface))
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-main-surface, var(--ui-canvas-surface))
+  );
+}
+:where([data-ui]) .table-workspace-results {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-main-surface, var(--ui-surface))
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-main-surface, var(--ui-surface))
+  );
+}
+:where([data-ui]) .ui-dialog-content.ui-sheet {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-main-surface, var(--ui-popup-surface))
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-main-surface, var(--ui-popup-surface))
+  );
+}
 :where([data-ui]) input,
 :where([data-ui]) textarea,
 :where([data-ui]) select,
@@ -26,7 +145,10 @@
       --_ui-native-field-hover,
       var(
         --ui-field-rest-fill,
-        var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+        var(
+          --_ui-field-layer-fill,
+          var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+        )
       )
     )
   );
@@ -54,6 +176,8 @@
 
 :where([data-ui]) .ui-field-value {
   display: block;
+  /* Center a single line in the control height, as inputs do. Longer values grow the box. */
+  align-content: center;
   min-width: 0;
   padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
   border: var(
@@ -63,7 +187,10 @@
     solid var(--ui-control-border, #e5e5e5);
   background-color: var(
     --ui-field-rest-fill,
-    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    var(
+      --_ui-field-layer-fill,
+      var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    )
   );
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
   overflow-wrap: anywhere;
@@ -260,7 +387,10 @@
     solid var(--ui-control-border, #e5e5e5);
   background-color: var(
     --ui-field-rest-fill,
-    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    var(
+      --_ui-field-layer-fill,
+      var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    )
   );
 }
 :where([data-ui]) .ui-control-frame[data-scroll-field]:has(> textarea) {
@@ -373,7 +503,10 @@
       )
     ) {
     &:hover:not(:disabled, [readonly], [aria-disabled='true']) {
-      --_ui-native-field-hover: var(--ui-field-hover-surface);
+      --_ui-native-field-hover: var(
+        --ui-field-hover-surface,
+        var(--_ui-field-layer-hover)
+      );
     }
 
     &[aria-invalid='true'] {
@@ -387,4 +520,9 @@
       var(--ui-control-surface, var(--ui-surface, #fcfcfd))
     );
   }
+}
+
+/* Numbers align at the end in inputs and value displays, as in table cells. */
+:where([data-ui]) :is(input, .ui-field-value)[data-ui-align='end'] {
+  text-align: end;
 }

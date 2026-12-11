@@ -22,6 +22,7 @@ export type {
   TableSelectionRange,
 } from './createTableSelection'
 
+/** Add drag, keyboard and copy selection to a table core. Set `controls` to add the pane section and footer count. */
 export function cellSelection<
   C extends DisplayColumn,
   V extends DisplayCell<C>,
@@ -30,9 +31,21 @@ export function cellSelection<
     messages?: Partial<TableMessages>
     selection?: TableSelection | boolean
     rows?: () => readonly string[]
+    controls?: boolean
   } = {},
 ): TableFeature<C, V> {
-  return (table) => createCellSelection(table, configuration)
+  return (table) => {
+    const feature = createCellSelection(table, configuration)
+    if (!configuration.controls) return feature
+    const controls = cellSelectionControls<C, V>({
+      selection: feature.selection,
+      focus: () => feature.element()?.focus({ preventScroll: true }),
+      get messages() {
+        return configuration.messages
+      },
+    })(table)
+    return { ...feature, ...controls }
+  }
 }
 
 export function createCellSelection<C extends DisplayColumn>(

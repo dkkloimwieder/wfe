@@ -90,6 +90,14 @@ await withArtifactRun(
       errors: [],
       warnings: [],
       timing: [],
+      // Contrast below target is a finding. It never fails a case or the run.
+      contrastFindings: [],
+    }
+    const reportContrast = (finding) => {
+      report.contrastFindings.push(finding)
+      console.log(
+        `CONTRAST ${finding.case}: ${finding.pair} ${finding.ratio.toFixed(2)}:1, target ${finding.target}:1`,
+      )
     }
     let browser, server
     const activeDiagnostics = new Set()
@@ -106,7 +114,17 @@ await withArtifactRun(
       }
       report.selected = []
       report.skipped = []
-      if (!process.env.BENCH_URL) {
+      let url = process.env.BENCH_URL
+      if (!url && process.env.BENCH_SOURCE_SERVER === '1') {
+        const { createServer } = await import('vite')
+        server = await createServer({
+          configFile: 'examples/components/vite.config.ts',
+          cacheDir: `${artifacts.directory}/vite-cache`,
+          server: { host: '127.0.0.1', port: 0 },
+        })
+        await server.listen()
+        url = server.resolvedUrls.local[0]
+      } else if (!url) {
         const modules = JSON.parse(
           await readFile(assets + 'modules.json', 'utf8'),
         )
@@ -177,8 +195,9 @@ await withArtifactRun(
             report.serverErrors.push(error)
           },
         })
+        url = server.url
       }
-      const url = (process.env.BENCH_URL ?? server.url).replace(/\/$/, '')
+      url = url.replace(/\/$/, '')
       browser = await launchBrowser({
         chromium,
         launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
@@ -418,7 +437,14 @@ await withArtifactRun(
         },
       )
       await matchingCases({ page, url, record })
-      await galleryCases({ page, url, record, settle, reviewPage })
+      await galleryCases({
+        page,
+        url,
+        record,
+        settle,
+        reviewPage,
+        reportContrast,
+      })
       await eventCalendarCases({ url, record, reviewPage })
       await logViewportCases({ url, record, reviewPage })
       await markdownCases({ url, record, reviewPage })

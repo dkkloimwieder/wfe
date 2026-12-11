@@ -18,7 +18,9 @@ import {
   onCleanup,
   useContext,
 } from 'solid-js'
-import { Button } from './NativeFields'
+import { iconX } from '../icons'
+import { Icon } from './Icon'
+import { Button, IconButton } from './NativeFields'
 import type { ToastOptions } from '../internal/controls/toast'
 import { isServer, type JSX } from '@solidjs/web'
 import type { ButtonProps } from './NativeFields'
@@ -196,20 +198,37 @@ export function ToastCloseButton(props: ToastCloseButtonProps) {
     useContext(ToastMessagesContext),
     () => props.messages,
   )
-  const attributes = omit(props, 'messages')
+  const attributes = omit(props, 'messages', 'children')
   const state = useContext(ToastContext)
   if (!state) throw new Error('Use Toast.CloseButton inside Toast.Root')
+  const content = createMemo(() => props.children, { lazy: true })
+  const close: JSX.EventHandler<HTMLButtonElement, MouseEvent> = (event) => {
+    if (!callHandler(event, props.onClick)) state.dismiss('close')
+  }
   return (
-    <Button
-      data-slot="toast-close-button"
-      {...attributes}
-      aria-label={props['aria-label'] ?? messages.dismissLabel}
-      onClick={(event) => {
-        if (!callHandler(event, props.onClick)) state.dismiss('close')
-      }}
+    <Show
+      when={content() != null}
+      fallback={
+        <IconButton
+          data-slot="toast-close-button"
+          {...attributes}
+          class={styledClasses('ui-toast-close-button', props.class)}
+          aria-label={props['aria-label'] || messages.close}
+          onClick={close}
+        >
+          <Icon glyph={iconX} />
+        </IconButton>
+      }
     >
-      {props.children ?? messages.close}
-    </Button>
+      <Button
+        data-slot="toast-close-button"
+        {...attributes}
+        aria-label={props['aria-label'] ?? messages.dismissLabel}
+        onClick={close}
+      >
+        {content()}
+      </Button>
+    </Show>
   )
 }
 export const Toast = /* @__PURE__ */ Object.assign(ToastRoot, {
@@ -355,14 +374,14 @@ function ToastItem(props: { entry: ToastEntry; dismiss: () => void }) {
       <Show when={props.entry.description}>
         <Toast.Description>{props.entry.description}</Toast.Description>
       </Show>
-      <div class="ui-toast-actions">
-        <Show when={props.entry.action}>
+      <Show when={props.entry.action}>
+        <div class="ui-toast-actions">
           <Button onClick={(event) => props.entry.action?.onClick(event)}>
             {props.entry.action?.label}
           </Button>
-        </Show>
-        <Toast.CloseButton />
-      </div>
+        </div>
+      </Show>
+      <Toast.CloseButton />
     </Toast>
   )
 }

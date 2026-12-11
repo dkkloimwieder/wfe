@@ -90,7 +90,8 @@ export async function fieldConfigurationCases({
       const options = await choiceOptions(filter)
       assert.deepEqual(
         options.map((option) => option.label),
-        ['All', 'Queued', 'Active', 'Done', 'Blocked'],
+        // An empty choice filter shows Any.
+        ['Any', 'Queued', 'Active', 'Done', 'Blocked'],
       )
       assert.equal(options.at(-1).disabled, true)
       await selectValue(filter, 'done')

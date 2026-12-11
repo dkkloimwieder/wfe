@@ -27,18 +27,6 @@ console.error = (...args: unknown[]) => {
   error.apply(console, args)
 }
 
-/** The test must account for every warning it emits on purpose. */
-export function expectUnitWarnings(expected: readonly unknown[]) {
-  expect(warnings).toEqual(expected)
-  warnings.length = 0
-}
-
-export function expectUnitErrors(...messages: string[]) {
-  // Several readers can report the same intentional error from one update.
-  expect(new Set(errors)).toEqual(new Set(messages))
-  errors.length = 0
-}
-
 export function assertUnitDiagnostics() {
   expect({
     diagnostics: diagnostics.splice(0),

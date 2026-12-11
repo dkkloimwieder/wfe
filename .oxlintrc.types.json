@@ -32,11 +32,8 @@
     },
     {
       "files": [
-        "tests/unit/platform-result-schemas.test.ts",
-        "tests/unit/slider.test.tsx",
-        "tests/unit/sync-{adapters,follow,keys,record}.test.tsx",
-        "tests/unit/sync-{collection,persistence}.test.ts",
-        "tests/unit/theme-presets.test.tsx"
+        "tests/unit/field-controls.test.tsx",
+        "tests/unit/sync.test.ts"
       ],
       "rules": {
         // Vitest inspects the original mock object for call history and setup. Binding creates a different function.
@@ -44,12 +41,7 @@
       }
     },
     {
-      "files": [
-        "tests/unit/platform-{application-access,application-contracts,provider,result-schemas}.test.ts",
-        "tests/unit/sync-{collection,outbox,persistence,shell,worker}.test.ts",
-        "tests/unit/sync-{follow,keys,record}.test.tsx",
-        "tests/unit/sync-fixtures.ts"
-      ],
+      "files": ["tests/unit/sync.test.ts", "tests/unit/sync-fixtures.ts"],
       "rules": {
         // In-memory implementations of asynchronous interfaces turn synchronous mock failures into promise rejections.
         "typescript/require-await": "off"

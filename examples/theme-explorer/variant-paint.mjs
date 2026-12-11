@@ -69,7 +69,18 @@ export function readVariantPaint(element) {
           .map((shadow) => shadow.trim())
           .join(', ')
       } else {
-        result[key] = value
+        // The same color can compute as rgb() or as color(srgb).
+        result[key] = value.replace(
+          /color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g,
+          (_, red, green, blue, alpha) => {
+            const channels = [red, green, blue].map((channel) =>
+              Math.round(Number(channel) * 255),
+            )
+            return alpha === undefined || Number(alpha) === 1
+              ? `rgb(${channels.join(', ')})`
+              : `rgba(${channels.join(', ')}, ${Number(alpha)})`
+          },
+        )
       }
     }
   }

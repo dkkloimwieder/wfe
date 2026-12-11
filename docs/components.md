@@ -166,7 +166,7 @@ export function Example() {
 }
 ```
 
-- `AgentFormView` accepts `bindings: FormViewBindings<T, D>`, `controlMessages?: GeneratorControlMessages`, `description: D`, `fieldRule?: ((targetId: string) => Pick<AgentAction, "args" | "validate"> | undefined)`, `hidden?: (() => boolean)`, `messages?: Partial<GeneratorMessages>`, `registry: AgentRegistry`.
+- `AgentFormView` accepts `aria-labelledby?: string`, `bindings: FormViewBindings<T, D>`, `controlMessages?: GeneratorControlMessages`, `description: D`, `fieldRule?: ((targetId: string) => Pick<AgentAction, "args" | "validate"> | undefined)`, `hidden?: (() => boolean)`, `messages?: Partial<GeneratorMessages>`, `registry: AgentRegistry`.
 
 ## AgentRegistry
 
@@ -1253,6 +1253,8 @@ FormView uses `control: 'decimal'` to edit exact decimal text in string fields. 
 
 FormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. See [Repeated groups](generator.md#repeated-groups).
 
+Pass `aria-labelledby` to FormView to take the form's accessible name from an existing heading, such as a Sheet title. The form then omits its own title heading. See [Forms](generator.md#forms).
+
 ```tsx
 import { DetailView } from '@wfe/generator'
 
@@ -1267,7 +1269,7 @@ export function Example() {
 }
 ```
 
-- `FormView` accepts `bindings: FormViewBindings<T, D>`, `controlMessages?: GeneratorControlMessages`, `description: D`, `messages?: Partial<GeneratorMessages>`.
+- `FormView` accepts `aria-labelledby?: string`, `bindings: FormViewBindings<T, D>`, `controlMessages?: GeneratorControlMessages`, `description: D`, `messages?: Partial<GeneratorMessages>`.
 - `TableView` accepts `bindings: TableViewBindings<Row, Meta, D>`, `controlMessages?: GeneratorControlMessages`, `description: D`, `messages?: Partial<GeneratorMessages>`.
 - `LayoutView` accepts `bindings: LayoutViewBindings<D>`, `description: D`, `messages?: Partial<GeneratorMessages>`, `style?: CSSProperties`.
 - `GridView` accepts `bindings: Readonly<{ value: (row: GridRowId<D>, column: GridColumnId<D>) => boolean; onValueChange: (requested: Readonly<{ row: GridRowId<D>; column: GridColumnId<D>; value: boolean; }>) => void; }>`, `description: D`, `messages?: Partial<GeneratorMessages>`.
@@ -2167,7 +2169,7 @@ export const workerHelpers = { precache, skipWaitingMessage }
 
 `@wfe/components/table`. Gallery ID `table`. [Table preview source](../examples/shared/controls/Recipes.tsx)
 
-Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find View actions beside the saved view picker. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)
+Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find the saved view picker and View actions. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)
 
 ```tsx
 import { createTable, ReadOnlyTable } from '@wfe/components/table'

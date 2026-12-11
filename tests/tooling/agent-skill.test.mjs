@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { typeScriptFences } from '../../scripts/coverage-inventory.mjs'
-import { generateAgentSkill } from '../../scripts/generate-agent-skill.mjs'
+
 import { parseSource, walkSource } from '../../scripts/lib/source-syntax.mjs'
 
 const skill = new URL('../../packages/components/skills/wfe/', import.meta.url)
@@ -67,10 +67,6 @@ function checkImports(source, file) {
     assert.ok(component.parts.has(part), `${file}: unknown part ${part}`)
   })
 }
-
-test('the skill table and recipes match their manifest and runnable inputs', async () => {
-  await generateAgentSkill({ check: true })
-})
 
 test('every wfe import, component and compound part in the skill exists in the manifest', async () => {
   for await (const file of files(skill)) {

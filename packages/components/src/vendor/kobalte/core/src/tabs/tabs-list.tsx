@@ -117,13 +117,7 @@ export function TabsList<T extends ValidComponent = 'div'>(
       ])}
       onFocusIn={composeEventHandlers([
         props.onFocusIn,
-        (event) =>
-          untrack(() => {
-            // The trigger owns its focused key. Do not refocus the previous key
-            // while Solid batches the trigger focus update.
-            if (ref()?.contains(event.target as Node))
-              context.listState().selectionManager().setFocused(true)
-          }),
+        selectableCollection.onFocusIn,
       ])}
       onFocusOut={composeEventHandlers([
         props.onFocusOut,

@@ -99,6 +99,7 @@ export function DetailView<T extends object, D extends DetailDescription<T>>(
                 id={`${domId}-${keyPart(field().field)}`}
                 value={record()[field().field]}
                 format={field().format}
+                align={field().align}
                 locale={field().formatOptions?.locale}
                 dateFormat={field().formatOptions?.dateFormat}
                 timeFormat={field().formatOptions?.timeFormat}

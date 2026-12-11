@@ -10,6 +10,7 @@ import {
   Switch,
 } from 'solid-js'
 import { Button, EmptyState, Icon, InlineAlert } from '@wfe/components'
+import { Breadcrumbs } from '@wfe/components/breadcrumbs'
 import {
   DashboardShell,
   SidebarGroup,
@@ -343,7 +344,45 @@ export function App() {
       >
         <DashboardShell
           class="blocks-page"
-          title={labelFor(section())}
+          title={pageId() ? undefined : labelFor(section())}
+          header={
+            <Show when={route().record}>
+              {(record) => (
+                // A record page shows its trail, as other record pages do.
+                <Breadcrumbs aria-label="Tracker location" separator="/">
+                  <Breadcrumbs.List>
+                    <Breadcrumbs.Item>
+                      <Breadcrumbs.Link
+                        href={sectionPath(section())}
+                        onClick={(event) => {
+                          if (
+                            event.button ||
+                            event.ctrlKey ||
+                            event.metaKey ||
+                            event.shiftKey ||
+                            event.altKey
+                          )
+                            return
+                          event.preventDefault()
+                          navigateSection(section())
+                        }}
+                      >
+                        {labelFor(section())}
+                      </Breadcrumbs.Link>
+                    </Breadcrumbs.Item>
+                    <Breadcrumbs.Item>
+                      <Breadcrumbs.Separator />
+                      <h1 class="ui-dashboard-title" tabindex={-1}>
+                        {record().kind === 'issue'
+                          ? (store.issue(record().id)?.number ?? 'Issue')
+                          : (store.document(record().id)?.title ?? 'Document')}
+                      </h1>
+                    </Breadcrumbs.Item>
+                  </Breadcrumbs.List>
+                </Breadcrumbs>
+              )}
+            </Show>
+          }
           mainLabel={labelFor(section())}
           scroll={pageId() ? 'main' : 'content'}
           mainPadding={pageId() ? undefined : 'none'}

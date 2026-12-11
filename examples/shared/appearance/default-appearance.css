@@ -17,7 +17,10 @@ body[data-component-preview] {
   border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
     solid var(--ui-border);
 }
-#resizable-review .ui-resizable-pane {
+#resizable-review .ui-resizable-pane:not([hidden]) {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-field-gap, 20px);
   padding: var(--ui-gap, 6px);
 }
 .resize-review-workspace {

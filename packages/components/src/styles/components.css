@@ -123,6 +123,8 @@
         [size='1']
       ) {
       appearance: base-select;
+      /* The base-select box is a flex row. Center the selected text, as inputs do. */
+      align-items: center;
       &::picker(select) {
         appearance: base-select;
         border: var(--ui-border-width, 1px) solid
@@ -241,6 +243,10 @@
   max-height: calc(10 * var(--ui-row-height, 32px));
   overflow-y: auto;
 }
+:where([data-ui]) .popup-virtual-row {
+  /* Contain the option margin, so the measured row height is its pitch. */
+  display: flow-root;
+}
 :where([data-ui]) .popup-option {
   display: flex;
   align-items: center;
@@ -285,6 +291,20 @@
   max-inline-size: var(--ui-field-max-width, 30rem);
   display: grid;
   gap: var(--ui-gap, 8px);
+}
+/* An error sits directly under its control, and hints follow the errors. */
+:where([data-ui])
+  .ui-field:where(:not(.ui-form-repeat-row *))
+  > .ui-date-picker {
+  display: contents;
+}
+:where([data-ui]) .ui-field > .ui-field-error,
+:where([data-ui]) .ui-field > .ui-date-picker > .ui-field-error {
+  order: 1;
+}
+:where([data-ui]) .ui-field > .ui-help,
+:where([data-ui]) .ui-field > .ui-date-picker > .ui-help {
+  order: 2;
 }
 :where([data-ui]) .ui-label {
   font-weight: var(--ui-label-weight, 400);
@@ -832,9 +852,39 @@
   box-sizing: border-box;
   padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
 }
+:where([data-ui]) .ui-toast:has(> .ui-toast-close-button) {
+  position: relative;
+  min-block-size: calc(
+    var(--ui-control-height, 32px) + 2 *
+      (var(--ui-gap, 8px) + var(--ui-border-width, 1px))
+  );
+  padding-inline-end: calc(
+    var(--ui-input-padding-x, 10px) + var(--ui-control-height, 32px) +
+      var(--ui-gap, 8px)
+  );
+}
+:where([data-ui]) .ui-toast > .ui-toast-close-button {
+  position: absolute;
+  inset-block-start: var(--ui-gap, 8px);
+  inset-inline-end: var(--ui-input-padding-x, 10px);
+}
+@media (forced-colors: none) {
+  :where([data-ui])
+    .ui-toast-close-button:is([data-tone='default'], [data-tone='neutral']):is(
+      [data-variant='outline'],
+      [data-variant='ghost']
+    ):not(:disabled, [aria-disabled='true'], [data-disabled], [data-readonly]) {
+    color: var(--ui-text, #262626);
+
+    &:is(:hover, :focus-visible) {
+      color: var(--ui-primary, #1971c2);
+    }
+  }
+}
 :where([data-ui]) :is(.ui-toast-title, .ui-toast-description) {
   margin: 0 0 var(--ui-gap, 8px);
   font: inherit;
+  overflow-wrap: anywhere;
 }
 :where([data-ui]) .ui-toast-title {
   font-weight: var(--ui-toast-title-weight, var(--ui-heading-weight, 500));

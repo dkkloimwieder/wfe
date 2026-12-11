@@ -40,7 +40,6 @@ function ScanField(props: {
   store: Inventory
   scan: (row: InventoryRow) => string | undefined
 }) {
-  const toaster = useToaster()
   const [value, setValue] = createSignal('')
   const [error, setError] = createSignal<string>()
   let input: HTMLInputElement | undefined
@@ -61,17 +60,11 @@ function ScanField(props: {
         const row = number
           ? props.store.record(number.toUpperCase())
           : undefined
-        if (number && !row) {
-          toaster.show({
-            title: `Inventory number ${number} not found.`,
-            tone: 'danger',
-          })
-          setError(undefined)
-          setValue('')
-          input?.focus()
-          return
-        }
-        const refusal = row ? props.scan(row) : 'Enter an inventory number.'
+        const refusal = !number
+          ? 'Enter an inventory number.'
+          : row
+            ? props.scan(row)
+            : `Inventory number ${number} not found.`
         setError(refusal)
         if (refusal) {
           input?.focus()

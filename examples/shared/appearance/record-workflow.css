@@ -64,8 +64,18 @@
   font-size: var(--ui-small-font-size, 12px);
   line-height: 1.5;
   white-space: nowrap;
-  overflow: hidden;
+  /* The clip margin keeps the whole decoration ring of the trigger. */
+  overflow: clip;
+  overflow-clip-margin: 8px;
   text-overflow: ellipsis;
+}
+
+/* A badge value centers in the trigger, as in a plain table cell. */
+.ui-button[data-ui-text='value'][data-variant='ghost'].record-value-trigger:has(
+    > .ui-badge
+  ) {
+  display: inline-flex;
+  align-items: center;
 }
 
 .record-issue {
@@ -176,7 +186,9 @@
   display: block;
   block-size: auto;
   text-align: start;
-  overflow: hidden;
+  /* The clip margin keeps the whole decoration ring of the link. */
+  overflow: clip;
+  overflow-clip-margin: 8px;
   text-overflow: ellipsis;
 }
 

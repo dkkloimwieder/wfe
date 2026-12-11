@@ -94,6 +94,9 @@ export async function reviewContainerLayout(page, { hydrated = false } = {}) {
   await expect(dashboard).not.toHaveAttribute('data-navigation-drawer')
   await expect(draft).toHaveValue('Retained navigation')
   await expect(table).not.toHaveAttribute('data-controls-drawer')
+  // A wide table keeps its controls in a pane that starts closed.
+  await expect(tableToggle).toHaveAttribute('aria-expanded', 'false')
+  await tableToggle.click()
   await expect(filter).toHaveValue('Retained filter')
   await page.locator('#container-hidden').click()
   await expect(host).not.toBeVisible()

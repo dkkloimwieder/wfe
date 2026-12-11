@@ -34,7 +34,10 @@
   gap: var(--ui-gap);
 }
 .drag-example-target {
-  background: var(--ui-field-rest-fill, transparent);
+  background: var(
+    --ui-field-rest-fill,
+    color-mix(in srgb, var(--ui-field-rest-tint), transparent)
+  );
   min-height: 5rem;
   padding: var(--ui-layout-inset);
   border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))

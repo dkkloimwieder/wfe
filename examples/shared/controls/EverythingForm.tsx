@@ -156,7 +156,6 @@ export function EverythingForm() {
         <For each={identity}>
           {(field) => (
             <Field
-              decoration="neutral"
               required={field.required}
               invalid={Boolean(errors()[field.name])}
             >
@@ -246,7 +245,7 @@ export function EverythingForm() {
         </Select>
       </FieldGroup>
       <FieldGroup decoration="primary" title="Schedule">
-        <Field decoration="neutral">
+        <Field>
           <Label>Start date</Label>
           <DatePicker
             label="Start date"
@@ -255,7 +254,7 @@ export function EverythingForm() {
             dateFormat="yyyy-MM-dd"
           />
         </Field>
-        <Field decoration="neutral">
+        <Field>
           <Label>End date</Label>
           <DatePicker
             label="End date"
@@ -265,7 +264,7 @@ export function EverythingForm() {
           />
           <HelpText>Optional.</HelpText>
         </Field>
-        <Field decoration="neutral">
+        <Field>
           <Label>Appointment</Label>
           <DateTimePicker
             label="Appointment"
@@ -308,7 +307,7 @@ export function EverythingForm() {
         </Field>
       </FieldGroup>
       <FieldGroup decoration="primary" title="Preferences">
-        <Checkbox decoration="neutral" checked={notify()} onChange={setNotify}>
+        <Checkbox checked={notify()} onChange={setNotify}>
           <Checkbox.Input />
           <Checkbox.Control>
             <Checkbox.Indicator />
@@ -318,18 +317,14 @@ export function EverythingForm() {
             Receive an update when the record changes.
           </Checkbox.Description>
         </Checkbox>
-        <Switch decoration="neutral" checked={active()} onChange={setActive}>
+        <Switch checked={active()} onChange={setActive}>
           <Switch.Input />
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
           <Switch.Label>Active</Switch.Label>
         </Switch>
-        <RadioGroup
-          decoration="neutral"
-          value={delivery()}
-          onChange={setDelivery}
-        >
+        <RadioGroup value={delivery()} onChange={setDelivery}>
           <RadioGroup.Label>Delivery</RadioGroup.Label>
           <For each={['standard', 'express', 'collection']}>
             {(value) => (
@@ -362,11 +357,11 @@ export function EverythingForm() {
         </Field>
       </FieldGroup>
       <FieldGroup decoration="primary" title="Read only and unavailable fields">
-        <Field decoration="neutral" readonly>
+        <Field readonly>
           <Label>Reference</Label>
           <Input value="REC-0042" />
         </Field>
-        <Field decoration="neutral" readonly>
+        <Field readonly>
           <Label>Recorded date</Label>
           <FieldValue
             value="2026-10-19"
@@ -374,7 +369,7 @@ export function EverythingForm() {
             dateFormat="yyyy-MM-dd"
           />
         </Field>
-        <Field decoration="neutral" disabled>
+        <Field disabled>
           <Label>External identifier</Label>
           <Input value="Not assigned" />
           <HelpText>This field is unavailable in the example.</HelpText>

@@ -117,8 +117,14 @@ export async function consistencyCases({ page, url, record, settle }) {
     async () => {
       await open()
       const pane = page.getByRole('region', { name: 'Filter families' })
+      // Choice, multiple, tags and number filters each have one choice menu.
+      // Choice filters have no operator menu, and dates use calendars.
       const triggers = pane.locator('.popup-trigger')
-      assert.ok((await triggers.count()) >= 7)
+      await expect(triggers).toHaveCount(4)
+      const calendars = pane.getByRole('button', {
+        name: /^Open Date (start|end) calendar$/,
+      })
+      await expect(calendars).toHaveCount(2)
       for (const trigger of await triggers.all()) {
         await trigger.click()
         await expect(page.getByRole('listbox')).toBeVisible()
@@ -130,6 +136,8 @@ export async function consistencyCases({ page, url, record, settle }) {
       for (const input of await inputs.all()) await expect(input).toBeDisabled()
       for (const trigger of await triggers.all())
         await expect(trigger).toBeDisabled()
+      for (const calendar of await calendars.all())
+        await expect(calendar).toBeDisabled()
     },
   )
   await record(

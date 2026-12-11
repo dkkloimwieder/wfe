@@ -1,6 +1,6 @@
 import { renderAfterRegistration } from '../../../../../internal/fieldRendering.tsx'
 import { isServer } from '@solidjs/web'
-import { createEffect, createSignal, merge, omit, untrack } from 'solid-js'
+import { createEffect, createSignal, omit, untrack } from 'solid-js'
 
 import { Polymorphic } from '../polymorphic/index.tsx'
 import { createTagName } from '../primitives/index.ts'
@@ -40,30 +40,24 @@ export function FormControlLabel<T extends ValidComponent = 'label'>(
 
   const context = useFormControlContext()
 
-  const mergedProps = merge(
-    {
-      id: untrack(() => context.generateId('label')),
-    },
-    props as FormControlLabelProps,
-  )
-
-  const others = omit(mergedProps, 'ref')
+  const labelProps = props as FormControlLabelProps
+  const defaultId = untrack(() => context.generateId('label'))
+  const id = () => labelProps.id ?? defaultId
+  const others = omit(labelProps, 'id', 'ref')
 
   const tagName = createTagName(ref, () => props.as ?? 'label')
-  const forwardedRef = untrack(() => mergedProps.ref)
+  const forwardedRef = untrack(() => labelProps.ref)
 
   if (isServer) {
-    const id = others.id
-    if (id) context.registerLabel(id)
+    const labelId = id()
+    if (labelId) context.registerLabel(labelId)
   }
-  createEffect(
-    () => others.id,
-    (id) => context.registerLabel(id),
-  )
+  createEffect(id, (id) => context.registerLabel(id))
 
   return renderAfterRegistration(() => (
     <Polymorphic<FormControlLabelRenderProps>
       as="label"
+      id={id()}
       ref={[setRef, forwardedRef]}
       for={tagName() === 'label' ? context.fieldId() : undefined}
       {...context.dataset()}

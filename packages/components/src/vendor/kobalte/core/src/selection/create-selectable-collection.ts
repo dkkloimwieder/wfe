@@ -6,7 +6,7 @@
  * https://github.com/adobe/react-spectrum/blob/8f2f2acb3d5850382ebe631f055f88c704aa7d17/packages/@react-aria/selection/src/useSelectableCollection.ts
  */
 
-import { makeEventListener } from '@solid-primitives/event-listener'
+import { createEventListener } from '@solid-primitives/event-listener'
 import { getFocusableTreeWalker } from '@solid-primitives/focus'
 import { access } from '@solid-primitives/utils'
 import {
@@ -17,7 +17,7 @@ import {
   onSettled,
   untrack,
 } from 'solid-js'
-import { callHandler } from '../../../utils/src/index.ts'
+import { callHandler, scrollIntoView } from '../../../utils/src/index.ts'
 
 import { useLocale } from '../i18n/index.tsx'
 import { createTypeSelect } from './create-type-select.ts'
@@ -77,6 +77,21 @@ interface CreateSelectableCollectionProps {
 }
 
 /**
+ * The focused key as of an event on the collection. When the event's target
+ * is one of its items, that item is focused: its own `onFocus` has made it
+ * the focused key, but Solid 2.0 batches that write, so until the next flush
+ * `focusedKey()` still reads the key from before focus moved (often none).
+ */
+function focusedKeyOf(e: Event, manager: MultipleSelectionManager) {
+  const target = e.target as HTMLElement
+  const targetKey = target !== e.currentTarget ? target.dataset?.key : undefined
+
+  return targetKey != null && !manager.isDisabled(targetKey)
+    ? targetKey
+    : manager.focusedKey()
+}
+
+/**
  * Handles interactions with selectable collections.
  * @param props Props for the collection.
  * @param ref The ref attached to the element representing the collection.
@@ -109,18 +124,16 @@ export function createSelectableCollection<
 
   // Store the scroll position, so we can restore it later.
   let scrollPos = { top: 0, left: 0 }
-  // Declare the same effect on the server and client to preserve hydration IDs.
-  createEffect(
+  createEventListener(
     () => (!access(mergedProps.isVirtualized) ? finalScrollRef() : undefined),
-    (scrollEl) => {
-      if (!scrollEl) return
-      return makeEventListener(scrollEl, 'scroll', () => {
-        scrollPos = { top: scrollEl.scrollTop, left: scrollEl.scrollLeft }
-      })
+    'scroll',
+    (event) => {
+      const scrollEl = event.currentTarget as HTMLElement
+      scrollPos = { top: scrollEl.scrollTop, left: scrollEl.scrollLeft }
     },
   )
 
-  const { typeSelectHandlers } = createTypeSelect({
+  const { typeSelectHandlers, isTypeAheadActive } = createTypeSelect({
     isDisabled: () => access(mergedProps.disallowTypeAhead),
     keyboardDelegate: () => access(mergedProps.keyboardDelegate),
     selectionManager: () => access(mergedProps.selectionManager),
@@ -162,7 +175,7 @@ export function createSelectableCollection<
     const delegate = access(mergedProps.keyboardDelegate)
     const shouldFocusWrap = access(mergedProps.shouldFocusWrap)
 
-    const focusedKey = manager.focusedKey()
+    const focusedKey = focusedKeyOf(e, manager)
 
     switch (e.key) {
       case orientation() === 'vertical' ? 'ArrowDown' : 'ArrowRight': {
@@ -374,7 +387,9 @@ export function createSelectableCollection<
 
       manager.setFocused(true)
 
-      if (manager.focusedKey() == null) {
+      const focusedKey = focusedKeyOf(e, manager)
+
+      if (focusedKey == null) {
         const navigateToFirstKey = (key: string | undefined) => {
           if (key == null) {
             return
@@ -419,15 +434,13 @@ export function createSelectableCollection<
 
           // Refocus and scroll the focused item into view if it exists within the scrollable region.
           const element = Array.from(
-            scrollEl.querySelectorAll('[data-key]'),
-          ).find(
-            (node) => node.getAttribute('data-key') === manager.focusedKey(),
-          )
+            scrollEl.querySelectorAll<HTMLElement>('[data-key]'),
+          ).find((node) => node.getAttribute('data-key') === focusedKey)
 
           if (element) {
             // This prevents a flash of focus on the first/last element in the collection
-            ;(element as HTMLElement).focus({ preventScroll: true })
-            scrollOptionIntoView(scrollEl, element)
+            element.focus({ preventScroll: true })
+            scrollIntoView(scrollEl, element)
           }
         }
       }
@@ -547,11 +560,12 @@ export function createSelectableCollection<
       } else {
         if (focusedKey && scrollEl) {
           const element = Array.from(
-            scrollEl.querySelectorAll('[data-key]'),
+            scrollEl.querySelectorAll<HTMLElement>('[data-key]'),
           ).find((node) => node.getAttribute('data-key') === focusedKey)
 
+          // Only scroll the collection's own scroll container.
           if (element) {
-            scrollOptionIntoView(scrollEl, element)
+            scrollIntoView(scrollEl, element)
           }
         }
       }
@@ -572,22 +586,10 @@ export function createSelectableCollection<
 
   return {
     tabIndex,
+    isTypeAheadActive,
     onKeyDown,
     onMouseDown,
     onFocusIn,
     onFocusOut,
   }
-}
-
-function scrollOptionIntoView(container: HTMLElement, element: Element) {
-  const bounds = container.getBoundingClientRect()
-  const item = element.getBoundingClientRect()
-  const top = bounds.top + container.clientTop
-  const left = bounds.left + container.clientLeft
-  if (item.top < top) container.scrollTop += item.top - top
-  else if (item.bottom > top + container.clientHeight)
-    container.scrollTop += item.bottom - top - container.clientHeight
-  if (item.left < left) container.scrollLeft += item.left - left
-  else if (item.right > left + container.clientWidth)
-    container.scrollLeft += item.right - left - container.clientWidth
 }

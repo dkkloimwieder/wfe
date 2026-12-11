@@ -115,14 +115,13 @@ See [the public consumer example](../examples/shared/appearance/ThemeConsumer.ts
 
 #### Input decoration
 
-Inputs show a dotted backing on hover. Keyboard focus shows an outline.
+Inputs use the same tilted ring as buttons. The ring shows on hover and on focus.
 Radios are square, and switches are rectangular.
-The dotted ring follows the field edges at every size.
-It adds no focus stops and leaves native validation and form submission unchanged.
-Disabled and read-only controls omit the backing. Forced-color mode retains the standard focus outline.
+The ring adds no focus stops and leaves native validation and form submission unchanged.
+Disabled and read-only controls omit the ring. Forced-color mode retains the standard focus outline.
 
 Set `Theme.inputDecoration` to `false`, `"neutral"`, `"primary"`, `"secondary"`, or `"accent"`.
-The default is `"neutral"`. A nested Theme starts with its own default.
+The ring is primary unless `Theme.inputDecoration` or a Field `decoration` names another role. A nested Theme starts with its own default.
 Set `decoration` on a `Field` to change its controls, or on an individual control to override that field.
 Use this prop on `Input`, `Textarea`, `NumberInput`, `InputGroup`, `NativeSelect`, `SelectField`, `DatePicker`, `TimePicker`, `DateTimePicker`, and `FileInput`.
 For compound APIs, use `Checkbox`, `Switch`, `RadioGroup`, `Select.Trigger`, or `Combobox.Control`.
@@ -166,6 +165,7 @@ Higher values reduce the corresponding effect more as size grows. Values below 1
 The playground adjusts all numeric controls in steps of 0.05.
 
 Rotation uses the longest side. Taper uses height for X-axis tilt and width for Y-axis tilt.
+After the reduction, the rotation moves a side of the ring by at most 1px and an end by at most 3px. A tall section or a wide band then fits a small gap. Buttons and one-line fields stay under both limits.
 Each angle keeps its own independent random sample.
 Linear mode multiplies the default angle by `1 / (1 + reduction × size / 100)`.
 For a 100-pixel side, reduction 0 keeps the full effect, reduction 1 keeps half, and reduction 3 keeps one-quarter.
@@ -210,6 +210,9 @@ Caller-supplied virtual row heights remain authoritative.
 #### Clean preset
 
 Clean uses square corners and fills for fields and docked surfaces. Floating surfaces use a 1 px border.
+A Clean field mixes its tint into the surface of its own layer, such as the content, a pane, a popup or a Sheet. The fill is opaque, and the field keeps the same contrast on every layer.
+In light mode, the main background is a light gray (`#eeeeed`). Panes, content and popups are white.
+Row hover, selected rows, menu items and the selected sidebar link use surface 4 (`#f4f4f3`). This fill is darker than white and lighter than the main background.
 Menus, dialogs, and sheets also use a soft shadow.
 Unchecked checkboxes, radios, and switches keep a visible edge.
 Badges and tags are an exception to the borderless rule and use a 1 px neutral or tone border.
@@ -305,6 +308,8 @@ Status tiles expose `--ui-status-tile-label-weight`, `--ui-status-tile-value-fon
 
 `--ui-sidebar-control-height` changes sidebar row geometry without changing form controls.
 `--ui-sidebar-heading-weight`, `--ui-sidebar-group-padding-y`, `--ui-sidebar-content-margin-y`, and `--ui-navigation-gap` control sidebar presentation.
+In the plain presets, sidebar links keep 4px from the section edges and 4px between links, and the link text lines up with the section title. Decorated presets keep more space for the link rings.
+In the plain presets, the frame border of a framed field is part of the control height, so the field is as tall as a select or a value display.
 All presets set sidebar and Kanban headings to weight 500.
 `--ui-subtable-toggle-size` and `--ui-subtable-heading-font-size` distinguish compact child tables.
 `--ui-checkbox-radius` controls checkbox corners. Checkboxes have square corners in Laser and Clean.
@@ -370,7 +375,16 @@ Disabled controls retain opaque surfaces and use shared disabled colors. Keyboar
 
 Sketchy enables decoration by default. Vanilla, Laser, and Clean leave it off by default. An explicit `decoration` choice controls it in every preset. Decorated themes share one resize observer per document and release their own listeners and observations on disposal.
 
-The Sketchy action ring draws over the button face and below its content. Controls at a clipping edge draw the ring inside their frame or available padding. The decoration takes no pointer input.
+The Sketchy action ring draws over the button face and below its content. The decoration takes no pointer input.
+Buttons, links, tabs, menu items, options and fields use the same ring. Hover and keyboard focus show the ring in the accent color. A selected or pressed control shows the ring in the primary color and has no extra outline on its box. Hover and focus take precedence over selection. A checked table row shows only its selected fill, with no ring at rest. A context trigger that wraps other controls, such as a record row, does not get a ring. Hovering it does not light the fields inside it.
+A ring always paints whole and on top. A shown action or field ring rises above its neighbors. The theme cuts the control face out of the raised ring, so the ring never paints over its own face. Sticky headers, bands and popups stay above it.
+The theme measures each tilted ring that the view shows. It tests points on the ring border, 0.5px inside the outer ring edge, so a tilted corner stays inside a clipping edge. A point that a clipping edge would cut pulls that side of the ring inward. Clipping edges include cells, rows, bands, scroll areas and drawers. A layer above the ring blocks a point only where that layer paints a background or an image. A transparent neighbor does not block it. The other sides keep their full size and the tilt stays the same.
+The theme writes the result as `--_ui-decoration-fit-top`, `--_ui-decoration-fit-right`, `--_ui-decoration-fit-bottom` and `--_ui-decoration-fit-left` on the decorated element. It writes the face cut-out as `--_ui-decoration-face`. These properties do not inherit, so a nested ring starts whole.
+The theme measures again after a resize, a scroll, a content or layout change, a geometry change, and on hover and focus. It measures the rings nearest the middle of the view first and spreads large pages over several frames. Where another layer covers the control itself, such as content under a modal backdrop, the ring keeps its last fit. A side whose control face is out of the view keeps its full size.
+A control that fills its cell or node, such as an event calendar date, a row detail toggle or a diagram node title, has a flat ring inside its face. The theme does not cut the face out of an inside ring, so the ring paints under the content, as on small calendar days.
+A fieldset places its ring in an anonymous content box that is only as tall as the content. The theme sets the ring height from the fieldset height, and measures the bottom edge from the ring top and height.
+Decorated presets keep room for rings where a ring would otherwise fit against its face. Table header cells add top padding below the band. Header buttons clip their labels only past the ring. Frameless board columns keep side padding. An entry panel of content size keeps 8px around its surface. The sidebar context switcher keeps padding above and below.
+Table header command buttons follow the same accent and primary colors, whatever the decoration border and dot color choices are.
 
 #### Validation
 

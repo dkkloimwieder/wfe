@@ -76,7 +76,15 @@ export function createTableVirtualizer<Key extends string | number>(
   let firstScrollWrite = true
   let applyingConfiguration = false
   let pendingAnchor:
-    { key: Key; within: number; offset: number; domOffset: number } | undefined
+    | {
+        key: Key
+        within: number
+        offset: number
+        domOffset: number
+        /** The last restored offset and the number of restores so far. */
+        restored?: { offset: number; count: number }
+      }
+    | undefined
   // Engine notifications report changes outside the reactive graph, such as
   // scrolling or measurements. Configuration already invalidates the window.
   const [viewportRevision, setViewportRevision] = createSignal(0, {
@@ -188,8 +196,28 @@ export function createTableVirtualizer<Key extends string | number>(
     const index = next.keys?.indexOf(anchor.key) ?? -1
     if (index >= 0) {
       const offset = instance.getOffsetForIndex(index, 'start')?.[0]
-      if (offset !== undefined)
-        instance.scrollToOffset(Math.max(0, offset + anchor.within))
+      if (offset === undefined) return
+      const target = Math.max(0, offset + anchor.within)
+      const restored = anchor.restored
+      // The browser can clamp a write while the content is still too short,
+      // so the loop also stops only when the viewport reached the target.
+      const reached =
+        !instance.scrollElement ||
+        Math.abs(instance.scrollElement.scrollTop - target) < 1
+      if (restored && Math.abs(target - restored.offset) < 1 && reached) return
+      instance.scrollToOffset(target)
+      // Rows above the anchor can enter the window and measure only after
+      // this write, while the engine still reads the old offset. Restore
+      // again in the next frame until the anchor position is stable.
+      const count = (restored?.count ?? 0) + 1
+      if (count < 10) {
+        pendingAnchor = {
+          ...anchor,
+          domOffset: instance.scrollElement?.scrollTop ?? target,
+          restored: { offset: target, count },
+        }
+        anchorFrame = requestAnimationFrame(restoreAnchor)
+      }
     } else {
       const maximum = Math.max(
         0,

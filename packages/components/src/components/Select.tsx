@@ -15,7 +15,10 @@ import type {
   CompoundFieldProps,
   WithValueChange,
 } from '../internal/compoundField'
-import type { ControlDecorationProps } from '../internal/controlDecoration'
+import {
+  CompoundControl,
+  type ControlDecorationProps,
+} from '../internal/controlDecoration'
 import type { IconDefinition } from '../icons/types'
 import { Icon } from './Icon'
 import { DisclosureIndicator } from './DisclosureIndicator'
@@ -124,14 +127,20 @@ export function SelectTrigger<T extends ValidComponent = 'button'>(
   const Primitive = Core.Trigger as Component<typeof props>
   const target = createCompoundFieldTarget(props)
   const scope = useChoiceScope()
+  // Inside a compound control the outer surface owns the one decoration.
+  const part = useContext(CompoundControl)
   return (
     <Primitive
       data-slot="select-trigger"
       {...(omit(props, 'decoration') as typeof props)}
       {...target}
-      data-ui-control-surface=""
+      data-ui-control-surface={part ? undefined : ''}
       data-ui-control-decoration={
-        props.decoration === false ? 'none' : props.decoration
+        part
+          ? undefined
+          : props.decoration === false
+            ? 'none'
+            : props.decoration
       }
       class={styledClasses('popup-trigger ui-disclosure-trigger', props.class)}
       ref={[scope.setControl, untrack(() => props.ref)]}

@@ -69,6 +69,14 @@ export interface ComboboxInputRenderProps
   'aria-activedescendant': string | undefined
 }
 
+type ComboboxInputNativeRenderProps = Omit<
+  ComboboxInputRenderProps,
+  'autoComplete' | 'spellCheck'
+> & {
+  autocomplete: 'off'
+  spellcheck: 'false'
+}
+
 export type ComboboxInputProps<
   T extends ValidComponent | HTMLElement = HTMLInputElement,
 > = ComboboxInputOptions & Partial<ComboboxInputCommonProps<ElementOf<T>>>
@@ -335,9 +343,15 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
     }
   }
 
+  // Preserve the render prop names that custom `as` components receive.
+  const inputAttributes = () =>
+    typeof props.as === 'function'
+      ? ({ autoComplete: 'off', spellCheck: 'false' } as const)
+      : ({ autocomplete: 'off', spellcheck: 'false' } as const)
+
   // Omit `formControlContext.name()` here because it's used in the hidden select.
   return renderAfterRegistration(() => (
-    <Polymorphic<ComboboxInputRenderProps>
+    <Polymorphic<ComboboxInputRenderProps | ComboboxInputNativeRenderProps>
       as="input"
       ref={[
         (el: HTMLInputElement) => {
@@ -354,9 +368,8 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
       placeholder={context.placeholder()}
       type="text"
       role="combobox"
-      autoComplete="off"
       autoCorrect="off"
-      spellCheck="false"
+      {...inputAttributes()}
       aria-haspopup="listbox"
       aria-autocomplete="list"
       aria-expanded={context.isOpen() ? 'true' : 'false'}

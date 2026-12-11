@@ -47,10 +47,11 @@ export function NumericAmount() {
 By default, NumberInput accepts finite decimal numbers and exponents such as `-0.5`, `.25`, and `1e-7`. The default parser rejects hexadecimal values, thousands separators, `NaN`, and `Infinity`. Values use JavaScript numbers with up to 53 bits of binary precision.
 
 The control keeps a local text draft. Incomplete text such as `-`, `1.`, or `1e-` stays visible and does not publish a value.
+NumberInput and DecimalInput align their value at the end, as table cells align numbers.
 Complete accepted edits preserve their spelling while the input retains focus.
 After focus leaves, a valid draft returns to the accepted value's standard spelling. This also restores a complete edit that the application rejects.
 Temporary focus loss during a field or panel move preserves its text and selection.
-Invalid drafts remain visible after blur. Escape restores the accepted value, and an external change to that value replaces the draft.
+Invalid drafts remain visible after blur. Escape restores the accepted value, and an external change to that value replaces the draft. If there is no draft to restore, Escape reaches the parent, for example to close a popover.
 An unchanged accepted value preserves the draft through unrelated parent updates.
 
 The change callback receives a finite number or `undefined`. Empty text requests `undefined` by default.
@@ -162,7 +163,7 @@ A complete edit requests a value through `onValueChange(value, event)` and keeps
 The request uses `0.5` for `.5` and removes extra leading zeros. It keeps trailing zeros.
 When focus leaves, the input shows the accepted spelling with these same rules.
 An unfinished draft such as `1.` requests `1` when focus leaves if the value fits the limits.
-Invalid drafts stay visible. Press Escape to restore the accepted value. A new accepted value replaces the draft.
+Invalid drafts stay visible. Press Escape to restore the accepted value. A new accepted value replaces the draft. If there is no draft to restore, Escape reaches the parent, for example to close a popover.
 
 Empty text requests `undefined` by default. Set `allowEmpty={false}` to treat empty text as invalid.
 Invalid text sets native custom validity and `data-ui-invalid-input`.
@@ -943,7 +944,7 @@ When the text meets the minimum, the control waits 150 milliseconds after the la
 
 When the user reopens the list, the control shows the supplied options. With `minSearchLength` set to `0`, the control also requests results for an empty query when the user reopens the list after a search.
 
-Set `hasMore` when another page is available. When the end of the list is visible, the control calls `onLoadMore`. Append the next page to the current results. Set `pending` during either request to pause paging. While the hint shows, the control hides the loading row and pauses paging. Your application handles request failures and decides which responses to accept.
+Set `hasMore` when another page is available. When the list scrolls to within one row of its end, the control calls `onLoadMore`. Append the next page to the current results. Set `pending` during either request to pause paging. While the hint shows, the control hides the loading row and pauses paging. Your application handles request failures and decides which responses to accept.
 
 The same keyboard controls work as in `Combobox`. Use `Field`, `Label`, `HelpText`, and `FieldError` to provide a label and feedback. Set `name` to submit the selected string in a hidden input. The browser requires a selected option when the field is required.
 

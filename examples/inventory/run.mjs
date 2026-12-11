@@ -5,6 +5,10 @@ import {
   choiceControl,
   selectValue,
 } from '../shared/controls/select-review.mjs'
+import {
+  fieldHeights,
+  fieldRowProblems,
+} from '../shared/browser/field-rows.mjs'
 
 const report = { errors: [], warnings: [], diagnostics: [] }
 let browser
@@ -29,7 +33,6 @@ try {
   const column = (id) => page.locator(`main th[data-column-header="${id}"]`)
   const columns = page.locator('main th[data-column-header]')
   const filters = page.getByRole('region', { name: 'Column filters' })
-  const filter = (name) => filters.getByRole('textbox', { name, exact: true })
   const preset = page.locator('.gallery-shell')
   const toolbar = page.locator('main .table-workspace-header')
   const header = page.locator('.ui-dashboard-header')
@@ -49,6 +52,14 @@ try {
     'Split',
     'Merge',
   ]
+  const recordCommands = ['Move', 'Status change', 'Adjust', 'Split', 'Merge']
+  const recordActions = panel.getByRole('group', { name: 'Record actions' })
+  // Record actions sit only in the Details tab. Open inventory sits only on
+  // the Inventory list.
+  async function expectNoCommands(scope) {
+    for (const command of [...commands, ...recordCommands])
+      await expect(button(command, scope)).toHaveCount(0)
+  }
   const sheet = (name) =>
     page
       .getByRole('dialog', { name, exact: true })
@@ -107,14 +118,116 @@ try {
       ).toHaveText(value)
     }
   }
-  async function cancelPosting(command, title = command) {
-    const trigger = button(command, toolbar)
+  // The Sheet title names the posting form without a second heading.
+  async function expectPostingForm(drawer, title) {
+    await expect(
+      drawer.getByRole('form', { name: title, exact: true }),
+    ).toBeVisible()
+    await expect(drawer.locator('form h2')).toHaveCount(0)
+  }
+  // Every required posting field shares one message anatomy and one timing.
+  const required = {
+    Reason: 'Select a reason.',
+    'Business time': 'Enter a business time.',
+  }
+  const actionErrors = {
+    Adjust: { 'Target quantity': 'Enter a target quantity.' },
+    Move: { 'Destination location': 'Select a destination location.' },
+    'Status change': {
+      'Destination status': 'Select a destination status.',
+    },
+    Split: { 'Split quantity': 'Enter a split quantity.' },
+    Merge: { 'Destination inventory': 'Select destination inventory.' },
+    'Open inventory': {
+      Item: 'Select an item.',
+      Location: 'Select a location.',
+      Quantity: 'Enter a quantity.',
+    },
+  }
+  const fieldErrors = (drawer) =>
+    drawer.locator('form').evaluate((form) => ({
+      fields: Array.from(form.querySelectorAll('.ui-field[data-invalid]'))
+        .filter((field) => !field.parentElement.closest('.ui-field'))
+        .map((field) => {
+          const label = field.querySelector('label, .ui-label')
+          const control = field.querySelector(
+            'input:not([type="hidden"]), button[aria-haspopup], [role="combobox"]',
+          )
+          const errors = Array.from(
+            field.querySelectorAll('.ui-field-error:not([hidden])'),
+          ).filter((error) => error.textContent)
+          return {
+            label: label?.textContent.trim(),
+            message: errors.map((error) => error.textContent).join(' | '),
+            // The message follows the control and names it through aria-describedby.
+            placed:
+              errors.length === 1 &&
+              control?.getAttribute('aria-invalid') === 'true' &&
+              (control.getAttribute('aria-describedby') ?? '')
+                .split(' ')
+                .includes(errors[0].id) &&
+              Boolean(
+                control.compareDocumentPosition(errors[0]) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+              ) &&
+              // The message sits directly under the field frame, above any hint.
+              (() => {
+                const frame =
+                  control.closest('[data-ui-control-surface]') ?? control
+                const gap =
+                  errors[0].getBoundingClientRect().top -
+                  frame.getBoundingClientRect().bottom
+                return gap >= 0 && gap <= 12
+              })(),
+          }
+        }),
+      alerts: form.querySelectorAll('[role="alert"], .ui-inline-alert').length,
+      quantities: Array.from(
+        form.querySelectorAll('[data-generator-field="quantity"] input'),
+        (input) => input.value,
+      ),
+    }))
+  async function expectNoErrors(drawer, title) {
+    const opened = await fieldErrors(drawer)
+    assert.deepEqual(opened.fields, [], `${title} shows no error on open`)
+    assert.equal(opened.alerts, 0)
+    assert.ok(
+      opened.quantities.every((value) => value === ''),
+      `${title} quantities start blank`,
+    )
+  }
+  async function expectPostErrors(drawer, title) {
+    await button('Post', drawer.locator('.ui-form-actions')).click()
+    const expected = { ...required, ...actionErrors[title] }
+    await expect
+      .poll(async () => (await fieldErrors(drawer)).fields.length)
+      .toBe(Object.keys(expected).length)
+    const posted = await fieldErrors(drawer)
+    assert.deepEqual(
+      Object.fromEntries(
+        posted.fields.map(({ label, message }) => [label, message]),
+      ),
+      expected,
+      `${title} marks every required field after Post`,
+    )
+    assert.ok(
+      posted.fields.every(({ placed }) => placed),
+      `${title} places each error on its field`,
+    )
+    assert.equal(posted.alerts, 0, `${title} shows no form-level error`)
+    await expect(choiceControl(drawer, { name: 'Reason' })).toBeFocused()
+  }
+  async function cancelPosting(command, title = command, scope = toolbar) {
+    const trigger = button(command, scope)
     await trigger.click()
     const drawer = sheet(title)
     await expect(drawer).toBeVisible()
     await expect(choiceControl(drawer, { name: 'Reason' })).toBeFocused()
+    await expectPostingForm(drawer, title)
     const footer = drawer.locator('.ui-form-actions')
     await expect(button('Post', footer)).toBeVisible()
+    await expectNoErrors(drawer, title)
+    await expectPostErrors(drawer, title)
     await button('Cancel', footer).click()
     await expect(drawer).toHaveCount(0)
     await expect(trigger).toBeFocused()
@@ -127,7 +240,8 @@ try {
   async function chooseReference(label, query, choice) {
     const group = filters.getByRole('group', { name: label, exact: true })
     const input = group.getByRole('combobox', { name: label, exact: true })
-    if (!(await input.count())) await button(label, group).click()
+    // Pane controls can finish loading after the pane opens.
+    await expect(input).toBeVisible()
     await input.fill(query)
     await option(choice).click()
     await input.press('Escape')
@@ -300,25 +414,31 @@ try {
     Status: 'On hold',
     'Row version': '1',
   })
+  await expect(recordActions.getByRole('button')).toHaveText(recordCommands)
+  await expectNoCommands(header)
+  const identity = panel.getByRole('group', { name: 'Identity', exact: true })
+  const actionsBox = await recordActions.boundingBox()
+  const identityBox = await identity.boundingBox()
+  if (
+    !actionsBox ||
+    !identityBox ||
+    actionsBox.y + actionsBox.height > identityBox.y
+  )
+    throw new Error('Record actions must sit above the Identity section')
+  for (const command of ['Adjust', 'Move', 'Status change', 'Split'])
+    await cancelPosting(command, command, recordActions)
   await tab('Details').press('ArrowRight')
   await expect(tab('History')).toBeFocused()
   await expectWorkspace('History', 'Inventory changes')
-  for (const command of commands)
-    await expect(button(command, toolbar)).toBeVisible()
-  for (const command of ['Move', 'Status change', 'Adjust', 'Split', 'Merge'])
-    await expect(button(command, header)).toBeVisible()
-  await expect(button('Open inventory', header)).toHaveCount(0)
-  await expect(button('Merge', toolbar)).toBeDisabled()
-  for (const command of ['Adjust', 'Move', 'Status', 'Split'])
-    await cancelPosting(
-      command,
-      command === 'Status' ? 'Status change' : command,
-    )
+  await expectNoCommands(toolbar)
+  await expectNoCommands(header)
   await link('Open TX-1001').click()
   await expect(current).toHaveText('Transaction TX-1001')
   await expect(current).toBeFocused()
   await expect(main.getByRole('tab')).toHaveText(['Details', 'Effects'])
   await expectWorkspace('Effects', 'Inventory effects')
+  await expectNoCommands(toolbar)
+  await expectNoCommands(header)
   await tab('Details').click()
   await expectDetails({
     Action: 'Open inventory',
@@ -337,15 +457,37 @@ try {
   await openTableControls()
   await button('Sort by Inventory number').click()
   await expect(rows().first()).toContainText('INV-1001')
-  const lineFilter = filter('Line number')
-  await lineFilter.fill('27')
-  await button('Refresh results', toolbar).click()
+  // Line number is a number range. Its editor opens in a popover.
+  const lineTrigger = filters
+    .locator('.table-filter', {
+      has: page.getByText('Line number', { exact: true }),
+    })
+    .locator('[data-table-filter-editor]')
+  const lineEditor = page.getByRole('dialog', { name: 'Line number' })
+  async function filterLines(minimum, maximum) {
+    await lineTrigger.click()
+    await expect(lineEditor).toBeVisible()
+    await lineEditor
+      .getByRole('textbox', { name: 'Line number minimum' })
+      .fill(minimum)
+    const last = lineEditor.getByRole('textbox', {
+      name: 'Line number maximum',
+    })
+    await last.fill(maximum)
+    await last.press('Escape')
+    await expect(lineEditor).toBeHidden()
+    await expect(lineTrigger).toBeFocused()
+    await expect(lineTrigger).toHaveText(`${minimum} – ${maximum}`)
+    await button('Refresh results', toolbar).click()
+  }
+  await filterLines('27', '27')
   await expect(rows()).toHaveCount(1)
-  await lineFilter.fill('unmatched line')
-  await button('Refresh results', toolbar).click()
+  await filterLines('9000', '9999')
   await expect(page.getByText('No effects match these filters.')).toBeVisible()
-  await lineFilter.clear()
+  await button('Clear Line number filter', filters).click()
+  await expect(lineTrigger).toHaveText('Any')
   await button('Refresh results', toolbar).click()
+  await expect(rows()).toHaveCount(27)
   await page.getByText('Display columns', { exact: true }).click()
   const changeColumn = page
     .getByRole('group', { name: 'Visible columns' })
@@ -380,9 +522,18 @@ try {
   await expect(openTrace).toBeFocused()
   await expectWorkspace('Trace', 'Related inventory effects')
   await expect(columns).toHaveCount(48)
-  for (const command of commands)
-    await expect(button(command, toolbar)).toBeVisible()
+  await expectNoCommands(toolbar)
+  await expectNoCommands(header)
   await expect(button('Sort by Business time')).toBeEnabled()
+  // Trace runs before the controls pane first loads its criteria.
+  const traceStatus = toolbar.getByRole('status')
+  await button('Trace inventory', toolbar).click()
+  await expect(traceStatus).toHaveText(
+    'No related records backward within 12 steps. Showing INV-1001 only.',
+  )
+  await expect(button('Trace inventory', toolbar)).toBeFocused()
+  // Trace criteria are in the table controls pane.
+  await openTableControls()
   const traceForm = main.getByRole('form', { name: 'Trace inventory' })
   const direction = choiceControl(traceForm, { name: 'Direction' })
   await expect(
@@ -396,6 +547,9 @@ try {
     'Forward',
   )
   await expect(related.locator('td[data-column="depth"]')).toHaveText('1')
+  await expect(traceStatus).toHaveText(
+    'Found 1 related record forward within 12 steps.',
+  )
   await selectValue(direction, 'Between records')
   const otherRecord = traceForm.getByRole('textbox', {
     name: 'Other inventory number',
@@ -420,7 +574,23 @@ try {
   await expect(posting).toHaveAccessibleDescription(
     'Enter one inventory record per line.',
   )
-  await expect(button('Post', posting)).toBeDisabled()
+  await expectPostingForm(posting, 'Open inventory')
+  await expectNoErrors(posting, 'Open inventory')
+  // Leaving a required field shows only that field's error.
+  await choiceControl(posting, { name: 'Reason' }).press('Tab')
+  await expect
+    .poll(async () =>
+      (await fieldErrors(posting)).fields.map(({ label }) => label),
+    )
+    .toEqual(['Reason'])
+  await expectPostErrors(posting, 'Open inventory')
+  await selectValue(choiceControl(posting, { name: 'Reason' }), 'Cycle count')
+  const businessTime = posting.getByRole('textbox', {
+    name: 'Business time',
+    exact: true,
+  })
+  await businessTime.fill('2026-12-10 09:30')
+  await businessTime.press('Tab')
   const picker = (name) => posting.getByRole('combobox', { name, exact: true })
   await picker('Item').fill('RS')
   await expect(page.getByText('Type 3 or more characters')).toBeVisible()
@@ -511,6 +681,28 @@ try {
     await selectValue(choiceControl(page, { name: 'Theme' }), theme)
     await expect(preset).toHaveAttribute('data-ui-preset', theme)
     await expect(link('Open INV-1029')).toBeVisible()
+    // Fields on one row share one height and border, and numbers align at the end.
+    await button('Table controls', toolbar).click()
+    await expect(filters).toBeVisible()
+    assert.deepEqual(await fieldRowProblems(filters), [], `${theme} filters`)
+    await button('Table controls', toolbar).click()
+    await expect(filters).toBeHidden()
+    const select = selectRow('INV-1001')
+    await select.press('Space')
+    await expect(select).toBeChecked()
+    await button('Adjust', toolbar).click()
+    const adjust = sheet('Adjust')
+    await adjust.locator('form').waitFor()
+    assert.deepEqual(await fieldRowProblems(adjust), [], `${theme} Adjust`)
+    await button('Post', adjust).click()
+    assert.ok(
+      (await fieldErrors(adjust)).fields.every(({ placed }) => placed),
+      `${theme} Adjust errors sit under their fields`,
+    )
+    await button('Cancel', adjust.locator('.ui-form-actions')).click()
+    await expect(adjust).toHaveCount(0)
+    await select.press('Space')
+    await expect(select).not.toBeChecked()
   }
   await button('View as Morgan Lee').click()
   await page.getByRole('menuitemradio', { name: /Restricted viewer/ }).click()
@@ -548,6 +740,11 @@ try {
   await scan.press('Enter')
   await expect(phone.getByLabel('Inventory summary')).toBeVisible()
   await expect(button('Post', phone)).toBeInViewport()
+  // Every operator field uses the one larger operator size.
+  assert.deepEqual(
+    [...new Set(await fieldHeights(phone.getByRole('main')))],
+    [44],
+  )
   assert.equal(
     await phone.evaluate(() => document.documentElement.scrollWidth),
     390,
@@ -561,6 +758,14 @@ try {
   ).click()
   await expect(scan).toBeFocused()
   await expect(phone).toHaveURL(/\/operator\/move$/)
+  // An unknown number is an error on the scan field, not a notification.
+  await scan.fill('ZZZ-404')
+  await scan.press('Enter')
+  await expect(scan).toHaveAttribute('aria-invalid', 'true')
+  await expect(
+    phone.getByText('Inventory number ZZZ-404 not found.'),
+  ).toBeVisible()
+  await expect(phone.locator('.ui-toast')).toHaveCount(0)
   await loadPage(phone, 'http://127.0.0.1:7810/inventory/INV-1001', { report })
   await expect(
     phone.getByRole('tablist', { name: 'Inventory record sections' }),

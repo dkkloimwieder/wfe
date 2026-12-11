@@ -44,22 +44,19 @@
   :scope .ui-sidebar-group-panel .ui-dashboard-menu > a:focus-visible {
     outline-offset: calc(-1 * var(--ui-focus-width, 1px));
   }
-  /* Themes can put the guide outside the row or keep the indent in the text. */
+  /* Links keep the sidebar edge and gap on every side. The text indent
+     shows the hierarchy and lines up with the section title. */
   :scope .ui-sidebar-group .ui-collapsible-content {
-    margin-inline-start: var(
-      --ui-menu-inline-inset,
-      calc(var(--ui-sidebar-control-height, var(--ui-control-height)) / 2)
+    margin-inline: var(--_ui-sidebar-gap, 4px);
+    margin-block: var(
+      --ui-sidebar-content-margin-y,
+      var(--_ui-sidebar-gap, 4px)
     );
-    margin-block: var(--ui-sidebar-content-margin-y, 4px);
-    padding: 0 0 0 var(--ui-menu-inline-inset, calc(2 * var(--ui-gap)));
-    border-inline-start: var(
-        --ui-menu-item-border-width,
-        var(--ui-border-width)
-      )
-      solid var(--ui-border);
+    padding: 0;
+    border: 0;
   }
   :scope .ui-dashboard-menu {
-    gap: var(--ui-navigation-gap, 2px);
+    gap: var(--ui-navigation-gap, var(--_ui-sidebar-gap, 4px));
   }
   :scope .ui-dashboard-menu > a {
     color: var(--_ui-menu-action-text, var(--ui-text));
@@ -67,7 +64,15 @@
   }
   :scope .ui-sidebar-group .ui-dashboard-menu > a {
     padding-inline-start: calc(
-      var(--ui-cell-padding-x, 8px) + var(--ui-sidebar-child-indent, 0px)
+      var(--ui-cell-padding-x, 8px) +
+        var(
+          --ui-sidebar-child-indent,
+          calc(
+            var(--ui-sidebar-control-height, var(--ui-control-height)) / 2 + 2 *
+              var(--ui-gap) + var(--ui-border-width) -
+              var(--_ui-sidebar-gap, 4px)
+          )
+        )
     );
   }
   :scope .ui-sidebar-group[data-compact] > .ui-button {
@@ -153,7 +158,10 @@
       ) {
       --_ui-field-surface: var(
         --_ui-table-header-action-surface,
-        var(--ui-field-rest-fill, var(--ui-surface))
+        var(
+          --ui-field-rest-fill,
+          var(--_ui-field-layer-fill, var(--ui-surface))
+        )
       );
       --_ui-outline-shadow: none;
       --_ui-outline-open-shadow: 0 0 transparent;
@@ -179,6 +187,14 @@
           var(--ui-inline-action-state-shadow, var(--ui-state-open-shadow))
         );
         --_ui-outline-shadow: var(--_ui-outline-open-shadow);
+
+        /* A preset without an open ring marks the open field with a fill. */
+        &:where(:not(.table-workspace-header-actions *)) {
+          background-image: var(
+            --ui-field-open-fill,
+            var(--_ui-field-trigger-fill, none)
+          );
+        }
       }
 
       &:hover:where(
@@ -212,7 +228,10 @@
       }
 
       &:is([data-readonly], :has(:is(input, textarea)[readonly])) {
-        background-color: var(--ui-field-rest-fill, var(--ui-muted-surface));
+        background-color: var(
+          --ui-field-rest-fill,
+          var(--_ui-field-layer-fill, var(--ui-muted-surface))
+        );
         box-shadow: var(--ui-state-readonly-shadow);
       }
 
@@ -261,6 +280,37 @@
       border: 0;
       background: transparent;
       box-shadow: none;
+    }
+
+    /* The frame border is part of the control height, so a framed field
+       is as tall as a select or a value display in the same row. */
+    :scope
+      :is(
+        .ui-control-frame[data-ui-control-surface],
+        .ui-input-affix,
+        .choice-control,
+        .ui-input-group
+      ) {
+      --_ui-framed-control-height: calc(
+        var(--ui-control-height, 32px) - 2 *
+          var(
+            --_ui-table-header-action-border-width,
+            var(
+              --_ui-flat-control-border-width,
+              var(--ui-control-border-width, var(--ui-border-width, 1px))
+            )
+          )
+      );
+    }
+    :scope
+      :is(
+        .ui-control-frame[data-ui-control-surface],
+        .ui-input-affix,
+        .choice-control,
+        .ui-input-group
+      )
+      > * {
+      --ui-control-height: var(--_ui-framed-control-height);
     }
 
     :scope

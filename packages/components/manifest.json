@@ -405,6 +405,7 @@
         {
           "name": "AgentFormView",
           "props": [
+            { "name": "aria-labelledby", "type": "string", "required": false },
             {
               "name": "bindings",
               "type": "FormViewBindings<T, D>",
@@ -11999,6 +12000,7 @@
         {
           "name": "FormView",
           "props": [
+            { "name": "aria-labelledby", "type": "string", "required": false },
             {
               "name": "bindings",
               "type": "FormViewBindings<T, D>",
@@ -12154,7 +12156,7 @@
         "label": "Decimal and repeated fields",
         "href": "examples/components/gallery/RepeatedFieldsExample.tsx"
       },
-      "notes": "FormView uses `control: 'decimal'` to edit exact decimal text in string fields. Use `control: 'reference'` to pick a record and store its ID in a string field. Supply a `FormReferenceSource` object or function in `bindings.references`. Set `minSearchLength` and `searchDelay` on the source to change the defaults. See [Forms](generator.md#forms).\n\nFormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. See [Repeated groups](generator.md#repeated-groups)."
+      "notes": "FormView uses `control: 'decimal'` to edit exact decimal text in string fields. Use `control: 'reference'` to pick a record and store its ID in a string field. Supply a `FormReferenceSource` object or function in `bindings.references`. Set `minSearchLength` and `searchDelay` on the source to change the defaults. See [Forms](generator.md#forms).\n\nFormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. See [Repeated groups](generator.md#repeated-groups).\n\nPass `aria-labelledby` to FormView to take the form's accessible name from an existing heading, such as a Sheet title. The form then omits its own title heading. See [Forms](generator.md#forms)."
     },
     {
       "name": "HoverCard",
@@ -19858,7 +19860,7 @@
         "label": "Table",
         "href": "examples/shared/controls/Recipes.tsx"
       },
-      "notes": "Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find View actions beside the saved view picker. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)"
+      "notes": "Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find the saved view picker and View actions. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)"
     },
     {
       "name": "TableColumnFilters",

@@ -28,7 +28,11 @@ export function textareaField(props: ScalarRendererProps<'textarea'>) {
 }
 
 function allowNumericEmpty(props: ScalarRendererProps<'number' | 'decimal'>) {
-  return props.field.empty === 'null' || props.field.empty === 'undefined'
+  return (
+    props.field.empty === 'blank' ||
+    props.field.empty === 'null' ||
+    props.field.empty === 'undefined'
+  )
 }
 
 function setNumericValue(
@@ -36,6 +40,7 @@ function setNumericValue(
   value: number | string | undefined,
 ) {
   if (value !== undefined) props.setValue(value)
+  else if (props.field.empty === 'blank') props.setValue('')
   else if (props.field.empty === 'null') props.setValue(null)
   else if (props.field.empty === 'undefined') props.setValue(undefined)
 }

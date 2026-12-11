@@ -33,13 +33,7 @@ import { useDemoAppearance } from '../shared/settings/demoAppearance'
 import { DemoSchemePicker } from '../shared/settings/DemoSchemePicker'
 import { DemoThemePicker } from '../shared/settings/DemoThemePicker'
 import { ChunkBoundary, inventoryChunk } from './ChunkBoundary'
-import {
-  commands,
-  commandTitle,
-  navigationGroups,
-  pages,
-  parseRoute,
-} from './routes'
+import { navigationGroups, pages, parseRoute } from './routes'
 import type { Navigate, Route } from './routes'
 import { sessionKey, sessionValue } from './session'
 
@@ -286,17 +280,6 @@ function Workspace(props: { focusHeading: boolean }) {
   function HeaderActions() {
     return (
       <>
-        <Show when={canRead() && route().type === 'record'}>
-          <div
-            class="inventory-record-actions inventory-record-placeholder"
-            aria-hidden="true"
-            inert
-          >
-            <For each={commands}>
-              {(command) => <Button>{commandTitle(command)}</Button>}
-            </For>
-          </div>
-        </Show>
         <div class="inventory-account-actions">
           <Button
             aria-expanded={appearanceOpen() ? 'true' : 'false'}
@@ -345,12 +328,7 @@ function Workspace(props: { focusHeading: boolean }) {
       options={options()}
     >
       <ToastProvider>
-        <div
-          class="gallery-example-fill"
-          data-record-route={
-            canRead() && route().type === 'record' ? '' : undefined
-          }
-        >
+        <div class="gallery-example-fill">
           <DashboardShell
             class="blocks-page inventory-shell"
             header={<Header />}

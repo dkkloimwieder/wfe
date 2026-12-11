@@ -9,7 +9,9 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-gap, 8px);
-  margin: 0;
+  /* The padding keeps room for link decoration. The negative inline margin
+     lines up the first crumb with a plain page title. */
+  margin: 0 -4px;
   padding: 4px;
   list-style: none;
 }

@@ -1,6 +1,6 @@
 import { isServer } from '@solidjs/web'
 import type { ValidComponent } from '@solidjs/web'
-import { createEffect, merge, untrack } from 'solid-js'
+import { createEffect, omit, untrack } from 'solid-js'
 
 import { Polymorphic, type PolymorphicProps } from '../polymorphic/index.tsx'
 import {
@@ -28,27 +28,22 @@ export function FormControlDescription<T extends ValidComponent = 'div'>(
 ) {
   const context = useFormControlContext()
 
-  const mergedProps = merge(
-    {
-      id: untrack(() => context.generateId('description')),
-    },
-    props as FormControlDescriptionProps,
-  )
+  const defaultId = untrack(() => context.generateId('description'))
+  const id = () => props.id ?? defaultId
+  const others = omit(props, 'id')
 
   if (isServer) {
-    const id = mergedProps.id!
-    if (id) context.registerDescription(id)
+    const descriptionId = id()
+    if (descriptionId) context.registerDescription(descriptionId)
   }
-  createEffect(
-    () => mergedProps.id!,
-    (id) => context.registerDescription(id),
-  )
+  createEffect(id, (id) => context.registerDescription(id))
 
   return (
     <Polymorphic<FormControlDescriptionRenderProps>
       as="div"
       {...context.dataset()}
-      {...mergedProps}
+      id={id()}
+      {...others}
     />
   )
 }

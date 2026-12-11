@@ -42,8 +42,7 @@ export interface TableRowSlots {
 
 export interface TablePaneViews {
   active: () => boolean
-  toolbar: () => JSX.Element
-  actions?: () => JSX.Element
+  actions: () => JSX.Element
   controls: () => JSX.Element
 }
 

@@ -150,13 +150,6 @@ export function workspaceViews(
     }
     return {
       active: () => Boolean(viewOptions()),
-      toolbar: () => (
-        <Show when={viewOptions()}>
-          <div class="table-view-controls">
-            <ViewPicker />
-          </div>
-        </Show>
-      ),
       actions: () => (
         <Show when={viewOptions()}>
           <Loading>

@@ -62,6 +62,7 @@ export function BreadcrumbsRoot<T extends ValidComponent = 'nav'>(
 
   const others = omit(mergedProps, 'separator', 'translations')
 
+  // `merge` treats an explicit `undefined` as a value, so fall back to the defaults when reading.
   const context: BreadcrumbsContextValue = {
     separator: () => mergedProps.separator ?? '/',
   }

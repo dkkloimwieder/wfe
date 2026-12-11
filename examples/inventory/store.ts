@@ -1,4 +1,5 @@
 import { createEffect, createSignal, untrack } from 'solid-js'
+import type { FormErrors } from '@wfe/form'
 import { commandTitle } from './routes'
 import type { Command } from './routes'
 
@@ -275,6 +276,65 @@ export type PostingDraft = {
   memo: string
   destination: string
   lines: readonly PostingLine[]
+}
+
+type LineErrors = Partial<Record<keyof PostingLine, string>>
+
+/** Each message belongs to the field that the user must change. */
+export function postingErrors(
+  command: Command,
+  rows: readonly InventoryRow[],
+  draft: PostingDraft,
+): FormErrors<PostingDraft> {
+  const fields: Partial<Record<keyof PostingDraft, string>> = {}
+  if (!draft.reason) fields.reason = 'Select a reason.'
+  if (!draft.businessTime) fields.businessTime = 'Enter a business time.'
+  const first = rows[0]
+  const sameFacility = locations.some(
+    ({ value, facilityId }) =>
+      value === draft.destination && facilityId === first?.facilityId,
+  )
+  if (command === 'Move' && !sameFacility)
+    fields.destination = draft.destination
+      ? 'Select a destination location in the same facility.'
+      : 'Select a destination location.'
+  if (command === 'Split' && !sameFacility)
+    fields.destination = draft.destination
+      ? 'Select a target location in the same facility.'
+      : 'Select a target location.'
+  if (command === 'Status' && !statuses.includes(draft.destination))
+    fields.destination = 'Select a destination status.'
+  if (command === 'Merge' && !rows.some(({ id }) => id === draft.destination))
+    fields.destination = 'Select destination inventory.'
+  const lines: Record<string, { fields: LineErrors }> = {}
+  for (const line of draft.lines) {
+    const errors: LineErrors = {}
+    const quantity = decimal(line.quantity)
+    if (command === 'inventory.open') {
+      if (!items.some(({ value }) => value === line.item))
+        errors.item = 'Select an item.'
+      if (!locations.some(({ value }) => value === line.location))
+        errors.location = 'Select a location.'
+      if (!line.quantity) errors.quantity = 'Enter a quantity.'
+      else if (quantity === undefined || quantity <= 0n)
+        errors.quantity = 'Enter a quantity greater than zero.'
+    } else if (command === 'Adjust') {
+      if (quantity === undefined) errors.quantity = 'Enter a target quantity.'
+    } else if (command === 'Split') {
+      const available = first ? decimal(first.quantity) : undefined
+      if (!line.quantity) errors.quantity = 'Enter a split quantity.'
+      else if (
+        quantity === undefined ||
+        available === undefined ||
+        quantity <= 0n ||
+        quantity >= available
+      )
+        errors.quantity =
+          'Enter a quantity greater than zero and less than the quantity now.'
+    }
+    if (Object.keys(errors).length) lines[line.id] = { fields: errors }
+  }
+  return { fields, rows: { lines } }
 }
 
 export function planPosting(
@@ -653,13 +713,16 @@ export function traceEffects(
   const matched = new Set(
     direction === 'Between records' ? paths.get(other) : paths.keys(),
   )
-  return transactions.flatMap(({ effects }) =>
-    effects
-      .filter((effect) => matched.has(effect.inventory))
-      .map((effect) => ({
-        ...effect,
-        direction,
-        depth: paths.get(effect.inventory)!.length - 1,
-      })),
-  )
+  // The traced record comes first, then records in order of distance.
+  return transactions
+    .flatMap(({ effects }) =>
+      effects
+        .filter((effect) => matched.has(effect.inventory))
+        .map((effect) => ({
+          ...effect,
+          direction,
+          depth: paths.get(effect.inventory)!.length - 1,
+        })),
+    )
+    .sort((left, right) => left.depth - right.depth)
 }

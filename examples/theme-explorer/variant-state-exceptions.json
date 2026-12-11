@@ -94,16 +94,13 @@
     ]
   },
   {
-    "profiles": [
-      "dark/clean/actions/focus",
-      "dark/vanilla/actions/focus",
-      "light/clean/actions/focus",
-      "light/vanilla/actions/focus"
-    ],
+    "profiles": ["dark/clean/actions/focus", "light/clean/actions/focus"],
     "exceptions": [
       {
-        "reason": "These actions use the ring of their frame or the focus paint of their active part.",
+        "reason": "Sidebar rows draw the focus ring inside the full-width row.",
         "controls": [
+          "sidebar-group/expand (ui-button #1)",
+          "sidebar-group/flyout (ui-button #1)",
           "sidebar-group/inline (ui-disclosure-trigger #1)",
           "sidebar-group/items (ui-disclosure-trigger #1)"
         ],
@@ -113,18 +110,117 @@
           "outline-style",
           "outline-width"
         ]
+      },
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "properties": [
+          "color",
+          "outline-color",
+          "outline-offset",
+          "outline-style",
+          "outline-width",
+          "part 1 color",
+          "part 1 stroke"
+        ],
+        "controls": ["toast/surface (ui-toast-close-button #1)"]
       }
     ]
   },
   {
-    "profiles": [
-      "dark/clean/checks/disabled",
-      "dark/laser/checks/disabled",
-      "dark/vanilla/checks/disabled",
-      "light/clean/checks/disabled",
-      "light/laser/checks/disabled",
-      "light/vanilla/checks/disabled"
-    ],
+    "profiles": ["dark/clean/actions/hover", "light/clean/actions/hover"],
+    "exceptions": [
+      {
+        "reason": "Filled and inverted faces darken under an overlay. Other actions use the shared row fill.",
+        "controls": [
+          "button/icon-text/accent/filled (ui-button #1)",
+          "button/icon-text/accent/inverted (ui-button #1)",
+          "button/icon-text/default/filled (ui-button #1)",
+          "button/icon-text/default/inverted (ui-button #1)",
+          "button/icon-text/neutral/filled (ui-button #1)",
+          "button/icon-text/neutral/inverted (ui-button #1)",
+          "button/icon-text/primary/filled (ui-button #1)",
+          "button/icon-text/primary/inverted (ui-button #1)",
+          "button/icon-text/secondary/filled (ui-button #1)",
+          "button/icon-text/secondary/inverted (ui-button #1)",
+          "button/icon/accent/filled (ui-icon-button #1)",
+          "button/icon/accent/inverted (ui-icon-button #1)",
+          "button/icon/default/filled (ui-icon-button #1)",
+          "button/icon/default/inverted (ui-icon-button #1)",
+          "button/icon/neutral/filled (ui-icon-button #1)",
+          "button/icon/neutral/inverted (ui-icon-button #1)",
+          "button/icon/primary/filled (ui-icon-button #1)",
+          "button/icon/primary/inverted (ui-icon-button #1)",
+          "button/icon/secondary/filled (ui-icon-button #1)",
+          "button/icon/secondary/inverted (ui-icon-button #1)",
+          "button/link/accent/filled (ui-button #1)",
+          "button/link/accent/inverted (ui-button #1)",
+          "button/link/default/filled (ui-button #1)",
+          "button/link/default/inverted (ui-button #1)",
+          "button/link/neutral/filled (ui-button #1)",
+          "button/link/neutral/inverted (ui-button #1)",
+          "button/link/primary/filled (ui-button #1)",
+          "button/link/primary/inverted (ui-button #1)",
+          "button/link/secondary/filled (ui-button #1)",
+          "button/link/secondary/inverted (ui-button #1)",
+          "button/text/accent/filled (ui-button #1)",
+          "button/text/accent/inverted (ui-button #1)",
+          "button/text/default/filled (ui-button #1)",
+          "button/text/default/inverted (ui-button #1)",
+          "button/text/neutral/filled (ui-button #1)",
+          "button/text/neutral/inverted (ui-button #1)",
+          "button/text/primary/filled (ui-button #1)",
+          "button/text/primary/inverted (ui-button #1)",
+          "button/text/secondary/filled (ui-button #1)",
+          "button/text/secondary/inverted (ui-button #1)"
+        ],
+        "properties": ["background-image"]
+      },
+      {
+        "reason": "Toned inline actions darken their icon over the fill to keep contrast.",
+        "controls": [
+          "button/icon/accent/ghost (ui-icon-button #1)",
+          "button/icon/accent/outline (ui-icon-button #1)",
+          "button/icon/default/ghost (ui-icon-button #1)",
+          "button/icon/primary/ghost (ui-icon-button #1)",
+          "button/icon/primary/outline (ui-icon-button #1)",
+          "button/icon/secondary/ghost (ui-icon-button #1)",
+          "button/icon/secondary/outline (ui-icon-button #1)"
+        ],
+        "properties": [
+          "background-image",
+          "color",
+          "part 1 color",
+          "part 1 stroke"
+        ]
+      },
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "properties": [
+          "background-image",
+          "color",
+          "part 1 color",
+          "part 1 stroke"
+        ],
+        "controls": ["toast/surface (ui-toast-close-button #1)"]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/clean/actions/selected", "light/clean/actions/selected"],
+    "exceptions": [
+      {
+        "reason": "Sidebar rows mark the current entry with the shared row fill.",
+        "controls": [
+          "sidebar-group/expand (ui-button #1)",
+          "sidebar-group/flyout (ui-button #1)",
+          "sidebar-group/items (a #2)"
+        ],
+        "properties": ["background-image"]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/clean/checks/disabled", "light/clean/checks/disabled"],
     "exceptions": [
       {
         "reason": "The disabled checked surface preserves the contrast of its indicator.",
@@ -137,6 +233,35 @@
           "color",
           "part 1 color"
         ]
+      },
+      {
+        "reason": "Borderless slider thumbs show the disabled state with their fill.",
+        "controls": [
+          "range-slider/horizontal (ui-slider-thumb #1)",
+          "range-slider/horizontal (ui-slider-thumb #2)",
+          "range-slider/vertical (ui-slider-thumb #1)",
+          "range-slider/vertical (ui-slider-thumb #2)",
+          "slider/horizontal (ui-slider-thumb #1)",
+          "slider/vertical (ui-slider-thumb #1)"
+        ],
+        "properties": ["background-color", "color"]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/clean/checks/invalid", "light/clean/checks/invalid"],
+    "exceptions": [
+      {
+        "reason": "Borderless slider thumbs show the error with their fill.",
+        "controls": [
+          "range-slider/horizontal (ui-slider-thumb #1)",
+          "range-slider/horizontal (ui-slider-thumb #2)",
+          "range-slider/vertical (ui-slider-thumb #1)",
+          "range-slider/vertical (ui-slider-thumb #2)",
+          "slider/horizontal (ui-slider-thumb #1)",
+          "slider/vertical (ui-slider-thumb #1)"
+        ],
+        "properties": ["background-color"]
       }
     ]
   },
@@ -168,12 +293,17 @@
     ]
   },
   {
-    "profiles": [
-      "dark/clean/choices/focus",
-      "dark/vanilla/choices/focus",
-      "light/clean/choices/focus",
-      "light/vanilla/choices/focus"
-    ],
+    "profiles": ["dark/clean/choices/disabled", "light/clean/choices/disabled"],
+    "exceptions": [
+      {
+        "reason": "A disabled command result drops the row fill of the keyboard starting point.",
+        "controls": ["command/results (ui-menu-item #1)"],
+        "properties": ["background-image", "color"]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/clean/choices/focus", "light/clean/choices/focus"],
     "exceptions": [
       {
         "reason": "The focused option keeps the indicator of its owning calendar, menu, or choice list.",
@@ -196,26 +326,71 @@
           "select/single-items (option #2)"
         ],
         "properties": ["background-image"]
+      },
+      {
+        "reason": "Tree rows show focus with the shared row fill and the focus ring.",
+        "controls": [
+          "tree/items (ui-tree-item #1)",
+          "tree/items (ui-tree-item #2)"
+        ],
+        "properties": [
+          "background-image",
+          "outline-color",
+          "outline-offset",
+          "outline-style",
+          "outline-width"
+        ]
       }
     ]
   },
   {
-    "profiles": [
-      "dark/clean/fields/disabled",
-      "dark/laser/fields/disabled",
-      "dark/vanilla/fields/disabled",
-      "light/clean/fields/disabled",
-      "light/laser/fields/disabled",
-      "light/vanilla/fields/disabled"
-    ],
+    "profiles": ["dark/clean/choices/hover", "light/clean/choices/hover"],
     "exceptions": [
       {
-        "reason": "These fields keep a readable disabled face across their internal controls.",
+        "reason": "Menu, list and tree rows share one full-width row fill. Calendar days use an overlay.",
         "controls": [
-          "file-input/multiple (ui-file-input #1)",
-          "file-input/single (ui-file-input #1)"
+          "combobox/multiple-items (option #1)",
+          "combobox/multiple-items (option #2)",
+          "combobox/single-items (option #1)",
+          "combobox/single-items (option #2)",
+          "context-menu/items (ui-menu-item #1)",
+          "context-menu/items (ui-menu-item #3)",
+          "context-menu/items (ui-menu-item #4)",
+          "context-menu/items (ui-menu-item #5)",
+          "dropdown-menu/items (ui-menu-item #1)",
+          "dropdown-menu/items (ui-menu-item #3)",
+          "dropdown-menu/items (ui-menu-item #4)",
+          "dropdown-menu/items (ui-menu-item #5)",
+          "select/multiple-items (option #1)",
+          "select/multiple-items (option #2)",
+          "select/single-items (option #1)",
+          "select/single-items (option #2)",
+          "tree/items (ui-tree-item #1)",
+          "tree/items (ui-tree-item #2)"
         ],
-        "properties": ["background-color", "color"]
+        "properties": ["background-image"]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/clean/choices/selected", "light/clean/choices/selected"],
+    "exceptions": [
+      {
+        "reason": "Menu, list and tree rows mark selection with the shared row fill. Calendar days use the primary tint.",
+        "controls": [
+          "combobox/multiple-items (option #1)",
+          "combobox/multiple-items (option #2)",
+          "combobox/single-items (option #1)",
+          "context-menu/items (ui-menu-item #3)",
+          "context-menu/items (ui-menu-item #5)",
+          "dropdown-menu/items (ui-menu-item #3)",
+          "dropdown-menu/items (ui-menu-item #5)",
+          "select/multiple-items (option #1)",
+          "select/multiple-items (option #2)",
+          "select/single-items (option #1)",
+          "tree/items (ui-tree-item #1)"
+        ],
+        "properties": ["background-color"]
       }
     ]
   },
@@ -238,37 +413,22 @@
     ]
   },
   {
-    "profiles": [
-      "dark/clean/fields/open",
-      "dark/laser/fields/open",
-      "dark/vanilla/fields/open",
-      "light/clean/fields/open",
-      "light/default/fields/open",
-      "light/laser/fields/open",
-      "light/vanilla/fields/open"
-    ],
+    "profiles": ["dark/clean/fields/open", "light/clean/fields/open"],
     "exceptions": [
       {
         "reason": "These controls show the expanded state on their frame, trigger, or nested content.",
         "controls": ["date-range-picker/popup (ui-date-range-picker #1)"],
-        "properties": ["box-shadow outer", "color"]
+        "properties": ["background-image", "color"]
       }
     ]
   },
   {
-    "profiles": [
-      "dark/clean/fields/read-only",
-      "dark/laser/fields/read-only",
-      "dark/vanilla/fields/read-only",
-      "light/clean/fields/read-only",
-      "light/laser/fields/read-only",
-      "light/vanilla/fields/read-only"
-    ],
+    "profiles": ["dark/clean/fields/read-only", "light/clean/fields/read-only"],
     "exceptions": [
       {
         "reason": "The readonly state rests on the input or on the surrounding compound frame.",
         "controls": ["date-range-picker/default (ui-date-range-picker #1)"],
-        "properties": ["background-color", "box-shadow inset", "color"]
+        "properties": ["box-shadow inset", "color"]
       }
     ]
   },
@@ -372,7 +532,7 @@
     "profiles": ["dark/default/actions/focus", "light/default/actions/focus"],
     "exceptions": [
       {
-        "reason": "These actions use the ring of their frame or the focus paint of their active part.",
+        "reason": "These disclosure triggers show the shared ring and the focus paint of their indicator.",
         "controls": [
           "accordion/multiple (ui-disclosure-trigger #1)",
           "accordion/multiple (ui-disclosure-trigger #2)",
@@ -382,16 +542,29 @@
           "collapsible-section/text (ui-disclosure-trigger #1)",
           "collapsible/end (ui-disclosure-trigger #1)",
           "collapsible/start (ui-disclosure-trigger #1)",
-          "sidebar-group/inline (ui-disclosure-trigger #1)",
           "table/pagination (ui-disclosure-trigger #1)",
           "table/pagination (ui-disclosure-trigger #2)"
         ],
+        "properties": [
+          "::before opacity",
+          "outline-color",
+          "outline-style",
+          "outline-width",
+          "part 2 fill",
+          "part 2 opacity",
+          "part 2 stroke"
+        ]
+      },
+      {
+        "reason": "The sidebar group header uses its section ring and the focus paint of its indicator.",
+        "controls": ["sidebar-group/inline (ui-disclosure-trigger #1)"],
         "properties": [
           "outline-color",
           "outline-style",
           "outline-width",
           "part 2 fill",
-          "part 2 opacity"
+          "part 2 opacity",
+          "part 2 stroke"
         ]
       },
       {
@@ -401,19 +574,64 @@
           "outline-color",
           "outline-style",
           "outline-width",
-          "part 2 fill"
+          "part 2 fill",
+          "part 2 stroke"
         ]
       },
       {
         "reason": "These actions use the ring of their frame or the focus paint of their active part.",
         "controls": ["tree/items (ui-tree-toggle #1)"],
-        "properties": ["part 2 fill"]
+        "properties": ["part 2 fill", "part 2 stroke"]
+      },
+      {
+        "reason": "The selected tab changes its ring from primary to accent and adds a focus outline.",
+        "controls": [
+          "tabs/horizontal (ui-button #2)",
+          "tabs/vertical (ui-button #2)"
+        ],
+        "properties": [
+          "::before background-image",
+          "::before border-bottom-color",
+          "::before border-left-color",
+          "::before border-right-color",
+          "::before border-top-color",
+          "outline-color",
+          "outline-style",
+          "outline-width"
+        ]
+      },
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "properties": [
+          "::before opacity",
+          "color",
+          "outline-color",
+          "outline-style",
+          "outline-width",
+          "part 1 color",
+          "part 1 stroke"
+        ],
+        "controls": ["toast/surface (ui-toast-close-button #1)"]
       }
     ]
   },
   {
     "profiles": ["dark/default/actions/hover", "light/default/actions/hover"],
     "exceptions": [
+      {
+        "reason": "The selected tab changes its ring from primary to accent.",
+        "controls": [
+          "tabs/horizontal (ui-button #2)",
+          "tabs/vertical (ui-button #2)"
+        ],
+        "properties": [
+          "::before background-image",
+          "::before border-bottom-color",
+          "::before border-left-color",
+          "::before border-right-color",
+          "::before border-top-color"
+        ]
+      },
       {
         "reason": "These actions draw hover on their icon, selected face, or navigation surface.",
         "controls": [
@@ -428,12 +646,27 @@
           "table/pagination (ui-disclosure-trigger #1)",
           "table/pagination (ui-disclosure-trigger #2)"
         ],
-        "properties": ["::before opacity", "part 2 fill", "part 2 opacity"]
+        "properties": [
+          "::before opacity",
+          "part 2 fill",
+          "part 2 opacity",
+          "part 2 stroke"
+        ]
       },
       {
         "reason": "These actions draw hover on their icon, selected face, or navigation surface.",
         "controls": ["tree/items (ui-tree-toggle #1)"],
-        "properties": ["part 2 fill"]
+        "properties": ["part 2 fill", "part 2 stroke"]
+      },
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "properties": [
+          "::before opacity",
+          "color",
+          "part 1 color",
+          "part 1 stroke"
+        ],
+        "controls": ["toast/surface (ui-toast-close-button #1)"]
       }
     ]
   },
@@ -444,12 +677,12 @@
     ],
     "exceptions": [
       {
-        "reason": "These actions mark selection with their own content or persistent decoration.",
+        "reason": "Expanded sections show the shared selected outline and a filled indicator instead of the ring.",
         "controls": [
           "collapsible-section/icon (ui-disclosure-trigger #1)",
           "collapsible-section/text (ui-disclosure-trigger #1)"
         ],
-        "properties": ["part 2 fill"]
+        "properties": ["box-shadow inset", "part 2 fill"]
       }
     ]
   },
@@ -475,15 +708,67 @@
     ]
   },
   {
+    "profiles": ["dark/default/checks/focus", "light/default/checks/focus"],
+    "exceptions": [
+      {
+        "reason": "The frame draws the accent backing when the slider thumb has keyboard focus.",
+        "controls": [
+          "range-slider/horizontal (ui-slider-thumb #1)",
+          "range-slider/horizontal (ui-slider-thumb #2)",
+          "range-slider/vertical (ui-slider-thumb #1)",
+          "range-slider/vertical (ui-slider-thumb #2)",
+          "slider/horizontal (ui-slider-thumb #1)",
+          "slider/vertical (ui-slider-thumb #1)"
+        ],
+        "properties": [
+          "outline-color",
+          "outline-offset",
+          "outline-style",
+          "outline-width"
+        ]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/default/checks/hover", "light/default/checks/hover"],
+    "exceptions": [
+      {
+        "reason": "The slider thumb draws its accent backing inside the thumb frame on hover.",
+        "controls": [
+          "range-slider/horizontal (ui-slider-thumb #1)",
+          "range-slider/horizontal (ui-slider-thumb #2)",
+          "range-slider/vertical (ui-slider-thumb #1)",
+          "range-slider/vertical (ui-slider-thumb #2)",
+          "slider/horizontal (ui-slider-thumb #1)",
+          "slider/vertical (ui-slider-thumb #1)"
+        ],
+        "properties": [
+          "::before background-image",
+          "::before border-bottom-color",
+          "::before border-left-color",
+          "::before border-right-color",
+          "::before border-top-color",
+          "::before opacity"
+        ]
+      }
+    ]
+  },
+  {
     "profiles": [
       "dark/default/checks/selected",
       "light/default/checks/selected"
     ],
     "exceptions": [
       {
-        "reason": "This control shows its selection through the mark, fill, or position of its thumb.",
+        "reason": "The switch draws the primary ring and changes the fill of its thumb.",
         "controls": ["switch/default (ui-switch-control #1)"],
         "properties": [
+          "::before background-image",
+          "::before border-bottom-color",
+          "::before border-left-color",
+          "::before border-right-color",
+          "::before border-top-color",
+          "::before opacity",
           "box-shadow inset",
           "color",
           "part 1 background-color",
@@ -493,8 +778,41 @@
     ]
   },
   {
+    "profiles": ["dark/default/choices/hover", "light/default/choices/hover"],
+    "exceptions": [
+      {
+        "reason": "The checked radio menu item changes its ring from primary to accent.",
+        "controls": [
+          "context-menu/items (ui-menu-item #4)",
+          "dropdown-menu/items (ui-menu-item #4)"
+        ],
+        "properties": [
+          "::before background-image",
+          "::before border-bottom-color",
+          "::before border-left-color",
+          "::before border-right-color",
+          "::before border-top-color"
+        ]
+      }
+    ]
+  },
+  {
     "profiles": ["dark/default/choices/focus", "light/default/choices/focus"],
     "exceptions": [
+      {
+        "reason": "The checked radio menu item changes its ring from primary to accent.",
+        "controls": [
+          "context-menu/items (ui-menu-item #4)",
+          "dropdown-menu/items (ui-menu-item #4)"
+        ],
+        "properties": [
+          "::before background-image",
+          "::before border-bottom-color",
+          "::before border-left-color",
+          "::before border-right-color",
+          "::before border-top-color"
+        ]
+      },
       {
         "reason": "The focused option keeps the indicator of its owning calendar, menu, or choice list.",
         "controls": [
@@ -504,11 +822,9 @@
           "combobox/single-items (option #2)",
           "context-menu/items (ui-menu-item #1)",
           "context-menu/items (ui-menu-item #3)",
-          "context-menu/items (ui-menu-item #4)",
           "context-menu/items (ui-menu-item #5)",
           "dropdown-menu/items (ui-menu-item #1)",
           "dropdown-menu/items (ui-menu-item #3)",
-          "dropdown-menu/items (ui-menu-item #4)",
           "dropdown-menu/items (ui-menu-item #5)",
           "select/multiple-items (option #1)",
           "select/multiple-items (option #2)",
@@ -586,7 +902,7 @@
           "range-calendar/2-month (ui-button #3)",
           "range-calendar/3-month (ui-button #1)",
           "range-calendar/3-month (ui-button #3)",
-          "table/header (ui-button #2)",
+          "table/header (ui-icon-button #2)",
           "table/header (ui-icon-button #1)",
           "table/header (ui-icon-button #3)",
           "table/pagination (ui-disclosure-trigger #1)",
@@ -647,6 +963,20 @@
           "outline-style",
           "outline-width"
         ]
+      },
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "properties": [
+          "color",
+          "outline-color",
+          "outline-offset",
+          "outline-style",
+          "outline-width",
+          "part 1 color",
+          "part 1 filter",
+          "part 1 stroke"
+        ],
+        "controls": ["toast/surface (ui-toast-close-button #1)"]
       }
     ]
   },
@@ -698,7 +1028,7 @@
           "range-calendar/2-month (ui-button #3)",
           "range-calendar/3-month (ui-button #1)",
           "range-calendar/3-month (ui-button #3)",
-          "table/header (ui-button #2)",
+          "table/header (ui-icon-button #2)",
           "table/header (ui-icon-button #1)",
           "table/header (ui-icon-button #3)",
           "table/pagination (ui-disclosure-trigger #1)",
@@ -768,6 +1098,16 @@
           "sidebar-group/items (ui-disclosure-trigger #1)"
         ],
         "properties": ["box-shadow inset"]
+      },
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "properties": [
+          "color",
+          "part 1 color",
+          "part 1 filter",
+          "part 1 stroke"
+        ],
+        "controls": ["toast/surface (ui-toast-close-button #1)"]
       }
     ]
   },
@@ -781,6 +1121,28 @@
           "sidebar-group/flyout (ui-button #1)"
         ],
         "properties": ["text-shadow"]
+      }
+    ]
+  },
+  {
+    "profiles": [
+      "dark/laser/checks/disabled",
+      "dark/vanilla/checks/disabled",
+      "light/laser/checks/disabled",
+      "light/vanilla/checks/disabled"
+    ],
+    "exceptions": [
+      {
+        "reason": "The disabled checked surface preserves the contrast of its indicator.",
+        "controls": ["switch/default (ui-switch-control #1)"],
+        "properties": [
+          "border-bottom-color",
+          "border-left-color",
+          "border-right-color",
+          "border-top-color",
+          "color",
+          "part 1 color"
+        ]
       }
     ]
   },
@@ -812,6 +1174,24 @@
     ]
   },
   {
+    "profiles": [
+      "dark/laser/fields/disabled",
+      "dark/vanilla/fields/disabled",
+      "light/laser/fields/disabled",
+      "light/vanilla/fields/disabled"
+    ],
+    "exceptions": [
+      {
+        "reason": "These fields keep a readable disabled face across their internal controls.",
+        "controls": [
+          "file-input/multiple (ui-file-input #1)",
+          "file-input/single (ui-file-input #1)"
+        ],
+        "properties": ["background-color", "color"]
+      }
+    ]
+  },
+  {
     "profiles": ["dark/laser/fields/hover", "light/laser/fields/hover"],
     "exceptions": [
       {
@@ -825,6 +1205,110 @@
           "box-shadow inset",
           "box-shadow outer"
         ]
+      }
+    ]
+  },
+  {
+    "profiles": [
+      "dark/laser/fields/open",
+      "dark/vanilla/fields/open",
+      "light/default/fields/open",
+      "light/laser/fields/open",
+      "light/vanilla/fields/open"
+    ],
+    "exceptions": [
+      {
+        "reason": "These controls show the expanded state on their frame, trigger, or nested content.",
+        "controls": ["date-range-picker/popup (ui-date-range-picker #1)"],
+        "properties": ["box-shadow outer", "color"]
+      }
+    ]
+  },
+  {
+    "profiles": [
+      "dark/laser/fields/read-only",
+      "dark/vanilla/fields/read-only",
+      "light/laser/fields/read-only",
+      "light/vanilla/fields/read-only"
+    ],
+    "exceptions": [
+      {
+        "reason": "The readonly state rests on the input or on the surrounding compound frame.",
+        "controls": ["date-range-picker/default (ui-date-range-picker #1)"],
+        "properties": ["background-color", "box-shadow inset", "color"]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/vanilla/actions/focus", "light/vanilla/actions/focus"],
+    "exceptions": [
+      {
+        "reason": "These actions use the ring of their frame or the focus paint of their active part.",
+        "controls": [
+          "sidebar-group/inline (ui-disclosure-trigger #1)",
+          "sidebar-group/items (ui-disclosure-trigger #1)"
+        ],
+        "properties": [
+          "outline-color",
+          "outline-offset",
+          "outline-style",
+          "outline-width"
+        ]
+      },
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "properties": [
+          "color",
+          "outline-color",
+          "outline-offset",
+          "outline-style",
+          "outline-width",
+          "part 1 color",
+          "part 1 stroke"
+        ],
+        "controls": ["toast/surface (ui-toast-close-button #1)"]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/vanilla/actions/hover", "light/vanilla/actions/hover"],
+    "exceptions": [
+      {
+        "reason": "The toast close button highlights its glyph with the primary color.",
+        "controls": ["toast/surface (ui-toast-close-button #1)"],
+        "properties": [
+          "background-image",
+          "color",
+          "part 1 color",
+          "part 1 stroke"
+        ]
+      }
+    ]
+  },
+  {
+    "profiles": ["dark/vanilla/choices/focus", "light/vanilla/choices/focus"],
+    "exceptions": [
+      {
+        "reason": "The focused option keeps the indicator of its owning calendar, menu, or choice list.",
+        "controls": [
+          "combobox/multiple-items (option #1)",
+          "combobox/multiple-items (option #2)",
+          "combobox/single-items (option #1)",
+          "combobox/single-items (option #2)",
+          "context-menu/items (ui-menu-item #1)",
+          "context-menu/items (ui-menu-item #3)",
+          "context-menu/items (ui-menu-item #4)",
+          "context-menu/items (ui-menu-item #5)",
+          "dropdown-menu/items (ui-menu-item #1)",
+          "dropdown-menu/items (ui-menu-item #3)",
+          "dropdown-menu/items (ui-menu-item #4)",
+          "dropdown-menu/items (ui-menu-item #5)",
+          "select/multiple-items (option #1)",
+          "select/multiple-items (option #2)",
+          "select/single-items (option #1)",
+          "select/single-items (option #2)"
+        ],
+        "properties": ["background-image"]
       }
     ]
   }

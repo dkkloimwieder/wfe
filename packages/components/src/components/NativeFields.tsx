@@ -542,6 +542,8 @@ export type FieldValueProps = Omit<
     value: unknown
     format?: ValueFormat
     messages?: Partial<ValueDisplayMessages>
+    /** The text alignment. Numbers and number formats align at the end. */
+    align?: 'start' | 'end'
   }
 
 /** A named read-only value that shares the surrounding Field associations. */
@@ -561,13 +563,23 @@ export function FieldValue(props: FieldValueProps) {
     'dateFormat',
     'timeFormat',
     'timeZone',
+    'align',
     'ref',
     ...nativeEventProps,
   )
   const events = ownedElementEvents(props)
+  const align = () =>
+    props.align ??
+    (typeof props.value === 'number' ||
+    typeof props.value === 'bigint' ||
+    props.format?.startsWith('number-') ||
+    props.format === 'currency'
+      ? 'end'
+      : undefined)
   return renderAfterRegistration(() => (
     <output
       {...rest}
+      data-ui-align={align()}
       id={id()}
       aria-live={props['aria-live'] ?? 'off'}
       aria-invalid={

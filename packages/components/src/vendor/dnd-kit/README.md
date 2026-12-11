@@ -62,9 +62,7 @@ Local repairs and interaction changes:
   is idempotent. This retains the upstream touch-scroll workaround without
   leaving a permanent window listener after teardown.
 
-Focused repair coverage lives in `tests/unit/dnd-vendor.test.ts`. The engine is
-an implementation detail, not a separate WFE public API. Do not import its
-classes from application code.
+Drag and drop contracts live in `tests/unit/drag-drop.test.tsx`. Use the public WFE drag and drop API in application code.
 
 Terminal action cleanup runs even if a consumer's `dragend` callback throws.
 Queued moves check their captured controller and active state before applying.

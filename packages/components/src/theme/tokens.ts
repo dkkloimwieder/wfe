@@ -142,7 +142,9 @@ export const presetSchemes = {
     monochrome: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
   },
   clean: {
-    light: ['#dcdcdb', '#ffffff', '#fafafa', '#efefed'],
+    // Light canvas, white panes and content, then the row and menu fill.
+    // Surface 4 stays between the canvas and surface 3.
+    light: ['#eeeeed', '#ffffff', '#fafafa', '#f4f4f3'],
     dark: ['#121211', '#1a1a19', '#212120', '#282827'],
     monochrome: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
   },
@@ -238,6 +240,9 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
     SurfaceScheme,
   ]
   const blue = source.primaryColors[1]!
+  const yellow = source.secondaryColors.find((c) => c.name === 'Yellow')!
+  const darkBlue = source.secondaryColors.find((c) => c.name === 'Dark blue')!
+  const roleDefaults = { primary: blue, secondary: darkBlue, accent: yellow }
   const roles = source.roles
   const blocks: TokenBlock[] = [
     {
@@ -292,10 +297,15 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-flat-control-border-width': 'initial',
         '--ui-field-rest-fill': 'initial',
         '--ui-field-hover-surface': 'initial',
+        '--ui-field-rest-tint': 'initial',
+        '--ui-field-hover-tint': 'initial',
         '--ui-field-child-fill': 'initial',
         '--ui-field-error-text': 'initial',
         '--ui-slider-thumb-fill': 'initial',
         '--ui-slider-invalid-thumb-fill': 'initial',
+        '--ui-slider-disabled-thumb-fill': 'initial',
+        '--ui-action-invalid-shadow': 'initial',
+        '--ui-field-open-fill': 'initial',
         '--ui-file-drag-outline': 'initial',
         '--ui-field-invalid-underline': 'initial',
         '--ui-column-header-divider-width': 'initial',
@@ -355,7 +365,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         // Color and status
         ...Object.fromEntries(
           paletteRoles.flatMap((role) =>
-            Object.entries(paletteTokens(role, blue)),
+            Object.entries(paletteTokens(role, roleDefaults[role])),
           ),
         ),
         ...modeColorTokens('light'),
@@ -607,7 +617,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-disclosure-width': '12px',
         '--ui-disclosure-height': '16px',
         '--ui-listbox-padding': 'initial',
-        '--ui-option-margin-y': '0',
+        '--ui-option-margin-y': '0px',
       },
     },
     {
@@ -795,8 +805,8 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
       when: { preset: 'clean' },
       tokens: {
         ...surfaces(presetSchemes.clean.light),
-        ...paletteTokens('secondary', { ...blue, ...cleanPalette.blue }),
-        ...paletteTokens('accent', { ...blue, ...cleanPalette.blue }),
+        ...paletteTokens('secondary', darkBlue),
+        ...paletteTokens('accent', yellow),
         '--ui-canvas-surface': 'var(--ui-surface-1)',
         '--ui-main-surface': 'var(--ui-canvas-surface)',
         '--ui-pane-surface': 'var(--ui-surface-2)',
@@ -831,12 +841,19 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-control-border': `var(--_ui-forced-control-border-color, ${roles.darkRing})`,
         '--ui-inline-action-border-width': '0px',
         '--ui-flat-control-border-width': '0px',
-        '--ui-field-rest-fill': 'rgb(0 0 0 / 9%)',
-        '--ui-field-hover-surface': 'rgb(0 0 0 / 14.46%)',
+        // A tint is a color and its share of the field fill. Each field mixes
+        // it into the surface of its own layer, so the fill stays opaque.
+        '--ui-field-rest-tint': '#000 9%',
+        '--ui-field-hover-tint': '#000 14.46%',
         '--ui-field-child-fill': 'transparent',
         '--ui-field-error-text': '#a60020',
         '--ui-slider-thumb-fill': 'var(--ui-control-border)',
         '--ui-slider-invalid-thumb-fill': 'var(--ui-error)',
+        '--ui-slider-disabled-thumb-fill': 'var(--ui-disabled-border)',
+        // Borderless actions and fields mark invalid and open states with
+        // the field underline and the pressed fill.
+        '--ui-action-invalid-shadow': 'var(--ui-field-invalid-underline)',
+        '--ui-field-open-fill': 'var(--ui-inline-action-pressed-fill)',
         '--ui-file-drag-outline':
           'var(--ui-focus-width) solid var(--ui-focus-ring)',
         '--ui-field-invalid-underline': 'inset 0 -2px var(--ui-error)',
@@ -900,7 +917,8 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-focus-ring': 'var(--ui-text)',
         '--ui-gantt-resize-focus': 'var(--ui-focus-ring)',
         '--ui-focus-width': '2px',
-        '--ui-error': '#d60020',
+        // Error text keeps 4.5:1 on the Clean canvas (surface 1).
+        '--ui-error': '#c2001d',
         '--ui-warning-border': '#a48a49',
         '--ui-overlay': 'rgb(250 250 250 / 72%)',
         '--ui-popup-shadow':
@@ -928,8 +946,8 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-chart-series-3': blue.dark,
         '--_ui-clean-border-color': '#3f3f3f',
         '--ui-action-hover-overlay': 'rgb(255 255 255 / 8%)',
-        '--ui-field-rest-fill': 'rgb(255 255 255 / 10%)',
-        '--ui-field-hover-surface': 'rgb(255 255 255 / 17.2%)',
+        '--ui-field-rest-tint': '#fff 10%',
+        '--ui-field-hover-tint': '#fff 17.2%',
         '--ui-field-error-text': 'initial',
         '--ui-action-pressed-overlay': 'rgb(255 255 255 / 13%)',
         '--ui-badge-success-text': 'var(--ui-success)',
@@ -942,6 +960,12 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-overlay': 'rgb(10 10 10 / 72%)',
         '--ui-popup-shadow': '0 2px 4px -1px #0008, 0 9px 22px -6px #000c',
       },
+    },
+    {
+      title: 'Clean, light mode',
+      when: { preset: 'clean', mode: 'light' },
+      // Success text keeps 4.5:1 on the Clean canvas (surface 1).
+      tokens: { '--ui-success': '#336b47' },
     },
   )
   const cleanPrimary = cleanDefaults.primary

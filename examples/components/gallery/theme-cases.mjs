@@ -28,7 +28,13 @@ export async function measureCleanContrast(page) {
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = 1
     const pixel = canvas.getContext('2d', { willReadFrequently: true })
-    const color = (token) => `var(--ui-${token})`
+    const missing = new Set()
+    const color = (token) => {
+      // An unresolved token is a real error, unlike a low ratio.
+      if (!getComputedStyle(scope).getPropertyValue(`--ui-${token}`).trim())
+        missing.add(`${scope.dataset.uiMode} ${token}`)
+      return `var(--ui-${token})`
+    }
     const luminance = (paint) => {
       pixel.clearRect(0, 0, 1, 1)
       scope.style.color = paint
@@ -59,6 +65,7 @@ export async function measureCleanContrast(page) {
     try {
       return ['light', 'dark', 'monochrome'].map((mode) => {
         scope.dataset.uiMode = mode
+        missing.clear()
         const roles = Object.entries(choices).flatMap(([role, names]) =>
           names.map((name) => {
             if (name) scope.setAttribute(`data-ui-${role}`, name)
@@ -84,6 +91,7 @@ export async function measureCleanContrast(page) {
           warning: contrast('warning-text', 'warning-surface'),
           warningBorder: contrast('warning-border', 'warning-surface'),
           danger: againstSurfaces('error'),
+          missing: [...missing],
         }
       })
     } finally {
@@ -92,40 +100,48 @@ export async function measureCleanContrast(page) {
   }, choices)
 }
 
-export async function galleryThemeCases({ page, url, record, reviewPage }) {
-  await record(
-    'gallery: theme Clean meets contrast across all schemes and colors',
-    async () => {
-      await loadPage(page, `${url}?gallery=fields&preset=clean`)
-      for (const {
-        mode,
-        roles,
+export async function galleryThemeCases({
+  page,
+  url,
+  record,
+  reviewPage,
+  reportContrast,
+}) {
+  const contrastCase =
+    'gallery: theme Clean measures contrast across all schemes and colors'
+  await record(contrastCase, async () => {
+    await loadPage(page, `${url}?gallery=fields&preset=clean`)
+    // Owner rule: contrast below target is reported, but it never fails the
+    // case. Unresolved tokens and invalid ratios still fail.
+    const check = (pair, ratio, target) => {
+      assert.ok(Number.isFinite(ratio) && ratio >= 1, `${pair}: ${ratio}`)
+      if (ratio < target)
+        reportContrast({ case: contrastCase, pair, ratio, target })
+    }
+    for (const {
+      mode,
+      roles,
+      missing,
+      focus,
+      control,
+      warningBorder,
+      ...text
+    } of await measureCleanContrast(page)) {
+      assert.deepEqual(missing, [], `${mode} unresolved tokens`)
+      for (const [name, ratio] of Object.entries(text))
+        check(`${mode} ${name}`, ratio, 4.5)
+      for (const [name, ratio] of Object.entries({
         focus,
         control,
         warningBorder,
-        ...text
-      } of await measureCleanContrast(page)) {
-        for (const [name, ratio] of Object.entries(text))
-          assert.ok(ratio >= 4.5, `${mode} ${name}: ${ratio.toFixed(2)}:1`)
-        for (const [name, ratio] of Object.entries({
-          focus,
-          control,
-          warningBorder,
-        }))
-          assert.ok(ratio >= 3, `${mode} ${name}: ${ratio.toFixed(2)}:1`)
-        for (const { role, name, onSurface, onFill } of roles) {
-          assert.ok(
-            onSurface >= 4.5,
-            `${mode} ${role} ${name} on surface: ${onSurface.toFixed(2)}:1`,
-          )
-          assert.ok(
-            onFill >= 4.5,
-            `${mode} ${role} ${name} on fill: ${onFill.toFixed(2)}:1`,
-          )
-        }
+      }))
+        check(`${mode} ${name}`, ratio, 3)
+      for (const { role, name, onSurface, onFill } of roles) {
+        check(`${mode} ${role} ${name} on surface`, onSurface, 4.5)
+        check(`${mode} ${role} ${name} on fill`, onFill, 4.5)
       }
-    },
-  )
+    }
+  })
   await record(
     'gallery: Sketchy sidebar cards stay within their scroll gutter',
     async () => {

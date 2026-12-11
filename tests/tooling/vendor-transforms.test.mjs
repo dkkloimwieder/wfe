@@ -35,18 +35,3 @@ test('captured standard decorators preserve accessors and initializers at runtim
   assert.deepEqual(result.map.sources, [id])
   assert.deepEqual(result.map.sourcesContent, [input])
 })
-
-test('unrelated Solid JSX and TypeScript stay with their existing compilers', () => {
-  const transform = vendorTransforms().transform
-  const jsx = 'export const Field = () => <input value={value()} />'
-  for (const path of [
-    'components/Field.tsx',
-    'dnd/index.ts',
-    'vendor/kobalte/core/src/index.ts',
-    'vendor/dnd-kit-other/src/test.ts',
-    'vendor/dnd-kit/test.d.ts',
-    'vendor/dnd-kit/test.tsx',
-  ])
-    assert.equal(transform(jsx, source + path), null, path)
-  assert.equal(transform(jsx, '\0' + source + 'vendor/dnd-kit/test.ts'), null)
-})

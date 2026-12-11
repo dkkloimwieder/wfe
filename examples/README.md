@@ -165,9 +165,11 @@ Run `node examples/hydration/run.mjs` to build both bundles and open a temporary
 
 Browse inventory and transactions for two warehouses. Filter or sort the Inventory table, or search by inventory number. Select an inventory number to open its record. Use History and Trace to find transactions and related inventory records.
 
-Use the table toolbar on the Inventory or Inventory record page to open a posting drawer. The example uses in-memory data and a short delay. Reload the page to reset inventory and transactions.
+Trace follows split and merge links from the record. Backward finds the records it came from. Forward finds the records made from it. Between records finds the path to another inventory number. Depth limits the number of links to follow. Set these criteria in the Trace table controls, then press Trace inventory.
 
-The inventory, transaction, and effects tables use `DisplayTable` with selected table features. The controls start closed. Open the controls to load the filter editors. The posting preview uses `DisplayTable` without interactive features.
+Use the Inventory table toolbar, or the actions at the top of a record's Details tab, to open a posting drawer. Open inventory is only on the Inventory table. The example uses in-memory data and a short delay. Reload the page to reset inventory and transactions.
+
+The inventory, transaction, effects, and posting preview tables use `DisplayTable` with selected table features, including cell selection. The controls start closed. Open the controls to load the filter editors.
 
 Preview with `pnpm exec vite --config examples/inventory/vite.config.ts`. Open `http://127.0.0.1:7810/`.
 

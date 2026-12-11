@@ -20,6 +20,16 @@ export async function consumerCases({ page, url, record, press, settle }) {
       .filter((entry) => entry.request.kind === kind)
       .at(-1)
   const button = (name) => page.getByRole('button', { name, exact: true })
+  const records = page.getByRole('region', { name: 'Saved records' })
+  // Table controls, such as column filters, are in a pane that starts closed.
+  const openTableControls = async () => {
+    const toggle = records.getByRole('button', { name: 'Table controls' })
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+    await toggle.click()
+    await records
+      .getByRole('complementary', { name: 'Table controls' })
+      .waitFor()
+  }
   const input = () =>
     page.getByRole('combobox', { name: 'Find region', exact: true })
   const review = async () => {
@@ -82,6 +92,7 @@ export async function consumerCases({ page, url, record, press, settle }) {
     'consumer: column visibility uses the shared checkbox and responds to labels and Space',
     async () => {
       await open()
+      await openTableControls()
       await page.getByText('Display columns', { exact: true }).click()
       const column = page.getByRole('checkbox', {
         name: 'Region',
@@ -115,6 +126,7 @@ export async function consumerCases({ page, url, record, press, settle }) {
     'consumer: joined search uses one clear button and keeps native search semantics',
     async () => {
       await open()
+      await openTableControls()
       const search = page.getByRole('searchbox', {
         name: 'Search all columns',
         exact: true,
@@ -320,7 +332,9 @@ export async function consumerCases({ page, url, record, press, settle }) {
         await page.evaluate(() => document.activeElement?.textContent),
         'Review record',
       )
-      await page
+      await openTableControls()
+      await records
+        .getByRole('region', { name: 'Column filters' })
         .getByRole('textbox', { name: 'Name', exact: true })
         .fill('Existing')
       await button('Refresh results').click()

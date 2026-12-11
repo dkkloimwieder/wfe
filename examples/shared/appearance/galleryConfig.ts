@@ -67,11 +67,11 @@ export const defaults: GalleryConfig & { primary: number } = {
   preset: 'default',
   decorations: {
     ...defaultDecorations,
-    secondary: secondaryColors.findIndex(({ name }) => name === 'Yellow'),
+    secondary: secondaryColors.findIndex(({ name }) => name === 'Dark blue'),
   },
   scheme: 1,
   primary: 1,
-  accent: accentColors.findIndex(({ name }) => name === 'Violet'),
+  accent: accentColors.findIndex(({ name }) => name === 'Yellow'),
   layers: { ...defaultLayers },
   state: 'normal',
 }

@@ -67,7 +67,11 @@ export function connectForm(
                   type: 'number',
                   min: current.min,
                   max: current.max,
-                  empty: current.empty === 'reject' ? undefined : current.empty,
+                  // Description checks allow the blank policy only on decimal fields.
+                  empty:
+                    current.empty === 'reject' || current.empty === 'blank'
+                      ? undefined
+                      : current.empty,
                 },
               }
             case 'select':

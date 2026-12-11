@@ -19,6 +19,8 @@ export default defineConfig({
     server: { deps: { inline: [/prosemirror-/] } },
     setupFiles: ['tests/unit/setup.ts'],
     include: ['tests/unit/**/*.test.{ts,tsx}'],
+    // Reuse jsdom while each test file keeps its own module context.
+    pool: 'vmThreads',
     maxWorkers: 1,
     fileParallelism: false,
   },

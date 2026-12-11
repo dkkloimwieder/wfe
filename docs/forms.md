@@ -230,6 +230,8 @@ Use FieldValue inside Field for a named read-only value with optional shared for
 The output retains label, help, and error associations and disables implicit live announcements.
 Generated forms use this component for formatted built-in fields when the application marks them read-only.
 Editable fields retain their controls and raw values. Custom fields retain their presentation.
+Numbers and number formats align at the end, as in table cells. Set `align` to `start` or `end` to choose the alignment, for example for a quantity with a unit such as `80 ea`.
+A field error sits directly under its control. Help text follows the error.
 
 ```tsx
 import { Field, Label, HelpText, FieldValue } from '@wfe/components'

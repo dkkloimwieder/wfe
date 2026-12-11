@@ -89,6 +89,12 @@ export interface ListboxRootOptions<Option, OptGroup = never> {
   /** Whether selection should occur on press up instead of press down. */
   shouldSelectOnPressUp?: boolean
 
+  /**
+   * Whether a primary mouse `pointerup` can select an option when `shouldSelectOnPressUp` is enabled,
+   * including when the press started outside the option.
+   */
+  allowsDifferentPressOrigin?: boolean
+
   /** Whether options should be focused when the user hovers over them. */
   shouldFocusOnHover?: boolean
 
@@ -206,6 +212,7 @@ export function ListboxRoot<
     'shouldFocusWrap',
     'shouldUseVirtualFocus',
     'shouldSelectOnPressUp',
+    'allowsDifferentPressOrigin',
     'shouldFocusOnHover',
     'pointerHoverEnabled',
     'allowDuplicateSelectionEvents',
@@ -278,6 +285,7 @@ export function ListboxRoot<
     shouldUseVirtualFocus: () => mergedProps.shouldUseVirtualFocus,
     shouldSelectOnPressUp: () => mergedProps.shouldSelectOnPressUp,
     shouldFocusOnHover,
+    allowsDifferentPressOrigin: () => mergedProps.allowsDifferentPressOrigin,
     shouldMovePointerFocus(event) {
       if (!pointerHoverEnabled() || event.pointerType !== 'mouse') return false
       const position = { x: event.clientX, y: event.clientY }

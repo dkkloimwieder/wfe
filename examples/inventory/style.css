@@ -36,15 +36,6 @@
   outline-offset: -2px;
 }
 
-/* Match the issue tracker header space for command buttons. */
-.inventory-command-table > .table-workspace-header {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.inventory-command-table .table-workspace-title {
-  max-inline-size: 40vw;
-}
-
 .inventory-posting-sheet {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
@@ -99,37 +90,8 @@
   padding: var(--ui-layout-inset);
 }
 
-.inventory-account-actions,
-.inventory-record-actions {
+.inventory-account-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-gap, 8px);
-}
-
-[data-record-route] .ui-dashboard-header-actions {
-  display: grid;
-  grid-template-areas: 'record account';
-}
-
-[data-record-route] .inventory-account-actions {
-  grid-area: account;
-  justify-content: end;
-}
-
-[data-record-route] .inventory-record-placeholder,
-[data-record-route]
-  .ui-dashboard-header-actions
-  > div:has(> .inventory-record-actions) {
-  grid-area: record;
-}
-
-.inventory-record-placeholder {
-  visibility: hidden;
-}
-
-@media (width < 48rem) {
-  [data-record-route] .ui-dashboard-header-actions {
-    grid-template-areas: 'account' 'record';
-    inline-size: 100%;
-  }
 }

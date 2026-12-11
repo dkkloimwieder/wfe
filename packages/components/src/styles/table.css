@@ -203,7 +203,7 @@
   flex: 1 1 0%;
   min-block-size: 0;
 }
-/* Wide workspaces keep the centered title. Only a narrow workspace wraps. */
+/* Wide workspaces keep one header row. Only a narrow workspace wraps. */
 :where([data-ui])
   .table-workspace[data-toolbar-layout='wrap'][data-controls-drawer]
   > .table-workspace-header {
@@ -805,9 +805,22 @@
 :where([data-ui]) td[data-selection-edges~='right'] {
   --_selection-right: -1px;
 }
-:where([data-ui]) table[data-native-cell-selection] ::selection {
-  background: transparent;
-  color: inherit;
+/* The mirror lives under body so the native menu can hit-test it in viewport coordinates. */
+body > .table-selection-text {
+  position: fixed;
+  top: 0;
+  left: 0;
+  inline-size: 2px;
+  block-size: 2px;
+  z-index: 2147483647;
+  overflow: hidden;
+  opacity: 0;
+  direction: ltr;
+  text-align: left;
+  white-space: pre;
+  -webkit-user-select: text;
+  user-select: text;
+  pointer-events: none;
 }
 :where([data-ui]) .table-selection-actions {
   display: flex;
