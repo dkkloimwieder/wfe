@@ -579,7 +579,11 @@ function renderFormView<
     return (
       <Show when={!submitHidden()}>
         <ActionButton
-          description={buttonProps.description}
+          description={{
+            ...buttonProps.description,
+            variant: buttonProps.description.variant ?? 'filled',
+            tone: buttonProps.description.tone ?? 'primary',
+          }}
           icon={bindings().submitIcon}
           disabled={submitDisabled()}
           type="submit"

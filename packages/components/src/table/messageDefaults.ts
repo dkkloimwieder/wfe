@@ -1,4 +1,5 @@
 import { resolveMessages } from '../internal/messages'
+import type { nativeAggregations } from './engine/aggregations'
 import type { TableMessages } from './messages'
 
 export const controlsPaneMessages: Pick<
@@ -194,6 +195,25 @@ export const searchMessages: Pick<
   clearSearch: 'Clear search',
 }
 
+const aggregateLabels = {
+  none: 'None',
+  sum: 'Sum',
+  min: 'Min',
+  max: 'Max',
+  mean: 'Mean',
+  median: 'Median',
+  earliest: 'Earliest',
+  latest: 'Latest',
+  range: 'Range',
+  distinct: 'Distinct count',
+  count: 'Count',
+  filled: 'Filled count',
+  empty: 'Empty count',
+  first: 'First',
+  last: 'Last',
+  span: 'Span',
+} as const satisfies Record<keyof typeof nativeAggregations | 'none', string>
+
 export const groupingMessages: Pick<
   Required<TableMessages>,
   | 'grouping'
@@ -214,6 +234,7 @@ export const groupingMessages: Pick<
   | 'columnSummaries'
   | 'summaryHelp'
   | 'groupAggregateLabel'
+  | 'groupFixedAggregateLabel'
   | 'emptyGroup'
   | 'groupingCount'
   | 'groupToggle'
@@ -247,19 +268,8 @@ export const groupingMessages: Pick<
   columnSummaries: 'Column summaries',
   summaryHelp:
     'Summaries use filtered records, including collapsed rows. First and last follow the table sort order. Range shows both endpoints. Span shows their difference.',
-  groupAggregateLabel: (choice) =>
-    ({
-      none: 'None',
-      sum: 'Sum',
-      min: 'Min',
-      max: 'Max',
-      mean: 'Mean',
-      median: 'Median',
-      earliest: 'Earliest',
-      latest: 'Latest',
-      range: 'Range',
-      distinct: 'Distinct count',
-    })[choice],
+  groupAggregateLabel: (choice) => aggregateLabels[choice],
+  groupFixedAggregateLabel: (aggregate) => aggregateLabels[aggregate],
   emptyGroup: '(none)',
   groupingCount: (count) => `${count} ${count === 1 ? 'level' : 'levels'}`,
   groupToggle: (label, expanded) =>

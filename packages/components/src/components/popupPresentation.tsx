@@ -1,3 +1,4 @@
+import { children, createMemo } from 'solid-js'
 import { LocaleContext } from '../internal/locale'
 import type { LocalePreferences } from '../internal/locale'
 import type { PopupFamily } from './popupScope'
@@ -34,4 +35,28 @@ export function popupPortalFrame(
       {props.children}
     </div>
   )
+}
+
+// Give bare text a face while leaving explicit item labels and icons in place.
+export function PopupRowLabel(props: { children?: JSX.Element }) {
+  const parts = children(() => props.children)
+  const labels = createMemo(() => {
+    const result: JSX.Element[] = []
+    let text = ''
+    const appendLabel = (label: string) => {
+      if (label) result.push(<span class="ui-action-label">{label}</span>)
+    }
+    for (const part of parts.toArray()) {
+      if (typeof part === 'string' || typeof part === 'number') {
+        text += part
+      } else {
+        appendLabel(text)
+        text = ''
+        result.push(part)
+      }
+    }
+    appendLabel(text)
+    return result
+  })
+  return <>{labels()}</>
 }

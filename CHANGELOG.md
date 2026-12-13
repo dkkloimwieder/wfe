@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.0.23 (2026-12-13)
+
+- Shared state styles live in `states.css`, `decoration.css` and `disclosure.css`. Controls are neutral at rest, primary when selected, and accent on hover and focus. `scripts/check-theme.mjs --strict` fails when a component sets its own decoration, disclosure or choice-row paint.
+- Select, Combobox, multi-select, Command, menus, the tree and sidebar links use one choice-row rule.
+- The temporary Clean Alt preset uses a black and gray palette with 1px borders. Selected rows are inverted, row hover is a fill, checkboxes and carets use the text color, and every caret is one triangle.
+- Table sort is two small triangles at the end of the header cell in every preset. Disabled actions look disabled at rest.
+- Invalid fields show the error color at the same width on all four sides.
+- `ReferenceSelect` searches when the list opens and closes after a pick. It shows the search hint when the query is too short.
+- `DateTimePicker` can show the time zone inside the field. Repeat fields show the line number and an icon button to remove a line.
+- `Table` grouping adds the `aggregationLabel` and `groupFixedAggregateLabel` options. The column filter puts search first.
+- The FormView submit button is filled primary by default.
+- The inventory example adds tree, timeline and graph trace views and a simpler posting drawer. Its header shows breadcrumbs and a separate account menu. The issue tracker adds a Kanban board.
+- Runners retry a case once when a network change breaks a page load or a module download.
+
 ## v0.0.22 (2026-12-11)
 
 - Run `pnpm gate` before a commit. It runs `pnpm check`, three gallery shards, and the inventory, issue tracker and dashboard cases at the same time, and it finishes in under 10 minutes.

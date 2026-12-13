@@ -33,7 +33,7 @@ const roles = [
 function PaletteRow(props: {
   label: 'Primary' | 'Secondary' | 'Accent'
   colors: readonly PaletteColor[]
-  selected: PaletteColor
+  selected?: PaletteColor
   sample: (color: PaletteColor) => string | undefined
   onChange: (color: PaletteColor) => void
 }) {
@@ -73,7 +73,7 @@ export function AppearanceReview(props: {
   placement?: 'left' | 'top' | 'right'
   onPlacementChange?: (placement: 'left' | 'top' | 'right') => void
   scheme: SurfaceScheme
-  primary: PaletteColor
+  primary?: PaletteColor
   accent?: PaletteColor
   dividers?: TableDividers
   onDividersChange?: (dividers: TableDividers) => void
@@ -89,7 +89,7 @@ export function AppearanceReview(props: {
   const options = (): ThemeOptions =>
     props.themeOptions ?? {
       mode: schemeMode(props.scheme),
-      primary: primaryOption(props.primary),
+      primary: props.primary ? primaryOption(props.primary) : undefined,
       layers: props.layers,
       dividers: props.dividers,
     }
@@ -140,7 +140,7 @@ export function AppearanceReview(props: {
                   <PaletteRow
                     label="Secondary"
                     colors={secondaryColors}
-                    selected={secondaryColors[decoration().secondary]!}
+                    selected={secondaryColors[decoration().secondary]}
                     sample={(color) => sampleColor('secondary', color)}
                     onChange={(color) =>
                       props.onDecorationsChange?.(

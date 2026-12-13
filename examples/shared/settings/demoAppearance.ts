@@ -10,6 +10,7 @@ const themeLabels = {
   vanilla: 'Vanilla',
   laser: 'Laser',
   clean: 'Clean',
+  'clean-alt': 'Clean Alt',
 } satisfies Record<ThemePreset, string>
 
 export const demoThemeChoices = themePresets.map((value) => ({

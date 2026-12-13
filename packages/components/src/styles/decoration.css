@@ -46,7 +46,7 @@
   :scope {
     --_ui-scroll-decoration-clearance: 12px;
     --_ui-sketchy-interaction: initial;
-    --_ui-sketchy-selection: initial;
+    --_ui-action-outline-style: none;
     --ui-dot-pattern: radial-gradient(
       circle,
       color-mix(
@@ -61,64 +61,155 @@
   }
   :scope[data-ui-preset='default'] {
     --_ui-sketchy-interaction: var(--ui-accent);
-    --_ui-sketchy-selection: var(--ui-primary);
   }
   :scope p {
     line-height: var(--ui-line-height);
   }
 
-  /* Anchor the ring when a control has no position of its own. */
+  /* A choice row supplies the backing when it has no label hook. */
   :where(:scope)
     :where(
       :is(
-        .ui-button,
-        .ui-dashboard-navigation a[href],
-        .ui-dashboard-menu a[href],
-        summary,
+        .ui-button:where(button, a[href], [role='button'], [tabindex]),
         .ui-breadcrumbs-link,
         .ui-context-trigger,
-        .choice-toggle,
-        [data-ui-action]
+        [data-ui-action],
+        .ui-time-clock-face,
+        .ui-gantt-bar,
+        .ui-event-calendar-event,
+        .ui-badge:is([role='button'], [tabindex])
       ):not(
-        .ui-section:not(.ui-sidebar-group-panel),
-        .popup-trigger,
-        .ui-calendar td button,
-        .ui-affix-trigger
+        .ui-disclosure-trigger,
+        .choice-toggle,
+        .ui-affix-trigger,
+        .ui-menu-item,
+        .popup-option,
+        .ui-tree-item,
+        .ui-dashboard-navigation a[href],
+        .ui-dashboard-menu a[href],
+        .ui-sidebar-link,
+        .ui-context-trigger:has(
+          .ui-button,
+          [data-ui-control-surface],
+          [data-ui-action],
+          a[href],
+          table
+        )
       ),
-      :is(.popup-option, .ui-menu-item, .ui-tree-item, .ui-calendar td button)
+      :is(
+        .ui-menu-item,
+        .popup-option,
+        .ui-tree-item,
+        .ui-dashboard-navigation a[href],
+        .ui-dashboard-menu a[href],
+        .ui-sidebar-link
+      ):not(:has(.ui-action-label, [data-slot$='-item-label'])),
+      :is(
+          .ui-menu-item,
+          .popup-option,
+          .ui-tree-item,
+          .ui-dashboard-navigation a[href],
+          .ui-dashboard-menu a[href],
+          .ui-sidebar-link
+        )
+        :is(.ui-action-label, [data-slot$='-item-label']),
+      [data-ui-control-surface]
     ) {
     position: relative;
+    isolation: isolate;
+    z-index: var(--_ui-action-ring-layer, auto);
+
+    @media (forced-colors: none) {
+      &::before {
+        --_ui-control-ring: var(
+          --_ui-action-ring-color,
+          var(--ui-neutral-border-color)
+        );
+        --ui-decoration-border: color-mix(
+          in srgb,
+          var(--_ui-control-ring) var(--ui-decoration-border-opacity, 100%),
+          transparent
+        );
+        --_ui-action-dot-color: var(--_ui-control-ring);
+        content: '';
+        position: absolute;
+        --_ui-decoration-fit-top: inherit;
+        --_ui-decoration-fit-right: inherit;
+        --_ui-decoration-fit-bottom: inherit;
+        --_ui-decoration-fit-left: inherit;
+        --_ui-decoration-events: inherit;
+        --_ui-decoration-face: inherit;
+        clip-path: var(--_ui-decoration-face);
+        inset: calc(-6px + var(--_ui-decoration-fit-top))
+          calc(-6px + var(--_ui-decoration-fit-right))
+          calc(-6px + var(--_ui-decoration-fit-bottom))
+          calc(-6px + var(--_ui-decoration-fit-left));
+        z-index: -1;
+        pointer-events: var(--_ui-decoration-events);
+        box-sizing: border-box;
+        /* The ring is a fixed band at the decoration edge. The face inside it shows
+           the dots only at the inside dot visibility. */
+        padding: calc(
+          var(--ui-action-decoration-ring, 6px) - var(--ui-border-width, 1px)
+        );
+        mask:
+          linear-gradient(rgb(0 0 0 / var(--ui-action-dot-visibility, 0%)) 0 0)
+            content-box add,
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0) border-box;
+        border: var(--ui-border-width, 1px) solid
+          var(--_ui-action-decoration-error, var(--ui-decoration-border));
+        background-color: var(--ui-canvas-surface);
+        --_ui-dots: var(
+          --_ui-action-decoration-error,
+          var(--_ui-action-dot-color, var(--ui-decoration-dot-color))
+        );
+        --ui-dot-pattern: radial-gradient(
+          circle,
+          color-mix(
+              in srgb,
+              var(--_ui-dots, var(--ui-decoration-dot-color))
+                var(--ui-decoration-dot-opacity, 50%),
+              transparent
+            )
+            0.75px,
+          transparent 0.75px
+        );
+        background-image: var(--ui-dot-pattern);
+        background-size: var(--ui-canvas-pattern-size);
+        opacity: var(
+          --_ui-invalid-backing-opacity,
+          var(
+            --_ui-action-decoration-opacity,
+            var(--_ui-action-ring-visible, 0)
+          )
+        );
+        transform: var(
+          --ui-action-decoration-transform,
+          rotate(var(--ui-action-angle, 0deg)) perspective(240px)
+            rotateX(var(--ui-action-taper, 0deg))
+            rotateY(var(--ui-action-taper-y, 0deg))
+        );
+      }
+    }
   }
-  /* The ring and dots share one color. The interaction color takes precedence
-     over the resting decoration role. */
-  :where(:scope)
-    :where(
-      .ui-button,
-      .ui-dashboard-navigation a[href],
-      .ui-dashboard-menu a[href],
-      summary,
-      .ui-breadcrumbs-link,
-      .ui-context-trigger,
-      .choice-toggle,
-      [data-ui-action],
-      [data-ui-control-surface],
-      .popup-option,
-      .ui-menu-item
-    )::before,
-  :where(:scope[data-ui-preset='default'])
-    :where(.ui-tree-item, .ui-calendar td button)::before {
-    --_ui-control-ring: var(
-      --_ui-interaction-ring,
-      var(--_ui-control-role, var(--_ui-sketchy-interaction, var(--ui-primary)))
-    );
-    --ui-decoration-border: color-mix(
-      in srgb,
-      var(--_ui-control-ring) var(--ui-decoration-border-opacity, 100%),
-      transparent
-    );
-    --_ui-action-dot-color: var(--_ui-control-ring);
+  @media (forced-colors: none) {
+    :scope [data-ui-control-surface]::before {
+      --_ui-control-ring: var(
+        --_ui-interaction-ring,
+        var(--_ui-control-role, var(--_ui-input-role, var(--ui-primary)))
+      );
+      --_ui-action-decoration-opacity: var(--_ui-field-decoration-opacity, 0);
+    }
+    :scope
+      [data-ui-control-surface]:is(
+        :focus-visible,
+        :has(:focus-visible)
+      )::before {
+      --_ui-action-decoration-opacity: 1;
+    }
   }
-  /* A field's decoration choice overrides its resting theme role. */
+
   :scope {
     --_ui-input-role: initial;
   }
@@ -134,206 +225,7 @@
   :scope[data-ui-input-decoration='accent'] {
     --_ui-input-role: var(--ui-accent);
   }
-  :where(:scope) :where([data-ui-control-surface])::before {
-    --_ui-control-ring: var(
-      --_ui-interaction-ring,
-      var(
-        --_ui-control-role,
-        var(--_ui-input-role, var(--_ui-sketchy-interaction, var(--ui-primary)))
-      )
-    );
-  }
-  /* A field reads the action hover only from itself, never from a hovered
-     action or context area around it. */
-  :where(:scope) :where([data-ui-control-surface]) {
-    --_ui-action-decoration-opacity: 0;
-  }
-  /* The shared parent paints before the rings and action faces. */
-  :scope
-    :has(
-      > :is(
-        .ui-button,
-        .ui-dashboard-navigation a[href],
-        .ui-dashboard-menu a[href],
-        summary,
-        .ui-breadcrumbs-link,
-        .ui-context-trigger,
-        .choice-toggle,
-        [data-ui-action]
-      )
-    ) {
-    isolation: isolate;
-  }
-  :scope
-    :is(
-      .ui-button,
-      .ui-dashboard-navigation a[href],
-      .ui-dashboard-menu a[href],
-      summary,
-      .ui-breadcrumbs-link,
-      .ui-context-trigger,
-      .choice-toggle,
-      [data-ui-action]
-    ):not(
-      :disabled,
-      [aria-disabled='true'],
-      [data-disabled],
-      [data-readonly],
-      .ui-section:not(.ui-sidebar-group-panel),
-      .ui-context-trigger:has(
-        .ui-button,
-        [data-ui-control-surface],
-        [data-ui-action],
-        a[href],
-        table
-      ),
-      .ui-sidebar-group-panel > summary,
-      .popup-trigger,
-      .ui-calendar td button,
-      .ui-affix-trigger,
-      .ui-tree-toggle
-    )::before,
-  :scope
-    :is(
-      .popup-option,
-      .ui-menu-item,
-      .ui-tree-item,
-      .ui-calendar td button
-    ):not(
-      :disabled,
-      [aria-disabled='true'],
-      [data-disabled],
-      [data-readonly]
-    )::before,
-  :scope [data-ui-control-surface]::before {
-    content: '';
-    position: absolute;
-    --_ui-decoration-fit-top: inherit;
-    --_ui-decoration-fit-right: inherit;
-    --_ui-decoration-fit-bottom: inherit;
-    --_ui-decoration-fit-left: inherit;
-    --_ui-decoration-events: inherit;
-    --_ui-decoration-face: inherit;
-    clip-path: var(--_ui-decoration-face);
-    inset: calc(
-        var(--ui-action-decoration-inset, -6px) + var(--_ui-decoration-fit-top)
-      )
-      calc(
-        var(--ui-action-decoration-inset, -6px) +
-          var(--_ui-decoration-fit-right)
-      )
-      calc(
-        var(--ui-action-decoration-inset, -6px) +
-          var(--_ui-decoration-fit-bottom)
-      )
-      calc(
-        var(--ui-action-decoration-inset, -6px) + var(--_ui-decoration-fit-left)
-      );
-    z-index: -1;
-    pointer-events: var(--_ui-decoration-events);
-    box-sizing: border-box;
-    /* The ring is a fixed band at the decoration edge. The face inside it shows
-       the dots only at the inside dot visibility. */
-    padding: calc(
-      var(--ui-action-decoration-ring, 6px) - var(--ui-border-width, 1px)
-    );
-    mask:
-      linear-gradient(rgb(0 0 0 / var(--ui-action-dot-visibility, 0%)) 0 0)
-        content-box add,
-      linear-gradient(#000 0 0) content-box exclude,
-      linear-gradient(#000 0 0) border-box;
-    border: var(--ui-border-width, 1px) solid
-      var(--_ui-action-decoration-error, var(--ui-decoration-border));
-    background-color: var(--ui-canvas-surface);
-    --_ui-dots: var(
-      --_ui-action-decoration-error,
-      var(--_ui-action-dot-color, var(--ui-decoration-dot-color))
-    );
-    --ui-dot-pattern: radial-gradient(
-      circle,
-      color-mix(
-          in srgb,
-          var(--_ui-dots, var(--ui-decoration-dot-color))
-            var(--ui-decoration-dot-opacity, 50%),
-          transparent
-        )
-        0.75px,
-      transparent 0.75px
-    );
-    background-image: var(--ui-dot-pattern);
-    background-size: var(--ui-canvas-pattern-size);
-    /* Hover and focus show the ring. A field reports hover through its own state. */
-    opacity: var(
-      --_ui-invalid-backing-opacity,
-      max(
-        var(--_ui-action-decoration-opacity, 0),
-        var(--_ui-field-decoration-opacity, 0)
-      )
-    );
-    transform: var(
-      --ui-action-decoration-transform,
-      rotate(var(--ui-action-angle, 0deg)) perspective(240px)
-        rotateX(var(--ui-action-taper, 0deg))
-        rotateY(var(--ui-action-taper-y, 0deg))
-    );
-  }
-  @media (forced-colors: none) {
-    :scope
-      :is(
-        .ui-button,
-        .ui-dashboard-navigation a[href],
-        .ui-dashboard-menu a[href],
-        summary,
-        .ui-breadcrumbs-link,
-        .ui-context-trigger,
-        .choice-toggle,
-        [data-ui-action],
-        [data-ui-control-surface]
-      ):focus-visible::before,
-    :scope [data-ui-control-surface]:has(:focus-visible)::before {
-      --_ui-action-decoration-opacity: 1;
-    }
-  }
-  /* A shown ring rises above its neighbors and stays below sticky headers,
-     bands and popups, which use higher layers. */
-  @media (forced-colors: none) {
-    :scope
-      :is(
-        .ui-button,
-        .ui-dashboard-navigation a[href],
-        .ui-dashboard-menu a[href],
-        summary,
-        .ui-breadcrumbs-link,
-        .ui-context-trigger,
-        .choice-toggle,
-        [data-ui-action],
-        .popup-option,
-        .ui-menu-item
-      ):is(
-        :hover,
-        :focus-visible,
-        [data-highlighted],
-        [aria-pressed='true'],
-        [aria-selected='true'],
-        [aria-current='page'],
-        [data-ui-active='true'],
-        [aria-invalid='true']
-      ):not(
-        .ui-section:not(.ui-sidebar-group-panel),
-        .ui-sidebar-group-panel,
-        .popup-trigger,
-        .ui-affix-trigger
-      ),
-    :scope
-      [data-ui-control-surface]:is(
-        :hover,
-        :has(:focus-visible),
-        [aria-invalid='true'],
-        :has(:is(input, select, textarea)[aria-invalid='true'])
-      ) {
-      z-index: 1;
-    }
-  }
+
   /* Header actions keep room for the ring below the band above them. The
      ring may cover the first body row, which sits under the sticky header. */
   :scope
@@ -357,21 +249,14 @@
   :scope .ui-command-list {
     padding: var(--ui-gap, 8px);
   }
+  /* The listbox reserves the same clearance as the option's paint limit. */
+  :scope :is(.popup-listbox, .ui-command-list) .popup-option {
+    overflow: clip;
+    overflow-clip-margin: var(--_ui-scroll-decoration-clearance);
+  }
   /* The round clock face has a round ring. */
   :scope .ui-time-clock-face::before {
     border-radius: 50%;
-  }
-  /* An event calendar date fills its day cell, a row detail toggle fills its
-     column, and a diagram node title fills the top of its node, so their
-     rings stay flat and inside, as small calendar days do. */
-  :scope
-    :is(
-      .ui-event-calendar-date,
-      .ui-diagram-node-title,
-      .sub-table-toggle
-    ).ui-button::before {
-    --ui-action-decoration-transform: none;
-    --ui-action-decoration-inset: var(--ui-border-width, 1px);
   }
   /* A content entry panel meets its container edge, so it keeps room for
      the surface decoration. */
@@ -382,188 +267,13 @@
   :scope .ui-kanban-column[data-frameless] > .ui-kanban-items {
     padding-inline: var(--ui-gap, 8px);
   }
-  /* Menu items and options use the shared button ring. Tree rows and
-     calendar days keep their rings flat and inside the control. */
-  :scope
-    :is(.popup-option, .ui-menu-item, .ui-tree-item, .ui-calendar td button) {
-    isolation: isolate;
-  }
-  :scope :is(.ui-tree-item, .ui-calendar td button) {
-    &::before {
-      --ui-action-decoration-transform: none;
-      --ui-action-decoration-inset: var(--ui-border-width, 1px);
-      --ui-action-dot-visibility: 0%;
-      border-radius: inherit;
-    }
-  }
-  :scope:not([data-ui-preset='default'])
-    :is(.ui-tree-item, .ui-calendar td button)::before {
-    --ui-decoration-border: inherit;
-    --_ui-action-dot-color: color-mix(
-      in srgb,
-      var(--ui-choice-decoration-color, var(--ui-decoration-dot-color))
-        calc(var(--ui-choice-decoration-opacity, 1) * 100%),
-      transparent
-    );
-  }
-  :scope .ui-sidebar-group-panel::before {
-    /* Extend the backing past the group border. The tilted ring stays
-       inside the 4px rail edge and section gap. */
-    --ui-action-decoration-inset: -2px;
-    --_ui-sidebar-ring: var(
-      --_ui-interaction-ring,
-      var(--_ui-sketchy-selection, var(--ui-sidebar-primary))
-    );
-    --ui-decoration-border: color-mix(
-      in srgb,
-      var(--_ui-sidebar-ring) var(--ui-decoration-border-opacity, 100%),
-      transparent
-    );
-    --_ui-action-dot-color: var(--_ui-sidebar-ring);
-  }
-  :scope .ui-sidebar-group-panel:is(:hover, [data-ui-active='true'])::before {
-    --_ui-action-decoration-opacity: 1;
-  }
-  @media (forced-colors: none) {
-    :scope:not([data-ui-preset='default'])
-      .ui-button:is(
-        [aria-pressed='true'],
-        [aria-selected='true'],
-        [aria-current='page'],
-        [data-ui-active='true']
-      ):not(
-        :disabled,
-        [aria-disabled='true'],
-        [data-disabled],
-        [data-readonly]
-      )::before,
-    :scope:not([data-ui-preset='default'])
-      :is(.ui-sidebar-group, .ui-sidebar-flyout)
-      .ui-dashboard-menu
-      > a[aria-current='page']::before {
-      --_ui-action-decoration-opacity: 1;
-    }
-
-    :scope[data-ui-preset='default']
-      :is(
-        .ui-button,
-        .ui-dashboard-navigation a[href],
-        .ui-dashboard-menu a[href],
-        [data-ui-action],
-        [data-ui-control-surface],
-        .popup-option,
-        .ui-menu-item,
-        .ui-tree-item,
-        .ui-calendar td button
-      ):is(
-        :active,
-        [aria-pressed='true'],
-        [aria-selected='true']:not(.ui-command-option),
-        [aria-current]:not([aria-current='false'], [aria-current='']),
-        [data-ui-active='true'],
-        [data-selected],
-        [data-checked],
-        [aria-checked='true']
-      ):not(
-        :disabled,
-        [aria-disabled='true'],
-        [data-disabled],
-        [data-readonly],
-        .popup-trigger,
-        .ui-affix-trigger,
-        :where([data-row-selected] > .ui-checkbox > .ui-check-control)
-      ) {
-      z-index: 1;
-      --_ui-action-selected: 0 0 transparent;
-      --_ui-choice-selected: 0 0 transparent;
-
-      &::before {
-        --_ui-action-decoration-opacity: 1;
-        --_ui-control-ring: var(
-          --_ui-interaction-ring,
-          var(--_ui-sketchy-selection)
-        );
-      }
-    }
-
-    /* Keep the color on the backing so nested controls resolve their own
-       state. Compound fields and checks follow their keyboard focus owner. */
-    :scope[data-ui-preset='default']
-      :where(
-        :hover,
-        :focus-visible,
-        [data-ui-control-surface]:has(:focus-visible),
-        :is(.popup-option, .ui-menu-item)[data-highlighted]:not(
-            .ui-command-option
-          ),
-        .ui-command:has(input:focus-visible)
-          .ui-command-option[data-highlighted],
-        :is(.ui-toggle, .ui-radio-item):is(:hover, :has(input:focus-visible))
-          > :is(.ui-check-control, .ui-switch-control, .ui-radio-control),
-        .ui-sidebar-group-panel:has(> summary:focus-visible)
-      )::before {
-      --_ui-interaction-ring: var(--_ui-sketchy-interaction);
-    }
-    :scope[data-ui-preset='default']
-      :is(.ui-toggle, .ui-radio-item):has(input:focus-visible)
-      > :is(.ui-check-control, .ui-switch-control, .ui-radio-control)::before {
-      --_ui-field-decoration-opacity: 1;
-    }
-
-    /* The row fill marks selection. The checkbox keeps its usual hover cue. */
-    :scope[data-ui-preset='default']
-      [data-row-selected]
-      > .ui-checkbox
-      > .ui-check-control {
-      --_ui-check-selected: 0 0 transparent;
-    }
-  }
-  :scope :is(.ui-sidebar-group, .ui-sidebar-flyout) .ui-dashboard-menu > a {
-    color: var(--ui-sidebar-primary);
-  }
-  @media (forced-colors: none) {
-    :scope
-      :is(.ui-sidebar-group, .ui-sidebar-flyout)
-      .ui-dashboard-menu
-      > a:is(:hover, [aria-current='page']) {
-      border-color: color-mix(
-        in srgb,
-        var(--ui-control-border) var(--ui-action-outline-opacity),
-        transparent
-      );
-      box-shadow: none;
-    }
-    :scope
-      :is(
-        .ui-sidebar-group-panel:is(:hover, [data-ui-active='true']),
-        :is(.ui-sidebar-group, .ui-sidebar-flyout)
-          .ui-dashboard-menu
-          > a:is(:hover, [aria-current='page'])
-      ) {
-      background-color: color-mix(
-        in srgb,
-        var(--ui-canvas-surface) calc(100% - var(--ui-action-dot-visibility)),
-        transparent
-      );
-    }
-  }
-
   :scope .ui-sidebar-flyout .ui-popup-title {
     color: var(--ui-sidebar-neutral);
   }
 
   @media (forced-colors: none) {
     :scope
-      :is(
-        .ui-button,
-        .ui-dashboard-navigation a[href],
-        .ui-dashboard-menu a[href],
-        summary,
-        .ui-breadcrumbs-link,
-        .ui-context-trigger,
-        .choice-toggle,
-        [data-ui-action]
-      ):is(
+      :is(.ui-button, [data-ui-action]):is(
         [aria-invalid='true'],
         [data-invalid],
         .ui-toggle-group[data-invalid] *
@@ -636,22 +346,6 @@
     color: var(--ui-muted-text);
   }
 
-  :scope :is(summary, .choice-toggle) {
-    --ui-action-decoration-inset: 0px;
-  }
-
-  /* Actions in the table bands keep the ring inside the band padding. */
-  :scope :is(.table-workspace-header, .table-workspace-summary) {
-    --ui-action-decoration-inset: calc(-1 * var(--ui-control-padding-y, 4px));
-  }
-  :scope .table-workspace-title-face::before {
-    --ui-decoration-border: color-mix(
-      in srgb,
-      var(--ui-sidebar-primary) var(--ui-decoration-border-opacity, 100%),
-      transparent
-    );
-  }
-
   :scope
     :is(
       th,
@@ -666,114 +360,12 @@
     font-weight: var(--ui-heading-weight, 500);
   }
 
-  :scope .ui-disclosure-arrow {
-    transform-box: fill-box;
-    transform-origin: 50% 50%;
-    scale: calc(4 / 7);
-    visibility: var(--_ui-disclosure-arrow-visibility, visible);
-  }
-  :scope .ui-disclosure-decoration {
-    display: initial;
-    opacity: var(--_ui-disclosure-decoration-opacity, 0);
-    pointer-events: none;
-  }
-  :scope
-    .ui-section[open]
-    > summary
-    > .ui-disclosure-indicator
-    > .ui-disclosure-decoration {
-    transform-box: fill-box;
-    transform-origin: center;
-    scale: 0.9;
-  }
-  @media (forced-colors: none) {
-    :scope .ui-section[open] > summary > .ui-disclosure-indicator {
-      --_ui-disclosure-decoration-opacity: 1;
-      --_ui-disclosure-arrow-visibility: hidden;
-    }
-    :scope
-      :is(.ui-disclosure-trigger, .sub-table-toggle):focus-visible
-      .ui-disclosure-indicator {
-      --_ui-disclosure-decoration-opacity: 1;
-      --_ui-disclosure-arrow-visibility: var(
-        --_ui-disclosure-interactive-arrow,
-        hidden
-      );
-    }
-  }
-  @media (hover: hover) and (forced-colors: none) {
-    :scope
-      :is(.ui-disclosure-trigger, .sub-table-toggle):hover:not(
-        :disabled,
-        [aria-disabled='true']
-      )
-      .ui-disclosure-indicator {
-      --_ui-disclosure-decoration-opacity: 1;
-      --_ui-disclosure-arrow-visibility: var(
-        --_ui-disclosure-interactive-arrow,
-        hidden
-      );
-    }
-  }
-  @media (forced-colors: none) {
-    :scope[data-ui-preset='default']
-      :where(.ui-section:is([open], [data-ui-active='true']) > summary)
-      .ui-disclosure-indicator {
-      --_ui-disclosure-color: var(--_ui-sketchy-selection);
-    }
-    :scope[data-ui-preset='default']
-      :where(summary, button, [data-ui-action]):is(:hover, :focus-visible)
-      .ui-disclosure-indicator {
-      --_ui-disclosure-color: var(--_ui-sketchy-interaction);
-    }
-    :scope[data-ui-preset='default']
-      :is(
-        :where(.ui-section:is([open], [data-ui-active='true']) > summary),
-        :where(summary, button, [data-ui-action]):is(:hover, :focus-visible)
-      )
-      .ui-disclosure-indicator {
-      & .ui-disclosure-decoration {
-        stroke: var(--_ui-disclosure-color);
-      }
-      & pattern circle {
-        fill: var(--_ui-disclosure-color);
-      }
-    }
-  }
-  @media (forced-colors: active) {
-    :scope .ui-disclosure-decoration {
-      display: none;
-    }
-    :scope
-      :is(.ui-disclosure-trigger, .sub-table-toggle):is(:hover, :focus-visible)
-      .ui-disclosure-arrow {
-      fill: Highlight;
-      visibility: visible;
-    }
-  }
-
-  :scope .ui-button.sub-table-toggle {
-    border-color: transparent;
-    background-color: transparent;
-  }
-
-  /* Panels and actions share the same randomized backing geometry. */
   :scope
     :is(
-      .ui-button,
-      .ui-dashboard-navigation a[href],
-      .ui-dashboard-menu a[href],
-      summary,
-      .ui-breadcrumbs-link,
-      .ui-context-trigger,
-      .choice-toggle,
-      [data-ui-action],
-      [data-ui-control-surface],
-      .popup-option,
-      .ui-menu-item,
       .ui-entry-panel-surface,
       [data-ui-section-decoration],
-      [data-popper-positioner]:has(> .ui-menu[data-ui-section-decoration])
+      [data-popper-positioner]:has(> .ui-menu[data-ui-section-decoration]),
+      .ui-code-cell
     )::before {
     transform: var(
       --ui-action-decoration-transform,
@@ -783,14 +375,22 @@
     );
   }
 
-  :scope .table-page-action .ui-disclosure-arrow {
-    scale: 0.8;
-  }
-  :scope .table-page-action .ui-disclosure-indicator pattern circle {
-    fill: var(--ui-neutral-dot-color, var(--ui-muted-text));
-  }
-  :scope .table-page-action .ui-disclosure-decoration {
-    stroke: var(--ui-neutral-border-color, var(--ui-muted-text));
+  @media (forced-colors: none) {
+    :scope
+      :is(
+        [data-ui-control-surface]:is(
+          :hover,
+          :focus-visible,
+          :has(:focus-visible)
+        ),
+        :is(.ui-toggle, .ui-radio-item):is(:hover, :has(input:focus-visible))
+          > :is(.ui-check-control, .ui-switch-control, .ui-radio-control)
+      )::before {
+      --_ui-interaction-ring: var(--_ui-sketchy-interaction);
+    }
+    :scope .ui-code-cell:has(+ input:focus-visible)::before {
+      --_ui-interaction-ring: var(--_ui-sketchy-interaction);
+    }
   }
 
   :scope .table-workspace-summary > [role='status']:not(:empty),
@@ -807,40 +407,34 @@
   /* Every input uses the same backing and theme roles. */
   :scope [data-ui-control-decoration='none'] {
     --ui-input-decoration-display: none;
-    --ui-input-disclosure-arrow-visibility: visible;
   }
   :scope [data-ui-control-decoration='neutral'] {
     --_ui-control-role: var(--ui-neutral-border-color);
     --ui-input-decoration-display: block;
-    --ui-input-disclosure-arrow-visibility: hidden;
     --ui-input-decoration-dot-color: var(--ui-neutral-dot-color);
     --ui-input-decoration-border-color: var(--ui-neutral-border-color);
   }
   :scope [data-ui-control-decoration='primary'] {
     --_ui-control-role: var(--ui-primary);
     --ui-input-decoration-display: block;
-    --ui-input-disclosure-arrow-visibility: hidden;
     --ui-input-decoration-dot-color: var(--ui-primary);
     --ui-input-decoration-border-color: var(--ui-primary);
   }
   :scope [data-ui-control-decoration='secondary'] {
     --_ui-control-role: var(--ui-secondary);
     --ui-input-decoration-display: block;
-    --ui-input-disclosure-arrow-visibility: hidden;
     --ui-input-decoration-dot-color: var(--ui-secondary);
     --ui-input-decoration-border-color: var(--ui-secondary);
   }
   :scope [data-ui-control-decoration='accent'] {
     --_ui-control-role: var(--ui-accent);
     --ui-input-decoration-display: block;
-    --ui-input-disclosure-arrow-visibility: hidden;
     --ui-input-decoration-dot-color: var(--ui-accent);
     --ui-input-decoration-border-color: var(--ui-accent);
   }
   :scope :has(> :is([data-ui-control-surface], [data-ui-section-decoration])) {
     isolation: isolate;
   }
-  :scope [data-ui-control-surface]:not(:where(.ui-code-editor)),
   :scope [data-ui-section-decoration] {
     position: relative;
   }
@@ -979,7 +573,6 @@
       > .ui-menu[data-ui-section-decoration]
     )::before {
     --ui-input-decoration-display: block;
-    --ui-input-disclosure-arrow-visibility: hidden;
     --ui-input-decoration-dot-color: var(--ui-primary);
     --ui-input-decoration-border-color: var(--ui-primary);
   }

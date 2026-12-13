@@ -435,8 +435,16 @@ export function EventOverflow(props: {
             if (event.defaultPrevented || !opener) return
             const { anchor, day } = opener
             const doc = anchor.ownerDocument
-            if (doc.activeElement === doc.body && !isKeyboardReachable(anchor))
-              props.fallbackFocus(day)?.focus({ preventScroll: true })
+            const focused = doc.activeElement
+            if (focused && focused !== doc.body && !content?.contains(focused))
+              return
+            const target = isKeyboardReachable(anchor)
+              ? anchor
+              : props.fallbackFocus(day)
+            if (target) {
+              event.preventDefault()
+              target.focus({ preventScroll: true })
+            }
           }}
           onInteractOutside={(event) => {
             if (props.anchor?.contains(event.target as Node))

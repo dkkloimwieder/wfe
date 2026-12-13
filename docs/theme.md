@@ -35,6 +35,7 @@ export function App() {
 ### Behavior and options
 
 The presets are Sketchy (`default`), Vanilla (`vanilla`), Laser (`laser`), and Clean (`clean`).
+The appearance picker also offers Clean Alt (`clean-alt`) for a temporary comparison.
 Omit the preset to select Sketchy. Laser starts in dark mode. The other presets start in light mode.
 
 #### Application configuration
@@ -47,15 +48,14 @@ Neutral uses the preset's text, border, and surface colors.
 
 Primary supplies the default color for links, selection, checked controls, and filled buttons.
 Secondary remains available for decoration dots and borders, field decoration, and drag feedback.
-Accent applies where a component or decoration choice explicitly selects it.
-Keyboard focus rings use neutral colors in every preset.
+Accent marks hover and keyboard focus on shared actions and disclosure triangles.
 The application owns these values, persistence, and any system preference detection.
 Use the same initial values on the server and client for hydration.
 
 `layers`, `dividers`, and `decorations` accept partial overrides.
 Pass values from the exported TypeScript types. Opacity percentages use the range 0 to 100.
 Omitted values use the chosen preset defaults.
-Button and sidebar-link faces are opaque by default, including during hover and selection.
+Button faces are opaque by default, including during hover and selection.
 The dotted decoration remains visible outside their borders.
 Set `decorations={{ inside: 100 }}` to show all decoration dots through the faces.
 Layer numbers are zero-based: `0` selects surface 1.
@@ -83,7 +83,7 @@ Use `Theme` to include decoration behavior and popup ownership.
 `decoration` turns the dotted decoration layer on or off. Sketchy turns it on by default and the other presets turn it off.
 Theme then writes `data-ui-decoration` on its root, `styles/decoration.css` applies, and the randomized geometry controller starts.
 `glow` turns the neon glow layer in `styles/glow.css` on or off. Laser turns it on by default.
-Themes without decoration use `styles/plain.css`, where embedded table, calendar and navigation actions are frameless.
+Themes without decoration use `styles/plain.css` for the resting appearance of embedded actions.
 Preset names select token blocks and default choices. The component styles read shared roles and the decoration or glow choice.
 Components that draw decorative SVG read the same choice. Decorated surfaces share a dot pattern and select their dot color.
 
@@ -112,6 +112,33 @@ Use solid content panels over the dotted main canvas to keep text readable.
 
 The package includes the Fira Code OFL license and Open Props attribution beside the shipped styles.
 See [the public consumer example](../examples/shared/appearance/ThemeConsumer.tsx) for nested layouts, popups, and live mode changes.
+
+#### Shared control states
+
+Buttons, tabs, calendar event chips, and diagram nodes use the same ring.
+Sketchy draws the ring outside the control with its dotted, tilted border.
+Vanilla and Clean use a plain outline.
+The resting ring color is neutral. The ring appears on hover, focus, selection, and pressing.
+Primary marks selection and pressing.
+Accent marks hover and keyboard focus, even when the control is selected.
+
+Choice rows include list options, menu items, Tree items, and sidebar links.
+Sketchy, Vanilla, Laser, and Clean draw the ring around the label.
+Clean Alt fills the whole row for selection, hover, and keyboard highlight.
+Each row accepts clicks across its width and supports keyboard navigation.
+When keyboard navigation focuses a disabled row, the row shows its focus indicator.
+If a choice has no label hook, the row draws the ring around its custom content.
+Diagram nodes draw the ring around the entire node, including nodes with custom content.
+
+Disclosure buttons paint only their triangle. A choice field keeps its field frame.
+The triangle is neutral when collapsed and uses primary when expanded.
+It rotates when it expands. Hover and keyboard focus enlarge it and use accent.
+Sketchy fills the active triangle with dots.
+
+In the event calendar, a date with events opens the day's event popup.
+The ring fits the date number. A date without events is plain text.
+Arrow keys move through both kinds of dates via the day cells.
+The event text and time share one chip face.
 
 #### Input decoration
 
@@ -212,7 +239,7 @@ Caller-supplied virtual row heights remain authoritative.
 Clean uses square corners and fills for fields and docked surfaces. Floating surfaces use a 1 px border.
 A Clean field mixes its tint into the surface of its own layer, such as the content, a pane, a popup or a Sheet. The fill is opaque, and the field keeps the same contrast on every layer.
 In light mode, the main background is a light gray (`#eeeeed`). Panes, content and popups are white.
-Row hover, selected rows, menu items and the selected sidebar link use surface 4 (`#f4f4f3`). This fill is darker than white and lighter than the main background.
+Table row hover, selected table rows, and the selected sidebar link can use surface 4 (`#f4f4f3`). This fill is darker than white and lighter than the main background.
 Menus, dialogs, and sheets also use a soft shadow.
 Unchecked checkboxes, radios, and switches keep a visible edge.
 Badges and tags are an exception to the borderless rule and use a 1 px neutral or tone border.
@@ -222,6 +249,13 @@ Set `primary` to `neutral` to use the text color as the primary color.
 In monochrome mode, the default primary uses black with white text on fills.
 An explicit `primary="blue"` keeps the Blue palette in monochrome mode.
 Clean leaves decoration and glow off by default.
+
+#### Clean Alt preset
+
+Clean Alt uses Clean's typography, control sizes, and corner shapes. It uses UI SDK colors in light and dark modes.
+Panels and dividers have a 1px gray border. Fields and default buttons have a 1px border in the text color.
+Filled buttons use the preset's primary color. Compare the presets in the gallery or inventory appearance picker.
+The [UI SDK home page](https://ui-sdk.dev/) shows the reference panels and fields.
 
 #### Custom appearance
 
@@ -326,11 +360,11 @@ Explicit `--ui-popup-shadow` or complete Laser effect overrides replace these co
 These inputs feed both resting shadows and the broad layer behind glow.
 Set the shadow color to `transparent` to remove that layer from both effects.
 
-Custom Tree, Select, and Combobox choices share `--ui-choice-selection-surface` and `--ui-choice-selection-text`.
-These roles override selected and highlighted paint in every preset. Sketchy uses decoration, Vanilla uses a neutral fill, and Laser and Clean tint the fill with the primary color.
-Sketchy also accepts `--ui-choice-decoration-color`, `--ui-choice-decoration-opacity`, and `--ui-choice-decoration-surface` for the dotted backing and its inner mask.
-The compatibility native picker uses `--ui-primary` and `--ui-on-primary`. Use the choice roles to override custom choice paint.
-Preset choice defaults resolve at each choice, so a local primary color colors Laser glow and translucent selection without replacing the owning Theme.
+Select, Combobox, Command, menus, Tree, and sidebar links share the choice-row states in `states.css`.
+In Clean Alt, selected rows invert their colors. Pointer hover and keyboard highlight use the table row hover fill.
+In the other presets, `--ui-choice-selection-surface` and `--ui-choice-selection-text` style the selected label.
+The primary and accent colors mark selection and highlight. Sketchy draws these cues in `decoration.css`.
+The native picker uses the theme's primary palette.
 
 `--ui-tree-row-min-height`, `--ui-tree-toggle-size`, `--ui-tree-symbol-size`, and `--ui-tree-indent` control Tree geometry.
 The default profile preserves the compact Tree presentation. Explicit compact and comfortable densities derive these defaults from shared row and control dimensions.
@@ -341,7 +375,9 @@ Diagram surfaces and nodes use `--ui-border-width`, headers use `--ui-divider-wi
 Elevation remains separate from glow strength. Complete effect overrides still replace the computed effect.
 Keyboard focus remains visible when glow strength is zero or all effect overrides are `none`.
 
-Optional choice paint, choice decoration, Laser action-surface, and Laser strength overrides belong to their nearest Theme owner. A nested Theme resets those overrides to its own preset defaults. Apply a consumer class or inline style to the nested Theme to customize it independently. Descendants and automatic portals inherit their owning Theme's overrides.
+Choice paint and Laser overrides belong to the nearest Theme.
+Apply a class or inline style to a nested Theme to customize it.
+Its controls and portals inherit those values.
 
 ### Application ownership
 
@@ -367,21 +403,25 @@ Use the same initial preset and mode on the server and client. Preset updates re
 
 A token is a named CSS value. The theme supplies token values for color, spacing, typography, borders, radii, shadows, and motion. Component CSS handles sizing rules, hit areas, and overflow. Use the same row measurements for a table and its virtual renderer.
 
-The generated `tokens.css` owns preset selectors. Component styles use shared roles and state attributes. The additive decoration, plain, and glow rules follow theme choices. The strict theme script checks preset isolation and consistent token fallbacks. Preserve documented class hooks and token aliases when changing the cascade.
+The generated `tokens.css` owns preset selectors. Component styles use shared roles and state attributes. The additive decoration, plain, and glow rules follow theme choices. The strict theme script checks preset scope and token fallbacks.
+It also checks that `states.css` and `decoration.css` own choice-row paint.
+The script checks that `decoration.css` owns action ring geometry and that `disclosure.css` owns triangle state colors.
+Preserve documented class hooks and token aliases when you change the cascade.
 
-Disabled controls retain opaque surfaces and use shared disabled colors. Keyboard focus uses a separate outline. Tree, Select, and Combobox share choice selection colors through `--ui-choice-selection-surface` and `--ui-choice-selection-text`.
+Disabled controls retain opaque surfaces and use shared disabled colors.
+Each control uses the [shared state styles](#shared-control-states) for its type.
 
 #### Decoration lifecycle
 
 Sketchy enables decoration by default. Vanilla, Laser, and Clean leave it off by default. An explicit `decoration` choice controls it in every preset. Decorated themes share one resize observer per document and release their own listeners and observations on disposal.
 
-The Sketchy action ring draws over the button face and below its content. The decoration takes no pointer input.
-Buttons, links, tabs, menu items, options and fields use the same ring. Hover and keyboard focus show the ring in the accent color. A selected or pressed control shows the ring in the primary color and has no extra outline on its box. Hover and focus take precedence over selection. A checked table row shows only its selected fill, with no ring at rest. A context trigger that wraps other controls, such as a record row, does not get a ring. Hovering it does not light the fields inside it.
-A ring always paints whole and on top. A shown action or field ring rises above its neighbors. The theme cuts the control face out of the raised ring, so the ring never paints over its own face. Sticky headers, bands and popups stay above it.
+The Sketchy action ring sits outside the face and rises above nearby controls.
+The theme cuts a hole in the ring for the control face.
+Sticky headers, bands, and popups stay above the ring. Pointer input goes to the control.
+
 The theme measures each tilted ring that the view shows. It tests points on the ring border, 0.5px inside the outer ring edge, so a tilted corner stays inside a clipping edge. A point that a clipping edge would cut pulls that side of the ring inward. Clipping edges include cells, rows, bands, scroll areas and drawers. A layer above the ring blocks a point only where that layer paints a background or an image. A transparent neighbor does not block it. The other sides keep their full size and the tilt stays the same.
 The theme writes the result as `--_ui-decoration-fit-top`, `--_ui-decoration-fit-right`, `--_ui-decoration-fit-bottom` and `--_ui-decoration-fit-left` on the decorated element. It writes the face cut-out as `--_ui-decoration-face`. These properties do not inherit, so a nested ring starts whole.
 The theme measures again after a resize, a scroll, a content or layout change, a geometry change, and on hover and focus. It measures the rings nearest the middle of the view first and spreads large pages over several frames. Where another layer covers the control itself, such as content under a modal backdrop, the ring keeps its last fit. A side whose control face is out of the view keeps its full size.
-A control that fills its cell or node, such as an event calendar date, a row detail toggle or a diagram node title, has a flat ring inside its face. The theme does not cut the face out of an inside ring, so the ring paints under the content, as on small calendar days.
 A fieldset places its ring in an anonymous content box that is only as tall as the content. The theme sets the ring height from the fieldset height, and measures the bottom edge from the ring top and height.
 Decorated presets keep room for rings where a ring would otherwise fit against its face. Table header cells add top padding below the band. Header buttons clip their labels only past the ring. Frameless board columns keep side padding. An entry panel of content size keeps 8px around its surface. The sidebar context switcher keeps padding above and below.
 Table header command buttons follow the same accent and primary colors, whatever the decoration border and dot color choices are.

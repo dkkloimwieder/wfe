@@ -310,7 +310,7 @@ await withArtifactRun(
           })
           const barHeights = () =>
             generated
-              .locator('.ts-chart__bar')
+              .locator('.ts-chart__bar > :is(rect, path)')
               .evaluateAll((bars) => bars.map((bar) => bar.getBBox().height))
           const before = await barHeights()
           assert.ok(before.length > 0)
@@ -323,11 +323,36 @@ await withArtifactRun(
             ),
           )
           await expect.poll(barHeights).not.toEqual(before)
+          await expect(
+            generated
+              .locator('.ts-chart__axes text')
+              .filter({ hasText: /^-?\d+(?:\.\d+)? requests$/ })
+              .first(),
+          ).toBeVisible()
+          const tooltipRow = (label) =>
+            page.locator('.ts-chart-tooltip__row').filter({ hasText: label })
+          const requests = tooltipRow(/^REQUESTS/)
+          const tooltip = generated
+            .locator('xpath=..')
+            .locator('.ts-chart-tooltip')
+            .or(
+              page
+                .locator(
+                  '.ts-chart-tooltip[data-ts-chart-tooltip-portal="fallback"]',
+                )
+                .filter({ has: requests }),
+            )
+            .filter({ visible: true })
+          await expect(tooltip).toHaveCount(0)
           await generated.focus()
           await generated.press('ArrowRight')
-          await settle()
-          await expect(page.locator('.ts-chart-tooltip:visible')).toBeVisible()
-          await generated.press('Escape')
+          await expect(tooltip).toBeVisible()
+          await expect(tooltip.locator(tooltipRow(/^DAY/))).toContainText('Tue')
+          await expect(
+            tooltip.locator(requests).locator(':scope > span:last-child'),
+          ).toHaveText('4 requests')
+          await generated.blur()
+          await expect(tooltip).toHaveCount(0)
         },
       )
       await run(

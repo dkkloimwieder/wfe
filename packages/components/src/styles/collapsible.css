@@ -34,7 +34,7 @@
   > summary[data-indicator-placement='start']
   + .ui-collapsible-content {
   padding-inline-start: calc(
-    var(--ui-cell-padding-x, 8px) + var(--ui-disclosure-width, 8px) +
+    var(--ui-cell-padding-x, 8px) + var(--ui-disclosure-width, 10.5px) +
       var(--ui-gap, 8px)
   );
 }
@@ -42,15 +42,12 @@
 :where(.ui-collapsible[data-ui]) > summary::-webkit-details-marker {
   display: none;
 }
-:where(.ui-collapsible[data-ui])
-  > summary[data-indicator-placement='end']
-  > .ui-disclosure-indicator {
-  order: 1;
-  transform: rotate(180deg);
-  margin-inline-end: var(--ui-gap, 8px);
-}
-:where(.ui-collapsible[data-ui])[open] > summary > .ui-disclosure-indicator {
-  transform: rotate(90deg);
+:where(.ui-collapsible[data-ui]) > summary[data-indicator-placement='end'] {
+  & > :is(.ui-disclosure-indicator, .ui-disclosure-caret),
+  & > .ui-popup-caret-fallback > .ui-disclosure-indicator {
+    order: 1;
+    margin-inline-end: var(--ui-gap, 8px);
+  }
 }
 
 /* A section holds form controls, filters or navigation links. */

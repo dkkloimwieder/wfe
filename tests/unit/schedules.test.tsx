@@ -152,6 +152,39 @@ describe('event calendar', () => {
     vi.unstubAllGlobals()
   })
 
+  test('marks today on its date cell or event button as events change', () => {
+    const [events, setEvents] = createSignal<readonly EventCalendarEvent[]>([
+      event,
+    ])
+    render(() => (
+      <EventCalendar
+        defaultDate="2026-11-12"
+        now={now}
+        timeZone="America/New_York"
+        locale="en-US"
+        events={events()}
+      />
+    ))
+    const grid = screen.getByRole('grid')
+    const currentDates = () =>
+      Array.from(grid.querySelectorAll('[aria-current="date"]'))
+    const cell = screen.getByRole('gridcell', {
+      name: 'Wednesday, November 11, 2026',
+    })
+    expect(currentDates()).toEqual([cell])
+    expect(cell.querySelector('button')).toBeNull()
+
+    setEvents([{ ...event, start: '2026-11-11', end: '2026-11-12' }])
+    flush()
+    const button = cell.querySelector('button[data-date="2026-11-11"]')
+    expect(button).not.toBeNull()
+    expect(currentDates()).toEqual([button])
+
+    setEvents([event])
+    flush()
+    expect(currentDates()).toEqual([cell])
+  })
+
   test('focuses the full overflow list and restores the trigger on close', async () => {
     const activate = vi.fn()
     render(() => (

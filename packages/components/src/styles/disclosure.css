@@ -1,44 +1,236 @@
-:where([data-ui]) .ui-disclosure-indicator {
-  display: inline-block;
+/* A standalone disclosure has one visible target: the glyph. Choice fields
+   have their own field frame around the text and the glyph. */
+:where([data-ui], [data-ui] *)
+  .ui-disclosure-trigger:not(.popup-trigger):is(
+    summary,
+    button,
+    .ui-button[data-variant][data-tone]
+  ) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+
+  /* Native summaries keep the shared keyboard focus outline. */
+  &:where(:not(summary)) {
+    outline: none;
+  }
+}
+
+:where([data-ui], [data-ui] *) :is(.ui-disclosure-trigger, .choice-toggle) {
+  --_ui-disclosure-color: var(
+    --ui-neutral-border-color,
+    var(--ui-muted-text, #999999)
+  );
+  --_ui-disclosure-angle: 0deg;
+  --_ui-disclosure-scale: 1;
+  --_ui-disclosure-dots: 0;
+  --_ui-disclosure-arrow: visible;
+
+  &:is(
+    details[open] > summary,
+    [aria-expanded='true'],
+    .ui-tree-item[aria-expanded='true'] > *
+  ) {
+    --_ui-disclosure-color: var(--ui-primary, #1971c2);
+    --_ui-disclosure-angle: 90deg;
+    --_ui-disclosure-dots: 1;
+    --_ui-disclosure-arrow: hidden;
+  }
+
+  &:where(
+      :not(
+        :disabled,
+        [aria-disabled='true'],
+        [data-disabled],
+        [data-readonly],
+        .ui-tree-item[aria-disabled='true'] > *
+      )
+    ):is(:hover, :focus-visible, .ui-tree-item:focus-visible > *) {
+    --_ui-disclosure-color: var(--ui-accent, var(--ui-primary, #1971c2));
+    --_ui-disclosure-scale: 1.25;
+    --_ui-disclosure-dots: 1;
+    --_ui-disclosure-arrow: hidden;
+  }
+}
+
+:where([data-ui]) :is(.ui-disclosure-indicator, .ui-popup-caret),
+:where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before {
+  inline-size: var(--ui-disclosure-width, 10.5px);
+  block-size: var(--ui-disclosure-height, 15.75px);
   vertical-align: middle;
   flex: none;
-  fill: var(--ui-pane-surface, var(--ui-surface, #fcfcfd));
-  stroke: var(
-    --ui-triangle-color,
-    color-mix(in srgb, var(--ui-border, #e5e5e5) 85%, black)
-  );
-  stroke-width: var(--ui-icon-stroke-width, 1);
   pointer-events: none;
 }
+
+:where([data-ui]) .ui-disclosure-indicator {
+  display: inline-block;
+  overflow: visible;
+  fill: var(--ui-pane-surface, var(--ui-surface, #fcfcfd));
+  color: var(--_ui-disclosure-color);
+  stroke: currentColor;
+  stroke-width: var(--ui-icon-stroke-width, 1);
+  transform: rotate(var(--_ui-disclosure-angle, 0deg))
+    scale(var(--_ui-disclosure-scale, 1));
+
+  &:dir(rtl) {
+    scale: -1 1;
+  }
+  &:is([data-shape='plus'], [data-shape='minus']) {
+    --_ui-disclosure-angle: 0deg;
+    block-size: var(--ui-disclosure-width, 10.5px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 120ms ease-out;
+  }
+}
+
+/* Center the same equilateral triangle in each indicator box. */
+:where([data-ui]) .ui-popup-caret,
+:where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before,
+:where([data-ui]) .column-sort-icon[data-sort]::before,
+:where([data-ui]) .column-sort-icon[data-sort]::after {
+  --_ui-caret-half-width: calc(var(--_ui-caret-width) / 2);
+  --_ui-caret-half-height: calc(var(--_ui-caret-width) * sqrt(3) / 4);
+  background: var(--_ui-caret-fill);
+  clip-path: polygon(
+    calc(50% - var(--_ui-caret-half-width))
+      calc(50% - var(--_ui-caret-half-height)),
+    calc(50% + var(--_ui-caret-half-width))
+      calc(50% - var(--_ui-caret-half-height)),
+    50% calc(50% + var(--_ui-caret-half-height))
+  );
+}
+
+:where([data-ui]) .ui-popup-caret,
+:where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before {
+  --_ui-caret-width: var(--ui-caret-width, 6px);
+  --_ui-caret-fill: var(--ui-popup-caret-fill);
+  display: var(--ui-popup-caret-display, none);
+}
+
+:where([data-ui]) .ui-disclosure-caret,
+:where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before {
+  transform: rotate(calc(var(--_ui-disclosure-angle, 0deg) - 90deg))
+    scale(var(--_ui-disclosure-scale, 1));
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 120ms ease-out;
+  }
+}
+
+@media (forced-colors: none) {
+  :where([data-ui]) .ui-disclosure-caret {
+    --_ui-caret-fill: var(--_ui-choice-row-text, var(--ui-popup-caret-fill));
+  }
+}
+
+:where([data-ui]) .ui-disclosure-caret:dir(rtl),
+:where([data-ui-tokens])
+  details:not(.ui-collapsible)
+  > summary:dir(rtl)::before {
+  scale: -1 1;
+}
+
+:where([data-ui-tokens]) details:not(.ui-collapsible) > summary {
+  &::marker {
+    content: var(--ui-details-marker-content, normal);
+  }
+
+  &::before {
+    --_ui-disclosure-angle: 0deg;
+    content: var(--ui-details-caret-content, normal);
+    margin-inline-end: var(--ui-gap, 8px);
+  }
+}
+
+:where([data-ui-tokens]) details[open]:not(.ui-collapsible) > summary::before {
+  --_ui-disclosure-angle: 90deg;
+}
+
+:where([data-ui]) .column-sort-icon[data-sort] {
+  --_ui-sort-muted: var(--ui-muted-text, #999999);
+  --_ui-sort-active: var(--ui-text, #262626);
+  --_ui-sort-gap: var(--ui-sort-indicator-gap, 2px);
+  --_ui-caret-width: min(
+    var(--ui-caret-width, 6px),
+    max(0px, (1lh - var(--_ui-sort-gap)) / sqrt(3))
+  );
+  display: inline-grid;
+  gap: var(--_ui-sort-gap);
+
+  &::before,
+  &::after {
+    --_ui-caret-fill: var(--_ui-sort-muted);
+    content: '';
+    inline-size: var(--_ui-caret-width);
+    block-size: calc(var(--_ui-caret-width) * sqrt(3) / 2);
+  }
+
+  &::before {
+    rotate: 180deg;
+  }
+
+  &[data-sort='asc']::before,
+  &[data-sort='desc']::after {
+    --_ui-caret-fill: var(--_ui-sort-active);
+  }
+}
+
+@media (forced-colors: none) {
+  :where([data-ui])
+    :is(
+      [data-ui-action='header']:enabled:hover,
+      .column-header:hover .column-heading > [data-ui-action='header']:enabled
+    )
+    > .column-sort-icon[data-sort] {
+    --_ui-sort-muted: var(
+      --ui-sort-indicator-hover-fill,
+      var(--ui-muted-text, #999999)
+    );
+  }
+}
+
+:where([data-ui]) .ui-popup-caret-fallback {
+  display: var(--ui-popup-caret-fallback-display, contents);
+}
+
+:where([data-ui]) .ui-native-select:has(+ .ui-popup-caret-native) {
+  grid-area: var(--ui-popup-caret-grid-area, auto);
+}
+
+:where([data-ui])
+  .ui-native-select:not([multiple]):is(:not([size]), [size='0'], [size='1'])
+  + .ui-popup-caret-native {
+  grid-area: var(--ui-popup-caret-grid-area, auto);
+  place-self: center end;
+  margin-inline-end: var(--ui-input-padding-x, 10px);
+}
+
+:where([data-ui])
+  .ui-native-select:is([multiple], [size]:not([size='0'], [size='1']))
+  + .ui-popup-caret-native {
+  display: none;
+}
+
+:where([data-ui])
+  :has(
+    > :is(.ui-choice-icon, .ui-popup-caret:not([data-popup-caret-auto]), svg)
+  )
+  > .ui-popup-caret[data-popup-caret-auto] {
+  display: none;
+}
+
 :where([data-ui]) .ui-disclosure-chevron {
   fill: none;
   stroke: currentColor;
-  stroke-width: var(--ui-icon-stroke-width, 1);
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-:where([data-ui]) .ui-disclosure-indicator:dir(rtl) {
-  scale: -1 1;
 }
 :where([data-ui]) .ui-disclosure-decoration {
   display: none;
 }
-:where([data-ui])
-  .sub-table-toggle[aria-expanded='true']
-  .ui-disclosure-indicator {
-  transform: rotate(90deg);
-}
-@media (forced-colors: active) {
-  :where([data-ui]) .ui-disclosure-indicator {
-    fill: ButtonFace;
-    stroke: ButtonText;
-  }
-}
-
-/* Choice controls share the disclosure glyph and its themed hover decoration. */
-:where([data-ui]) .ui-choice-icon > .ui-disclosure-indicator {
-  transform: rotate(90deg);
-  scale: 1;
+:where([data-ui]) .table-page-previous {
+  rotate: 180deg;
 }
 :where([data-ui])
   .popup-trigger:has(.ui-choice-icon:not(.ui-choice-icon-auto))
@@ -46,29 +238,86 @@
   display: none;
 }
 
-@scope ([data-ui-tokens][data-ui-decoration]) to ([data-ui-tokens]) {
-  /* Input decoration settings apply to choice triangles, not other disclosures. */
+@scope ([data-ui-tokens]) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
-    :scope .column-filters .ui-choice-icon {
-      --ui-input-decoration-display: none;
-      --ui-input-disclosure-arrow-visibility: visible;
+    .table-workspace-header-actions .popup-trigger > .ui-choice-icon-auto {
+      display: var(
+        --ui-popup-caret-display,
+        var(--ui-table-header-choice-icon-display, inline-flex)
+      );
     }
+    .table-workspace-header-actions
+      :is(
+        .popup-trigger,
+        :is([aria-haspopup='menu'], [aria-haspopup='true']):not(.ui-icon-button)
+      ):not(:has(.ui-choice-icon:not(.ui-choice-icon-auto)))::after {
+      content: var(
+        --ui-popup-caret-legacy-content,
+        var(--ui-table-header-chevron, normal)
+      );
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      transform: translateY(-1px) rotate(45deg);
+    }
+    .table-workspace-header-actions
+      :is([aria-haspopup='menu'], [aria-haspopup='true'])::after {
+      margin-inline-start: var(--ui-gap, 8px);
+    }
+  }
+}
 
-    :scope .ui-choice-icon .ui-disclosure-decoration {
-      display: var(--ui-input-decoration-display, block);
-      stroke: var(
-        --ui-input-decoration-border-color,
-        var(--ui-neutral-border-color)
-      );
+@scope ([data-ui-tokens][data-ui-decoration]) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :scope .ui-disclosure-arrow {
+      transform-box: fill-box;
+      transform-origin: center;
+      scale: calc(4 / 7);
+      visibility: var(--_ui-disclosure-arrow);
     }
-    :scope .ui-choice-icon .ui-disclosure-indicator pattern circle {
-      fill: var(--ui-input-decoration-dot-color, var(--ui-neutral-dot-color));
+    :scope
+      .ui-disclosure-indicator:is([data-shape='plus'], [data-shape='minus'])
+      .ui-disclosure-arrow {
+      fill: none;
     }
-    :scope .ui-choice-icon .ui-disclosure-indicator {
-      --_ui-disclosure-interactive-arrow: var(
-        --ui-input-disclosure-arrow-visibility,
-        hidden
-      );
+    :scope .ui-disclosure-decoration {
+      display: block;
+      opacity: var(--_ui-disclosure-dots, 0);
+      stroke: currentColor;
     }
+    :scope .ui-disclosure-indicator pattern circle {
+      fill: currentColor;
+    }
+  }
+}
+
+@media (forced-colors: active) {
+  :where([data-ui]) .ui-popup-caret,
+  :where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before {
+    --_ui-caret-fill: ButtonText;
+    forced-color-adjust: none;
+  }
+  :where([data-ui]) .column-sort-icon[data-sort] {
+    --_ui-sort-active: ButtonText;
+    --_ui-sort-muted: GrayText;
+  }
+  :where([data-ui]) .column-sort-icon[data-sort]::before,
+  :where([data-ui]) .column-sort-icon[data-sort]::after {
+    forced-color-adjust: none;
+  }
+  :where([data-ui]) .ui-popup-caret-native {
+    display: none;
+  }
+  :where([data-ui], [data-ui] *) :is(.ui-disclosure-trigger, .choice-toggle) {
+    --_ui-disclosure-color: ButtonText;
+
+    &:is(:hover, :focus-visible, .ui-tree-item:focus-visible > *) {
+      --_ui-disclosure-color: Highlight;
+    }
+  }
+  :where([data-ui]) .ui-disclosure-indicator {
+    fill: ButtonFace;
   }
 }

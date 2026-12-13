@@ -19,12 +19,6 @@
   text-decoration: underline;
 }
 
-:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich)
-  a[href]:focus-visible {
-  outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
-  outline-offset: var(--ui-focus-offset, 0px);
-}
-
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) blockquote {
   padding-inline-start: var(--ui-gap, 8px);
   border-inline-start: var(
@@ -150,10 +144,4 @@
 
 :where([data-ui]) .md-rich [data-markdown-unsaved] {
   outline: var(--ui-border-width, 1px) solid var(--ui-warning-border, #a78d4d);
-}
-
-:where([data-ui]) .md-editor-frame:has(.md-rich:focus-visible),
-:where([data-ui]) .md-rich .ProseMirror-selectednode {
-  outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
-  outline-offset: var(--ui-focus-offset, 0px);
 }

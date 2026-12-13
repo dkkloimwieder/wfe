@@ -428,6 +428,106 @@ describe('reference select', () => {
     vi.useRealTimers()
   })
 
+  test('searches once when opened by default with no options', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const [options, setOptions] = createSignal<(typeof ada)[]>([])
+    const onSearch = vi.fn(() => setOptions([ada]))
+    const onOpenChange = vi.fn()
+    const h = render(() => (
+      <ReferenceSelect
+        defaultOpen
+        aria-label="Customer"
+        minSearchLength={0}
+        searchDelay={20}
+        options={options()}
+        onValueChange={vi.fn()}
+        onSearch={onSearch}
+        onOpenChange={onOpenChange}
+        onLoadMore={vi.fn()}
+      />
+    ))
+    flush()
+    await vi.advanceTimersByTimeAsync(100)
+    flush()
+    expect(onSearch.mock.calls).toEqual([['']])
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(h.getByRole('option', { name: 'Ada' })).toBeDefined()
+  })
+
+  test('searches once per blank open and uses the typed query when input opens the list', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const [options, setOptions] = createSignal<(typeof ada)[]>([])
+    const [value, setValue] = createSignal<typeof ada | null>(null)
+    const onSearch = vi.fn((query: string) =>
+      setOptions(query ? [grace] : [ada, grace]),
+    )
+    const h = render(() => (
+      <ReferenceSelect
+        aria-label="Customer"
+        minSearchLength={0}
+        searchDelay={20}
+        options={options()}
+        value={value()}
+        onValueChange={setValue}
+        onSearch={onSearch}
+        onLoadMore={vi.fn()}
+      />
+    ))
+    const input = h.getByRole('combobox', { name: 'Customer' })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    flush()
+    await vi.advanceTimersByTimeAsync(100)
+    flush()
+    expect(onSearch.mock.calls).toEqual([['']])
+    fireEvent.click(h.getByRole('option', { name: 'Ada' }))
+    flush()
+    expect(input).toHaveProperty('value', 'Ada')
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    flush()
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    await vi.advanceTimersByTimeAsync(100)
+    fireEvent.keyDown(input, { key: 'Escape' })
+    flush()
+    fireEvent.input(input, { target: { value: 'Gra' } })
+    flush()
+    await vi.advanceTimersByTimeAsync(100)
+    flush()
+    expect(h.getByRole('option', { name: 'Grace' })).toBeDefined()
+    expect(onSearch.mock.calls).toEqual([[''], [''], ['Gra']])
+  })
+
+  test('shows the minimum on an empty open and after a short edit', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const onSearch = vi.fn()
+    const h = render(() => (
+      <ReferenceSelect
+        aria-label="Customer"
+        minSearchLength={3}
+        searchDelay={20}
+        options={[]}
+        onValueChange={vi.fn()}
+        onSearch={onSearch}
+        onLoadMore={vi.fn()}
+      />
+    ))
+    const input = h.getByRole('combobox', { name: 'Customer' })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    flush()
+    expect(h.getByRole('status').textContent).toBe('Type 3 or more characters')
+    expect(h.queryAllByRole('option')).toHaveLength(0)
+
+    fireEvent.input(input, { target: { value: 'Gra' } })
+    flush()
+    expect(h.queryByRole('status')).toBeNull()
+    fireEvent.input(input, { target: { value: 'Gr' } })
+    flush()
+    expect(h.getByRole('status').textContent).toBe('Type 3 or more characters')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(onSearch).not.toHaveBeenCalled()
+  })
+
   test('keeps multiple off-page values and removes them by keyboard and pointer', async () => {
     const [values, setValues] = createSignal([ada])
     const h = render(() => (
@@ -452,6 +552,7 @@ describe('reference select', () => {
     fireEvent.click(option)
     flush()
     expect(new FormData(form).getAll('customer')).toEqual(['1', '2'])
+    expect(input.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(h.getByRole('button', { name: 'Remove Ada' }))
     flush()
     expect(new FormData(form).getAll('customer')).toEqual(['2'])

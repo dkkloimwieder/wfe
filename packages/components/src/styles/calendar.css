@@ -54,11 +54,6 @@
   display: none;
 }
 
-:where([data-ui]) .ui-calendar td button:focus-visible,
-:where([data-ui])
-  :is(.ui-event-calendar-date, .ui-event-calendar-time-slot):focus-visible {
-  outline-offset: -2px;
-}
 :where([data-ui]) .ui-calendar-heading {
   flex: 1;
   border-color: transparent;
@@ -149,9 +144,7 @@
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-calendar :is([data-range-start], [data-range-end]),
-:where([data-ui])
-  .ui-event-calendar-date[aria-current='date']
-  > span:first-child,
+:where([data-ui]) .ui-event-calendar-date[aria-current='date'],
 :where([data-ui]) .ui-event-calendar-time-dates > [aria-current='date'] {
   font-weight: var(--ui-strong-font-weight, 700);
   text-decoration: underline;

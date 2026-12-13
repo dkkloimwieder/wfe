@@ -99,6 +99,7 @@ export function createBlockAppRoute<Family extends string>(
 export function BlocksAppShell<Family extends string>(props: {
   router: ReturnType<typeof createBlockAppRoute<Family>>
   title: string
+  breadcrumbs?: JSX.Element
   header?: JSX.Element
   fillTable: boolean
   navigationLabel: string
@@ -109,6 +110,7 @@ export function BlocksAppShell<Family extends string>(props: {
   return (
     <BlockShell
       title={props.title}
+      breadcrumbs={props.breadcrumbs}
       header={props.header}
       fillTable={props.fillTable}
       navigationLabel={props.navigationLabel}

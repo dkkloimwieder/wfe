@@ -1,6 +1,7 @@
 import { createContext, createSignal, createUniqueId } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { DisclosureIndicator } from '../components/DisclosureIndicator'
+import { DisclosureGlyph } from '../components/DisclosureIndicator'
+import { PopupCaret } from '../components/PopupCaret'
 import { Popover } from '../components/Popover'
 import { CompoundControl } from '../internal/controlDecoration'
 import { TableFilterFrame } from './TableTextFilter'
@@ -85,7 +86,9 @@ export function TableFilterPopover(props: {
               {props.value || props.placeholder}
             </span>
             <span class="ui-choice-icon">
-              <DisclosureIndicator />
+              <PopupCaret>
+                <DisclosureGlyph />
+              </PopupCaret>
             </span>
           </Popover.Trigger>
           <Popover.Portal>

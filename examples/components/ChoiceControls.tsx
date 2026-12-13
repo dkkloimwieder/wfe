@@ -100,10 +100,18 @@ export function ChoiceControls(
           validationState={invalid() ? 'invalid' : 'valid'}
           itemComponent={(item) => (
             <Select.Item as={CustomItem} marker="select" item={item.item}>
-              <Select.ItemLabel>{item.item.rawValue.label}</Select.ItemLabel>
-              <Select.ItemIndicator class="custom-selection">
-                <Icon name="check" />
-              </Select.ItemIndicator>
+              {item.item.rawValue.id === 'gamma' ? (
+                <span>{item.item.rawValue.label}</span>
+              ) : (
+                <>
+                  <Select.ItemLabel>
+                    {item.item.rawValue.label}
+                  </Select.ItemLabel>
+                  <Select.ItemIndicator class="custom-selection">
+                    <Icon name="check" />
+                  </Select.ItemIndicator>
+                </>
+              )}
             </Select.Item>
           )}
         >
@@ -163,6 +171,18 @@ export function ChoiceControls(
           </Combobox.Label>
           <Combobox.Control>
             <Combobox.Input />
+            {props.embedded && (
+              <Button
+                type="button"
+                class="ui-input-clear"
+                data-ui-action="adornment"
+                aria-label="Clear category"
+                disabled={disabled() || readOnly() || (!query() && !value())}
+                onClick={() => change(null)}
+              >
+                <Icon name="cross" />
+              </Button>
+            )}
             <Combobox.Trigger aria-label="Show categories">
               <Combobox.Icon />
             </Combobox.Trigger>

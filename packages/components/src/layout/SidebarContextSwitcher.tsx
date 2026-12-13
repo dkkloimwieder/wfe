@@ -11,6 +11,7 @@ import type { JSX } from '@solidjs/web'
 import { Button, Input } from '../components/NativeFields'
 import { Popover } from '../components/Popover'
 import { Icon } from '../components/Icon'
+import { PopupCaret } from '../components/PopupCaret'
 import { matchSorter } from '../search'
 import { useLocale } from '../internal/locale'
 
@@ -212,7 +213,9 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
               <span data-ui-text="system">{props.value.kind}</span>
               <span data-ui-text="value">{props.value.name}</span>
             </span>
-            <Icon name="chevron-down" />
+            <PopupCaret>
+              <Icon name="chevron-down" />
+            </PopupCaret>
           </Show>
         </Popover.Trigger>
         <Popover.Portal>
@@ -270,20 +273,22 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
               onInput={(event) => setQuery(event.currentTarget.value)}
               onKeyDown={(event) => move(event, true)}
             />
-            <ul class="ui-sidebar-context-options" aria-label={label()}>
+            <ul
+              class="popup-listbox ui-sidebar-context-options"
+              aria-label={label()}
+            >
               <For each={matches()}>
                 {(id) => {
                   const initial = untrack(() => options().get(id))!
                   const item = () => options().get(id) ?? initial
                   return (
                     <li>
-                      <Button
+                      <button
+                        type="button"
+                        class="popup-option"
                         data-context-option=""
                         disabled={props.disabled || item().disabled}
                         aria-current={
-                          props.value.id === id ? 'true' : undefined
-                        }
-                        data-ui-active={
                           props.value.id === id ? 'true' : undefined
                         }
                         onFocus={(event) => {
@@ -295,14 +300,14 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
                         onKeyDown={(event) => move(event)}
                         onClick={() => request(options().get(id))}
                       >
-                        <span>
+                        <span class="ui-action-label">
                           <span data-ui-text="system">{item().kind}</span>{' '}
                           <span data-ui-text="value">{item().name}</span>
                         </span>
                         <Show when={props.value.id === id}>
                           <Icon name="check" />
                         </Show>
-                      </Button>
+                      </button>
                     </li>
                   )
                 }}

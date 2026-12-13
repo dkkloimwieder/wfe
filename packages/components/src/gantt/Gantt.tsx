@@ -686,7 +686,7 @@ export function Gantt(props: GanttProps) {
             >
               <Show when={current().hasChildren}>
                 <Button
-                  class="sub-table-toggle"
+                  class="sub-table-toggle ui-disclosure-trigger"
                   aria-label={`${expanded().has(key) ? 'Collapse' : 'Expand'} ${current().row.label}`}
                   aria-expanded={expanded().has(key) ? 'true' : 'false'}
                   disabled={!props.onExpandedChange}

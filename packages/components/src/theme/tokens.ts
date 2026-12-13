@@ -129,6 +129,14 @@ export function contrastText(color: string) {
   return luminance > 0.179 ? '#000000' : '#ffffff'
 }
 
+const cleanSchemes = {
+  // Light canvas, white panes and content, then the row and menu fill.
+  // Surface 4 stays between the canvas and surface 3.
+  light: ['#eeeeed', '#ffffff', '#fafafa', '#f4f4f3'],
+  dark: ['#121211', '#1a1a19', '#212120', '#282827'],
+  monochrome: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+} as const
+
 /** Plain preset surfaces. Vanilla surfaces 2 to 4 use 98.5% of the Sketchy channels. */
 export const presetSchemes = {
   vanilla: {
@@ -141,26 +149,26 @@ export const presetSchemes = {
     dark: ['#050505', '#0b0b0b', '#121b2b', '#222d43'],
     monochrome: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
   },
-  clean: {
-    // Light canvas, white panes and content, then the row and menu fill.
-    // Surface 4 stays between the canvas and surface 3.
-    light: ['#eeeeed', '#ffffff', '#fafafa', '#f4f4f3'],
-    dark: ['#121211', '#1a1a19', '#212120', '#282827'],
-    monochrome: ['#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+  clean: cleanSchemes,
+  // Temporary comparison preset. Surface order: UI SDK canvas, background, card, muted.
+  'clean-alt': {
+    light: ['#f8f8f8', '#ffffff', '#ffffff', '#f5f5f5'],
+    dark: ['#101010', '#0a0a0a', '#171717', '#262626'],
+    monochrome: cleanSchemes.monochrome,
   },
 } as const
 
 const cleanDefaults = {
   mode: 'light',
-  primary: 'blue',
   decoration: false,
   glow: false,
   layers: { canvas: 0, pane: 1, content: 1 },
 } as const
 
-const publicCleanDefaults: Omit<typeof cleanDefaults, 'primary'> & {
-  readonly primary?: typeof cleanDefaults.primary
-} = cleanDefaults
+const cleanPrimary = 'blue'
+const publicCleanDefaults: typeof cleanDefaults & {
+  readonly primary?: typeof cleanPrimary
+} = { ...cleanDefaults, primary: cleanPrimary }
 
 /** Default choices per preset. Explicit choices override them. */
 export const presetDefaults = {
@@ -183,7 +191,13 @@ export const presetDefaults = {
     layers: { canvas: 0, pane: 1, content: 1 },
   },
   clean: publicCleanDefaults,
+  'clean-alt': {
+    ...publicCleanDefaults,
+    layers: { ...cleanDefaults.layers, content: 2 },
+  },
 } as const
+
+const cleanPresets = ['clean', 'clean-alt'] as const
 
 export const themePresets = Object.keys(
   presetDefaults,
@@ -273,7 +287,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-form-max-width': '30rem',
         '--ui-tree-row-min-height': '30px',
         '--ui-tree-toggle-size': '24px',
-        '--ui-tree-symbol-size': '18px',
+        '--ui-tree-symbol-size': '12px',
         '--ui-tree-indent': '20px',
         '--ui-icon-stroke-width': '1',
         '--ui-clear-icon-size': '14px',
@@ -295,6 +309,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-control-border-width': 'var(--ui-border-width)',
         '--ui-inline-action-border-width': 'initial',
         '--ui-flat-control-border-width': 'initial',
+        '--ui-field-panel-border': 'initial',
         '--ui-field-rest-fill': 'initial',
         '--ui-field-hover-surface': 'initial',
         '--ui-field-rest-tint': 'initial',
@@ -307,13 +322,14 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-action-invalid-shadow': 'initial',
         '--ui-field-open-fill': 'initial',
         '--ui-file-drag-outline': 'initial',
-        '--ui-field-invalid-underline': 'initial',
+        '--ui-field-outline-color': 'initial',
         '--ui-column-header-divider-width': 'initial',
         '--ui-schedule-control-tint': 'initial',
         '--ui-schedule-control-hover': 'initial',
         '--ui-schedule-focus-width': 'initial',
         '--ui-critical-schedule-color': 'initial',
         '--ui-docked-container-border-width': 'initial',
+        '--ui-panel-border': 'initial',
         '--ui-drawer-border-width': 'initial',
         '--ui-diagram-canvas-fill': 'initial',
         '--ui-divider-width': 'var(--ui-border-width)',
@@ -410,6 +426,11 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         // Default-tone outline buttons: 100% uses the button color, 0% the neutral text and border.
         '--ui-outline-primary-weight': '100%',
         '--ui-action-hover-fill': 'none',
+        '--ui-selection-outline-style': 'initial',
+        '--ui-selection-focus-decoration': 'initial',
+        '--ui-tab-selected-surface': 'initial',
+        '--ui-tab-selected-text': 'initial',
+        '--ui-tab-selected-image': 'initial',
         '--ui-popup-border': 'initial',
         '--ui-inline-action-surface': 'initial',
         '--ui-inline-action-state-shadow': 'initial',
@@ -419,6 +440,12 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-table-header-action-padding': 'initial',
         '--ui-table-header-chevron': 'initial',
         '--ui-table-header-choice-icon-display': 'initial',
+        '--ui-table-sort-pointer-ring': 'initial',
+        '--ui-table-sort-pointer-fill': 'initial',
+        '--ui-table-row-interaction-fill': 'initial',
+        '--ui-table-row-hover-outline': 'initial',
+        '--ui-table-row-focus-outline': 'initial',
+        '--ui-table-row-focus-outline-offset': 'initial',
         '--ui-menu-item-fill': 'initial',
         '--ui-menu-item-text': 'initial',
         '--ui-menu-item-image': 'initial',
@@ -443,6 +470,15 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-choice-hover-fill': 'initial',
         '--ui-choice-hover-text-shadow': 'none',
         '--ui-choice-selected-fill': 'var(--ui-highlight)',
+        '--ui-choice-row-hover-surface': 'initial',
+        '--ui-choice-row-outline-style': 'initial',
+        '--ui-choice-label-surface': 'initial',
+        '--ui-choice-label-text': 'initial',
+        '--ui-field-frame-focus-offset': 'initial',
+        '--ui-choice-selected-row-surface': 'initial',
+        '--ui-choice-selected-row-text': 'initial',
+        '--ui-option-selected-surface': 'initial',
+        '--ui-option-selected-text': 'initial',
         '--ui-field-hover-fill': 'var(--ui-action-hover-fill)',
         '--ui-field-hover-overlay': 'transparent',
         '--ui-state-invalid-shadow':
@@ -461,6 +497,9 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-disclosure-overflow': 'visible',
         '--ui-disclosure-width': '10.5px',
         '--ui-disclosure-height': '15.75px',
+        '--ui-caret-width': '6px',
+        '--ui-sort-indicator-gap': '2px',
+        '--ui-sort-indicator-hover-fill': 'initial',
         '--ui-listbox-padding': '6px',
         '--ui-option-margin-y': '2px',
         // Sketchy decoration
@@ -487,6 +526,17 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-toggle-checked-surface': 'initial',
         '--ui-toggle-checked-border': 'initial',
         '--ui-toggle-checked-text': 'initial',
+        '--ui-checkbox-checked-fill': 'initial',
+        '--ui-checkbox-checked-mark': 'initial',
+        '--ui-checkbox-checked-shadow': 'initial',
+        '--ui-popup-caret-display': 'initial',
+        '--ui-popup-caret-fallback-display': 'contents',
+        '--ui-popup-caret-fill': 'initial',
+        '--ui-popup-caret-background-size': 'initial',
+        '--ui-popup-caret-grid-area': 'initial',
+        '--ui-popup-caret-legacy-content': 'initial',
+        '--ui-details-caret-content': 'initial',
+        '--ui-details-marker-content': 'initial',
         '--ui-switch-track': 'initial',
         '--ui-switch-thumb': 'initial',
         '--ui-switch-checked-thumb': 'initial',
@@ -498,6 +548,8 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-focus': 'var(--ui-focus-ring)',
         '--ui-field-focus-border': 'var(--ui-focus-ring)',
         '--ui-selection': 'var(--ui-primary)',
+        '--ui-text-selection-background': 'initial',
+        '--ui-text-selection-color': 'initial',
         '--ui-on-selection': 'var(--ui-on-primary)',
       },
     },
@@ -568,7 +620,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-gap': `${value.gap}px`,
         '--ui-tree-row-min-height': 'var(--ui-row-height)',
         '--ui-tree-toggle-size': 'calc(var(--ui-control-height) - 2px)',
-        '--ui-tree-symbol-size': 'calc(var(--ui-control-height) - 8px)',
+        '--ui-tree-symbol-size': 'calc(var(--ui-control-height) / 2)',
         '--ui-tree-indent': 'calc(var(--ui-control-height) - 6px)',
       },
     })
@@ -802,7 +854,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
     },
     {
       title: 'Clean',
-      when: { preset: 'clean' },
+      when: { preset: cleanPresets },
       tokens: {
         ...surfaces(presetSchemes.clean.light),
         ...paletteTokens('secondary', darkBlue),
@@ -850,13 +902,11 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-slider-thumb-fill': 'var(--ui-control-border)',
         '--ui-slider-invalid-thumb-fill': 'var(--ui-error)',
         '--ui-slider-disabled-thumb-fill': 'var(--ui-disabled-border)',
-        // Borderless actions and fields mark invalid and open states with
-        // the field underline and the pressed fill.
-        '--ui-action-invalid-shadow': 'var(--ui-field-invalid-underline)',
+        // Reserve the field outline for validation and use a fill when open.
+        '--ui-field-outline-color': 'transparent',
         '--ui-field-open-fill': 'var(--ui-inline-action-pressed-fill)',
         '--ui-file-drag-outline':
           'var(--ui-focus-width) solid var(--ui-focus-ring)',
-        '--ui-field-invalid-underline': 'inset 0 -2px var(--ui-error)',
         '--ui-column-header-divider-width':
           'var(--_ui-forced-border-width, 0px)',
         '--ui-schedule-control-tint': '16%',
@@ -927,7 +977,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
     },
     {
       title: 'Clean, default density sizing',
-      when: { preset: 'clean', density: 'default' },
+      when: { preset: cleanPresets, density: 'default' },
       tokens: {
         '--ui-control-height': '34px',
         '--ui-gap': '8px',
@@ -937,7 +987,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
     },
     {
       title: 'Clean, dark mode',
-      when: { preset: 'clean', mode: 'dark' },
+      when: { preset: cleanPresets, mode: 'dark' },
       tokens: {
         ...surfaces(presetSchemes.clean.dark),
         '--ui-popup-surface': 'var(--ui-surface-3)',
@@ -963,12 +1013,105 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
     },
     {
       title: 'Clean, light mode',
-      when: { preset: 'clean', mode: 'light' },
+      when: { preset: cleanPresets, mode: 'light' },
       // Success text keeps 4.5:1 on the Clean canvas (surface 1).
       tokens: { '--ui-success': '#336b47' },
     },
+    {
+      title: 'Clean alternate, shared surfaces and outlines',
+      when: { preset: 'clean-alt' },
+      tokens: {
+        '--ui-surface': 'var(--ui-surface-3)',
+        '--ui-muted-surface': 'var(--ui-surface-4)',
+        '--ui-highlight': 'var(--ui-muted-surface)',
+        '--ui-docked-container-border-width': 'var(--ui-border-width)',
+        '--ui-panel-border': 'var(--ui-border-width) solid var(--ui-border)',
+        '--ui-kanban-card-border-width': 'var(--ui-border-width)',
+        '--ui-column-header-divider-width': 'var(--ui-divider-width)',
+        '--ui-table-column-divider': 'var(--ui-border)',
+        '--ui-table-row-interaction-fill':
+          'color-mix(in srgb, var(--ui-muted-surface) 97%, var(--ui-text))',
+        '--ui-table-row-hover-outline': 'none',
+        '--ui-table-row-focus-outline':
+          'var(--ui-focus-width) solid var(--ui-text)',
+        '--ui-table-row-focus-outline-offset':
+          'calc(-2px - var(--ui-focus-width))',
+        '--ui-table-sort-pointer-ring': '0',
+        '--ui-table-sort-pointer-fill': 'none',
+        '--ui-sort-indicator-hover-fill':
+          'color-mix(in srgb, var(--ui-text) 75%, var(--ui-pane-surface))',
+        '--ui-control-border':
+          'var(--_ui-forced-control-border-color, var(--ui-text))',
+        '--ui-checkbox-checked-fill': 'var(--ui-text)',
+        '--ui-checkbox-checked-mark': 'var(--ui-control-surface)',
+        '--ui-checkbox-checked-shadow': '0 0 transparent',
+        '--ui-popup-caret-display': 'inline-block',
+        '--ui-popup-caret-fallback-display': 'none',
+        '--ui-popup-caret-fill': 'var(--ui-text)',
+        '--ui-popup-caret-background-size': '0 0',
+        '--ui-popup-caret-grid-area': '1 / 1',
+        '--ui-popup-caret-legacy-content': 'none',
+        '--ui-details-caret-content': '""',
+        '--ui-details-marker-content': '""',
+        '--ui-outline-primary-weight': '0%',
+        '--ui-selection-outline-style': 'none',
+        '--ui-selection-focus-decoration': 'underline',
+        '--ui-tab-selected-surface': 'var(--ui-text)',
+        '--ui-tab-selected-text': 'var(--ui-pane-surface)',
+        '--ui-tab-selected-image': 'none',
+        '--ui-choice-row-hover-surface': 'var(--ui-table-row-interaction-fill)',
+        '--ui-choice-row-outline-style': 'none',
+        '--ui-choice-label-surface': 'transparent',
+        '--ui-choice-label-text': 'currentColor',
+        '--ui-field-frame-focus-offset':
+          'calc(-1 * var(--ui-control-border-width))',
+        '--ui-choice-selected-row-surface': 'var(--ui-text)',
+        '--ui-choice-selected-row-text': 'var(--ui-pane-surface)',
+        '--ui-option-selected-surface': 'var(--ui-popup-text, var(--ui-text))',
+        '--ui-option-selected-text': 'var(--ui-popup-surface)',
+        '--ui-inline-action-border-width': 'var(--ui-control-border-width)',
+        '--ui-flat-control-border-width': 'var(--ui-control-border-width)',
+        '--ui-field-outline-color': 'initial',
+        '--ui-field-panel-border': 'var(--ui-control-border)',
+        '--ui-field-rest-fill': 'var(--ui-pane-surface)',
+        '--ui-field-rest-tint': 'initial',
+        '--ui-field-hover-tint': 'initial',
+        '--ui-inline-action-surface': 'var(--ui-pane-surface)',
+      },
+    },
+    // UI SDK uses --frame for its homepage panels and --foreground for
+    // the Color field and neutral outline buttons. See https://ui-sdk.dev/.
+    {
+      title: 'Clean alternate, light mode',
+      when: { preset: 'clean-alt', mode: 'light' },
+      tokens: {
+        ...surfaces(presetSchemes['clean-alt'].light),
+        '--ui-text': '#0a0a0a',
+        '--ui-muted-text': '#6f6f6f',
+        '--_ui-clean-border-color': '#c8c8c8',
+        '--ui-focus-ring': '#a1a1a1',
+        '--ui-selection': '#cce1ff',
+        '--ui-on-selection': 'var(--ui-text)',
+        '--ui-text-selection-background': 'var(--ui-selection)',
+        '--ui-text-selection-color': 'var(--ui-on-selection)',
+      },
+    },
+    {
+      title: 'Clean alternate, dark mode',
+      when: { preset: 'clean-alt', mode: 'dark' },
+      tokens: {
+        ...surfaces(presetSchemes['clean-alt'].dark),
+        '--ui-text': '#fafafa',
+        '--ui-muted-text': '#a1a1a1',
+        '--_ui-clean-border-color': '#303030',
+        '--ui-focus-ring': '#737373',
+        '--ui-selection': '#0b3d91',
+        '--ui-on-selection': 'var(--ui-text)',
+        '--ui-text-selection-background': 'var(--ui-selection)',
+        '--ui-text-selection-color': 'var(--ui-on-selection)',
+      },
+    },
   )
-  const cleanPrimary = cleanDefaults.primary
   const neutralPrimary = {
     '--ui-primary': 'var(--ui-text)',
     '--ui-on-primary': 'var(--ui-control-surface)',
@@ -976,7 +1119,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
   blocks.push(
     {
       title: 'Clean default primary',
-      when: { preset: 'clean', primary: null },
+      when: { preset: cleanPresets, primary: null },
       tokens: {
         ...paletteTokens('primary', { ...blue, ...cleanPalette[cleanPrimary] }),
         '--ui-chart-series-3': 'var(--ui-text)',
@@ -984,7 +1127,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
     },
     {
       title: 'Clean with neutral primary',
-      when: { preset: 'clean', primary: 'neutral' },
+      when: { preset: cleanPresets, primary: 'neutral' },
       tokens: neutralPrimary,
     },
   )
@@ -1000,7 +1143,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
       if (steps)
         blocks.push({
           title: `Clean ${color.name} ${role}`,
-          when: { preset: 'clean', [role]: name },
+          when: { preset: cleanPresets, [role]: name },
           tokens: {
             ...paletteTokens(role, { ...color, ...steps }),
             ...(role === 'primary' && name === cleanPrimary
@@ -1012,7 +1155,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
   blocks.push(
     {
       title: 'Clean, black and white mode',
-      when: { preset: 'clean', mode: 'monochrome' },
+      when: { preset: cleanPresets, mode: 'monochrome' },
       tokens: {
         ...surfaces(presetSchemes.clean.monochrome),
         '--ui-text': '#000000',
@@ -1031,7 +1174,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
     },
     {
       title: 'Clean default primary, black and white mode',
-      when: { preset: 'clean', mode: 'monochrome', primary: null },
+      when: { preset: cleanPresets, mode: 'monochrome', primary: null },
       tokens: neutralPrimary,
     },
   )

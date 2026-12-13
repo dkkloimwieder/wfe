@@ -48,7 +48,9 @@ export type DiagramViewport = Readonly<{ x: number; y: number; zoom: number }>
 export type DiagramNodeContext<N = unknown> = { readonly node: DiagramNode<N> }
 export type DiagramProps<N = unknown, E = unknown> = {
   label: string
-  nodes: readonly DiagramInputNode<N>[]
+  /** Omit a dimension to measure it from the rendered content. */
+  nodes: readonly (Omit<DiagramInputNode<N>, 'width' | 'height'> &
+    Partial<Pick<DiagramInputNode<N>, 'width' | 'height'>>)[]
   edges: readonly DiagramEdge<E>[]
   /** Manual placement is the default. Automatic layout never changes source records. */
   layout?: 'manual' | 'auto' | DiagramLayoutOptions

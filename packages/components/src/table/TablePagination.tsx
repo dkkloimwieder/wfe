@@ -2,7 +2,7 @@ import { paginationMessages, resolveTableMessageGroup } from './messageDefaults'
 import type { TableMessages } from './messages'
 import { Show } from 'solid-js'
 import { IconButton } from '../components/NativeFields'
-import { DisclosureIndicator } from '../components/DisclosureIndicator'
+import { DisclosureGlyph } from '../components/DisclosureIndicator'
 import { SelectField } from '../components/Select'
 
 export type TablePageSize = {
@@ -92,7 +92,7 @@ export function TablePagination(props: TablePaginationProps) {
           if (!props.pending && props.hasPrevious) props.onPrevious()
         }}
       >
-        <DisclosureIndicator class="table-page-previous" />
+        <DisclosureGlyph class="table-page-previous" />
       </IconButton>
       <IconButton
         class="table-page-action ui-disclosure-trigger"
@@ -102,7 +102,7 @@ export function TablePagination(props: TablePaginationProps) {
           if (!props.pending && props.hasNext) props.onNext()
         }}
       >
-        <DisclosureIndicator />
+        <DisclosureGlyph />
       </IconButton>
     </nav>
   )

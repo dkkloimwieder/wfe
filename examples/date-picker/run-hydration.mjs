@@ -17,6 +17,11 @@ import { fileURLToPath } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
 
+const formattedCurrency = new Intl.NumberFormat('de-DE', {
+  style: 'currency',
+  currency: 'EUR',
+}).format(1234.5)
+
 await withArtifactRun(
   { suite: 'date-picker', hydration: true },
   async (artifacts) => {
@@ -101,12 +106,7 @@ await withArtifactRun(
           localized.getByRole('spinbutton', {
             name: 'Localized numeric amount',
           }),
-        ).toHaveValue(
-          new Intl.NumberFormat('de-DE', {
-            style: 'currency',
-            currency: 'EUR',
-          }).format(1234.5),
-        )
+        ).toHaveValue(formattedCurrency)
         await expect(
           initial.locator('[data-date-display="browser"]'),
         ).toHaveText('')
@@ -146,6 +146,8 @@ await withArtifactRun(
       const amount = localized.getByRole('spinbutton', {
         name: 'Localized numeric amount',
       })
+      await expect(amount).not.toBeFocused()
+      await expect(amount).toHaveValue(formattedCurrency)
       await amount.focus()
       await expect(amount).toHaveValue('1234,5')
       await amount.press('ArrowUp')

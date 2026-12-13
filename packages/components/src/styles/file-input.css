@@ -6,7 +6,7 @@
   min-width: 0;
   padding: var(--ui-control-padding-x, 10px);
   border: var(--_ui-flat-control-border-width, var(--ui-border-width, 1px))
-    solid var(--ui-border, #e5e5e5);
+    solid var(--ui-field-panel-border, var(--ui-border, #e5e5e5));
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
   background: var(
     --_ui-file-input-fill,

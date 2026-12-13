@@ -306,8 +306,16 @@ export function createModel(
       Object.create(null) as NativeColumnDef<RecordData, ColumnMeta>,
       column,
     )
-    Object.defineProperty(configured, 'aggregationFn', {
-      get: () => aggregateFunctions[column.id]![summaries[column.id]!],
+    Object.defineProperties(configured, {
+      aggregationFn: {
+        get: () => aggregateFunctions[column.id]![summaries[column.id]!],
+      },
+      aggregationLabel: {
+        get: () =>
+          column.meta?.summaryChoices?.find(
+            ({ value }) => value === summaries[column.id],
+          )?.label,
+      },
     })
     return configured
   })

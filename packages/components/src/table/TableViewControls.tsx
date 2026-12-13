@@ -12,6 +12,7 @@ import {
 import { FormActions } from '../components/FormLayout'
 import { Icon } from '../components/Icon'
 import { Button, Field, Input, Label } from '../components/NativeFields'
+import { PopupCaret } from '../components/PopupCaret'
 import type { JSX } from '@solidjs/web'
 import type { TableViewsController } from './createTableViews'
 import type { viewsMessages } from './messageDefaults'
@@ -84,7 +85,9 @@ export function TableViewControls(props: {
           }}
         >
           {messages.viewActions}
-          <Icon name="chevron-down" />
+          <PopupCaret>
+            <Icon name="chevron-down" />
+          </PopupCaret>
         </DropdownMenuTrigger>
         <DropdownMenuPortal>
           <DropdownMenuContent>

@@ -31,13 +31,23 @@
 }
 
 :where([data-ui]) a[href]:not(.ui-button) {
-  color: var(--_ui-choice-hover-text, var(--ui-primary, #1971c2));
+  color: var(--ui-primary, #1971c2);
   text-decoration: none;
 }
 
 .ui-theme {
   min-width: 0;
   background: var(--ui-canvas-surface);
+}
+
+@media (forced-colors: none) {
+  @scope ([data-ui-tokens]) to ([data-ui-tokens]) {
+    :where(:scope)::selection,
+    ::selection {
+      background-color: var(--ui-text-selection-background, revert-layer);
+      color: var(--ui-text-selection-color, revert-layer);
+    }
+  }
 }
 
 /* In forced colors, controls keep their usual boundary. */

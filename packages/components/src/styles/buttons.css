@@ -18,8 +18,11 @@
   background: var(
     --_ui-table-header-action-surface,
     var(
-      --_ui-inline-action-surface,
-      var(--ui-inline-action-surface, var(--ui-surface, #fcfcfd))
+      --_ui-action-face-surface,
+      var(
+        --_ui-inline-action-surface,
+        var(--ui-inline-action-surface, var(--ui-surface, #fcfcfd))
+      )
     )
   );
   color: inherit;
@@ -142,36 +145,7 @@
     ) {
       --_ui-inline-action-border-width: var(--ui-inline-action-border-width);
       --_ui-inline-action-surface: var(--ui-inline-action-surface);
-      --_ui-inline-action-state-shadow: var(--ui-inline-action-state-shadow);
       --_ui-inline-action-pressed-fill: var(--ui-inline-action-pressed-fill);
-
-      /* Toned text needs more contrast over the hover and pressed overlays. */
-      &:where(
-          :not(
-            :disabled,
-            [data-disabled],
-            [aria-disabled='true'],
-            [data-readonly]
-          )
-        ):is(
-          [data-variant='ghost'][data-tone='default'],
-          [data-tone='primary'],
-          [data-tone='secondary'],
-          [data-tone='accent']
-        ):is(
-          :hover,
-          :active,
-          [aria-expanded='true'],
-          [aria-pressed='true'],
-          [aria-selected='true'],
-          [data-ui-active='true']
-        ) {
-        --_ui-inline-action-text: color-mix(
-          in srgb,
-          var(--_button-color) var(--ui-inline-action-tone-weight),
-          var(--ui-text)
-        );
-      }
     }
   }
 }

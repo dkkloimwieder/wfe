@@ -614,7 +614,7 @@ export function createCalendarInteraction(options: Options) {
           return (
             Boolean(node.closest(selector)) &&
             !node.closest(
-              '[data-event-id], [data-calendar-editable], [data-slot="event-calendar-more-trigger"]',
+              '[data-event-id], [data-calendar-editable], [data-slot="event-calendar-more-trigger"], [data-slot="event-calendar-date-trigger"]',
             )
           )
         },

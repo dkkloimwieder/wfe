@@ -26,6 +26,11 @@ export async function markdownCases({ url, record, reviewPage }) {
         await expect(
           sample.getByRole('columnheader', { name: 'Status' }),
         ).toBeVisible()
+        const image = sample.getByRole('img', { name: 'A drawing of a cat' })
+        await image.scrollIntoViewIfNeeded()
+        await expect
+          .poll(() => image.evaluate((node) => node.naturalWidth))
+          .toBeGreaterThan(0)
         await expect(sample.locator('aside')).toHaveCount(0)
         expect(
           await view.evaluate((node) => node.scrollWidth <= node.clientWidth),

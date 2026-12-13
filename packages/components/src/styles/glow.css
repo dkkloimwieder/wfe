@@ -15,9 +15,6 @@
   :scope .ui-context-trigger,
   :scope [data-ui-action],
   :scope .ui-input-group,
-  :scope .ui-menu-item,
-  :scope .ui-tree-item,
-  :scope .popup-option,
   :scope .table-workspace-title-face,
   :scope .popup-trigger,
   :scope .ui-control-frame,
@@ -127,15 +124,9 @@
   }
   @media (forced-colors: none) {
     /* Keep each sidebar row's glow within its own face. */
-    :scope .ui-sidebar-group-panel > summary,
-    :scope .ui-sidebar-group-panel .ui-dashboard-menu > a {
+    :scope .ui-sidebar-group-panel > summary {
       --ui-laser-glow: var(--_ui-laser-inset-glow);
     }
-    :scope
-      :is(.ui-menu-item, .popup-option, .ui-tree-item, .ui-calendar td button) {
-      --_ui-choice-hover-effect: var(--_ui-laser-inset-glow);
-    }
-
     /* A compound frame owns the halo. The inset is painted on each face. */
     :scope
       :is(
@@ -252,7 +243,6 @@
       .ui-icon-button:where(:not([data-variant='filled'])),
       [data-ui-action='header'],
       .table-workspace-title-face,
-      button.ui-disclosure-trigger:not(.popup-trigger, .choice-toggle),
       .ui-sidebar-group[data-compact] > button,
       .ui-calendar-navigation > button:not(.ui-calendar-heading)
     ) {
@@ -308,22 +298,6 @@
       }
     }
 
-    /* A frameless glyph toggle glows its glyph, not its box. */
-    :scope
-      :is(
-        button.ui-disclosure-trigger:not(.popup-trigger, .choice-toggle),
-        .ui-calendar-navigation > button:not(.ui-calendar-heading)
-      ) {
-      --ui-action-hover-shadow: 0 0 transparent;
-    }
-    :scope
-      :is(
-        button.ui-disclosure-trigger:not(.popup-trigger, .choice-toggle),
-        .ui-calendar-navigation > button:not(.ui-calendar-heading)
-      ):not(:disabled, [aria-disabled='true'], [data-disabled]):hover
-      svg {
-      filter: var(--ui-laser-icon-shadow, var(--_ui-laser-icon-shadow));
-    }
     :scope .ui-calendar td button {
       --ui-laser-control-glow: none;
       --ui-control-border: transparent;
@@ -335,8 +309,7 @@
     /* Navigation has a frameless resting face. */
     :scope
       :is(
-        .ui-dashboard-menu > :is(a, .ui-button),
-        .ui-sidebar-context-options .ui-button,
+        .ui-dashboard-menu > .ui-button:not(a[href]),
         .ui-sidebar-context-parent
       ) {
       --ui-laser-control-glow: none;
@@ -348,7 +321,7 @@
     }
   }
   @media (forced-colors: active) {
-    :scope :is(.ui-field-group, .ui-field-set, form > header.ui-card) {
+    :scope :is(.ui-field-set, form > header.ui-card) {
       border: var(--ui-border-width) solid CanvasText;
     }
     :scope * {
@@ -370,7 +343,7 @@
       > summary[data-indicator-placement='start']
       + .ui-collapsible-content {
       --_ui-guide-center: calc(
-        var(--ui-cell-padding-x, 8px) + var(--ui-disclosure-width, 8px) / 2
+        var(--ui-cell-padding-x, 8px) + var(--ui-disclosure-width, 10.5px) / 2
       );
     }
     :scope .ui-section > .ui-collapsible-content {
@@ -403,18 +376,9 @@
           2 - var(--ui-border-width)
       );
     }
-    :scope .ui-tree-item[aria-level]:not([aria-level='1']) {
-      --_ui-guide-center: calc(
-        var(--_ui-tree-row-inset) - var(--ui-tree-indent, 20px) +
-          var(--ui-tree-toggle-size, 24px) / 2
-      );
-    }
     :scope
-      :is(
-        .ui-collapsible[open]:not(.table-control-section)
-          > .ui-collapsible-content,
-        .ui-tree-item[aria-level]:not([aria-level='1'])
-      ) {
+      .ui-collapsible[open]:not(.table-control-section)
+      > .ui-collapsible-content {
       position: relative;
 
       &::before {

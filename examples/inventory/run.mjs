@@ -24,7 +24,10 @@ try {
     title: 'Inventory',
   })
   const url = (path) => new URL(path, server.url).href
-  browser = await chromium.launch({ timeout: 8000 })
+  browser = await chromium.launch({
+    timeout: 8000,
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+  })
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
     colorScheme: 'light',
@@ -44,6 +47,7 @@ try {
   const column = (id) => page.locator(`main th[data-column-header="${id}"]`)
   const columns = page.locator('main th[data-column-header]')
   const filters = page.getByRole('region', { name: 'Column filters' })
+  const search = page.getByRole('searchbox', { name: 'Search all columns' })
   const preset = page.locator('.gallery-shell')
   const toolbar = page.locator('main .table-workspace-header')
   const header = page.locator('.ui-dashboard-header')
@@ -51,10 +55,8 @@ try {
   const panel = main.getByRole('tabpanel')
   const tab = (name) => main.getByRole('tab', { name, exact: true })
   const sidebar = page.getByRole('navigation', { name: 'Inventory navigation' })
-  const breadcrumbs = page.getByRole('navigation', {
-    name: 'Inventory location',
-  })
-  const current = breadcrumbs.getByRole('heading', { level: 1 })
+  const current = header.getByRole('heading', { level: 1 })
+  const accountMenu = (account) => button(`Account menu for ${account}`, header)
   const commands = [
     'Open inventory',
     'Adjust',
@@ -139,7 +141,7 @@ try {
   // Every required posting field shares one message anatomy and one timing.
   const required = {
     Reason: 'Select a reason.',
-    'Business time': 'Enter a business time.',
+    'Transaction date': 'Enter a transaction date.',
   }
   const actionErrors = {
     Adjust: { 'Target quantity': 'Enter a target quantity.' },
@@ -208,6 +210,40 @@ try {
     )
   }
   async function expectPostErrors(drawer, title) {
+    const outlines = () =>
+      drawer.locator('form').evaluate((form) =>
+        Object.fromEntries(
+          Array.from(form.querySelectorAll('.ui-field[data-generator-field]'))
+            .map((field) => {
+              const frame = field.querySelector(
+                '[data-ui-control-surface], .popup-trigger',
+              )
+              if (!frame) return []
+              const style = getComputedStyle(frame)
+              return [
+                field.dataset.generatorField,
+                {
+                  invalid: field.hasAttribute('data-invalid'),
+                  widths: [
+                    style.borderTopWidth,
+                    style.borderRightWidth,
+                    style.borderBottomWidth,
+                    style.borderLeftWidth,
+                  ],
+                  colors: [
+                    style.borderTopColor,
+                    style.borderRightColor,
+                    style.borderBottomColor,
+                    style.borderLeftColor,
+                  ],
+                  shadow: style.boxShadow,
+                },
+              ]
+            })
+            .filter(([key]) => key),
+        ),
+      )
+    const before = await outlines()
     await button('Post', drawer.locator('.ui-form-actions')).click()
     const expected = { ...required, ...actionErrors[title] }
     await expect
@@ -227,6 +263,147 @@ try {
     )
     assert.equal(posted.alerts, 0, `${title} shows no form-level error`)
     await expect(choiceControl(drawer, { name: 'Reason' })).toBeFocused()
+    const after = await outlines()
+    for (const [key, { invalid, widths, colors, shadow }] of Object.entries(
+      after,
+    )) {
+      if (!invalid) continue
+      const name = `${title} ${key}`
+      assert.deepEqual(
+        widths,
+        before[key].widths,
+        `${name} keeps its border widths`,
+      )
+      assert.equal(new Set(widths).size, 1, `${name} has equal border widths`)
+      assert.ok(parseFloat(widths[0]) > 0, `${name} has a visible outline`)
+      assert.equal(new Set(colors).size, 1, `${name} has one border color`)
+      if (!before[key].invalid) {
+        assert.notDeepEqual(
+          colors,
+          before[key].colors,
+          `${name} changes border color`,
+        )
+      }
+      assert.doesNotMatch(
+        shadow,
+        /-\d+(?:\.\d+)?px[^,]*inset/,
+        `${name} has no bottom bar`,
+      )
+    }
+  }
+  async function expectStablePostingHover(drawer, appearance) {
+    const controls = drawer.locator(
+      'button:visible, input:visible, select:visible, textarea:visible, [role="combobox"]:visible',
+    )
+    const monitor = await drawer.evaluateHandle((sheet) => {
+      const panel = sheet.querySelector(
+        '[data-slot="tabs-content"]:not([hidden])',
+      )
+      const sizes = () =>
+        [sheet, panel].map((element) => [
+          element.scrollHeight,
+          element.clientHeight,
+          element.scrollWidth,
+          element.clientWidth,
+        ])
+      const frames = () => new Promise(requestAnimationFrame)
+      const shifts = []
+      const collect = (entries) => {
+        for (const entry of entries) {
+          if (entry.sources.some(({ node }) => node && sheet.contains(node)))
+            shifts.push(entry.value)
+        }
+      }
+      const observer = new PerformanceObserver((list) =>
+        collect(list.getEntries()),
+      )
+      observer.observe({ type: 'layout-shift' })
+      let frame
+      let samples
+      const sample = () => {
+        samples.push(sizes())
+        frame = requestAnimationFrame(sample)
+      }
+      return {
+        async start() {
+          await frames()
+          await frames()
+          observer.takeRecords()
+          shifts.length = 0
+          samples = []
+          sample()
+        },
+        async finish() {
+          for (let index = 0; index < 8; index++) await frames()
+          cancelAnimationFrame(frame)
+          collect(observer.takeRecords())
+          return { samples, shifts }
+        },
+        dispose() {
+          cancelAnimationFrame(frame)
+          observer.disconnect()
+        },
+      }
+    })
+    try {
+      for (const [index, control] of (await controls.all()).entries()) {
+        await page.mouse.move(0, 0)
+        await control.scrollIntoViewIfNeeded()
+        await monitor.evaluate((monitor) => monitor.start())
+        await control.hover()
+        const { samples, shifts } = await monitor.evaluate((monitor) =>
+          monitor.finish(),
+        )
+        const name = await control.evaluate(
+          (element) =>
+            element.getAttribute('aria-label') ||
+            element.id ||
+            element.textContent.trim(),
+        )
+        const label = `${appearance}, control ${index + 1} (${name})`
+        for (const sizes of samples)
+          assert.deepEqual(sizes, samples[0], `${label} keeps its scroll sizes`)
+        assert.deepEqual(shifts, [], `${label} causes no drawer layout shift`)
+      }
+    } finally {
+      await monitor.evaluate((monitor) => monitor.dispose())
+      await monitor.dispose()
+    }
+  }
+  async function expectOpenInventoryFields(drawer, hoverAppearance) {
+    const lines = drawer.getByRole('group', { name: 'Lines', exact: true })
+    const first = lines.getByRole('group', { name: '1', exact: true })
+    const add = button('Add line', lines)
+    await expect(lines).toHaveCSS('border-top-width', '0px')
+    await expect(lines).toHaveCSS('padding-inline-start', '0px')
+    await expect(first.locator('.ui-field-group-title')).toHaveText('1')
+    const date = drawer.getByRole('textbox', {
+      name: 'Transaction date',
+      exact: true,
+    })
+    const zone = date
+      .locator('..')
+      .getByText('America/New_York', { exact: true })
+    await expect(zone).toBeVisible()
+    await expect(date).toHaveAccessibleDescription(/America\/New_York/)
+
+    if (hoverAppearance) await add.click()
+    else await add.press('Enter')
+    const second = lines.getByRole('group', { name: '2', exact: true })
+    await expect(
+      second.getByRole('combobox', { name: 'Item', exact: true }),
+    ).toBeFocused()
+    const remove = button('Remove line', second)
+    await expect(remove).toHaveAttribute('title', 'Remove line')
+    await expect(remove).toHaveText('')
+    await expect(remove.locator('svg')).toBeVisible()
+    await expect(
+      remove.locator('..').locator('.ui-field-group-title'),
+    ).toHaveText('2')
+    if (hoverAppearance) await expectStablePostingHover(drawer, hoverAppearance)
+    await remove.press('Space')
+    await expect(second).toHaveCount(0)
+    await expect(add).toBeFocused()
   }
   async function cancelPosting(command, title = command, scope = toolbar) {
     const trigger = button(command, scope)
@@ -275,6 +452,7 @@ try {
   )
   await loadPage(page, url('/'), {
     report,
+    timeout: 12_000,
     ready: () => expect(button('Sign in to demo')).toBeVisible(),
   })
   assert.deepEqual(deferredModules, [])
@@ -349,6 +527,7 @@ try {
   await sortInventory.click()
   await expect(rows().first()).toContainText('INV-1028')
   await openTableControls()
+  await expect(search).toBeInViewport({ ratio: 1 })
   await chooseReference('Facility', 'WH02', 'WH02 · South warehouse')
   await expect(rows().first()).toContainText('INV-1028')
   await button('Refresh results').click()
@@ -361,7 +540,6 @@ try {
   await button('Refresh results').click()
   await expect(rows().first()).toContainText('Mounting bracket')
   await button('Remove BRK-240 · Mounting bracket').click()
-  const search = page.getByRole('searchbox', { name: 'Search all columns' })
   await search.fill('Mounting brack')
   await button('Refresh results').click()
   await expect(rows().first()).toContainText('Mounting bracket')
@@ -419,6 +597,16 @@ try {
     throw new Error('Record actions must sit above the Identity section')
   for (const command of ['Adjust', 'Move', 'Status change', 'Split'])
     await cancelPosting(command, command, recordActions)
+  const recordMerge = button('Merge', recordActions)
+  await recordMerge.click()
+  const recordMergeSheet = sheet('Merge')
+  await expectPostingForm(recordMergeSheet, 'Merge')
+  await expect(
+    choiceControl(recordMergeSheet, { name: 'Inventory to add' }),
+  ).toBeVisible()
+  await button('Cancel', recordMergeSheet).click()
+  await expect(recordMergeSheet).toHaveCount(0)
+  await expect(recordMerge).toBeFocused()
   await tab('Details').press('ArrowRight')
   await expect(tab('History')).toBeFocused()
   await expectWorkspace('History', 'Inventory changes')
@@ -427,6 +615,20 @@ try {
   await link('Open TX-1001').click()
   await expect(current).toHaveText('Transaction TX-1001')
   await expect(current).toBeFocused()
+  const breadcrumb = header.getByRole('navigation', {
+    name: 'Inventory location',
+  })
+  await expect(breadcrumb.locator('li > :not([aria-hidden])')).toHaveText([
+    'Ridgeway Manufacturing',
+    'Warehouse inventory',
+    'Transactions',
+    'Transaction TX-1001',
+  ])
+  await expect(breadcrumb.locator('button, [aria-haspopup]')).toHaveCount(0)
+  await expect(link('Transactions', breadcrumb)).toHaveAttribute(
+    'href',
+    '/transactions',
+  )
   await expectWorkspace('Effects', 'Inventory effects')
   await expectNoCommands(toolbar)
   await expectNoCommands(header)
@@ -498,13 +700,11 @@ try {
     'data-column-header',
     'inventory',
   )
-  await page
-    .getByRole('searchbox', { name: 'Search all columns' })
-    .fill('INV-1004')
+  await search.fill('INV-1004')
   await button('Refresh results', toolbar).click()
   await expect(rows()).toHaveCount(1)
   await expect(rows().first()).toContainText('INV-1004')
-  await page.getByRole('searchbox', { name: 'Search all columns' }).clear()
+  await search.clear()
   await button('Refresh results', toolbar).click()
   await link('Open INV-1001', page.getByRole('main')).click()
   await expectWorkspace('History', 'Inventory changes')
@@ -559,9 +759,12 @@ try {
     'PASS Record and transaction tabs, full workspaces, posting drawers, table controls, and trace',
   )
 
-  await link('Inventory', breadcrumbs).click()
+  await link('Inventory', header).click()
   await button('Open inventory', toolbar).click()
   const posting = sheet('Open inventory')
+  await expect(posting).toHaveAccessibleDescription(
+    'Enter one inventory record per line.',
+  )
   await expectPostingForm(posting, 'Open inventory')
   await expectNoErrors(posting, 'Open inventory')
   // Leaving a required field shows only that field's error.
@@ -573,19 +776,40 @@ try {
     .toEqual(['Reason'])
   await expectPostErrors(posting, 'Open inventory')
   await selectValue(choiceControl(posting, { name: 'Reason' }), 'Cycle count')
-  const businessTime = posting.getByRole('textbox', {
-    name: 'Business time',
+  const transactionDate = posting.getByRole('textbox', {
+    name: 'Transaction date',
     exact: true,
   })
-  await businessTime.fill('2026-12-10 09:30')
-  await businessTime.press('Tab')
+  await transactionDate.fill('2026-12-10 09:30')
+  await transactionDate.press('Tab')
   const picker = (name) => posting.getByRole('combobox', { name, exact: true })
-  await picker('Item').fill('RS')
-  await expect(page.getByText('Type 3 or more characters')).toBeVisible()
-  await picker('Item').fill('RSN')
-  await option('RSN-300 · Nylon resin').click()
-  await picker('Location').fill('B01')
+  const suggestions = (name) =>
+    posting
+      .locator('[data-slot="reference-select"]')
+      .filter({ has: page.getByRole('combobox', { name, exact: true }) })
+      .getByRole('button', { name: /Show suggestions/ })
+  const item = picker('Item')
+  const location = picker('Location')
+  const resin = option('RSN-300 · Nylon resin')
+  await expect(item).toHaveValue('')
+  await suggestions('Item').click()
+  await option('BRK-200 · Angle bracket').click()
+  await expect(item).toHaveValue('BRK-200 · Angle bracket')
+  await expect(item).toHaveAttribute('aria-expanded', 'false')
+
+  await suggestions('Item').click()
+  await expect(item).toHaveAttribute('aria-expanded', 'true')
+  await expect(resin).toBeVisible()
+  await item.fill('RSN')
+  await expect(option('RSN-340 · Epoxy resin')).toBeVisible()
+  await expect(option('BRK-200 · Angle bracket')).toHaveCount(0)
+  await resin.click()
+  await expect(item).toHaveValue('RSN-300 · Nylon resin')
+
+  await expect(location).toHaveValue('')
+  await suggestions('Location').click()
   await option('B01 · WH01').click()
+  await expect(location).toHaveValue('B01 · WH01')
   await posting
     .getByRole('textbox', { name: 'Quantity', exact: true })
     .fill('12.125')
@@ -625,19 +849,15 @@ try {
     'Morgan Lee',
   )
   await openTableControls()
-  await expect(
-    page.getByRole('searchbox', { name: 'Search all columns' }),
-  ).toBeVisible()
+  await expect(search).toBeInViewport({ ratio: 1 })
   await link('Inventory', sidebar).click()
   await page.setViewportSize({ width: 320, height: 720 })
   await expect(button('Menu', header)).toBeVisible()
   const headerFits = () =>
     header.evaluate((element) => {
       const header = element.getBoundingClientRect()
-      const items = element.querySelectorAll('.ui-breadcrumbs-item')
-      const fontSizes = new Set()
-      for (const item of items) {
-        fontSizes.add(getComputedStyle(item.lastElementChild).fontSize)
+      for (const item of element.querySelectorAll('button, a, h1')) {
+        if (item.getClientRects().length === 0) continue
         const bounds = item.getBoundingClientRect()
         if (
           bounds.left < header.left ||
@@ -647,9 +867,7 @@ try {
         )
           return false
       }
-      return (
-        fontSizes.size === 1 && element.scrollHeight === element.clientHeight
-      )
+      return element.scrollHeight === element.clientHeight
     })
   await expect.poll(headerFits).toBe(true)
   await link('Open INV-1001').click()
@@ -665,13 +883,59 @@ try {
   await expect(current).toBeFocused()
   await page.setViewportSize({ width: 1440, height: 900 })
   await button('Appearance', header).click()
+  for (const theme of ['default', 'vanilla', 'laser', 'clean', 'clean-alt']) {
+    await selectValue(choiceControl(page, { name: 'Theme' }), theme)
+    await expect(preset).toHaveAttribute('data-ui-preset', theme)
+    for (const mode of ['Light', 'Dark']) {
+      await button(`${mode} surfaces`).click()
+      await expect(preset).toHaveAttribute('data-ui-mode', mode.toLowerCase())
+      await button('Open inventory', toolbar).click()
+      const drawer = sheet('Open inventory')
+      await expectOpenInventoryFields(
+        drawer,
+        theme === 'default' || theme === 'clean-alt'
+          ? `${theme} ${mode}`
+          : undefined,
+      )
+      await expectPostErrors(drawer, 'Open inventory')
+      await button('Cancel', drawer).click()
+      await expect(drawer).toHaveCount(0)
+      if (theme === 'default' && mode === 'Light') {
+        // At this size, excess ring paint can make both scrollbars appear.
+        const viewport = page.viewportSize()
+        await page.setViewportSize({ width: 660, height: 915 })
+        await button('Open inventory', toolbar).click()
+        await drawer
+          .getByRole('tabpanel', { name: 'Edit' })
+          .evaluate((panel) => {
+            panel.style.setProperty('--ui-layout-inset', '0px')
+          })
+        await expectOpenInventoryFields(
+          drawer,
+          'Sketchy with zero layout inset',
+        )
+        await button('Cancel', drawer).click()
+        await expect(drawer).toHaveCount(0)
+        await page.setViewportSize(viewport)
+      }
+    }
+  }
+  console.log(
+    'PASS Posting drawer hover keeps the scroll sizes and layout stable',
+  )
+  await button('Light surfaces').click()
   for (const theme of ['default', 'vanilla', 'laser', 'clean']) {
     await selectValue(choiceControl(page, { name: 'Theme' }), theme)
     await expect(preset).toHaveAttribute('data-ui-preset', theme)
+    await link('Transactions', sidebar).click()
+    await openTableControls()
+    await expect(search).toBeInViewport({ ratio: 1 })
+    await link('Inventory', sidebar).click()
     await expect(link('Open INV-1029')).toBeVisible()
     // Fields on one row share one height and border, and numbers align at the end.
     await button('Table controls', toolbar).click()
     await expect(filters).toBeVisible()
+    await expect(search).toBeInViewport({ ratio: 1 })
     assert.deepEqual(await fieldRowProblems(filters), [], `${theme} filters`)
     await button('Table controls', toolbar).click()
     await expect(filters).toBeHidden()
@@ -692,8 +956,19 @@ try {
     await select.press('Space')
     await expect(select).not.toBeChecked()
   }
-  await button('View as Morgan Lee').click()
+  await expect(header.getByRole('button').last()).toHaveAccessibleName(
+    'Account menu for Morgan Lee',
+  )
+  await accountMenu('Morgan Lee').press('Enter')
   await page.getByRole('menuitemradio', { name: /Restricted viewer/ }).click()
+  await expect(accountMenu('Jamie Park')).toBeFocused()
+  await accountMenu('Jamie Park').press('Enter')
+  await expect(
+    page
+      .getByRole('menuitemradio', { name: /Restricted viewer/, checked: true })
+      .locator('[data-slot="dropdown-menu-item-indicator"] svg'),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(
     page.getByText('You do not have access to inventory.'),
   ).toBeVisible()

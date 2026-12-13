@@ -32,7 +32,7 @@
     },
     "core/src/combobox/combobox-base.tsx": {
       "upstreamSha256": "1cf60d1d356afbe4e6f5789c03c27db525e42ac8dcf72cb53515d56d0cc1a6a1",
-      "localSha256": "fe8b5168a4dfba2defc506a4fc1254273d88fb80432265f1b744a9800d1be709"
+      "localSha256": "fec67950920f4f4f39697231fe98886f2e03560c0cd365e0f92b3e6a81c5e3d4"
     },
     "core/src/combobox/combobox-content.tsx": {
       "upstreamSha256": "7545e2833b0ee4267c6636048ebf904c6a749dbce09e0ee5689908cdd69d13f2",
@@ -352,7 +352,7 @@
     },
     "core/src/select/select-base.tsx": {
       "upstreamSha256": "5befca4150f109a93c0b3ae797af1cc33244050898eda98b1e0c485ef4eab438",
-      "localSha256": "6d5885d3744dbf99310ff5d9b4d9c7ec1a03595964f121e246694990ad683e7f"
+      "localSha256": "47b0cfdfefa816248d85e1e01f32ca4ea1411de89d7fcb0f12fb04dd0ada0199"
     },
     "core/src/select/select-content.tsx": {
       "upstreamSha256": "3f326cea504eaa1ff223df8783b55d556cb031c30a4c32d4f74abde759d39aaf",
@@ -898,6 +898,14 @@
     }
   },
   "repairs": {
+    "shared-choice-option-mapping": {
+      "sources": [
+        "core/src/combobox/combobox-base.tsx",
+        "core/src/select/select-base.tsx"
+      ],
+      "change": "Share option key and accepted value mapping in internal/controls/choiceOptionMapping.ts.",
+      "reason": "wfe-w2y.152"
+    },
     "choice-close-focus": {
       "sources": [
         "core/src/combobox/combobox-base.tsx",

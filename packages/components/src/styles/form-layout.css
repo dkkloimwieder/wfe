@@ -36,15 +36,29 @@
   grid-column: 1 / -1;
 }
 :where([data-ui]) .ui-field-group {
+  margin: 0;
+  min-inline-size: 0;
+}
+:where([data-ui]) .ui-field-group:where(:not(.ui-field-set)) {
+  padding: 0;
+  border: 0;
+}
+:where([data-ui]) .ui-field-group.ui-field-set {
   background: var(--ui-surface, #fcfcfd);
+}
+:where([data-ui]) .ui-field-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-gap, 8px);
+  margin-block-end: var(--ui-field-gap, var(--ui-gap, 8px));
 }
 :where([data-ui]) .ui-field-group-title {
   font-size: var(--ui-heading-font-size, var(--ui-font-size, 12px));
   line-height: var(--ui-heading-line-height, var(--ui-line-height, 1.625));
   font-weight: var(--ui-heading-weight, 500);
-  margin-block-end: var(--ui-field-gap, var(--ui-gap, 8px));
 }
-:where([data-ui]) .ui-field-group:has(> .ui-help) > .ui-field-group-title {
+:where([data-ui]) .ui-field-group:has(> .ui-help) > .ui-field-group-header {
   margin-block-end: var(--ui-gap, 8px);
 }
 :where([data-ui]) .ui-field-group > .ui-help {
@@ -77,11 +91,8 @@
   gap: var(--ui-gap, 8px);
 }
 
-:where([data-ui]).ui-form-repeat {
+:where([data-ui]).ui-form-repeat[data-layout='compact'] {
   container: ui-form-repeat / inline-size;
-}
-:where([data-ui]).ui-form-repeat:has(.ui-form-repeat-remove) {
-  --_ui-repeat-remove-track: [remove] minmax(0, 8rem);
 }
 :where([data-ui]) .ui-form-repeat-header {
   display: none;
@@ -95,9 +106,6 @@
     padding: 0;
     border: 0;
   }
-  :where([data-ui]) .ui-form-repeat-row > .ui-field-group-title {
-    display: none;
-  }
   :where([data-ui]) .ui-form-repeat-row > .ui-form-layout {
     container: none;
   }
@@ -110,9 +118,10 @@
       .ui-form-repeat-header,
       .ui-form-repeat-row > .ui-form-layout > .ui-form-grid
     ) {
-    grid-template-columns:
-      repeat(var(--_ui-repeat-field-count), minmax(0, 1fr))
-      var(--_ui-repeat-remove-track,);
+    grid-template-columns: repeat(
+      var(--_ui-repeat-field-count),
+      minmax(0, 1fr)
+    );
     column-gap: var(--ui-field-gap, var(--ui-gap, 8px));
     overflow-wrap: anywhere;
   }
@@ -187,12 +196,6 @@
       & > .ui-date-picker > .ui-field-error {
         grid-row: control-error;
       }
-    }
-    & > .ui-form-repeat-remove {
-      grid-column: remove;
-      grid-row: control;
-      align-self: center;
-      justify-content: end;
     }
     & > .ui-field-error {
       grid-row: row-error;

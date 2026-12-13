@@ -93,6 +93,7 @@ body[data-gallery-page] {
 .gallery-stage:is(
   [data-example='table'],
   [data-example='table-load-more'],
+  [data-example='table-many-columns'],
   [data-example='subtables'],
   [data-example='pagination'],
   [data-example='column-controls']
@@ -102,6 +103,10 @@ body[data-gallery-page] {
 .gallery-example-host > .gallery-preview[data-gallery-fill] {
   height: 100%;
   min-height: 0;
+}
+.gallery-stage[data-example='event-calendar'] .event-calendar-example {
+  /* Keep the calendar usable when the controls above it wrap. */
+  grid-template-rows: auto minmax(max(38rem, calc(100dvh - 14rem)), 1fr);
 }
 .gallery-example-host .gallery-table,
 .gallery-example-host .gallery-example-fill {

@@ -158,13 +158,51 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
             ),
           )
           .toBe('7px')
-        await expect(css).not.toHaveValue('')
+        const exported = await css.inputValue()
+        const freshThemes = await root.evaluate((source, exported) => {
+          const preset = source.getAttribute('data-ui-preset')
+          const otherPreset = preset === 'laser' ? 'default' : 'laser'
+          const scopes = [preset, otherPreset].map((value) => {
+            const theme = document.createElement('div')
+            theme.className = 'ui-theme'
+            theme.setAttribute('data-ui', '')
+            theme.setAttribute('data-ui-tokens', '')
+            theme.setAttribute('data-ui-preset', value)
+            const probe = document.createElement('button')
+            probe.style.borderRadius = 'var(--ui-radius)'
+            theme.append(probe)
+            document.body.append(theme)
+            return { theme, probe }
+          })
+          const read = () =>
+            scopes.map(({ theme, probe }) => ({
+              token: getComputedStyle(theme)
+                .getPropertyValue('--ui-radius')
+                .trim(),
+              radius: getComputedStyle(probe).borderTopLeftRadius,
+            }))
+          const style = document.createElement('style')
+          try {
+            const before = read()
+            style.textContent = exported
+            document.head.append(style)
+            return { before, after: read() }
+          } finally {
+            style.remove()
+            for (const { theme } of scopes) theme.remove()
+          }
+        }, exported)
+        assert.notEqual(freshThemes.before[0].radius, '7px')
+        assert.deepEqual(freshThemes.after, [
+          { token: '7px', radius: '7px' },
+          freshThemes.before[1],
+        ])
         await page
           .getByRole('button', { name: 'Copy changes as CSS', exact: true })
           .click()
         await expect
           .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-          .toBe(await css.inputValue())
+          .toBe(exported)
         await reset.click()
         await expect.poll(() => rootValue('--ui-radius')).toBe(original)
         await expect(input).toHaveValue(original)

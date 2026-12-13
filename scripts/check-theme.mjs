@@ -3,7 +3,6 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const styles = join(root, 'packages/components/src/styles')
 const source = join(root, 'packages/components/src')
 
 /** Style sheets that may name a preset. Everything else reads tokens only. */
@@ -48,6 +47,71 @@ export function collectFallbacks(files) {
   return tokens
 }
 
+const actionDecorationOverride =
+  /^(?:--ui-action-decoration-(?:transform|inset)|--_ui-action-decoration-opacity)\s*:/
+const disclosureColor = /^--_?ui-(?:disclosure|triangle)[\w-]*color\s*:/
+const disclosureSelector =
+  /\.(?:ui-disclosure-(?:indicator|arrow|chevron|decoration)|ui-choice-icon)\b/
+const disclosureTrigger =
+  /(?:^|[\s,])\.(?:ui-disclosure-trigger|ui-tree-toggle|sub-table-toggle|ui-dashboard-divider-toggle)(?![\w-])/
+const choiceRow =
+  /\.(?:popup-option|ui-menu-item|ui-command-option|ui-tree-item|ui-sidebar-link|ui-action-label)(?![\w-])|\[data-context-option\b|\[role\s*=\s*['"]?(?:option|menuitem(?:checkbox|radio)?|treeitem)\b|\[data-slot\s*\$?=\s*['"]?(?:(?:select|combobox|dropdown-menu|context-menu)-item\b|-item-label\b)|\.ui-dashboard-(?:navigation|menu)(?:\s*&)?(?:\s*>\s*|\s+)(?::is\(\s*)?a\b/
+const choicePaint =
+  /^(?:outline[\w-]*|border[\w-]*|background[\w-]*|box-shadow|text-shadow|text-decoration[\w-]*|filter|mask[\w-]*|--_?ui-(?:choice-row|choice-label|choice-selected|action-ring|action-decoration)[\w-]*)\s*:/
+const choicePaintSheets = new Set([
+  'packages/components/src/styles/states.css',
+  'packages/components/src/styles/decoration.css',
+])
+
+function inspectStateStyles(file, text) {
+  const name = file.split('/').pop()
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, (comment) =>
+    comment.replace(/[^\n]/g, ' '),
+  )
+  const problems = []
+  const selectors = []
+  for (const match of css.matchAll(/([^{};]*)([{};]|$)/g)) {
+    const [, fragment, end] = match
+    const rule = fragment.trim()
+    if (end === '{') {
+      selectors.push(rule)
+      continue
+    }
+    let owner
+    if (
+      !choicePaintSheets.has(file) &&
+      choicePaint.test(rule) &&
+      choiceRow.test(selectors.join(' '))
+    ) {
+      owner = 'states.css or decoration.css'
+    }
+    if (name !== 'decoration.css' && actionDecorationOverride.test(rule)) {
+      owner = 'decoration.css'
+    }
+    if (
+      name !== 'disclosure.css' &&
+      (disclosureColor.test(rule) ||
+        (/^(?:color|fill|stroke)\s*:/.test(rule) &&
+          (selectors.some((selector) => disclosureSelector.test(selector)) ||
+            disclosureTrigger.test(selectors.at(-1) ?? '') ||
+            (/^&(?::|\[)/.test(selectors.at(-1) ?? '') &&
+              selectors.some((selector) => disclosureTrigger.test(selector))))))
+    ) {
+      owner = 'disclosure.css'
+    }
+    if (owner) {
+      const offset = match.index + fragment.length - fragment.trimStart().length
+      problems.push({
+        kind: 'shared-state',
+        message: `${rule.split(':')[0].trim()} belongs in ${owner}`,
+        at: [`${file}:${css.slice(0, offset).split('\n').length}`],
+      })
+    }
+    if (end === '}') selectors.pop()
+  }
+  return problems
+}
+
 export function inspectTheme(files, scripts = []) {
   const problems = []
   for (const [token, values] of collectFallbacks(files)) {
@@ -59,6 +123,7 @@ export function inspectTheme(files, scripts = []) {
       })
   }
   for (const [file, text] of files) {
+    problems.push(...inspectStateStyles(file, text))
     text.split('\n').forEach((line, index) => {
       // Forced-color rules may need !important to win over author paint.
       if (/!important/.test(line) && !systemColorWord.test(line))
@@ -110,7 +175,7 @@ function read(directory, pattern) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const strict = process.argv.includes('--strict')
-  const problems = inspectTheme(read(styles, /\.css$/), read(source, /\.tsx?$/))
+  const problems = inspectTheme(read(source, /\.css$/), read(source, /\.tsx?$/))
   const counts = Object.groupBy(problems, ({ kind }) => kind)
   console.log(
     `Theme check: ${problems.length} findings (${

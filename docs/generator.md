@@ -423,7 +423,8 @@ Nested repeated groups are outside this contract.
 
 Set `layout: 'compact'` on the repeat description to put each row on one line in a wide container.
 FormView shows the field labels once as column headings. Each control keeps its own label for screen readers.
-Remove row appears at the end of the line when available. Add row appears below the list when available.
+Each row starts with its number and a Remove row icon button when removal is available.
+Add row appears below the list when available.
 Field and row errors appear below the controls.
 
 Below a container width of `36rem`, FormView uses the stacked layout with each field's label visible.

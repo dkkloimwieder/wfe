@@ -26,7 +26,7 @@ export const generatorMessages: Readonly<GeneratorMessages> = {
   addRow: 'Add row',
   removeRow: 'Remove row',
   removeRowLabel: (label, row) => `Remove ${label} row ${row}`,
-  repeatedRowTitle: (label, row) => `${label} ${row}`,
+  repeatedRowTitle: (_label, row) => String(row),
   rowHeader: 'Row',
   navigationLabel: 'Primary navigation',
   toggleLabel: 'Navigation',

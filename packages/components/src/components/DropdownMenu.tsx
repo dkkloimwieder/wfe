@@ -3,12 +3,13 @@ import type { LocalePreferences } from '../internal/locale'
 import { withSlot } from '../internal/withSlot'
 import { warnMixedControlProps } from '../internal/controlDiagnostics'
 import { Icon } from './Icon'
+import { PopupCaret } from './PopupCaret'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { buttonAttributes } from '../internal/buttonPresentation'
 import type { ButtonAppearanceProps } from '../internal/buttonPresentation'
 import * as Core from '../internal/controls/dropdown-menu'
 import { usePopupScope } from './popupScope'
-import { popupPortalFrame, popupRoot } from './popupPresentation'
+import { PopupRowLabel, popupPortalFrame, popupRoot } from './popupPresentation'
 import type { Component } from 'solid-js'
 import type { ValidComponent } from '@solidjs/web'
 import type { PolymorphicProps } from '../vendor/kobalte/core/src/polymorphic'
@@ -42,7 +43,10 @@ export function DropdownMenuTrigger<T extends ValidComponent = 'button'>(
       data-ui=""
       dir={props.dir ?? scope.reading.preferredDir()}
       ref={[scope.setTrigger, untrack(() => props.ref)]}
-    />
+    >
+      {props.children}
+      <PopupCaret automatic />
+    </Primitive>
   )
 }
 export type DropdownMenuContentProps<
@@ -97,7 +101,9 @@ export function DropdownMenuItem<T extends ValidComponent = 'div'>(
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
-    />
+    >
+      <PopupRowLabel>{props.children}</PopupRowLabel>
+    </Primitive>
   )
 }
 export type DropdownMenuCheckboxItemProps<
@@ -119,7 +125,9 @@ export function DropdownMenuCheckboxItem<T extends ValidComponent = 'div'>(
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
-    />
+    >
+      <PopupRowLabel>{props.children}</PopupRowLabel>
+    </Primitive>
   )
 }
 export type DropdownMenuRadioItemProps<
@@ -138,7 +146,9 @@ export function DropdownMenuRadioItem<
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
-    />
+    >
+      <PopupRowLabel>{props.children}</PopupRowLabel>
+    </Primitive>
   )
 }
 export type DropdownMenuSubTriggerProps<
@@ -155,7 +165,9 @@ export function DropdownMenuSubTrigger<T extends ValidComponent = 'div'>(
       {...props}
       data-ui=""
       class={styledClasses('ui-menu-item', props.class)}
-    />
+    >
+      <PopupRowLabel>{props.children}</PopupRowLabel>
+    </Primitive>
   )
 }
 export type DropdownMenuGroupLabelProps<
@@ -233,7 +245,7 @@ export function DropdownMenuIcon<T extends ValidComponent = 'span'>(
       {...props}
       class={styledClasses('ui-choice-icon', props.class)}
     >
-      {props.children ?? <Icon name="chevron-down" />}
+      <PopupCaret>{props.children ?? <Icon name="chevron-down" />}</PopupCaret>
     </Primitive>
   )
 }

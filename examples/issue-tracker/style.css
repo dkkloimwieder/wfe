@@ -12,3 +12,13 @@
   --tracker-type-task: var(--ui-text);
   --tracker-type-bug: var(--ui-error);
 }
+
+.tracker-board :is(.ui-kanban-column-header h2, .ui-kanban-item-title) {
+  text-transform: none;
+}
+
+.tracker-board-assignment {
+  flex-basis: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

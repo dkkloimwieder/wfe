@@ -40,10 +40,6 @@
       )
     );
   }
-  :scope .ui-sidebar-group-panel > summary:focus-visible,
-  :scope .ui-sidebar-group-panel .ui-dashboard-menu > a:focus-visible {
-    outline-offset: calc(-1 * var(--ui-focus-width, 1px));
-  }
   /* Links keep the sidebar edge and gap on every side. The text indent
      shows the hierarchy and lines up with the section title. */
   :scope .ui-sidebar-group .ui-collapsible-content {
@@ -57,10 +53,6 @@
   }
   :scope .ui-dashboard-menu {
     gap: var(--ui-navigation-gap, var(--_ui-sidebar-gap, 4px));
-  }
-  :scope .ui-dashboard-menu > a {
-    color: var(--_ui-menu-action-text, var(--ui-text));
-    border-color: transparent;
   }
   :scope .ui-sidebar-group .ui-dashboard-menu > a {
     padding-inline-start: calc(
@@ -78,18 +70,6 @@
   :scope .ui-sidebar-group[data-compact] > .ui-button {
     border-color: transparent;
     background: transparent;
-  }
-  :scope
-    .ui-collapsible
-    > summary[data-indicator-placement='end']
-    > .ui-disclosure-indicator {
-    transform: none;
-  }
-  :scope
-    .ui-collapsible[open]
-    > summary[data-indicator-placement='end']
-    > .ui-disclosure-indicator {
-    transform: rotate(90deg);
   }
   :scope :is(.table-workspace-header, .table-workspace-summary) {
     background: var(--ui-pane-surface);
@@ -113,7 +93,6 @@
 /* Embedded actions are frameless without decoration. */
 @scope ([data-ui-tokens]:not([data-ui-decoration])) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
-    :scope[data-ui-tokens] .sub-table-toggle:is(*, button),
     :scope[data-ui-tokens] .table-page-action:is(*, button),
     :scope[data-ui-tokens] [data-ui-action='header']:is(*, button),
     :scope[data-ui-tokens] .ui-sidebar-context-parent:is(*, button),
@@ -125,7 +104,6 @@
       border-color: transparent;
       border-radius: 0;
     }
-    :scope[data-ui-tokens] .sub-table-toggle:is(*, button),
     :scope[data-ui-tokens] .table-page-action:is(*, button),
     :scope[data-ui-tokens] [data-ui-action='header']:is(*, button),
     :scope[data-ui-tokens] .ui-calendar-navigation > button,
@@ -165,14 +143,7 @@
       );
       --_ui-outline-shadow: none;
       --_ui-outline-open-shadow: 0 0 transparent;
-      border: var(
-          --_ui-table-header-action-border-width,
-          var(
-            --_ui-flat-control-border-width,
-            var(--ui-control-border-width, var(--ui-border-width, 1px))
-          )
-        )
-        solid var(--_ui-outline-border);
+      --_ui-field-rest-outline: var(--_ui-outline-border);
       background-color: var(--_ui-field-surface);
       background-image: none;
       box-shadow: var(--_ui-outline-shadow);
@@ -183,8 +154,8 @@
         :has([aria-haspopup][aria-expanded='true'])
       ) {
         --_ui-outline-open-shadow: var(
-          --_ui-table-header-action-open-shadow,
-          var(--ui-inline-action-state-shadow, var(--ui-state-open-shadow))
+          --ui-inline-action-state-shadow,
+          var(--ui-state-open-shadow)
         );
         --_ui-outline-shadow: var(--_ui-outline-open-shadow);
 
@@ -234,32 +205,6 @@
         );
         box-shadow: var(--ui-state-readonly-shadow);
       }
-
-      &:is(
-        [aria-invalid='true'],
-        [data-invalid],
-        :has(
-          :is(
-            input,
-            select,
-            textarea,
-            [contenteditable],
-            [role='textbox'],
-            .ui-affix-trigger
-          )[aria-invalid='true']
-        )
-      ) {
-        --_ui-laser-glow-color: var(--ui-error);
-        --_ui-laser-glow-elevation: 0 0 transparent;
-        border-color: var(--ui-error);
-        box-shadow: var(
-          --ui-laser-glow,
-          var(
-            --_ui-laser-action-glow,
-            var(--ui-field-invalid-underline, var(--_ui-outline-shadow))
-          )
-        );
-      }
     }
 
     :scope .ui-input-group {
@@ -267,7 +212,7 @@
       gap: 0;
     }
 
-    /* Transparent parts let the frame paint through across the entire field. */
+    /* Let the frame own state shadows across the entire field. */
     :scope
       :is(
         .ui-control-frame[data-ui-control-surface],
@@ -277,60 +222,7 @@
       )
       > :is(input, select, textarea, button, .ui-button, .popup-trigger),
     :scope .ui-input-affix > .ui-select-field > .popup-trigger {
-      border: 0;
-      background: transparent;
       box-shadow: none;
-    }
-
-    /* The frame border is part of the control height, so a framed field
-       is as tall as a select or a value display in the same row. */
-    :scope
-      :is(
-        .ui-control-frame[data-ui-control-surface],
-        .ui-input-affix,
-        .choice-control,
-        .ui-input-group
-      ) {
-      --_ui-framed-control-height: calc(
-        var(--ui-control-height, 32px) - 2 *
-          var(
-            --_ui-table-header-action-border-width,
-            var(
-              --_ui-flat-control-border-width,
-              var(--ui-control-border-width, var(--ui-border-width, 1px))
-            )
-          )
-      );
-    }
-    :scope
-      :is(
-        .ui-control-frame[data-ui-control-surface],
-        .ui-input-affix,
-        .choice-control,
-        .ui-input-group
-      )
-      > * {
-      --ui-control-height: var(--_ui-framed-control-height);
-    }
-
-    :scope
-      :is(.ui-input-affix, .choice-control, .ui-input-group)
-      > :is(button, .ui-button):hover:not(
-        .ui-affix-trigger,
-        .popup-trigger,
-        :disabled,
-        [data-disabled],
-        [aria-disabled='true'],
-        [data-readonly]
-      ) {
-      background-image: var(--ui-menu-item-image, var(--ui-action-hover-fill));
-      box-shadow:
-        0 0 transparent,
-        var(
-          --ui-action-hover-shadow,
-          var(--ui-laser-glow, var(--_ui-laser-action-glow, 0 0 transparent))
-        ),
-        0 0 transparent;
     }
   }
 }

@@ -23,6 +23,8 @@ import { createNativeGrouping, createTableGroupView } from './engine/grouping'
 import {
   captureGroupAggregations,
   columnAggregateChoice,
+  isAggregateChoice,
+  nativeAggregations,
   normalizeGroupAggregations,
 } from './engine/aggregations'
 import { TableControlSection } from './TableControlSection'
@@ -39,6 +41,7 @@ import type {
   NativeColumnDef,
   NativeGroupAggregations,
   NativeAggregateChoice,
+  NativeAggregationFn,
   NativeTableOptions,
   Updater,
 } from './engine'
@@ -84,7 +87,15 @@ export function groupingControls<T, M>(
   })
 }
 
-export { nativeAggregations } from './engine/aggregations'
+export { nativeAggregations }
+
+type BuiltInAggregate = keyof typeof nativeAggregations
+const builtInAggregates = new Map<NativeAggregationFn, BuiltInAggregate>(
+  (Object.keys(nativeAggregations) as BuiltInAggregate[]).map((name) => [
+    nativeAggregations[name],
+    name,
+  ]),
+)
 
 function resolveGroupColumns<C extends { id: string }>(
   grouping: readonly string[],
@@ -149,7 +160,7 @@ type GroupColumn = {
   id: string
   columnDef?: Pick<
     NativeColumnDef<unknown>,
-    'id' | 'aggregation' | 'aggregationFn'
+    'id' | 'aggregation' | 'aggregationFn' | 'aggregationLabel'
   >
 }
 
@@ -267,10 +278,29 @@ function TableGroup<C extends GroupColumn>(props: {
                 )
               )
             }
-            const hasSummary = () =>
-              choice()
-                ? choice() !== 'none'
+            const hasSummary = () => {
+              const selected = choice()
+              return selected
+                ? selected !== 'none'
                 : Boolean(cell.column.columnDef?.aggregationFn)
+            }
+            const aggregateLabel = () => {
+              const selected = choice()
+              if (selected)
+                return selected === 'none'
+                  ? undefined
+                  : messages.groupAggregateLabel(selected)
+              const column = cell.column.columnDef
+              const compute = column?.aggregationFn
+              if (!compute) return undefined
+              const label = column.aggregationLabel
+              if (label !== undefined) return label
+              const name = builtInAggregates.get(compute)
+              if (!name) return undefined
+              return isAggregateChoice(name)
+                ? messages.groupAggregateLabel(name)
+                : messages.groupFixedAggregateLabel(name)
+            }
             const value = () => (hasSummary() ? cell.getValue() : undefined)
             return (
               <td
@@ -282,11 +312,18 @@ function TableGroup<C extends GroupColumn>(props: {
                 )}
               >
                 <Show when={hasSummary()}>
-                  <span
-                    class="group-summary"
-                    data-group-summary={cell.column.id}
-                  >
-                    {formatAggregate(value(), cell.column, choice())}
+                  <span class="group-summary-content">
+                    <Show when={aggregateLabel()}>
+                      {(label) => (
+                        <span class="group-summary-label">{label()} </span>
+                      )}
+                    </Show>
+                    <span
+                      class="group-summary"
+                      data-group-summary={cell.column.id}
+                    >
+                      {formatAggregate(value(), cell.column, choice())}
+                    </span>
                   </span>
                 </Show>
               </td>

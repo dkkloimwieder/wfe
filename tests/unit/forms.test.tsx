@@ -190,6 +190,53 @@ test('FormGrid keeps its field group named, described and disabled', () => {
   )
 })
 
+test('adding a read-only row focuses its Remove button', async () => {
+  const initial = { adjustments: [] as { id: string; reason: string }[] }
+  const description = {
+    id: 'adjustments',
+    fields: [
+      {
+        field: 'adjustments',
+        control: 'repeat',
+        label: 'Adjustments',
+        fields: [{ field: 'reason', control: 'text' }],
+      },
+    ],
+    submit: { id: 'save' },
+  } as const satisfies FormDescription<typeof initial>
+  const [values, setValues] = createSignal(initial)
+  const h = render(() => {
+    const form = createForm({
+      values,
+      defaults: () => initial,
+      onValuesChange: setValues,
+      validate: () => ({}),
+      onSubmit: () => ({ ok: true }),
+    })
+    return (
+      <FormView
+        description={description}
+        bindings={{
+          form,
+          repeated: {
+            adjustments: {
+              rowKey: (row) => row.id,
+              createRow: () => ({ id: 'credit', reason: 'Credit' }),
+              readOnly: () => true,
+            },
+          },
+        }}
+      />
+    )
+  })
+  const add = h.getByRole('button', { name: 'Add row' })
+  add.focus()
+  fireEvent.click(add)
+  flush()
+  const remove = h.getByRole('button', { name: 'Remove Adjustments row 1' })
+  await waitFor(() => expect(document.activeElement).toBe(remove))
+})
+
 describe('generator formats', () => {
   beforeEach(() =>
     vi.stubGlobal('matchMedia', () => ({

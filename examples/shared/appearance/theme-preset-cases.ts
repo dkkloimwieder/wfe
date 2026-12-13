@@ -1,8 +1,8 @@
 /** Presets covered by the Node browser runners, which can run from source. */
 export const reviewPresetIds = ['default', 'vanilla', 'laser', 'clean'] as const
 
-/** Exercise each preset and both viewport sizes for theme-independent behavior. */
-export const reviewPresetSchemes = reviewPresetIds.map((preset, index) => ({
-  preset,
-  scheme: index % 2 === 0 ? 1 : 2,
-}))
+/** The gate samples one scheme and viewport per preset. Full runs cover both. */
+const gate = process.argv.includes('--gate')
+export const reviewPresetSchemes = reviewPresetIds.flatMap((preset, index) =>
+  (gate ? [(index % 2) + 1] : [1, 2]).map((scheme) => ({ preset, scheme })),
+)

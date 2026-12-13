@@ -83,7 +83,7 @@ export async function eventCalendarCases({
             const locked = review.locator('[data-event-id="rollout"]:visible')
             await expect(calendar).toBeVisible()
             await expectLabelFits(
-              calendar.locator('.ui-gantt-bar-label[data-value]'),
+              calendar.locator('.ui-event-calendar-event-label[data-value]'),
             )
             const face = await style(calendar)
             expect(new Set(face.color).size).toBe(1)
@@ -314,9 +314,18 @@ export async function eventCalendarCases({
         ).toBeLessThanOrEqual(390)
         const next = grid.locator('button[data-date="2026-11-13"]')
         await expect(
-          next.locator('.ui-event-calendar-dots > span').first(),
+          next
+            .locator('xpath=..')
+            .locator('.ui-event-calendar-dots > span')
+            .first(),
         ).toBeVisible()
         await next.tap()
+        const dayEvents = page.getByRole('dialog', {
+          name: 'Friday, November 13, 2026',
+        })
+        await expect(dayEvents).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(dayEvents).toBeHidden()
         await expect(
           next.locator('xpath=ancestor::*[@role="gridcell"]'),
         ).toHaveAttribute('aria-selected', 'true')
@@ -956,7 +965,7 @@ export async function eventCalendarCases({
             for (const event of await short.all()) {
               const box = await event.boundingBox()
               const label = await event
-                .locator('.ui-gantt-bar-label')
+                .locator('.ui-event-calendar-event-label')
                 .boundingBox()
               expect(label.x).toBeGreaterThanOrEqual(box.x)
               expect(label.x + label.width).toBeLessThanOrEqual(
@@ -1328,6 +1337,9 @@ export async function eventCalendarCases({
         reviewPage(async (page) => {
           const review = await open(page, false, preset)
           await recipe(page, review, 'Edit the schedule')
+          await expect(
+            editHandle(review, 'Resize start', 'Release sign-off'),
+          ).toBeEnabled()
           const position = () =>
             calendarRoot(review).evaluate(
               (node) =>
@@ -1357,6 +1369,10 @@ export async function eventCalendarCases({
       reviewPage(async (page) => {
         const review = await open(page)
         await recipe(page, review, 'Edit the schedule')
+        // The resize handle enables when the lazy edit runtime is ready.
+        await expect(
+          editHandle(review, 'Resize start', 'Release sign-off'),
+        ).toBeEnabled()
         const pick = async (operation, label, key) => {
           await editHandle(review, operation, label).press('Space')
           await page.keyboard.press(key)
@@ -1417,6 +1433,9 @@ export async function eventCalendarCases({
       reviewPage(async (page) => {
         const review = await open(page)
         await recipe(page, review, 'Edit the schedule')
+        await expect(
+          editHandle(review, 'Resize start', 'Release sign-off'),
+        ).toBeEnabled()
         const coverage = eventFace(review, 'coverage')
         const initial = await coverage.getAttribute('aria-label')
         await expect(
@@ -1483,11 +1502,12 @@ export async function eventCalendarCases({
     await last.scrollIntoViewIfNeeded()
     const from = await first.boundingBox()
     const to = await last.boundingBox()
+    const x = (box) => box.x + box.width * (endpoint === 'edge' ? 0.25 : 0.5)
     const y = (box) =>
       endpoint === 'bottom' ? box.y + box.height - 2 : box.y + box.height / 2
-    await page.mouse.move(from.x + from.width / 2, y(from))
+    await page.mouse.move(x(from), y(from))
     await page.mouse.down()
-    await page.mouse.move(to.x + to.width / 2, y(to), { steps: 10 })
+    await page.mouse.move(x(to), y(to), { steps: 10 })
   }
 
   const selectionTools = (review) =>
@@ -1495,6 +1515,51 @@ export async function eventCalendarCases({
   const selectionResult = (review) => review.getByLabel('Selection result')
   const selectedCells = (review) =>
     calendarRoot(review).locator('[data-calendar-selected]')
+
+  await record(
+    'event-calendar: empty Month dates support keyboard and touch',
+    () =>
+      reviewPage(
+        async (page) => {
+          const review = await open(page, true)
+          const cell = (date) =>
+            calendarRoot(review).locator(`[data-calendar-day="${date}"]`)
+          for (const [key, date] of [
+            ['Enter', '2026-11-21'],
+            ['Space', '2026-11-22'],
+          ]) {
+            const empty = cell(date)
+            await expect(empty.getByRole('button')).toHaveCount(0)
+            await empty.press(key)
+            await expect(empty).toHaveAttribute('aria-selected', 'true')
+          }
+          await switchView(page, review, 'Day')
+          await expect(review.getByRole('grid')).toHaveAccessibleName(
+            'Sunday, November 22, 2026',
+          )
+
+          await recipe(page, review, 'Admin schedule')
+          await switchView(page, review, 'Month')
+          const empty = cell('2026-11-21')
+          await empty.tap()
+          await expect(selectionTools(review)).toBeVisible()
+          await expect(empty).toHaveAttribute('data-calendar-selected', '')
+          await expect(selectionResult(review)).toHaveAttribute(
+            'data-creation-requests',
+            '0',
+          )
+          const calendar = calendarRoot(review)
+          await calendar.getByRole('button', { name: 'Select range' }).click()
+          await calendar.getByRole('button', { name: 'Create event' }).click()
+          await expect(
+            page
+              .getByRole('dialog', { name: 'New event' })
+              .getByRole('textbox', { name: 'First day' }),
+          ).toHaveValue('2026-11-21')
+        },
+        { hasTouch: true },
+      ),
+  )
 
   for (const preset of reviewPresetIds) {
     for (const view of ['Month', 'Week', 'Day']) {
@@ -1517,7 +1582,9 @@ export async function eventCalendarCases({
               node.dir = direction
             }, dir)
             const month = (day) =>
-              root.locator(`button[data-date="2026-11-${day}"]`)
+              root.locator(
+                `[data-calendar-day="2026-11-${day}"] .ui-event-calendar-day-header`,
+              )
             const allDay = (day) =>
               root.locator(
                 `[data-slot="event-calendar-all-day"] [data-calendar-day="2026-11-${day}"]`,
@@ -1534,7 +1601,7 @@ export async function eventCalendarCases({
             await selectWithPointer(
               page,
               ...slots,
-              view === 'Week' ? 'bottom' : 'center',
+              view === 'Week' ? 'bottom' : view === 'Month' ? 'edge' : 'center',
             )
             await expect(selectedCells(review)).toHaveCount(2)
             await expect(selectionTools(review)).toHaveCount(0)

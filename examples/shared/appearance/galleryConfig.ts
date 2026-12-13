@@ -30,13 +30,17 @@ export const layersForPreset = (
 export const schemeForPreset = (preset: GalleryConfig['preset']) =>
   ({ monochrome: 0, light: 1, dark: 2 })[presetDefaults[preset].mode]
 export const defaultPrimaryChoice = (preset: GalleryConfig['preset']) =>
-  preset === 'clean' ? undefined : defaults.primary
-export const galleryPrimaryColor = (route: GalleryConfig) =>
-  route.primary === undefined && route.preset === 'clean'
-    ? primaryColors.find(
-        (color) => paletteColorName(color) === presetDefaults.clean.primary,
-      )!
-    : primaryColors[route.primary ?? defaults.primary]!
+  preset === 'clean' || preset === 'clean-alt' ? undefined : defaults.primary
+export const galleryPrimaryColor = (route: GalleryConfig) => {
+  const choice = route.primary ?? defaultPrimaryChoice(route.preset)
+  if (choice !== undefined) return primaryColors[choice]!
+  const preset = presetDefaults[route.preset]
+  if ('primary' in preset)
+    return primaryColors.find(
+      (color) => paletteColorName(color) === preset.primary,
+    )
+  return undefined
+}
 export const galleryThemeOptions = (route: GalleryConfig) => ({
   // Decoration choices configure Sketchy only, as in the appearance review.
   decorations:
@@ -49,12 +53,7 @@ export const galleryThemeOptions = (route: GalleryConfig) => ({
           borderColor: route.decorations.borderColor,
         }
       : undefined,
-  primary:
-    route.primary === undefined && route.preset === 'clean'
-      ? undefined
-      : (paletteColorName(
-          galleryPrimaryColor(route),
-        ) as ThemeOptions['primary']),
+  primary: galleryPrimaryOption(route),
   accent: paletteColorName(
     accentColors[route.accent]!,
   ) as ThemeOptions['accent'],
@@ -63,6 +62,14 @@ export const galleryThemeOptions = (route: GalleryConfig) => ({
   ) as ThemeOptions['secondary'],
   layers: route.layers,
 })
+
+function galleryPrimaryOption(route: GalleryConfig): ThemeOptions['primary'] {
+  const choice = route.primary ?? defaultPrimaryChoice(route.preset)
+  if (choice !== undefined)
+    return paletteColorName(primaryColors[choice]!) as ThemeOptions['primary']
+  return undefined
+}
+
 export const defaults: GalleryConfig & { primary: number } = {
   preset: 'default',
   decorations: {

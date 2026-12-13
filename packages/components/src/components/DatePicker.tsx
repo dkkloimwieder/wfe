@@ -23,6 +23,7 @@ import {
 } from 'solid-js'
 import { Calendar } from './Calendar'
 import { Popover } from './Popover'
+import { PopupCaret } from './PopupCaret'
 import { Button, Input } from './NativeFields'
 import { FieldContext } from '../internal/fieldContext'
 import { createPickerFormEvents } from '../internal/pickerFormEvents'
@@ -205,19 +206,6 @@ export function DatePicker(props: DatePickerProps) {
               }
             }}
           />
-          <Popover.Trigger
-            data-slot="date-picker-trigger"
-            ref={(node) => {
-              trigger = node
-            }}
-            type="button"
-            disabled={disabled() || readonly()}
-            class="ui-date-trigger"
-            data-ui-action="adornment"
-            aria-label={messages.openCalendar(props.label)}
-          >
-            <Icon name="calendar" />
-          </Popover.Trigger>
           <Button
             data-slot="date-picker-clear-button"
             type="button"
@@ -233,6 +221,21 @@ export function DatePicker(props: DatePickerProps) {
           >
             <Icon name="cross" />
           </Button>
+          <Popover.Trigger
+            data-slot="date-picker-trigger"
+            ref={(node) => {
+              trigger = node
+            }}
+            type="button"
+            disabled={disabled() || readonly()}
+            class="ui-date-trigger"
+            data-ui-action="adornment"
+            aria-label={messages.openCalendar(props.label)}
+          >
+            <PopupCaret>
+              <Icon name="calendar" />
+            </PopupCaret>
+          </Popover.Trigger>
         </ControlSurface>
         <Popover.Portal>
           <Popover.Content

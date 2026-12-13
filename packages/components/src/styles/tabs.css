@@ -12,9 +12,21 @@
   flex-direction: column;
   align-items: stretch;
 }
+:where(.ui-tabs-trigger) {
+  --_ui-action-selected-surface: var(--ui-tab-selected-surface);
+  --_ui-action-selected-text: var(--ui-tab-selected-text);
+  --_ui-action-selected-image: var(--ui-tab-selected-image);
+}
 :where(.ui-tabs-content) {
   padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
   min-width: 0;
+}
+:where(.ui-sheet .ui-tabs-content:not([data-padding='none'])) {
+  /* Keep rings inside the scroll area even during the full-size fit probe. */
+  padding: max(
+    var(--ui-layout-inset, var(--ui-cell-padding-x, 8px)),
+    var(--_ui-scroll-decoration-clearance, 0px)
+  );
 }
 :where(.ui-tabs-content[hidden]) {
   display: none;

@@ -67,6 +67,8 @@ export interface NativeColumnDef<T, TMeta = unknown> {
   /** Enable user choices for group rows. Omit this for a fixed aggregationFn. */
   aggregation?: NativeColumnAggregation
   aggregationFn?: NativeAggregationFn
+  /** Label for a fixed aggregationFn in group rows. Built-in functions have default labels. */
+  aggregationLabel?: string
   /** Preserve equivalent structured summary results, such as a min/max pair. */
   aggregationEquals?: (previous: unknown, next: unknown) => boolean
   header?: unknown

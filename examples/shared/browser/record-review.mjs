@@ -103,20 +103,45 @@ export async function cancelRemove(page, trigger, item) {
 
 export async function expectSheetCloseFocus(page, drawer) {
   const close = drawer.getByRole('button', { name: 'Close', exact: true })
+  const hasFocusIndicator = () =>
+    close.evaluate((button) => {
+      const outline = getComputedStyle(button)
+      const ring = getComputedStyle(button, '::before')
+      return (
+        (outline.outlineStyle !== 'none' &&
+          parseFloat(outline.outlineWidth) > 0) ||
+        (ring.content !== 'none' &&
+          Number(ring.opacity) > 0 &&
+          parseFloat(ring.borderTopWidth) > 0)
+      )
+    })
   await expect(drawer.locator('[data-slot="sheet-title"]')).toBeFocused()
-  await expect(close).toHaveCSS('outline-style', 'none')
+  await expect.poll(hasFocusIndicator).toBe(false)
   await page.keyboard.press('Tab')
   await expect(close).toBeFocused()
-  await expect(close).toHaveCSS('outline-style', 'solid')
+  await expect.poll(hasFocusIndicator).toBe(true)
 }
 
-export async function expectRecordLayout(layout, placement) {
+export async function expectRecordLayout(
+  layout,
+  { placement, regions, dateLabels = [], dateControls = [] },
+) {
   const header = layout.locator(':scope > header')
   const properties = layout.getByRole('region', { name: 'Properties' })
+  const body = placement ? layout.locator('.record-body') : layout
   await expect(header).toBeVisible()
+  await expect(properties).toBeVisible()
   await expect(properties.locator('dl')).toHaveCount(1)
   await expect(properties.locator('input:visible')).toHaveCount(0)
   await expect(properties.locator('.ui-datetime-zone:visible')).toHaveCount(0)
+  for (const name of regions)
+    await expect(body.getByRole('region', { name, exact: true })).toBeVisible()
+  for (const label of dateLabels)
+    await expect(properties.getByText(label, { exact: true })).toBeVisible()
+  for (const name of dateControls)
+    await expect(
+      properties.getByRole('button', { name, exact: true }),
+    ).toBeVisible()
   await expect
     .poll(() =>
       layout.evaluate((element, placement) => {

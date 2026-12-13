@@ -28,6 +28,7 @@ import { Avatar } from '@wfe/components/avatar'
 import { HoverCard } from '@wfe/components/hover-card'
 import { Sheet } from '@wfe/components/sheet'
 import assert from 'node:assert/strict'
+import { JSDOM } from 'jsdom'
 import { createComponent, renderToString } from '@solidjs/web'
 import { defineShell, ShellView } from '@wfe/shell'
 import { Toast } from '@wfe/components'
@@ -54,7 +55,11 @@ const sheetOutput = await renderToString(() =>
     },
   }),
 )
-assert.match(sheetOutput, /data-sheet-snap="0.4"/)
+const sheet = JSDOM.fragment(sheetOutput).querySelector(
+  '[data-slot="sheet-content"]',
+)
+assert.equal(sheet?.dataset.sheetSnap, '0.4')
+assert.equal(sheet?.style.getPropertyValue('--_ui-sheet-snap-size'), '40dvh')
 assert.match(
   sheetOutput,
   /<button(?=[^>]*data-slot="sheet-handle")(?=[^>]*aria-label="Resize sheet")[^>]*><svg/,
@@ -1842,10 +1847,14 @@ try {
 assert.deepEqual(eventCalendarWarnings, [])
 assert.match(eventCalendarOutput, /role="grid" aria-label="November 2026"/)
 assert.equal((eventCalendarOutput.match(/role="gridcell"/g) ?? []).length, 42)
-assert.match(
-  eventCalendarOutput,
-  /data-date="2026-11-11"[^>]*aria-current="date"/,
+const calendarMarkup = JSDOM.fragment(eventCalendarOutput)
+const currentCalendarDates = calendarMarkup.querySelectorAll(
+  '[aria-current="date"]',
 )
+assert.equal(currentCalendarDates.length, 1)
+assert.equal(currentCalendarDates[0].getAttribute('role'), 'gridcell')
+assert.equal(currentCalendarDates[0].dataset.calendarDay, '2026-11-11')
+assert.equal(currentCalendarDates[0].querySelector('button'), null)
 assert.match(
   eventCalendarOutput,
   /aria-label="1 more event on Thursday, November 12, 2026"/,

@@ -6,6 +6,7 @@ import {
   ownedElementEvents,
 } from '../internal/events'
 import { styledClasses } from '../internal/classes'
+import { PopupRowLabel } from '../components/popupPresentation'
 
 type LinkClick = Parameters<JSX.EventHandler<HTMLAnchorElement, MouseEvent>>[0]
 
@@ -30,6 +31,7 @@ export function SidebarLink(props: SidebarLinkProps) {
   const attributes = omit(
     props,
     'active',
+    'children',
     'closeGroup',
     'closeNavigation',
     'focusTarget',
@@ -84,6 +86,8 @@ export function SidebarLink(props: SidebarLinkProps) {
       aria-current={props.active ? 'page' : props['aria-current']}
       data-ui-text={props['data-ui-text'] ?? 'system'}
       ref={[props.ref, events]}
-    />
+    >
+      <PopupRowLabel>{props.children}</PopupRowLabel>
+    </a>
   )
 }

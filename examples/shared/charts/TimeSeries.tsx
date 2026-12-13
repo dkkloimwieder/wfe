@@ -791,7 +791,14 @@ function TimeSeriesDetail(props: {
       <Show when={bucket()}>
         {(value) => (
           <>
-            <h3>Interval details</h3>
+            <header>
+              <h3>Interval details</h3>
+              <Show when={props.context.pinned}>
+                <Button onClick={() => props.context.dismiss()}>
+                  Close interval details
+                </Button>
+              </Show>
+            </header>
             <p data-time-series-detail-interval>{interval(value())}</p>
             <table class="ui-table">
               <caption>Visible services in this interval</caption>
@@ -861,9 +868,6 @@ function TimeSeriesDetail(props: {
                 </Button>
                 <Button onClick={() => props.onInspect(value().id)}>
                   Inspect source records
-                </Button>
-                <Button onClick={() => props.context.dismiss()}>
-                  Close interval details
                 </Button>
               </div>
             </Show>

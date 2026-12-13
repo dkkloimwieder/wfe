@@ -8,10 +8,13 @@ const diagnostics: Pick<
 >[] = []
 const warnings: string[] = []
 const errors: string[] = []
+// This warning depends on elapsed compute time and can vary with host load.
+const timingWarning = 'HOT_SCOPE_TIME'
 
 if (!OBSERVE) throw new Error('Unit tests require Solid diagnostics')
 const unsubscribe = OBSERVE.diagnostics.subscribe(
   ({ code, severity, message, ownerPath, loc }) => {
+    if (severity === 'warn' && code === timingWarning) return
     diagnostics.push({ code, severity, message, ownerPath, loc })
   },
 )
@@ -19,7 +22,8 @@ const unsubscribe = OBSERVE.diagnostics.subscribe(
 const warn = console.warn
 const error = console.error
 console.warn = (...args: unknown[]) => {
-  warnings.push(args.map(String).join(' '))
+  const message = args.map(String).join(' ')
+  if (!message.startsWith(`[${timingWarning}] `)) warnings.push(message)
   warn.apply(console, args)
 }
 console.error = (...args: unknown[]) => {

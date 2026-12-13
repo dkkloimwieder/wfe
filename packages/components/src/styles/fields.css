@@ -5,7 +5,7 @@
 :where([data-ui])
   :where(
     .ui-collapsible,
-    .ui-field-group,
+    .ui-field-set.ui-field-group,
     .table-scroll,
     .column-filters,
     .grouping-controls
@@ -180,11 +180,8 @@
   align-content: center;
   min-width: 0;
   padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
-  border: var(
-      --_ui-flat-control-border-width,
-      var(--ui-control-border-width, var(--ui-border-width, 1px))
-    )
-    solid var(--ui-control-border, #e5e5e5);
+  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
+    var(--ui-field-outline-color, var(--ui-control-border, #e5e5e5));
   background-color: var(
     --ui-field-rest-fill,
     var(
@@ -251,15 +248,6 @@
   --ui-field-rest-fill: var(--ui-field-child-fill);
 }
 
-@media (forced-colors: none) {
-  :where([data-ui])
-    .ui-code-cell[data-ui-control-surface]:has(
-      > .ui-code-cell-face[data-invalid]
-    ) {
-    box-shadow: var(--ui-field-invalid-underline, none);
-  }
-}
-
 :where([data-ui]) .ui-code-separator {
   color: var(--ui-muted-text, #999999);
 }
@@ -290,17 +278,54 @@
 :where([data-ui]) .choice-control > button.choice-toggle {
   flex: none;
   min-inline-size: var(--ui-control-height, 32px);
-  border: var(
-      --_ui-flat-control-border-width,
-      var(--ui-control-border-width, var(--ui-border-width, 1px))
-    )
-    solid var(--ui-control-border, #e5e5e5);
-  border-inline-start: 0;
-  background: var(
-    --ui-field-child-fill,
-    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
-  );
-  color: var(--ui-text, #262626);
+
+  &:where(:not([data-ui-control-surface] > *)) {
+    border: var(
+        --_ui-flat-control-border-width,
+        var(--ui-control-border-width, var(--ui-border-width, 1px))
+      )
+      solid var(--ui-control-border, #e5e5e5);
+    border-inline-start: 0;
+    background: var(
+      --ui-field-child-fill,
+      var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    );
+    color: var(--ui-text, #262626);
+  }
+}
+
+/* The field owns the frame and focus ring. Its inner buttons paint only icons. */
+:where([data-ui])
+  [data-ui-control-surface]
+  > button:is(
+    [data-ui-action='adornment'],
+    .ui-input-clear,
+    .clear-input,
+    .choice-control > button:not(.popup-trigger)
+  ) {
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+
+  &::before {
+    content: none;
+  }
+
+  &:where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+    color: var(--ui-muted-text, #999999);
+
+    &:is(:hover, :focus-visible) {
+      color: var(--ui-accent, var(--ui-primary, #1971c2));
+      --ui-popup-caret-fill: currentColor;
+    }
+  }
+
+  @media (forced-colors: active) {
+    &:is(:enabled, :disabled) {
+      background: transparent;
+    }
+  }
 }
 :where([data-ui])
   :is(.ui-input-affix, .filter-input, .choice-control)
@@ -426,6 +451,16 @@
   gap: 0;
   min-width: 0;
 }
+:where([data-ui]) .ui-input-affix-text {
+  align-self: center;
+  max-inline-size: 40%;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ui-muted-text, #999999);
+  font-size: var(--ui-small-font-size, 12px);
+}
 :where([data-ui])
   :is(.ui-input-affix, .filter-input):has(:is(.ui-input-clear, .clear-input))
   input[type='search']::-webkit-search-cancel-button {
@@ -502,15 +537,20 @@
           *
       )
     ) {
+    border-width: var(
+      --_ui-table-header-action-border-width,
+      var(--ui-control-border-width, var(--ui-border-width, 1px))
+    );
+    border-color: var(
+      --ui-field-outline-color,
+      var(--ui-control-border, #e5e5e5)
+    );
+
     &:hover:not(:disabled, [readonly], [aria-disabled='true']) {
       --_ui-native-field-hover: var(
         --ui-field-hover-surface,
         var(--_ui-field-layer-hover)
       );
-    }
-
-    &[aria-invalid='true'] {
-      box-shadow: var(--ui-field-invalid-underline, none);
     }
   }
 

@@ -254,11 +254,13 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
           'Choice role overrides moved the selected tree row',
         )
         const background = (row) =>
-          row.evaluate((node) => getComputedStyle(node).backgroundColor)
+          row
+            .locator('.ui-tree-label')
+            .evaluate((label) => getComputedStyle(label).backgroundColor)
         assert.notEqual(
           await background(selected),
           await background(unselected),
-          'Selected and unselected tree rows use the same background',
+          'Selected and unselected tree labels use the same background',
         )
         assert.equal(
           await selected.evaluate((node) => {
@@ -338,8 +340,8 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
         false,
       )
       assert.equal(
-        await beta.evaluate((node) => {
-          const style = getComputedStyle(node)
+        await beta.locator('.ui-tree-label').evaluate((label) => {
+          const style = getComputedStyle(label)
           return (
             style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
           )

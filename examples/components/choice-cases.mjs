@@ -132,6 +132,32 @@ export async function choiceCases({ page, url, record, press, settle }) {
     },
   )
   await record(
+    'choices: Sketchy custom Select option shows keyboard highlight',
+    async () => {
+      await loadPage(page, `${url}?gallery=choices&preset=default`)
+      await page.mouse.move(0, 0)
+      await select().press('ArrowDown')
+      await expect(
+        page.getByRole('option', { name: 'Alpha', exact: true }),
+      ).toBeFocused()
+      await press('ArrowDown')
+      const gamma = page.getByRole('option', { name: 'Gamma', exact: true })
+      await expect(gamma).toBeFocused()
+      await expect(gamma).toHaveAttribute('data-highlighted', '')
+      await expect
+        .poll(() =>
+          gamma.evaluate((option) => {
+            const ring = getComputedStyle(option, '::before')
+            return ring.content !== 'none' && Number(ring.opacity) > 0
+          }),
+        )
+        .toBe(true)
+      await press('Enter')
+      await expect(select()).toBeFocused()
+      assert.equal((await read()).value, 'gamma')
+    },
+  )
+  await record(
     'choices: selection markers preserve option semantics and pointer targets',
     async () => {
       for (const { show, control } of [

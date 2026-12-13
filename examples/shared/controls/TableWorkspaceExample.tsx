@@ -77,6 +77,11 @@ const inventoryViews = localTableViews('inventory', {
   systemViews: [
     { id: 'inventory-all', name: 'All items', state: { version: 1 } },
     {
+      id: 'inventory-by-warehouse',
+      name: 'By warehouse',
+      state: { version: 1, grouping: ['warehouse'] },
+    },
+    {
       id: 'inventory-north',
       name: 'North warehouse',
       state: { version: 1, extraFilters: 'North' },

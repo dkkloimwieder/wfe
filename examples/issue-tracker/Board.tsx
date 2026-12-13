@@ -1,6 +1,5 @@
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import {
-  Avatar,
   Badge,
   Button,
   DropdownMenu,
@@ -23,11 +22,14 @@ import { Refusal } from '../shared/issue-workflow/TextControls'
 import { filterActive, FiltersPane, OrderPicker } from './IssueLists'
 import type { ListProps } from './IssueLists'
 import { openStatuses, personName, statuses, types } from './store'
-import type { Status } from './store'
+import type { IssueType, Status } from './store'
 import { issueActionGroups } from './issueActions'
 import { ActionChoices, RecordContext } from '../shared/issue-workflow/Workflow'
 
 const pageSize = 50
+const dueDateFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+})
 
 export function IssueBoard(
   props: ListProps & { message: string; onRefusal: (message: string) => void },
@@ -40,18 +42,29 @@ export function IssueBoard(
       props.criteria.search,
     ),
   )
-  const lanes = createMemo(() =>
-    openStatuses.map((status) => {
-      const items = rows().filter((row) => row.status === status)
+  const lanes = createMemo(() => {
+    const issues = props.store.issues()
+    const visible = rows()
+    return openStatuses.map((status) => {
+      const items = visible.filter((row) => row.status === status)
+      const columnIssues = issues.filter((issue) => issue.status === status)
+      const typeCounts = new Map<IssueType, number>()
+      for (const { type } of columnIssues)
+        typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1)
+      // A filter or a single card does not establish the column's usual type.
+      const commonType = [...typeCounts].find(
+        ([, count]) => count > 1 && count > columnIssues.length / 2,
+      )?.[0]
       return {
         id: status,
         items: items
           .slice(0, limits()[status] ?? pageSize)
           .map((row) => row.id),
         total: items.length,
+        commonType: commonType ?? 'task',
       }
-    }),
-  )
+    })
+  })
   const sorter = createSortable({
     get containers() {
       return lanes()
@@ -86,7 +99,7 @@ export function IssueBoard(
     >
       <section class="board-example table-scroll">
         <Refusal message={props.message} />
-        <KanbanBoard aria-label="Issues by status">
+        <KanbanBoard class="tracker-board" aria-label="Issues by status">
           <For each={openStatuses}>
             {(status) => {
               const lane = () => lanes().find((entry) => entry.id === status)!
@@ -105,6 +118,8 @@ export function IssueBoard(
                   <For each={lane().items}>
                     {(id) => {
                       const issue = () => props.store.issue(id)!
+                      const assignee = () => personName(issue().assignee)
+                      const due = () => issue().scheduledEnd
                       let menuTrigger!: HTMLButtonElement
                       return (
                         <KanbanItem
@@ -148,7 +163,9 @@ export function IssueBoard(
                               <span class="ui-kanban-item-id">
                                 #{issue().number}
                               </span>
-                              <Badge>{types[issue().type]}</Badge>
+                              <Show when={issue().type !== lane().commonType}>
+                                <Badge>{types[issue().type]}</Badge>
+                              </Show>
                               <Show
                                 when={
                                   issue().priority === 'high' ||
@@ -160,12 +177,23 @@ export function IssueBoard(
                                   code={issue().priority}
                                 />
                               </Show>
-                              <Show when={personName(issue().assignee)}>
-                                {(name) => (
-                                  <div data-kanban-footer-end="">
-                                    <Avatar size="small" name={name()} />
-                                  </div>
-                                )}
+                              <Show when={assignee() || due()}>
+                                <span class="ui-help tracker-board-assignment">
+                                  {assignee()}
+                                  {assignee() && due() && ' · '}
+                                  <Show when={due()}>
+                                    {(date) => (
+                                      <>
+                                        Due{' '}
+                                        <time datetime={date()}>
+                                          {dueDateFormat.format(
+                                            new Date(date()),
+                                          )}
+                                        </time>
+                                      </>
+                                    )}
+                                  </Show>
+                                </span>
                               </Show>
                             </>
                           }

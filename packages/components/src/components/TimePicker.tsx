@@ -29,6 +29,7 @@ import {
 import { Button, Input } from './NativeFields'
 import { Icon } from './Icon'
 import { Popover } from './Popover'
+import { PopupCaret } from './PopupCaret'
 import { TimeSelection, type TimeSelectionProps } from './TimeSelection'
 import {
   resolveTimePickerMessages,
@@ -280,19 +281,6 @@ export function TimePicker(props: TimePickerProps) {
               }
             }}
           />
-          <Popover.Trigger
-            data-slot="time-picker-trigger"
-            type="button"
-            class="ui-date-trigger"
-            data-ui-action="adornment"
-            disabled={disabled() || readonly()}
-            aria-label={messages.openTimePicker(props.label)}
-            ref={(node) => {
-              trigger = node
-            }}
-          >
-            <Icon glyph={iconClock} />
-          </Popover.Trigger>
           <Button
             data-slot="time-picker-clear-button"
             type="button"
@@ -308,6 +296,21 @@ export function TimePicker(props: TimePickerProps) {
           >
             <Icon name="cross" />
           </Button>
+          <Popover.Trigger
+            data-slot="time-picker-trigger"
+            type="button"
+            class="ui-date-trigger"
+            data-ui-action="adornment"
+            disabled={disabled() || readonly()}
+            aria-label={messages.openTimePicker(props.label)}
+            ref={(node) => {
+              trigger = node
+            }}
+          >
+            <PopupCaret>
+              <Icon glyph={iconClock} />
+            </PopupCaret>
+          </Popover.Trigger>
         </ControlSurface>
         <Popover.Portal>
           <Popover.Content

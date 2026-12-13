@@ -1,12 +1,17 @@
-import { createSignal, createUniqueId, For, Show } from 'solid-js'
+import { createSignal, createUniqueId, For, onSettled, Show } from 'solid-js'
+import { EmptyState, Spinner } from '@wfe/components/display'
 import { Button, Field, FieldValue, Input, Label } from '@wfe/components/fields'
 import { FieldGroup, FormActions, FormGrid } from '@wfe/components/form-layout'
 import { NumberInput } from '@wfe/components/number-input'
 import { SelectField } from '@wfe/components/select'
 import { Tabs } from '@wfe/components/tabs'
+import { ControlsPane } from '@wfe/components/table/controls-pane'
+import { ToggleGroup } from '@wfe/components/toggle'
 import { formatDate } from '../shared/issue-workflow/formatDate'
 import { EffectTable, PostingActions } from './Tables'
 import type { Navigate, OpenPosting } from './Tables'
+import { TraceViews } from './TraceViews'
+import type { TraceView } from './TraceViews'
 import {
   choices,
   delayedRead,
@@ -112,6 +117,13 @@ function InventoryDetails(props: {
 }
 
 type TraceRequest = { direction: Direction; other: string; depth: number }
+const traceViews = [
+  { value: 'tree', label: 'Tree' },
+  { value: 'timeline', label: 'Timeline' },
+  { value: 'graph', label: 'Graph' },
+  { value: 'table', label: 'Flat table' },
+] as const
+const emptyTrace = 'No related inventory effects found.'
 
 function plural(count: number, word: string) {
   return `${count} ${word}${count === 1 ? '' : 's'}`
@@ -147,6 +159,8 @@ function Trace(props: {
   const [other, setOther] = createSignal('')
   const [depth, setDepth] = createSignal<number | undefined>(12)
   const [invalid, setInvalid] = createSignal<string>()
+  const [view, setView] = createSignal<TraceView | 'table'>('table')
+  let restoreViewFocus = false
   const formId = createUniqueId()
   const [request, setRequest] = createSignal<TraceRequest>({
     direction: 'Backward',
@@ -161,17 +175,17 @@ function Trace(props: {
     )
       return {
         error: 'The other inventory number was not found.',
-        effects: [],
       }
+    const transactions = props.store.transactions()
     const effects = traceEffects(
-      props.store.transactions(),
+      transactions,
       props.row.id,
       criteria.direction,
       criteria.other,
       criteria.depth,
     )
     return {
-      effects,
+      trace: { effects, transactions, direction: criteria.direction },
       summary: traceSummary(props.row.id, criteria, effects),
     }
   })
@@ -196,75 +210,165 @@ function Trace(props: {
     }
   }
 
-  return (
-    <EffectTable
-      view="Trace"
-      effects={result.pending() ? [] : (result.value()?.effects ?? [])}
-      pending={result.pending()}
-      empty="No related inventory effects found."
-      error={result.value()?.error}
-      navigate={props.navigate}
-      toolbar={
-        <>
-          {/* Pending runs are ignored, so the button keeps focus. */}
-          <Button
-            type="submit"
-            form={formId}
-            onClick={(event) => {
-              event.preventDefault()
-              trace()
-            }}
-          >
-            Trace inventory
-          </Button>
-          <span class="inventory-trace-status" role="status">
-            {invalid() ??
-              (result.pending()
-                ? 'Tracing inventory…'
-                : result.value()?.summary)}
-          </span>
-        </>
-      }
-      extraFilters={
-        <form
-          id={formId}
-          aria-label="Trace inventory"
-          onSubmit={(event) => {
+  function TraceToolbar() {
+    let group: HTMLDivElement | undefined
+    onSettled(() => {
+      // The table and visual results use separate workspace instances.
+      if (!restoreViewFocus || !group?.isConnected) return
+      restoreViewFocus = false
+      group.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
+    })
+    return (
+      <>
+        {/* Pending runs are ignored, so the button keeps focus. */}
+        <Button
+          type="submit"
+          form={formId}
+          onClick={(event) => {
             event.preventDefault()
             trace()
           }}
         >
-          <FormGrid columns={1}>
-            <SelectField
-              label="Direction"
-              value={direction()}
-              choices={choices(directions)}
-              onValueChange={(value) => {
-                const choice = directions.find((entry) => entry === value)
-                if (choice) setDirection(choice)
-              }}
-            />
-            <Show when={direction() === 'Between records'}>
-              <Field>
-                <Label>Other inventory number</Label>
-                <Input required value={other()} onValueChange={setOther} />
-              </Field>
-            </Show>
+          Trace inventory
+        </Button>
+        <ToggleGroup
+          aria-label="Trace view"
+          items={traceViews}
+          value={view()}
+          allowEmpty={false}
+          ref={(element) => {
+            group = element
+          }}
+          onValueChange={(value) => {
+            const next = traceViews.find((item) => item.value === value)?.value
+            if (!next) return
+            restoreViewFocus = (next === 'table') !== (view() === 'table')
+            setView(next)
+          }}
+        />
+        <span class="inventory-trace-status" role="status">
+          {invalid() ??
+            (result.pending() ? 'Tracing inventory…' : result.value()?.summary)}
+        </span>
+      </>
+    )
+  }
+
+  function TraceCriteria() {
+    return (
+      <form
+        id={formId}
+        aria-label="Trace inventory"
+        onSubmit={(event) => {
+          event.preventDefault()
+          trace()
+        }}
+      >
+        <FormGrid columns={1}>
+          <SelectField
+            label="Direction"
+            value={direction()}
+            choices={choices(directions)}
+            onValueChange={(value) => {
+              const choice = directions.find((entry) => entry === value)
+              if (choice) setDirection(choice)
+            }}
+          />
+          <Show when={direction() === 'Between records'}>
             <Field>
-              <Label>Depth</Label>
-              <NumberInput
-                required
-                min={0}
-                max={32}
-                step={1}
-                value={depth()}
-                onValueChange={setDepth}
-              />
+              <Label>Other inventory number</Label>
+              <Input required value={other()} onValueChange={setOther} />
             </Field>
-          </FormGrid>
-        </form>
+          </Show>
+          <Field>
+            <Label>Depth</Label>
+            <NumberInput
+              required
+              min={0}
+              max={32}
+              step={1}
+              value={depth()}
+              onValueChange={setDepth}
+            />
+          </Field>
+        </FormGrid>
+      </form>
+    )
+  }
+
+  const visualView = () => {
+    const current = view()
+    return current === 'table' ? undefined : current
+  }
+  const visualResult = () => {
+    const trace = result.value()?.trace
+    return !result.pending() && trace?.effects.length ? trace : undefined
+  }
+
+  return (
+    <Show
+      when={visualView()}
+      fallback={
+        <EffectTable
+          view="Trace"
+          effects={
+            result.pending() ? [] : (result.value()?.trace?.effects ?? [])
+          }
+          pending={result.pending()}
+          empty={emptyTrace}
+          error={result.value()?.error}
+          navigate={props.navigate}
+          toolbar={<TraceToolbar />}
+          extraFilters={<TraceCriteria />}
+        />
       }
-    />
+    >
+      {(mode) => (
+        <ControlsPane
+          class="table-component"
+          label="Related inventory effects"
+          resultsHeader="Related inventory effects"
+          toolbarLayout="wrap"
+          fill
+          deferControls
+          controlsHeader={<TraceToolbar />}
+          controls={
+            <div class="inventory-trace-criteria">
+              <TraceCriteria />
+            </div>
+          }
+        >
+          <Show
+            when={visualResult()}
+            fallback={
+              <div class="table-results-empty">
+                <Show
+                  when={!result.pending()}
+                  fallback={<Spinner aria-label="Loading trace" />}
+                >
+                  <EmptyState>
+                    <div role="status">
+                      {result.value()?.error ?? emptyTrace}
+                    </div>
+                  </EmptyState>
+                </Show>
+              </div>
+            }
+          >
+            {(entry) => (
+              <TraceViews
+                view={mode()}
+                root={props.row.id}
+                direction={entry().direction}
+                effects={entry().effects}
+                transactions={entry().transactions}
+                navigate={props.navigate}
+              />
+            )}
+          </Show>
+        </ControlsPane>
+      )}
+    </Show>
   )
 }
 

@@ -144,6 +144,7 @@ export function renderColumnFilterControls<
             summary={messages.activeFilters(filterCount())}
           >
             {configuration.savedViews?.()}
+            {configuration.search?.()}
             <Show when={props.controls?.filtering !== false}>
               <div
                 class="column-filters"
@@ -261,7 +262,6 @@ export function renderColumnFilterControls<
                 </TableFilterPane>
               </div>
             </Show>
-            {configuration.search?.()}
             {props.extraFilters}
             <Show when={props.onClearFilters || live()}>
               <div class="toolbar">

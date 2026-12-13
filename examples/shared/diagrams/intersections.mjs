@@ -1,5 +1,7 @@
 export function diagramIntersections(root) {
   return root.evaluate((element) => {
+    // Ignore rounding at node boundaries.
+    const inset = 0.25
     const nodes = Array.from(
       element.querySelectorAll('[data-diagram-node]'),
       (node) => ({
@@ -12,31 +14,47 @@ export function diagramIntersections(root) {
     const labels = []
     for (const edge of element.querySelectorAll('[data-diagram-edge]')) {
       const [from, to] = edge.getAttribute('aria-label').split(' → ')
+      const path = edge.querySelector('.ui-diagram-edge-line')
+      const bounds = path.getBoundingClientRect()
       const unrelated = nodes.filter(
-        ({ name }) =>
+        ({ name, box }) =>
+          bounds.left < box.right - inset &&
+          bounds.right > box.left + inset &&
+          bounds.top < box.bottom - inset &&
+          bounds.bottom > box.top + inset &&
           from !== name &&
           !from.startsWith(name + ' / ') &&
           !to.startsWith(name + ': ') &&
           !to.startsWith(name + ' / '),
       )
-      const path = edge.querySelector('.ui-diagram-edge-line')
-      const matrix = path.getScreenCTM()
-      const length = path.getTotalLength()
-      const steps = Math.max(1, Math.ceil(length / 2))
       const hit = new Set()
-      for (let i = 0; i <= steps; i++) {
-        const point = DOMPoint.fromPoint(
-          path.getPointAtLength((length * i) / steps),
-        ).matrixTransform(matrix)
-        for (const { id, box } of unrelated) {
-          // The inset excludes subpixel rounding at node boundaries.
-          if (
-            point.x > box.left + 0.25 &&
-            point.x < box.right - 0.25 &&
-            point.y > box.top + 0.25 &&
-            point.y < box.bottom - 0.25
-          )
-            hit.add(id)
+      // Sample only paths whose bounds reach an unrelated node.
+      if (unrelated.length) {
+        const matrix = path.getScreenCTM()
+        const length = path.getTotalLength()
+        const steps = Math.max(1, Math.ceil(length / 2))
+        const stepLength = length / steps
+        // This bounds how far one sample step can travel on either screen axis.
+        const screenStep =
+          stepLength * Math.hypot(matrix.a, matrix.b, matrix.c, matrix.d)
+        for (let i = 0; i <= steps;) {
+          const point = DOMPoint.fromPoint(
+            path.getPointAtLength((length * i) / steps),
+          ).matrixTransform(matrix)
+          let clearance = Infinity
+          for (const { id, box } of unrelated) {
+            if (hit.has(id)) continue
+            const distance = Math.max(
+              box.left + inset - point.x,
+              point.x - (box.right - inset),
+              box.top + inset - point.y,
+              point.y - (box.bottom - inset),
+            )
+            if (distance < 0) hit.add(id)
+            else clearance = Math.min(clearance, distance)
+          }
+          // Skip only the samples that cannot reach any remaining node.
+          i += Math.max(1, Math.floor(clearance / (screenStep || 1)))
         }
       }
       const id = edge.dataset.diagramEdge

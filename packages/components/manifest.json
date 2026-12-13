@@ -7187,7 +7187,7 @@
             },
             {
               "name": "nodes",
-              "type": "readonly DiagramInputNode<N>[]",
+              "type": "readonly (Omit<DiagramInputNode<N>, \"height\" | \"width\"> & Partial<Pick<DiagramInputNode<N>, \"height\" | \"width\">>)[]",
               "required": true
             },
             {
@@ -11618,6 +11618,8 @@
             },
             { "name": "decorationHover", "type": "boolean", "required": false },
             { "name": "disabled", "type": "\"\" | boolean", "required": false },
+            { "name": "framed", "type": "boolean", "required": false },
+            { "name": "headerAction", "type": "Element", "required": false },
             { "name": "help", "type": "string", "required": false },
             {
               "name": "id",
@@ -21112,7 +21114,7 @@
             { "name": "mode", "type": "ThemeMode", "required": false },
             {
               "name": "preset",
-              "type": "\"clean\" | \"default\" | \"laser\" | \"vanilla\"",
+              "type": "\"clean\" | \"clean-alt\" | \"default\" | \"laser\" | \"vanilla\"",
               "required": false
             },
             { "name": "primary", "type": "ThemePrimary", "required": false },

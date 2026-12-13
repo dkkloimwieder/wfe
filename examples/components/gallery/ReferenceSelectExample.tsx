@@ -57,7 +57,9 @@ export function createReferenceSearch() {
 
 export function ReferenceSelectExample() {
   const [value, setValue] = createSignal<ReferenceSelectOption | null>(null)
+  const [values, setValues] = createSignal<readonly ReferenceSelectOption[]>([])
   const search = createReferenceSearch()
+  const multipleSearch = createReferenceSearch()
   return (
     <FormGrid>
       <Field>
@@ -76,6 +78,16 @@ export function ReferenceSelectExample() {
           Type 3 or more characters of a record name to search. Scroll to the
           end to load more results.
         </HelpText>
+      </Field>
+      <Field>
+        <Label>Records</Label>
+        <ReferenceSelect
+          {...multipleSearch}
+          name="recordIds"
+          multiple
+          value={values()}
+          onValueChange={setValues}
+        />
       </Field>
     </FormGrid>
   )

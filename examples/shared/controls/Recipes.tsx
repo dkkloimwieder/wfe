@@ -23,6 +23,7 @@ import {
 } from '@wfe/components'
 import type { ClockValue, SheetSide } from '@wfe/components'
 import { ReadOnlyTable, createTable } from '@wfe/components/table'
+import type { NativeColumnDef } from '@wfe/components/table'
 import type { GalleryState } from '../appearance/galleryConfig'
 import { TableWorkspaceExample } from './TableWorkspaceExample'
 import { SheetOptions, type SheetSize } from './SheetOptions'
@@ -360,7 +361,26 @@ function OverlayFocusExample(props: {
     </props.family>
   )
 }
-export function TableExample() {
+const recordDetails = [
+  ['Category', 'Parts', 'Supplies'],
+  ['Organization', 'Northwind', 'Contoso'],
+  ['Project', 'Assembly', 'Maintenance'],
+  ['Owner', 'Morgan', 'Jamie'],
+  ['Facility', 'North warehouse', 'South warehouse'],
+  ['Area', 'Receiving', 'Dispatch'],
+  ['Aisle', 'A', 'B'],
+  ['Shelf', '12', '06'],
+  ['Bin', '03', '14'],
+  ['Batch', 'B001', 'B002'],
+  ['Supplier', 'Fabrikam', 'Adventure Works'],
+  ['Priority', 'Normal', 'High'],
+  ['Reference', 'REF-001', 'REF-002'],
+  ['Source', 'Transfer', 'Purchase'],
+  ['Condition', 'New', 'Used'],
+  ['Unit', 'Each', 'Box'],
+] as const
+
+export function TableExample(props: { manyColumns?: boolean }) {
   const [workspace, setWorkspace] = createSignal(false)
   const rows = [
     { id: '1', name: 'Sample record', status: 'Open' },
@@ -377,11 +397,27 @@ export function TableExample() {
       ids: () => rows.map((row) => row.id),
       get: (id) => rows.find((row) => row.id === id)!,
     },
-    columns: [
-      { ...textColumn, id: 'id', accessorKey: 'id', header: 'ID' },
-      { ...textColumn, id: 'name', accessorKey: 'name', header: 'Name' },
-      { ...textColumn, id: 'status', accessorKey: 'status', header: 'Status' },
-    ],
+    get columns(): readonly NativeColumnDef<(typeof rows)[number]>[] {
+      return [
+        { ...textColumn, id: 'id', accessorKey: 'id', header: 'ID' },
+        { ...textColumn, id: 'name', accessorKey: 'name', header: 'Name' },
+        {
+          ...textColumn,
+          id: 'status',
+          accessorKey: 'status',
+          header: 'Status',
+        },
+        ...(props.manyColumns
+          ? recordDetails.map(([header, first, second]) => ({
+              ...textColumn,
+              id: header.toLowerCase(),
+              header,
+              accessorFn: (row: (typeof rows)[number]) =>
+                row.id === '1' ? first : second,
+            }))
+          : []),
+      ]
+    },
   })
   return (
     <div class="gallery-table">
@@ -391,6 +427,7 @@ export function TableExample() {
           <ReadOnlyTable
             table={table}
             title="Records"
+            fill={props.manyColumns}
             columnAlignment={{ id: 'right' }}
             toolbarActions={
               <IconButton

@@ -28,11 +28,6 @@
   user-select: none;
   cursor: pointer;
 }
-:where([data-ui]) .ui-time-clock-face:focus-visible {
-  outline: var(--ui-focus-width, 1px) solid
-    var(--ui-focus-ring, var(--ui-primary));
-  outline-offset: var(--ui-focus-offset, 0px);
-}
 :where([data-ui])
   .ui-time-clock-face[aria-readonly='true']:not([aria-disabled='true']) {
   cursor: default;
@@ -169,11 +164,4 @@
   min-inline-size: 0;
   padding-inline: var(--ui-border-width, 1px);
   font-variant-numeric: tabular-nums;
-}
-:where([data-ui]) .ui-time-option[aria-selected='true'] {
-  background: var(--ui-menu-item-fill, var(--ui-highlight));
-  color: var(--ui-text);
-}
-:where([data-ui]) .ui-time-option:focus-visible {
-  outline-offset: calc(-1 * var(--ui-focus-width, 1px));
 }

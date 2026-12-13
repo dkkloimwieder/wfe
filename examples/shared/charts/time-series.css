@@ -69,6 +69,17 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
+.time-series-detail > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-gap, 6px);
+}
+.time-series-detail .ui-button {
+  max-inline-size: 100%;
+  white-space: normal;
+}
 .time-series-detail table {
   inline-size: 100%;
   table-layout: fixed;

@@ -7,6 +7,7 @@ import {
   onSettled,
   Show,
 } from 'solid-js'
+import { Dynamic } from '@solidjs/web'
 import { Collapsible } from '../components/Collapsible'
 import { Button } from '../components/NativeFields'
 import { styledClasses } from '../internal/classes'
@@ -18,6 +19,19 @@ import type {
   DiagramSelection,
   DiagramViewport,
 } from './types'
+
+type NodeSize = Pick<DiagramNode, 'width' | 'height'>
+
+function portClearance(ports: DiagramNode['ports']) {
+  let width = 0
+  let height = 0
+  for (const { side, offset } of ports ?? []) {
+    if (!Number.isFinite(offset)) continue
+    if (side === 'left' || side === 'right') height = Math.max(height, offset)
+    else width = Math.max(width, offset)
+  }
+  return { width, height }
+}
 
 /** Read-only graph presentation. Navigation never changes application records. */
 export function Diagram<N, E>(props: DiagramProps<N, E>) {
@@ -34,15 +48,29 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
     },
     { defer: true },
   )
-  const [nodeHeights, setNodeHeights] = createSignal<
-    ReadonlyMap<string, number>
-  >(new Map())
+  const [nodeSizes, setNodeSizes] = createSignal<ReadonlyMap<string, NodeSize>>(
+    new Map(),
+  )
+  const nodes = createMemo(() =>
+    props.nodes.map((node) => ({
+      node,
+      minimum: portClearance(node.ports),
+      measureWidth: node.width === undefined,
+      measureHeight: node.height === undefined || !!node.fitContent,
+    })),
+  )
   const measuredNodes = createMemo(() =>
-    props.nodes.map((node) =>
-      node.fitContent && nodeHeights().has(node.id)
-        ? { ...node, height: nodeHeights().get(node.id)! }
-        : node,
-    ),
+    nodes().map(({ node, minimum, measureHeight }) => {
+      const size = nodeSizes().get(node.id)
+      return {
+        ...node,
+        width: node.width ?? Math.max(size?.width ?? 160, minimum.width),
+        height:
+          measureHeight && size
+            ? Math.max(size.height, minimum.height)
+            : (node.height ?? Math.max(32, minimum.height)),
+      }
+    }),
   )
   const positionedNodes = createMemo(() =>
     props.layout && props.layout !== 'manual'
@@ -54,9 +82,14 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
       : measuredNodes(),
   )
   const graph = createMemo(() => prepareDiagram(positionedNodes(), props.edges))
-  const measureNode = (id: string, height: number) => {
-    if (height > 0 && nodeHeights().get(id) !== height)
-      setNodeHeights((previous) => new Map(previous).set(id, height))
+  const measureNode = (id: string, size: NodeSize) => {
+    if (size.width <= 0 || size.height <= 0) return
+    setNodeSizes((previous) => {
+      const current = previous.get(id)
+      return current?.width === size.width && current.height === size.height
+        ? previous
+        : new Map(previous).set(id, size)
+    })
   }
   const height = () => Math.max(160, props.height ?? 420)
   const measuredWidth = () =>
@@ -351,97 +384,26 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
                 )
               }}
             </For>
-            <For each={props.nodes} keyed={(node) => node.id}>
-              {(node) => (
-                <div
-                  class="ui-diagram-node"
-                  data-diagram-node={node().id}
-                  data-fit-content={node().fitContent ? '' : undefined}
-                  data-selected={selected('node', node().id) ? '' : undefined}
-                  style={{
-                    left: `${graph().byId.get(node().id)!.x}px`,
-                    top: `${graph().byId.get(node().id)!.y}px`,
-                    width: `${node().width}px`,
-                    height: node().fitContent ? 'auto' : `${node().height}px`,
-                  }}
-                >
-                  <Button
-                    class="ui-diagram-node-title"
-                    onFocus={() =>
-                      reveal(
-                        graph().byId.get(node().id)!.x,
-                        graph().byId.get(node().id)!.y,
-                        node().width,
-                        graph().byId.get(node().id)!.height,
-                      )
-                    }
-                    variant="ghost"
-                    aria-label={`Inspect ${node().label}`}
-                    aria-pressed={
-                      selected('node', node().id) ? 'true' : 'false'
-                    }
-                    onClick={() => select('node', node().id)}
-                  >
-                    {node().label}
-                  </Button>
-                  <DiagramNodeBody
-                    node={graph().byId.get(node().id)!}
+            <For each={nodes()} keyed={({ node }) => node.id}>
+              {(row) => {
+                const positioned = () => graph().byId.get(row().node.id)!
+                return (
+                  <DiagramNodeBox
+                    node={positioned()}
+                    minimum={row().minimum}
+                    measureWidth={row().measureWidth}
+                    measureHeight={row().measureHeight}
+                    selected={selected('node', row().node.id)}
                     render={props.renderNode}
-                    onHeight={measureNode}
+                    onMeasure={(size) => measureNode(row().node.id, size)}
+                    onFocus={() => {
+                      const { x, y, width, height } = positioned()
+                      reveal(x, y, width, height)
+                    }}
+                    onSelect={() => select('node', row().node.id)}
                   />
-                  <For each={node().ports ?? []}>
-                    {(port) => (
-                      <>
-                        <Show when={port.showLabel}>
-                          <span
-                            class="ui-diagram-port-label"
-                            data-diagram-port-label={port.id}
-                            data-side={port.side}
-                            style={{
-                              left:
-                                port.side === 'left'
-                                  ? '12px'
-                                  : port.side === 'right'
-                                    ? undefined
-                                    : `${port.offset}px`,
-                              right: port.side === 'right' ? '12px' : undefined,
-                              top:
-                                port.side === 'top'
-                                  ? '8px'
-                                  : port.side === 'bottom'
-                                    ? undefined
-                                    : `${port.offset}px`,
-                              bottom:
-                                port.side === 'bottom' ? '8px' : undefined,
-                            }}
-                          >
-                            {port.label}
-                          </span>
-                        </Show>
-                        <span
-                          class="ui-diagram-port"
-                          aria-hidden="true"
-                          title={port.label}
-                          style={{
-                            left:
-                              port.side === 'left'
-                                ? '0'
-                                : port.side === 'right'
-                                  ? '100%'
-                                  : `${port.offset}px`,
-                            top:
-                              port.side === 'top'
-                                ? '0'
-                                : port.side === 'bottom'
-                                  ? '100%'
-                                  : `${port.offset}px`,
-                          }}
-                        />
-                      </>
-                    )}
-                  </For>
-                </div>
-              )}
+                )
+              }}
             </For>
           </div>
         </Show>
@@ -495,40 +457,137 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
   )
 }
 
-function DiagramNodeBody<N>(props: {
+function DiagramNodeBox<N>(props: {
   node: DiagramNode<N>
+  minimum: NodeSize
   render: DiagramProps<N>['renderNode']
-  onHeight: (id: string, height: number) => void
+  selected: boolean
+  measureWidth: boolean
+  measureHeight: boolean
+  onMeasure: (size: NodeSize) => void
+  onFocus: () => void
+  onSelect: () => void
 }) {
-  let content: HTMLDivElement | undefined
-  onSettled(() => {
-    const element = content?.parentElement
-    if (!element) return
-    const measure = () => {
-      if (props.node.fitContent)
-        props.onHeight(props.node.id, element.offsetHeight)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  })
+  const [element, setElement] = createSignal<HTMLElement>()
+  createEffect(
+    () => (props.measureWidth || props.measureHeight) && element(),
+    (node) => {
+      if (!node) return
+      const observer = new ResizeObserver(([entry]) => {
+        const box = entry?.borderBoxSize[0]
+        if (box)
+          props.onMeasure({ width: box.inlineSize, height: box.blockSize })
+      })
+      observer.observe(node, { box: 'border-box' })
+      return () => observer.disconnect()
+    },
+  )
+  const label = () => `Inspect ${props.node.label}`
+  const pressed = () => (props.selected ? 'true' : 'false')
   return (
-    <div
-      class="ui-diagram-node-content"
-      ref={(element) => {
-        content = element
+    <Dynamic
+      component={props.render ? 'div' : 'button'}
+      ref={setElement}
+      type={props.render ? undefined : 'button'}
+      class="ui-diagram-node"
+      data-ui-action="diagram-node"
+      data-diagram-node={props.node.id}
+      data-fit-content={props.measureHeight ? '' : undefined}
+      data-selected={props.selected ? '' : undefined}
+      aria-label={props.render ? undefined : label()}
+      aria-pressed={props.render ? undefined : pressed()}
+      onFocus={props.render ? undefined : props.onFocus}
+      onClick={props.render ? undefined : props.onSelect}
+      style={{
+        left: `${props.node.x}px`,
+        top: `${props.node.y}px`,
+        width: props.measureWidth ? 'max-content' : `${props.node.width}px`,
+        height: props.measureHeight ? 'auto' : `${props.node.height}px`,
+        'min-width': props.measureWidth
+          ? `${props.minimum.width}px`
+          : undefined,
+        'min-height': props.measureHeight
+          ? `${props.minimum.height}px`
+          : undefined,
       }}
     >
-      <Show when={props.render} keyed>
-        {(render) =>
-          render({
-            get node() {
-              return props.node
-            },
-          })
-        }
+      <Show
+        when={props.render}
+        keyed
+        fallback={<span class="ui-diagram-node-label">{props.node.label}</span>}
+      >
+        {(render) => (
+          <>
+            <button
+              type="button"
+              class="ui-diagram-node-title"
+              aria-label={label()}
+              aria-pressed={pressed()}
+              onFocus={props.onFocus}
+              onClick={props.onSelect}
+            >
+              <span class="ui-diagram-node-label">{props.node.label}</span>
+            </button>
+            <div class="ui-diagram-node-content">
+              {render({
+                get node() {
+                  return props.node
+                },
+              })}
+            </div>
+          </>
+        )}
       </Show>
-    </div>
+      <For each={props.node.ports ?? []}>
+        {(port) => (
+          <>
+            <Show when={port.showLabel}>
+              <span
+                class="ui-diagram-port-label"
+                data-diagram-port-label={port.id}
+                data-side={port.side}
+                style={{
+                  left:
+                    port.side === 'left'
+                      ? '12px'
+                      : port.side === 'right'
+                        ? undefined
+                        : `${port.offset}px`,
+                  right: port.side === 'right' ? '12px' : undefined,
+                  top:
+                    port.side === 'top'
+                      ? '8px'
+                      : port.side === 'bottom'
+                        ? undefined
+                        : `${port.offset}px`,
+                  bottom: port.side === 'bottom' ? '8px' : undefined,
+                }}
+              >
+                {port.label}
+              </span>
+            </Show>
+            <span
+              class="ui-diagram-port"
+              aria-hidden="true"
+              title={port.label}
+              style={{
+                left:
+                  port.side === 'left'
+                    ? '0'
+                    : port.side === 'right'
+                      ? '100%'
+                      : `${port.offset}px`,
+                top:
+                  port.side === 'top'
+                    ? '0'
+                    : port.side === 'bottom'
+                      ? '100%'
+                      : `${port.offset}px`,
+              }}
+            />
+          </>
+        )}
+      </For>
+    </Dynamic>
   )
 }

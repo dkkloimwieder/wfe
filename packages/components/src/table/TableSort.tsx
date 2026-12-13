@@ -28,12 +28,15 @@ export function TableSort(props: {
       })}
     >
       <span class="column-sort-label">{props.label}</span>
-      <span class="column-sort-icon" aria-hidden="true">
-        {props.sorted === 'asc'
-          ? '↑'
-          : props.sorted === 'desc'
-            ? '↓'
-            : (props.unsortedMark ?? '↕')}
+      <span
+        class="column-sort-icon"
+        aria-hidden="true"
+        data-sort={
+          props.sorted ||
+          (props.unsortedMark === undefined ? 'none' : undefined)
+        }
+      >
+        {props.sorted ? undefined : props.unsortedMark}
       </span>
     </Button>
   )

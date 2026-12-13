@@ -32,6 +32,7 @@ import type { Tenant } from './blocksData'
 export function BlockShell(props: {
   title: string
   children?: JSX.Element
+  breadcrumbs?: JSX.Element
   header?: JSX.Element
   navigation?: DashboardShellProps['navigation']
   navigationLabel?: string
@@ -40,6 +41,7 @@ export function BlockShell(props: {
   fillTable?: boolean
 }) {
   const [collapsed, setCollapsed] = createSignal(false)
+  const breadcrumbs = createMemo(() => props.breadcrumbs)
   return (
     <Show when={props.visible !== false}>
       <Show
@@ -56,8 +58,9 @@ export function BlockShell(props: {
         <div class="gallery-example-fill">
           <DashboardShell
             class="blocks-page"
-            title={props.title}
+            title={breadcrumbs() ? undefined : props.title}
             titleAs="h2"
+            header={breadcrumbs()}
             headerActions={props.header}
             mainAs="section"
             mainLabel={props.title}
@@ -240,7 +243,7 @@ export function BlockNavigation(props: {
                 }
                 focusTarget={() =>
                   shell()?.querySelector<HTMLElement>(
-                    ':scope > .ui-dashboard-header > .ui-dashboard-title',
+                    ':scope > .ui-dashboard-header .ui-dashboard-title',
                   )
                 }
               >

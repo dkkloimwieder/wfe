@@ -1,5 +1,10 @@
-import { createSignal, For, Show } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import { DropdownMenu, InlineAlert } from '@wfe/components'
+import {
+  AccountMenu,
+  AccountMenuChoices,
+} from '../../shared/navigation/AccountMenu'
+import { WorkspaceBreadcrumbs } from '../../shared/navigation/WorkspaceBreadcrumbs'
 import { demoSettings } from '../../shared/settings/demoSettings'
 import { useDemoSetting } from '../../shared/settings/useDemoSetting'
 import { BlocksAppShell, createBlockAppRoute } from './BlocksAppShell'
@@ -28,7 +33,7 @@ import { BlocksUserInvitation } from './BlocksUserInvitation'
 import { BlocksUserNotifications } from './BlocksUserNotifications'
 import { BlocksUserPreferences } from './BlocksUserPreferences'
 import { BlocksUserSupport } from './BlocksUserSupport'
-import { tabNames, tenants } from './blocksData'
+import { choicesFor, tabNames, tenants, userMember } from './blocksData'
 import type { Tenant } from './blocksData'
 import {
   accountSections,
@@ -37,7 +42,7 @@ import {
   preferenceSections,
   userRoles,
 } from './blocksUserData'
-import { BlockTenantSwitcher, createApplicationAccess } from './blocksParts'
+import { createApplicationAccess } from './blocksParts'
 import type { GalleryAppearance } from './galleryAppearance'
 
 const platformDashboard = 'Platform dashboard'
@@ -137,6 +142,11 @@ const roleGroups = {
 } as const
 
 type Role = (typeof userRoles)[number]
+const organizationChoices = tenants.map(({ id, name }) => ({
+  value: id,
+  label: name,
+}))
+const roleChoices = choicesFor(userRoles)
 type Family = (typeof roleGroups)[Role][number]['family']
 const userFamilies = new Set<Family>(
   roleGroups.Member.filter(({ family }) => family !== 'services').map(
@@ -147,9 +157,10 @@ const userFamilies = new Set<Family>(
 export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
   const [tenant, setTenant] = createSignal<Tenant>(tenants[0])
   const [requestedTicket, setRequestedTicket] = createSignal<{ id: string }>()
-  let roleTrigger: HTMLButtonElement | undefined
+  let accountTrigger: HTMLButtonElement | undefined
   let shownRole: Role = 'Platform administrator'
   const access = createApplicationAccess()
+  const profile = useDemoSetting('profile', userMember)
   const role = useDemoSetting('role', 'Platform administrator', revealRoleRoute)
   const [roleFailure, setRoleFailure] = createSignal('')
   const router = createBlockAppRoute<Family>(
@@ -174,7 +185,7 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
     const previous = shownRole
     shownRole = next
     if (router.revealRole(roleGroups[previous], roleGroups[next])) {
-      roleTrigger
+      accountTrigger
         ?.closest('.blocks-page')
         ?.querySelector(':scope > .ui-dashboard-navigation')
         ?.scrollTo({ top: 0 })
@@ -196,35 +207,39 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
     <BlocksAppShell
       router={router}
       title={title()}
+      breadcrumbs={
+        <WorkspaceBreadcrumbs
+          label="Admin location"
+          items={[{ label: tenant().name }, { label: 'Admin application' }]}
+          title={title()}
+          titleAs="h2"
+        />
+      }
       header={
-        <DropdownMenu>
-          <DropdownMenu.Trigger
-            aria-label={`View as ${role()}`}
-            ref={(node) => {
-              roleTrigger = node
+        <AccountMenu
+          name={profile().name}
+          role={role()}
+          triggerRef={(node) => {
+            accountTrigger = node
+          }}
+        >
+          <AccountMenuChoices
+            label="Organization"
+            value={tenant().id}
+            choices={organizationChoices}
+            onChange={(value) => {
+              const next = tenants.find(({ id }) => id === value)
+              if (next) setTenant(next)
             }}
-          >
-            View as · {role()}
-            <DropdownMenu.Icon />
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content>
-              <DropdownMenu.RadioGroup
-                value={role()}
-                onChange={(value) => void viewAs(value)}
-              >
-                <For each={userRoles}>
-                  {(option) => (
-                    <DropdownMenu.RadioItem value={option} closeOnSelect>
-                      <DropdownMenu.ItemLabel>{option}</DropdownMenu.ItemLabel>
-                      <DropdownMenu.ItemIndicator />
-                    </DropdownMenu.RadioItem>
-                  )}
-                </For>
-              </DropdownMenu.RadioGroup>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu>
+          />
+          <DropdownMenu.Separator />
+          <AccountMenuChoices
+            label="View as"
+            value={role()}
+            choices={roleChoices}
+            onChange={(value) => void viewAs(value)}
+          />
+        </AccountMenu>
       }
       fillTable={
         active('records') ||
@@ -242,13 +257,6 @@ export function BlocksAdminApp(props: { appearance: GalleryAppearance }) {
           dashboardTableSections.includes(route().section))
       }
       navigationLabel="Admin navigation"
-      navigationStart={(controls) => (
-        <BlockTenantSwitcher
-          tenant={tenant()}
-          onChange={setTenant}
-          compact={controls.compact()}
-        />
-      )}
       defaultOpen={(group) =>
         group.family === 'tenant' ||
         group.title === 'Integrations' ||

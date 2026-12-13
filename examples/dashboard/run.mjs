@@ -1742,13 +1742,13 @@ await withArtifactRun(
           return { x, width }
         }
         await selectValue(align('Name'), 'center')
-        const nameCell = await cell('name').boundingBox()
-        const nameLabel = await header('name')
-          .locator('.column-move')
-          .evaluate(labelBounds)
+        // The sort icon has its own space at the end of the header.
+        const nameTitle = header('name').locator('.column-move')
+        const nameBox = await nameTitle.boundingBox()
+        const nameLabel = await nameTitle.evaluate(labelBounds)
         assert.ok(
           Math.abs(
-            nameLabel.x + nameLabel.width / 2 - nameCell.x - nameCell.width / 2,
+            nameLabel.x + nameLabel.width / 2 - nameBox.x - nameBox.width / 2,
           ) < 1,
         )
         await selectValue(align('Amount'), 'right')
@@ -1756,17 +1756,29 @@ await withArtifactRun(
           .getByRole('button', { name: 'Move Amount column', exact: true })
           .focus()
         await page.keyboard.press('Home')
-        const amountValue = await cell('amount').evaluate(labelBounds)
-        const amountLabel = await header('amount')
-          .locator('.column-move')
-          .evaluate(labelBounds)
+        const amountTitle = header('amount').locator('.column-move')
+        const amountBox = await amountTitle.boundingBox()
+        const amountLabel = await amountTitle.evaluate(labelBounds)
         assert.ok(
           Math.abs(
-            amountValue.x +
-              amountValue.width -
-              amountLabel.x -
-              amountLabel.width,
+            amountLabel.x + amountLabel.width - amountBox.x - amountBox.width,
           ) < 1,
+        )
+        for (const [id, title] of [
+          ['name', nameTitle],
+          ['amount', amountTitle],
+        ]) {
+          const box = await title.boundingBox()
+          const sort = await header(id)
+            .locator('.column-sort-icon')
+            .boundingBox()
+          assert.ok(sort.x >= box.x + box.width - 1)
+        }
+        assert.equal(
+          await cell('amount').evaluate(
+            (node) => getComputedStyle(node).textAlign,
+          ),
+          'right',
         )
         await expect(header('amount')).toHaveAttribute(
           'data-column-alignment',

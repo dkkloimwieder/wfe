@@ -93,6 +93,7 @@
   flex-direction: column;
   gap: var(--ui-gap, 8px);
   min-width: 0;
+  border: var(--ui-panel-border, none);
 }
 :where([data-ui]) .ui-dashboard-panel:not(:where([data-fill])) {
   padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
@@ -326,21 +327,16 @@
   padding: var(--ui-control-padding-y, 4px) var(--ui-cell-padding-x, 8px);
   font-size: inherit;
 }
-:where([data-ui]) .ui-dashboard-menu > a {
+:where([data-ui])
+  :is(
+    .ui-sidebar-link,
+    :where(.ui-dashboard-menu, .ui-dashboard-navigation) a[href]
+  ) {
   display: flex;
   align-items: center;
   min-block-size: var(--ui-control-height, 32px);
   padding: var(--ui-control-padding-y, 4px) var(--ui-cell-padding-x, 8px);
-  border: var(--ui-menu-item-border-width, var(--ui-border-width, 1px)) solid
-    transparent;
-  color: var(--_ui-menu-action-text, var(--ui-primary, #1971c2));
-  text-decoration: none;
   overflow-wrap: anywhere;
-}
-:where([data-ui]) .ui-dashboard-menu > a:focus-visible {
-  outline: var(--ui-focus-width, 1px) solid
-    var(--ui-focus-ring, var(--ui-primary));
-  outline-offset: -2px;
 }
 @media (width < 64rem) {
   :where(
@@ -494,12 +490,20 @@
   gap: var(--ui-gap, 8px);
   margin-inline-start: auto;
 }
-:where([data-ui]) .ui-dashboard-action-target {
+:where([data-ui])
+  .ui-dashboard-header-actions:has(> .ui-dashboard-action-target) {
   flex-wrap: wrap;
   min-inline-size: 0;
   max-inline-size: 100%;
 }
-:where([data-ui]) .ui-dashboard-action-target:empty {
+:where([data-ui])
+  :is(.ui-dashboard-action-target, .ui-dashboard-static-actions) {
+  display: contents;
+}
+:where([data-ui])
+  .ui-dashboard-header-actions:has(
+    > .ui-dashboard-action-target:empty + .ui-dashboard-static-actions:empty
+  ) {
   display: none;
 }
 
@@ -621,12 +625,6 @@
   block-size: var(--ui-sidebar-control-height, var(--ui-control-height, 32px));
   padding: 0;
 }
-:where([data-ui])
-  :is(.ui-sidebar-group, .ui-sidebar-flyout)
-  .ui-dashboard-menu
-  > a {
-  color: var(--_ui-menu-action-text, var(--ui-text, #262626));
-}
 :where([data-ui]) .ui-sidebar-flyout {
   inline-size: min(18rem, calc(100vw - 24px));
   overflow: auto;
@@ -656,37 +654,11 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(
-    --ui-triangle-color,
-    color-mix(in srgb, var(--ui-border, #e5e5e5) 85%, black)
-  );
   cursor: pointer;
   pointer-events: auto;
 }
-:where([data-ui]) .ui-dashboard-divider-toggle svg {
-  fill: var(--ui-pane-surface, var(--ui-surface, #fcfcfd));
-  stroke: currentColor;
-  stroke-width: var(--ui-icon-stroke-width, 1);
-  pointer-events: none;
-}
 :where([data-ui]) .ui-dashboard-divider-toggle[aria-expanded='true'] {
   inset-inline-end: -11px;
-}
-:where([data-ui]) .ui-dashboard-divider-toggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
-:where([data-ui]) .ui-dashboard-divider-toggle:dir(rtl) svg {
-  scale: -1 1;
-}
-@media (hover: hover) {
-  :where([data-ui]) .ui-dashboard-divider-toggle:hover svg {
-    fill: var(--ui-primary);
-  }
-}
-:where([data-ui]) .ui-dashboard-divider-toggle:focus-visible {
-  outline: var(--ui-focus-width, 1px) solid
-    var(--ui-focus-ring, var(--ui-primary));
-  outline-offset: 0;
 }
 @media (width < 48rem) {
   :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
@@ -699,19 +671,6 @@
 :where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
   > .ui-dashboard-navigation-divider {
   display: none;
-}
-
-@media (forced-colors: active) {
-  :where([data-ui]) .ui-dashboard-divider-toggle {
-    color: ButtonText;
-  }
-  :where([data-ui]) .ui-dashboard-divider-toggle:hover svg {
-    fill: Highlight;
-  }
-}
-
-:where([data-ui]) button.ui-dashboard-divider-toggle:hover {
-  background-color: transparent;
 }
 
 /* Padded content surfaces own a separate table frame within a flush shell. */
@@ -846,17 +805,6 @@
   );
   overflow: auto;
 }
-:where([data-ui]) .ui-sidebar-context-options {
-  display: grid;
-  gap: var(--ui-gap, 8px);
-  list-style: none;
-  margin: 0;
-  padding: var(--ui-gap, 8px);
-  padding-inline: var(--ui-menu-inline-inset, var(--ui-gap, 8px));
-  margin-inline: var(--ui-menu-surface-bleed, 0px);
-  min-inline-size: 0;
-}
-:where([data-ui]) .ui-sidebar-context-options .ui-button,
 :where([data-ui]) .ui-sidebar-context-parent {
   inline-size: 100%;
   white-space: normal;
@@ -867,8 +815,4 @@
     --ui-menu-item-radius,
     var(--ui-control-radius, var(--ui-radius, 0px))
   );
-}
-:where([data-ui]) .ui-sidebar-context-options .ui-icon {
-  margin-inline-start: auto;
-  flex-shrink: 0;
 }

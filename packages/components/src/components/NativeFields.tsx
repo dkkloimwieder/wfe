@@ -12,6 +12,7 @@ import type {
 } from '../internal/controlDecoration'
 import { Show } from 'solid-js'
 import { ValueDisplay, valueDisplayMessages } from './ValueDisplay'
+import { PopupCaret } from './PopupCaret'
 import type { ValueFormat, ValueFormatOptions } from '../utils/valueFormat'
 import { styledClasses } from '../internal/classes'
 import { restoreTextValue } from '../internal/controlledText'
@@ -530,6 +531,7 @@ export function NativeSelect(props: NativeSelectProps) {
         class={styledClasses('ui-native-select', props.class)}
         ref={[props.ref, events]}
       />
+      <PopupCaret automatic class="ui-popup-caret-native" />
     </ControlFrame>
   ))
 }

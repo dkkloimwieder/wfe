@@ -4,7 +4,7 @@ import {
   createRenderEffect,
   createSignal,
   For,
-  onCleanup,
+  onSettled,
   Show,
 } from 'solid-js'
 import type { ClassValue } from '../internal/classes'
@@ -110,7 +110,10 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
     query.trim().length < minSearchLength()
   const showSearchHint = createMemo(() => {
     const query = draft()
-    return query !== undefined && isShortQuery(query)
+    return (
+      isShortQuery(query ?? '') &&
+      (query !== undefined || props.options.length === 0)
+    )
   })
   const [open, setOpen] = createSignal(() => props.defaultOpen ?? false)
   const [searchQueued, setSearchQueued] = createSignal(false)
@@ -140,9 +143,17 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
   )
 
   let timer: ReturnType<typeof setTimeout> | undefined
-  let lastQuery = ''
   let lastPageSize: number | undefined
-  onCleanup(() => clearTimeout(timer))
+  onSettled(() => {
+    if (
+      open() &&
+      draft() === undefined &&
+      props.options.length === 0 &&
+      !locked()
+    )
+      queueSearch('')
+    return () => clearTimeout(timer)
+  })
 
   function cancelSearch() {
     clearTimeout(timer)
@@ -159,7 +170,6 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
     timer = setTimeout(() => {
       setSearchQueued(false)
       if (!isShortQuery(query) && !locked() && !input()?.matches(':disabled')) {
-        lastQuery = query
         lastPageSize = undefined
         props.onSearch(query)
       }
@@ -178,7 +188,7 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
       setDraft(undefined)
       setActiveOption(undefined)
       lastPageSize = undefined
-    } else if (mode !== 'input' && lastQuery !== '') {
+    } else if (changed && mode !== 'input') {
       queueSearch('')
     }
     if (changed) props.onOpenChange?.(next)
@@ -256,7 +266,7 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
       optionDisabled="disabled"
       defaultFilter={() => true}
       virtualized
-      closeOnSelection={props.multiple ? false : undefined}
+      closeOnSelection={!props.multiple}
       placeholder={props.placeholder}
       disabled={props.disabled}
       readonly={props.readonly}

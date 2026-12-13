@@ -498,6 +498,12 @@ export const entries = [
   },
   { id: 'table', label: 'Table', group: 'Tables', states: ['normal'] },
   {
+    id: 'table-many-columns',
+    label: 'Table with many columns',
+    group: 'Tables',
+    states: ['normal'],
+  },
+  {
     id: 'display-table',
     label: 'Display-only table',
     group: 'Tables',

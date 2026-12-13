@@ -81,7 +81,7 @@ function useReferences() {
     selected: records.find(({ value }) => value === selected),
     options: results()[key]?.options ?? [],
     pending: results()[key]?.pending,
-    minSearchLength: 3,
+    minSearchLength: 0,
     searchDelay: 0,
     onLoadMore: () => {},
     onSearch: (query) => {
@@ -113,7 +113,7 @@ const revisions = choices(['A', 'B', 'C'])
 const headerFields = [
   {
     field: 'businessTime',
-    label: 'Business time',
+    label: 'Transaction date',
     control: 'datetime',
     required: true,
   },
@@ -519,7 +519,7 @@ export function PostingSheet(props: {
           messages={{
             addRow: 'Add line',
             removeRow: 'Remove line',
-            removeRowLabel: (_label, line) => `Remove line ${line}`,
+            removeRowLabel: () => 'Remove line',
           }}
           bindings={{
             form,

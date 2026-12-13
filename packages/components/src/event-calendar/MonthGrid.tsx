@@ -39,6 +39,7 @@ export function MonthGrid(props: {
   const [focus, setFocus] = createSignal<{ date: string; anchor?: string }>()
   const [budget, setBudget] = createSignal(1)
   const [compactMode, setCompactMode] = createSignal(false)
+  const [gridFocused, setGridFocused] = createSignal(false)
   const [popup, setPopup] = createSignal<{
     day: string
     anchor: HTMLButtonElement
@@ -101,7 +102,7 @@ export function MonthGrid(props: {
   let measureUnit!: HTMLSpanElement
   let compactList!: HTMLElement
   let lastFocused: HTMLElement | undefined
-  let pendingFocus: { day: string; origin: HTMLButtonElement } | undefined
+  let pendingFocus: { day: string; origin: HTMLElement } | undefined
   let alive = true
   let layout = ''
   const compact = () =>
@@ -109,10 +110,18 @@ export function MonthGrid(props: {
       ?.getComputedStyle(compactList)
       .getPropertyValue('--_ui-event-calendar-compact')
       .trim() === '1'
-  const dayButton = (day = focusedDate()) =>
-    day
-      ? viewport.querySelector<HTMLButtonElement>(`button[data-date="${day}"]`)
-      : null
+  const dayTarget = (day = focusedDate()) => {
+    if (!day) return
+    const cell = viewport.querySelector<HTMLElement>(
+      `[data-calendar-day="${day}"]`,
+    )
+    return (
+      cell?.querySelector<HTMLButtonElement>('button[data-date]:enabled') ??
+      cell
+    )
+  }
+  const hasDateButton = () =>
+    Boolean(days().get(focusedDate() ?? '')?.events.length)
   function recoverFocus() {
     if (!alive || !lastFocused || !viewport.isConnected) return
     const doc = viewport.ownerDocument
@@ -122,14 +131,16 @@ export function MonthGrid(props: {
     if (request && request.day === calendar.date()) {
       pendingFocus = undefined
       if (active === request.origin || !request.origin.isConnected) {
-        dayButton(request.day)?.focus()
+        dayTarget(request.day)?.focus()
         return
       }
     }
     if (isKeyboardReachable(lastFocused)) return
-    const { calendarDay } =
-      lastFocused.closest<HTMLElement>('[data-calendar-day]')?.dataset ?? {}
-    ;(dayButton(calendarDay) ?? dayButton())?.focus({ preventScroll: true })
+    const calendarDay =
+      lastFocused.dataset.date ??
+      lastFocused.closest<HTMLElement>('[data-calendar-day]')?.dataset
+        .calendarDay
+    ;(dayTarget(calendarDay) ?? dayTarget())?.focus({ preventScroll: true })
   }
   onSettled(() => {
     const measure = () => {
@@ -147,7 +158,6 @@ export function MonthGrid(props: {
         // The heading and a separate overflow line always get space.
         setBudget(Math.max(0, Math.floor(height / unit) - 2))
       }
-      if (narrow) setPopup(undefined)
       recoverFocus()
     }
     const observer =
@@ -179,16 +189,35 @@ export function MonthGrid(props: {
   function focusDay(value: string, anchor?: string) {
     setFocus({ date: value, anchor })
     queueMicrotask(() => {
-      if (alive && focusedDate() === value) dayButton(value)?.focus()
+      if (alive && focusedDate() === value) dayTarget(value)?.focus()
     })
   }
   function keydown(
-    event: KeyboardEvent & { currentTarget: HTMLButtonElement },
+    event: KeyboardEvent & { currentTarget: HTMLDivElement },
     day: Date,
   ) {
+    if (
+      event.target !== event.currentTarget &&
+      !(
+        event.target instanceof Element &&
+        event.target.matches('button[data-date]')
+      )
+    )
+      return
     const interaction = calendar.interaction()
     const point = { day: dateValue(day) }
     if (interaction?.selectionKey(event, point)) return
+    if (
+      !event.defaultPrevented &&
+      event.target === event.currentTarget &&
+      !interaction?.canSelect() &&
+      (event.key === 'Enter' || event.key === ' ') &&
+      isSupportedDateYear(day.getUTCFullYear())
+    ) {
+      event.preventDefault()
+      calendar.goToDate(point.day)
+      return
+    }
     const next = navigateDay(
       day,
       event.key,
@@ -217,7 +246,7 @@ export function MonthGrid(props: {
       focusDay(value, calendar.date())
       return
     }
-    pendingFocus = { day: value, origin: event.currentTarget }
+    pendingFocus = { day: value, origin: event.target as HTMLElement }
     calendar.goToDate(value)
   }
   function toggleDay(anchor: HTMLButtonElement, day: string) {
@@ -228,14 +257,12 @@ export function MonthGrid(props: {
       setPopup({ day, anchor })
     }
   }
-  function selectDay(anchor: HTMLButtonElement, day: string) {
-    const previous = calendar.date()
+  function selectDay(day: string) {
     calendar.goToDate(day)
     queueMicrotask(() => {
-      if (!alive || !anchor.isConnected) return
-      const accepted = calendar.date()
-      if (day === accepted || previous === accepted) focusDay(day, accepted)
-      if (!compact() && days().get(day)?.events.length) toggleDay(anchor, day)
+      if (!alive) return
+      const target = dayTarget(day)
+      if (target instanceof HTMLButtonElement) toggleDay(target, day)
     })
   }
 
@@ -277,6 +304,15 @@ export function MonthGrid(props: {
         }
         aria-label={calendar.title()}
         aria-describedby={props.help}
+        tabindex={hasDateButton() || gridFocused() ? undefined : 0}
+        onFocusIn={(event) => {
+          setGridFocused(true)
+          if (event.target === event.currentTarget) dayTarget()?.focus()
+        }}
+        onFocusOut={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+            setGridFocused(false)
+        }}
       >
         <div class="ui-event-calendar-weekdays" role="row">
           <For each={columns}>
@@ -323,6 +359,7 @@ export function MonthGrid(props: {
                   const today = () => calendar.todayDate() === key
                   const label = () => formatDay(date)
                   const count = () => day().events.length
+                  const hasEventsButton = () => supported && count() > 0
                   const title = () =>
                     count()
                       ? `${label()}, ${messages.eventCount(number(count()))}`
@@ -330,6 +367,36 @@ export function MonthGrid(props: {
                   return (
                     <div
                       role="gridcell"
+                      tabindex={supported ? -1 : undefined}
+                      aria-label={count() ? undefined : label()}
+                      aria-current={
+                        today() && !hasEventsButton() ? 'date' : undefined
+                      }
+                      onFocusIn={(event) => {
+                        if (
+                          event.target === event.currentTarget ||
+                          (event.target instanceof Element &&
+                            event.target.matches('button[data-date]'))
+                        )
+                          setFocus({ date: key, anchor: calendar.date() })
+                      }}
+                      onKeyDown={(event) => keydown(event, date)}
+                      onClick={(event) => {
+                        if (
+                          !supported ||
+                          event.defaultPrevented ||
+                          event.target.closest(
+                            'button, [data-event-id], [data-calendar-editable]',
+                          )
+                        )
+                          return
+                        if (
+                          calendar
+                            .interaction()
+                            ?.selectPoint({ day: key }, true)
+                        )
+                          event.currentTarget.focus({ preventScroll: true })
+                      }}
                       aria-selected={
                         (selectedRange() ?? selected()) ? 'true' : 'false'
                       }
@@ -358,53 +425,48 @@ export function MonthGrid(props: {
                         />
                       </Show>
                       <div class="ui-event-calendar-day-header">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          class="ui-event-calendar-date"
-                          data-date={key}
-                          data-selected={selected() ? '' : undefined}
-                          disabled={!supported}
-                          tabindex={focusedDate() === key ? 0 : -1}
-                          aria-label={title()}
-                          aria-current={today() ? 'date' : undefined}
-                          aria-haspopup={
-                            count() && !compactMode() ? 'dialog' : undefined
-                          }
-                          aria-expanded={
-                            popup()?.day === key &&
-                            popup()?.anchor.dataset.date === key
-                              ? 'true'
-                              : undefined
-                          }
-                          aria-controls={
-                            popup()?.day === key ? popupId : undefined
-                          }
-                          onFocus={() =>
-                            setFocus({ date: key, anchor: calendar.date() })
-                          }
-                          onClick={(event) => {
-                            if (event.defaultPrevented) return
-                            if (
-                              !event.detail ||
-                              !calendar
-                                .interaction()
-                                ?.selectPoint({ day: key }, true)
-                            )
-                              selectDay(event.currentTarget, key)
-                          }}
-                          onKeyDown={(event) => keydown(event, date)}
-                        >
-                          <span>{number(date.getUTCDate())}</span>
-                          <Show when={count()}>
-                            <span
-                              class="ui-event-calendar-dots"
-                              aria-hidden="true"
-                            >
-                              <Badge>{number(count())}</Badge>
+                        <Show
+                          when={hasEventsButton()}
+                          fallback={
+                            <span class="ui-event-calendar-date">
+                              {number(date.getUTCDate())}
                             </span>
-                          </Show>
-                        </Button>
+                          }
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            class="ui-event-calendar-date"
+                            data-slot="event-calendar-date-trigger"
+                            data-date={key}
+                            data-selected={selected() ? '' : undefined}
+                            tabindex={focusedDate() === key ? 0 : -1}
+                            aria-label={title()}
+                            aria-current={today() ? 'date' : undefined}
+                            aria-haspopup="dialog"
+                            aria-expanded={
+                              popup()?.anchor.dataset.date === key
+                                ? 'true'
+                                : 'false'
+                            }
+                            aria-controls={
+                              popup()?.anchor.dataset.date === key
+                                ? popupId
+                                : undefined
+                            }
+                            onClick={(event) => {
+                              if (!event.defaultPrevented) selectDay(key)
+                            }}
+                          >
+                            {number(date.getUTCDate())}
+                          </Button>
+                          <span
+                            class="ui-event-calendar-dots"
+                            aria-hidden="true"
+                          >
+                            <Badge>{number(count())}</Badge>
+                          </span>
+                        </Show>
                       </div>
                       <For each={[...chips().keys()]}>
                         {(id) => (
@@ -504,7 +566,7 @@ export function MonthGrid(props: {
         label={openDay() ? formatDay(openDay()!.date) : ''}
         events={openDay()?.events}
         onClose={() => setPopup(undefined)}
-        fallbackFocus={(day) => dayButton(day) ?? dayButton()}
+        fallbackFocus={(day) => dayTarget(day) ?? dayTarget() ?? null}
       />
     </div>
   )

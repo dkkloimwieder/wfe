@@ -224,6 +224,7 @@ export function Tree(props: TreeProps) {
       <For each={model().visible} keyed={(row) => row.node.id}>
         {(row) => {
           const id = untrack(() => row().node.id)
+          const selected = () => props.selected.includes(id)
           onCleanup(() => {
             elements.delete(id)
           })
@@ -236,9 +237,8 @@ export function Tree(props: TreeProps) {
               aria-level={row().level}
               aria-posinset={row().position}
               aria-setsize={row().size}
-              aria-selected={
-                props.selected.includes(row().node.id) ? 'true' : 'false'
-              }
+              aria-selected={selected() ? 'true' : 'false'}
+              data-selected={selected() ? '' : undefined}
               aria-disabled={row().node.disabled ? 'true' : undefined}
               aria-expanded={
                 row().node.children?.length
@@ -289,7 +289,9 @@ export function Tree(props: TreeProps) {
                   }
                 />
               </Button>
-              <span class="ui-tree-label">{row().node.label}</span>
+              <span class="ui-tree-label ui-action-label">
+                {row().node.label}
+              </span>
             </div>
           )
         }}

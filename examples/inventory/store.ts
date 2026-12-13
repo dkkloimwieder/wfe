@@ -288,7 +288,7 @@ export function postingErrors(
 ): FormErrors<PostingDraft> {
   const fields: Partial<Record<keyof PostingDraft, string>> = {}
   if (!draft.reason) fields.reason = 'Select a reason.'
-  if (!draft.businessTime) fields.businessTime = 'Enter a business time.'
+  if (!draft.businessTime) fields.businessTime = 'Enter a transaction date.'
   const first = rows[0]
   const sameFacility = locations.some(
     ({ value, facilityId }) =>
@@ -469,7 +469,7 @@ function transaction(
 ): Transaction {
   const reason = reasons.find(({ name }) => name === draft.reason)
   const header: TransactionFields = {
-    id: `TX-${number}`,
+    id: `TX-${String(number).padStart(4, '0')}`,
     transactionId: fixtureId(7, number),
     action: commandTitle(command),
     ...actions[command],
@@ -573,6 +573,40 @@ const childId = initialRecords[1]!.id
 const child = { ...openedSource, id: childId, cursor: childId, quantity: '20' }
 initialRecords[0] = source
 initialRecords[1] = child
+
+function traceSampleRecord(id: string, quantity: string) {
+  return inventoryRow({
+    id,
+    item: 'FST-100',
+    revision: 'A',
+    location: locations[0]!.value,
+    quantity,
+    type: 'Owned',
+    status: 'Available',
+  })
+}
+
+// Trace backward from INV-0904 to see both branches of the split rejoin.
+const traceSource = traceSampleRecord('INV-0901', '120')
+const traceBranches = [
+  traceSampleRecord('INV-0902', '50'),
+  traceSampleRecord('INV-0903', '70'),
+]
+const traceDestination = traceSampleRecord('INV-0904', '120')
+const traceSourceChange = {
+  before: traceSource,
+  after: { ...traceSource, quantity: '0', rowVersion: 2 },
+}
+const traceBranchChanges = traceBranches.map((before) => ({
+  before,
+  after: { ...before, quantity: '0', rowVersion: 2 },
+}))
+const traceSampleRecords = [
+  traceSourceChange.after,
+  ...traceBranchChanges.map(({ after }) => after),
+  traceDestination,
+]
+
 const initialTransactions = [
   transaction(
     1002,
@@ -608,11 +642,57 @@ const initialTransactions = [
     },
     supervisor,
   ),
+  transaction(
+    903,
+    'Merge',
+    {
+      reason: 'Repack',
+      memo: 'Recombine the two cartons into one lot.',
+      businessTime: '2026-12-03T16:30:00Z',
+      recordedTime: '2026-12-03T16:35:00Z',
+    },
+    {
+      changes: [...traceBranchChanges, { after: traceDestination }],
+      links: traceBranches.map(({ id }) => ({
+        from: id,
+        to: traceDestination.id,
+      })),
+    },
+  ),
+  transaction(
+    902,
+    'Split',
+    {
+      reason: 'Repack',
+      memo: 'Pack the lot into two cartons.',
+      businessTime: '2026-12-03T13:30:00Z',
+      recordedTime: '2026-12-03T13:35:00Z',
+    },
+    {
+      changes: [
+        traceSourceChange,
+        ...traceBranches.map((after) => ({ after })),
+      ],
+      links: traceBranches.map(({ id }) => ({ from: traceSource.id, to: id })),
+    },
+  ),
+  transaction(
+    901,
+    'inventory.open',
+    {
+      reason: 'Opening balance',
+      memo: 'Count the lot before repacking.',
+      businessTime: '2026-12-03T10:00:00Z',
+      recordedTime: '2026-12-03T10:05:00Z',
+    },
+    { changes: [{ after: traceSource }], links: [] },
+    supervisor,
+  ),
 ]
 
 export function createInventory() {
   const [state, setState] = createSignal({
-    records: initialRecords,
+    records: [...initialRecords, ...traceSampleRecords],
     transactions: initialTransactions,
   })
   let nextRecord = 1001 + initialRecords.length

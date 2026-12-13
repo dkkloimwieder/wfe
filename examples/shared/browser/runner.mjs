@@ -13,7 +13,12 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { inspect } from 'node:util'
-import { chromium as defaultChromium, firefox, webkit } from '@playwright/test'
+import {
+  chromium as defaultChromium,
+  errors as playwrightErrors,
+  firefox,
+  webkit,
+} from '@playwright/test'
 
 export function errorDetails(error, seen = new Set()) {
   if (!(error instanceof Error))
@@ -51,9 +56,106 @@ export const errorText = (error) =>
 
 const browserCase = new AsyncLocalStorage()
 const navigationRetryReports = new WeakMap()
+const networkChanged = 'net::ERR_NETWORK_CHANGED'
+const networkChangedConsoleError = `Failed to load resource: ${networkChanged}`
+const caseDiagnosticKeys = [
+  'consoleEvents',
+  'warnings',
+  'errors',
+  'diagnostics',
+  'serverErrors',
+  'diagnosticFailures',
+]
+
+class NetworkChangedLoadError extends Error {
+  constructor(url, options) {
+    super(`${networkChanged} loading ${url}`, options)
+    this.url = url
+  }
+}
+
+function isNetworkChangedLoad(error) {
+  return (
+    error instanceof NetworkChangedLoadError ||
+    (error instanceof Error &&
+      /^(?:page\.goto|page\.reload): net::ERR_NETWORK_CHANGED at /.test(
+        error.message,
+      ))
+  )
+}
 
 export function inBrowserCase(name, work) {
-  return browserCase.run(name, work)
+  return browserCase.run({ name }, work)
+}
+
+export async function retryNetworkChangedCase(name, report, work) {
+  async function attempt(retry) {
+    const counts = caseDiagnosticKeys.map((key) => report[key]?.length ?? 0)
+    try {
+      await browserCase.run({ name, retryCase: true }, () => work(retry))
+    } catch (error) {
+      if (!isNetworkChangedLoad(error)) throw error
+      const events = Object.fromEntries(
+        caseDiagnosticKeys.map((key, index) => [
+          key,
+          report[key]?.slice(counts[index]) ?? [],
+        ]),
+      )
+      if (!canRetryNetworkChangedLoad(events, error)) throw error
+      return { error, events }
+    }
+  }
+
+  const first = await attempt(false)
+  if (!first) return
+  // Keep detailed diagnostics from both attempts for the report.
+  const { error, events } = first
+  const { warnings, errors, diagnostics } = events
+  for (const key of ['warnings', 'errors', 'diagnostics']) {
+    if (report[key]) report[key].length -= events[key].length
+  }
+  report.networkChangeCaseRetries ??= []
+  report.networkChangeCaseRetries.push({
+    case: name,
+    reason: error.message,
+    error: errorDetails(error),
+    warnings,
+    errors,
+    diagnostics,
+  })
+  console.log(`RETRY 1/1 ${name}: ${error.message}`)
+  const second = await attempt(true)
+  if (second)
+    throw new Error(
+      `Network changed again after retrying ${name} once: ${second.error.message}`,
+      { cause: second.error },
+    )
+}
+
+function canRetryNetworkChangedLoad(events, error) {
+  const importError =
+    error instanceof NetworkChangedLoadError &&
+    `Failed to fetch dynamically imported module: ${error.url}`
+  const failedImport = events.errors.includes(importError)
+  const rejected = events.consoleEvents.filter(
+    ({ classification }) => classification === 'reject',
+  )
+  // Solid reports the failed import again when the rejection halts reactivity.
+  return (
+    !events.serverErrors.length &&
+    !events.diagnosticFailures.length &&
+    events.errors.every((message) => message === importError) &&
+    events.diagnostics.every(
+      ({ code }) => failedImport && code === 'REACTIVITY_HALTED',
+    ) &&
+    events.warnings.length === rejected.length &&
+    rejected.every(
+      ({ networkChangedLoad, text }, index) =>
+        events.warnings[index] === text &&
+        (networkChangedLoad ||
+          (failedImport && text.startsWith('[REACTIVITY_HALTED] '))),
+    )
+  )
 }
 
 /** Load a page, or reload it when no URL is supplied. */
@@ -63,16 +165,16 @@ export async function loadPage(
   { report, caseName, ready, ...options } = {},
 ) {
   const target = url ?? page.url()
-  const name = caseName ?? browserCase.getStore() ?? 'Initial page load'
-  const networkChanged = 'net::ERR_NETWORK_CHANGED'
+  const activeCase = browserCase.getStore()
+  const name = caseName ?? activeCase?.name ?? 'Initial page load'
   for (let attempt = 0; ; attempt++) {
     const requests = new WeakSet()
     let failedRequest
     const onRequest = (request) => requests.add(request)
     const onFailure = (request) => {
       const failure = request.failure()?.errorText
-      if (requests.has(request) && failure?.includes(networkChanged))
-        failedRequest ??= new Error(`${failure} loading ${request.url()}`)
+      if (requests.has(request) && failure === networkChanged)
+        failedRequest ??= new NetworkChangedLoadError(request.url())
     }
     page.on('request', onRequest)
     page.on('requestfailed', onFailure)
@@ -86,11 +188,18 @@ export async function loadPage(
       if (failedRequest) throw failedRequest
       return response
     } catch (error) {
-      const failure = failedRequest ?? error
-      if (attempt === 2 || !String(failure).includes(networkChanged))
-        throw error
+      const failure =
+        failedRequest && error instanceof playwrightErrors.TimeoutError
+          ? new NetworkChangedLoadError(failedRequest.url, { cause: error })
+          : error
+      if (
+        activeCase?.retryCase ||
+        attempt === 2 ||
+        !isNetworkChangedLoad(failure)
+      )
+        throw failure
       const artifacts = currentArtifacts()
-      if (!report && !artifacts) throw error
+      if (!report && !artifacts) throw failure
       let retries = report?.networkChangeRetries
       if (report) retries ??= report.networkChangeRetries = []
       else {
@@ -386,7 +495,15 @@ export function attachDiagnostics(
       url: page.url(),
     }
     const classification = policy.console(event)
-    report.consoleEvents.push({ ...event, classification })
+    const networkChangedLoad =
+      event.type === 'error' &&
+      event.text === networkChangedConsoleError &&
+      message.args().length === 0
+    report.consoleEvents.push({
+      ...event,
+      classification,
+      ...(networkChangedLoad ? { networkChangedLoad } : {}),
+    })
     if (classification === 'reject') report.warnings.push(event.text)
   }
   page.on('pageerror', onError)

@@ -150,20 +150,40 @@ try {
   await expectSheetCloseFocus(page, peek)
   await expect(peek.getByRole('tablist')).toHaveCount(0)
   const detail = page.locator('.record-layout')
+  const issueLayout = (placement) => ({
+    placement,
+    regions: [
+      'Description',
+      'Acceptance criteria',
+      'Sub-issues',
+      'Dependencies',
+      'Attachments',
+      'Comments',
+    ],
+    dateControls: [
+      'Scheduled start',
+      'Scheduled end',
+      'Actual start',
+      'Actual end',
+    ],
+  })
   const layouts = [
     [1440, 'right'],
     [390, 'above'],
   ]
   for (const [width, placement] of layouts) {
     await page.setViewportSize({ width, height: 900 })
-    await expectRecordLayout(peek.locator('.record-layout'), placement)
+    await expectRecordLayout(
+      peek.locator('.record-layout'),
+      issueLayout(placement),
+    )
     await expectRecordRows(peek.locator('.record-layout'))
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   const narrowDrawer = await page.addStyleTag({
     content: '.tracker-sheet { max-inline-size: 40rem }',
   })
-  await expectRecordLayout(peek.locator('.record-layout'), 'above')
+  await expectRecordLayout(peek.locator('.record-layout'), issueLayout('above'))
   await narrowDrawer.evaluate((style) => style.remove())
   await button('More', peek).click()
   await menu('Commands').click()
@@ -190,7 +210,7 @@ try {
   ).toBeVisible()
   for (const [width, placement] of layouts) {
     await page.setViewportSize({ width, height: 900 })
-    await expectRecordLayout(detail, placement)
+    await expectRecordLayout(detail, issueLayout(placement))
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   const properties = page.getByRole('region', { name: 'Properties' })
@@ -236,7 +256,7 @@ try {
       'data-ui-preset',
       id,
     )
-    await expectRecordLayout(detail, 'right')
+    await expectRecordLayout(detail, issueLayout('right'))
     await expectRecordRows(detail)
   }
   await button('Appearance').click()
@@ -434,7 +454,9 @@ try {
   await button('More', documentPeek).click()
   await menu('Open page').click()
   await page.setViewportSize({ width: 390, height: 820 })
-  await expectRecordLayout(detail)
+  await expectRecordLayout(detail, {
+    regions: ['Document body', 'Linked issues'],
+  })
   check(
     'Board peek adds and removes related records and the document page stays in one column',
   )

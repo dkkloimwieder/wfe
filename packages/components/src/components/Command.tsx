@@ -341,7 +341,7 @@ export function Command(props: CommandProps) {
                     component={item().href ? 'a' : 'div'}
                     id={optionId(item().id)}
                     role="option"
-                    class="ui-menu-item ui-command-option"
+                    class="popup-option ui-command-option"
                     tabindex={active() === item().id ? 0 : -1}
                     onFocus={() => setActive(item().id)}
                     onKeyDown={(event: KeyboardEvent) =>
@@ -388,7 +388,10 @@ export function Command(props: CommandProps) {
                       </span>
                     </Show>
                     <span class="ui-command-text" data-value="">
-                      <span id={`${optionId(item().id)}-label`}>
+                      <span
+                        class="ui-action-label"
+                        id={`${optionId(item().id)}-label`}
+                      >
                         {item().label}
                       </span>
                       <Show when={item().description}>

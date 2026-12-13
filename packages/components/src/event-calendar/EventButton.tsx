@@ -183,7 +183,7 @@ function EventFace(
       <Show when={props.placement.continuesBefore}>
         <Icon glyph={iconChevronLeft} class="ui-event-calendar-continuation" />
       </Show>
-      <span class="ui-gantt-bar-label" data-value>
+      <span class="ui-event-calendar-event-label" data-value>
         {props.calendar.renderEvent(event(), {
           view: props.calendar.view(),
           day: props.day,
@@ -193,10 +193,7 @@ function EventFace(
       </span>
       <Show when={time()}>
         {(text) => (
-          <span
-            class="ui-gantt-bar-label ui-event-calendar-event-time"
-            aria-hidden="true"
-          >
+          <span class="ui-event-calendar-event-time" aria-hidden="true">
             {text()}
           </span>
         )}

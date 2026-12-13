@@ -37,7 +37,7 @@ export function TreeExample(props: { comparisons?: boolean }) {
   const [reject, setReject] = createSignal(false)
   const [multiple, setMultiple] = createSignal(false)
   const [rtl, setRtl] = createSignal(false)
-  const [chevrons, setChevrons] = createSignal(false)
+  const [chevrons, setChevrons] = createSignal(true)
   const [request, setRequest] = createSignal('None')
   return (
     <section style={{ padding: '12px', 'max-width': '720px', margin: 'auto' }}>

@@ -106,16 +106,19 @@
 
 .event-calendar-example {
   display: grid;
-  gap: var(--ui-gap);
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: 0;
 }
 .event-calendar-example-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--ui-gap);
+  padding: var(--ui-gap);
 }
 .event-calendar-example-stage {
-  block-size: max(38rem, calc(100dvh - 14rem));
+  min-block-size: 0;
   min-inline-size: 0;
 }
 .event-calendar-example-stage[data-compact] {

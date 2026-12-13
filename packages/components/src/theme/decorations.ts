@@ -756,9 +756,6 @@ function decorationFaceClip(ring: Ring, fit: DecorationFit) {
   const top = inset[0] + fit[0]
   const width = ring.width - inset[1] - inset[3] - fit[1] - fit[3]
   const height = ring.height - inset[0] - inset[2] - fit[0] - fit[2]
-  // A ring inside the face, such as the flat ring of a control that fills its
-  // cell, paints under the content as small calendar days do.
-  if (inset.every((value, index) => value + fit[index]! >= 0)) return 'none'
   // The tilt maps the ring plane to the view by this homography.
   const [a, b, c, d, e, f, g, h, i] = [
     m.m11,

@@ -30,6 +30,7 @@ import {
   type TimeSelectionProps,
 } from './TimeSelection'
 import { Popover } from './Popover'
+import { PopupCaret } from './PopupCaret'
 import { usePopperContext } from '../vendor/kobalte/core/src/popper'
 import { Button, IconButton, Input } from './NativeFields'
 import { Icon } from './Icon'
@@ -428,6 +429,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
       trigger.focus({ preventScroll: true })
     setOpen(false)
   }
+  const zoneId = `${errorId}-zone`
+  const zoneLabel = () => zone() ?? messages.pendingTimezone
   return (
     <div
       dir={dir()}
@@ -472,7 +475,11 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 data-ui-invalid-input={invalid() ? '' : undefined}
                 data-date-invalid={invalid() ? '' : undefined}
                 aria-describedby={
-                  [props['aria-describedby'], invalid() ? errorId : undefined]
+                  [
+                    props['aria-describedby'],
+                    zoneId,
+                    invalid() ? errorId : undefined,
+                  ]
                     .filter(Boolean)
                     .join(' ') || undefined
                 }
@@ -496,18 +503,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   }
                 }}
               />
-              <Popover.Trigger
-                type="button"
-                class="ui-date-trigger"
-                data-ui-action="adornment"
-                disabled={locked()}
-                aria-label={messages.openDateTimePicker(props.label)}
-                ref={(node) => {
-                  trigger = node
-                }}
-              >
-                <Icon name="calendar" />
-              </Popover.Trigger>
+              <bdi id={zoneId} class="ui-input-affix-text" title={zoneLabel()}>
+                {zoneLabel()}
+              </bdi>
               <Button
                 type="button"
                 class="ui-input-clear"
@@ -523,6 +521,20 @@ export function DateTimePicker(props: DateTimePickerProps) {
               >
                 <Icon name="cross" />
               </Button>
+              <Popover.Trigger
+                type="button"
+                class="ui-date-trigger"
+                data-ui-action="adornment"
+                disabled={locked()}
+                aria-label={messages.openDateTimePicker(props.label)}
+                ref={(node) => {
+                  trigger = node
+                }}
+              >
+                <PopupCaret>
+                  <Icon name="calendar" />
+                </PopupCaret>
+              </Popover.Trigger>
             </ControlSurface>
           }
         >
@@ -539,6 +551,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
             }}
           >
             {props.triggerText}
+            <PopupCaret automatic />
           </Popover.Trigger>
         </Show>
         <Popover.Portal>
@@ -630,9 +643,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   </Show>
                 </div>
               </div>
-              <span class="ui-help ui-datetime-zone">
-                {zone() ?? messages.pendingTimezone}
-              </span>
+              <span class="ui-help ui-datetime-zone">{zoneLabel()}</span>
               <span
                 id={popupErrorId}
                 class="ui-field-error"
@@ -669,11 +680,6 @@ export function DateTimePicker(props: DateTimePickerProps) {
           </Popover.Content>
         </Popover.Portal>
       </Popover>
-      <Show when={props.triggerText === undefined}>
-        <span class="ui-help ui-datetime-zone">
-          {zone() ?? messages.pendingTimezone}
-        </span>
-      </Show>
       <span id={errorId} class="ui-field-error" hidden={!invalid()}>
         {messages.invalidDateTime}
       </span>

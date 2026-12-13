@@ -27,6 +27,29 @@ export async function treeCases({ url, record, reviewPage }) {
           ).toBeVisible()
           await alpha.press('Enter')
           await expect(alpha).toHaveAttribute('aria-selected', 'true')
+          const beta = tree.getByRole('treeitem', { name: 'Beta', exact: true })
+          const archive = tree.getByRole('treeitem', {
+            name: 'Archive',
+            exact: true,
+          })
+          await beta.press('ArrowDown')
+          await expect(archive).toBeFocused()
+          await expect(archive).toBeDisabled()
+          await expect
+            .poll(() =>
+              archive.locator('.ui-action-label').evaluate((label) => {
+                const outline = getComputedStyle(label)
+                const ring = getComputedStyle(label, '::before')
+                return (
+                  (outline.outlineStyle !== 'none' &&
+                    parseFloat(outline.outlineWidth) > 0) ||
+                  (ring.content !== 'none' && Number(ring.opacity) > 0)
+                )
+              }),
+            )
+            .toBe(true)
+          await archive.press('Enter')
+          await expect(alpha).toHaveAttribute('aria-selected', 'true')
           await expect(
             page.locator('[aria-label="Single select"]'),
           ).toHaveCount(0)

@@ -74,6 +74,10 @@ export type FieldGroupProps = Omit<
 > & {
   title: string
   help?: string
+  /** Action shown next to the visible title. */
+  headerAction?: JSX.Element
+  /** Keep the native group and omit its panel frame. */
+  framed?: boolean
   columns?: FormColumns
   span?: FormSpan
   decoration?: boolean | DecorationColor
@@ -88,6 +92,8 @@ export function FieldGroup(props: FieldGroupProps) {
     props,
     'title',
     'help',
+    'headerAction',
+    'framed',
     'columns',
     'span',
     'decoration',
@@ -115,16 +121,24 @@ export function FieldGroup(props: FieldGroupProps) {
           .filter(Boolean)
           .join(' ') || undefined
       }
-      class={styledClasses('ui-field-set ui-field-group', props.class)}
+      class={styledClasses(
+        props.framed === false
+          ? 'ui-field-group'
+          : 'ui-field-set ui-field-group',
+        props.class,
+      )}
       ref={[props.ref, events]}
     >
       <legend class="sr-only">{props.title}</legend>
-      <div
-        class="ui-field-group-title"
-        data-ui-text="system"
-        aria-hidden="true"
-      >
-        {props.title}
+      <div class="ui-field-group-header">
+        <div
+          class="ui-field-group-title"
+          data-ui-text="system"
+          aria-hidden="true"
+        >
+          {props.title}
+        </div>
+        {props.headerAction}
       </div>
       <Show when={props.help}>
         <div id={helpId} class="ui-help">

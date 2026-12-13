@@ -20,12 +20,14 @@ const fillExamples = new Set<GalleryId>([
   'calendar-ranges',
   'column-controls',
   'dashboard-layout',
+  'event-calendar',
   'gantt',
   'kanban',
   'pagination',
   'subtables',
   'table',
   'table-load-more',
+  'table-many-columns',
 ])
 
 export function GalleryExample(props: {
@@ -76,6 +78,7 @@ export function GalleryExample(props: {
       <div
         class={
           entry.group === 'Blocks' ||
+          entry.id === 'event-calendar' ||
           entry.id === 'gantt' ||
           entry.id === 'kanban' ||
           entry.id === 'entry' ||
@@ -83,6 +86,7 @@ export function GalleryExample(props: {
           entry.id === 'everything' ||
           entry.id === 'repeated-fields' ||
           entry.id === 'table' ||
+          entry.id === 'table-many-columns' ||
           entry.id === 'column-controls' ||
           entry.id === 'pagination' ||
           entry.id === 'table-load-more' ||

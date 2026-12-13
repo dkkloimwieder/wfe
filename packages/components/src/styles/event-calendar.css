@@ -116,8 +116,18 @@
 :where([data-ui]) .ui-event-calendar-day[data-outside] .ui-event-calendar-date {
   color: var(--ui-muted-text);
 }
-:where([data-ui])
-  :is(.ui-event-calendar-date, .ui-event-calendar-more).ui-button {
+:where([data-ui]) .ui-event-calendar-day-header {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-block-size: var(--_ui-event-line);
+}
+:where([data-ui]) .ui-event-calendar-date {
+  --ui-control-height: var(--_ui-event-line);
+  min-inline-size: 0;
+  padding-inline: 0.25em;
+}
+:where([data-ui]) .ui-event-calendar-more.ui-button {
   --ui-control-height: var(--_ui-event-line);
   inline-size: 100%;
   min-inline-size: 0;
@@ -263,10 +273,14 @@
     min-block-size: 0;
     grid-template-rows: auto repeat(6, auto);
   }
-  :where([data-ui]) .ui-event-calendar-date.ui-button {
-    flex-direction: column;
-    gap: var(--ui-table-cell-padding-y, var(--ui-border-width));
-    block-size: calc(1.5 * var(--_ui-event-line));
+  :where([data-ui]) .ui-event-calendar-day-header {
+    min-block-size: calc(1.5 * var(--_ui-event-line));
+    align-content: start;
+  }
+  :where([data-ui]) .ui-event-calendar-date {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--_ui-event-line);
   }
   :where([data-ui])
     .ui-event-calendar-grid
@@ -302,6 +316,10 @@
   --_ui-time-local-axis: min(calc(2.5 * var(--_ui-event-line)), 55%);
   --_ui-time-columns-template: var(--_ui-time-axis)
     repeat(var(--_ui-time-days), minmax(0, 1fr));
+  /* Give edge decorations room to paint inside the timed viewport. */
+  margin-inline: var(--_ui-scroll-decoration-clearance, 0px);
+  overflow: clip;
+  overflow-clip-margin: var(--_ui-scroll-decoration-clearance, 0px);
 }
 :where([data-ui]) .ui-event-calendar-time {
   overflow-anchor: none;
@@ -405,9 +423,6 @@
   box-sizing: border-box;
   border-block-start: var(--ui-border-width) solid var(--ui-table-row-divider);
   border-inline-end: var(--ui-border-width) solid var(--ui-table-column-divider);
-}
-:where([data-ui]) .ui-event-calendar-time-slot:focus-visible {
-  outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring);
 }
 :where([data-ui]) .ui-event-calendar-hour {
   block-size: var(--_ui-time-slot);

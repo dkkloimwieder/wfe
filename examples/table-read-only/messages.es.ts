@@ -176,6 +176,15 @@ export const spanishTableMessages = {
       range: 'Intervalo',
       distinct: 'Recuento de valores distintos',
     })[choice],
+  groupFixedAggregateLabel: (aggregate) =>
+    ({
+      count: 'Recuento',
+      filled: 'Recuento de valores no vacíos',
+      empty: 'Recuento de valores vacíos',
+      first: 'Primer valor',
+      last: 'Último valor',
+      span: 'Amplitud',
+    })[aggregate],
   booleanHelp: (state) =>
     `${state}. Pulse Espacio para alternar Sí, No y Cualquiera.`,
   filterMatch: (label) => `Coincidencia de ${label}`,

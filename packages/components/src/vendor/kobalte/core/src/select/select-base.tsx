@@ -18,6 +18,7 @@ import {
   omit,
   untrack,
 } from 'solid-js'
+import { createChoiceOptionMapping } from '../../../../../internal/controls/choiceOptionMapping.ts'
 import {
   FORM_CONTROL_PROP_NAMES,
   FormControlContext,
@@ -375,22 +376,6 @@ export function SelectBase<
     FocusStrategy | boolean
   >(true)
 
-  const getOptionValue = (option: Option): string => {
-    const optionValue = mergedProps.optionValue
-
-    if (optionValue == null) {
-      // If no `optionValue`, the option itself is the value (ex: string[] of options)
-      return String(option)
-    }
-
-    // Get the value from the option object as a string.
-    return String(
-      typeof optionValue === 'function'
-        ? optionValue(option as any)
-        : (option as any)[optionValue],
-    )
-  }
-
   // Only options without option groups.
   const flattenOptions = createMemo(() => {
     const optionGroupChildren = mergedProps.optionGroupChildren
@@ -407,6 +392,13 @@ export function SelectBase<
     )
   })
 
+  const {
+    getOptionValue,
+    getOptionsFromValues,
+    selectedKeys,
+    defaultSelectedKeys,
+  } = createChoiceOptionMapping(mergedProps, flattenOptions)
+
   // Only option keys without option groups.
   const flattenOptionKeys = createMemo(
     () => flattenOptions().map((option) => getOptionValue(option)),
@@ -417,16 +409,6 @@ export function SelectBase<
     },
   )
 
-  const getOptionsFromValues = (values: Set<string>): Array<Option> => {
-    return [...values]
-      .map(
-        (value) =>
-          flattenOptions().find((option) => getOptionValue(option) === value) ??
-          mergedProps.value?.find((option) => getOptionValue(option) === value),
-      )
-      .filter((option) => option != null)
-  }
-
   const disclosureState = createDisclosureState({
     open: () => mergedProps.open,
     defaultOpen: () => mergedProps.defaultOpen,
@@ -434,20 +416,8 @@ export function SelectBase<
   })
 
   const listState = createListState({
-    selectedKeys: () => {
-      if (mergedProps.value != null) {
-        return mergedProps.value.map(getOptionValue)
-      }
-
-      return mergedProps.value
-    },
-    defaultSelectedKeys: () => {
-      if (mergedProps.defaultValue != null) {
-        return mergedProps.defaultValue.map(getOptionValue)
-      }
-
-      return mergedProps.defaultValue
-    },
+    selectedKeys,
+    defaultSelectedKeys,
     onSelectionChange: (selectedKeys) => {
       mergedProps.onChange?.(getOptionsFromValues(selectedKeys))
 

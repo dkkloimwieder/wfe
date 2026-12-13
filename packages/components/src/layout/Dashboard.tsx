@@ -460,11 +460,12 @@ export function DashboardShell(props: DashboardShellProps) {
             </Dynamic>
           </Show>
           {props.header}
-          <div
-            class="ui-dashboard-header-actions ui-dashboard-action-target"
-            ref={setHeaderActionsTarget}
-          >
-            {props.headerActions}
+          <div class="ui-dashboard-header-actions">
+            <div
+              class="ui-dashboard-action-target"
+              ref={setHeaderActionsTarget}
+            />
+            <div class="ui-dashboard-static-actions">{props.headerActions}</div>
           </div>
         </header>
         <Show when={props.navigation}>

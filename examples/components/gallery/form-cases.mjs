@@ -14,17 +14,18 @@ export async function galleryFormCases({ page, url, record }) {
         exact: true,
       })
       const plan = lines.getByRole('group', {
-        name: 'Invoice lines 1',
+        name: '1',
         exact: true,
       })
       const setup = lines.getByRole('group', {
-        name: 'Invoice lines 2',
+        name: '2',
         exact: true,
       })
       await expect(lines.getByRole('button', { name: 'Add row' })).toHaveCount(
         0,
       )
       await expect(lines.locator('.ui-form-repeat-header')).toBeVisible()
+      await expect(lines).toHaveCSS('border-top-width', '0px')
       await expect(
         plan.getByRole('button', { name: 'Remove Invoice lines row 1' }),
       ).toHaveCount(0)
@@ -44,8 +45,9 @@ export async function galleryFormCases({ page, url, record }) {
       ).toBeEditable()
       await setup
         .getByRole('button', { name: 'Remove Invoice lines row 2' })
-        .click()
+        .press('Space')
       await expect(setup).toHaveCount(0)
+      await expect(lines).toBeFocused()
 
       const adjustments = form.getByRole('group', {
         name: 'Adjustments',
@@ -108,18 +110,43 @@ export async function galleryFormCases({ page, url, record }) {
         const previewHost = page.locator('.gallery-example-host')
         const form = previewHost.getByRole('form', { name: 'Everything form' })
         await expect(form).toBeVisible()
+        const name = form.getByRole('textbox', {
+          name: 'Record name',
+          exact: true,
+        })
+        const outline = () =>
+          name.locator('..').evaluate((frame) => {
+            const style = getComputedStyle(frame)
+            return {
+              widths: [
+                style.borderTopWidth,
+                style.borderRightWidth,
+                style.borderBottomWidth,
+                style.borderLeftWidth,
+              ],
+              colors: [
+                style.borderTopColor,
+                style.borderRightColor,
+                style.borderBottomColor,
+                style.borderLeftColor,
+              ],
+            }
+          })
+        const before = await outline()
         await form
           .getByRole('button', { name: 'Save example', exact: true })
           .click()
         await expect(form.getByRole('alert')).toContainText(
           'Review the highlighted fields.',
         )
-        await expect(
-          form.getByRole('textbox', { name: 'Record name', exact: true }),
-        ).toBeFocused()
-        await form
-          .getByRole('textbox', { name: 'Record name', exact: true })
-          .fill('Combined example')
+        await expect(name).toBeFocused()
+        const invalid = await outline()
+        assert.deepEqual(invalid.widths, before.widths)
+        assert.equal(new Set(invalid.widths).size, 1)
+        assert.ok(parseFloat(invalid.widths[0]) > 0)
+        assert.equal(new Set(invalid.colors).size, 1)
+        assert.notDeepEqual(invalid.colors, before.colors)
+        await name.fill('Combined example')
         await form
           .getByRole('textbox', { name: 'Contact email', exact: true })
           .fill('review@example.test')

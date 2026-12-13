@@ -1,13 +1,16 @@
 import { vendorTransforms } from '../scripts/vendor-transforms.mjs'
 import { fileURLToPath } from 'node:url'
 import componentPackage from '../packages/components/package.json' with { type: 'json' }
-import { isAbsolute, sep } from 'node:path'
-import { defineConfig } from 'vite'
+import { isAbsolute, resolve, sep } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
+import { defineConfig, normalizePath } from 'vite'
 import solid from '@solidjs/vite-plugin'
 import { cssAbsent, cssProvenance } from '../scripts/css-provenance.mjs'
 import type { PluginOption } from 'vite'
 
 const dependencies = Object.keys(componentPackage.dependencies)
+const hydrationImportFrame =
+  /\n\d+ +\|[^\n]*hy\.loading\[key\] = import\(entryUrl\)[^\n]*\n +\| +\^/
 
 const repository = fileURLToPath(new URL('../', import.meta.url)).replace(
   /[\\/]$/,
@@ -35,6 +38,30 @@ export function exampleConfig(
           ? { minMs: 1, rich: false }
           : false,
       }),
+      {
+        name: 'solid-web-hydration-warning',
+        apply: 'serve',
+        configResolved({ cacheDir, logger }) {
+          const solidWeb = normalizePath(
+            resolve(cacheDir, 'deps/@solidjs_web.js'),
+          )
+          const warn = logger.warn.bind(logger)
+          logger.warn = (message, options) => {
+            const plain = stripVTControlCharacters(message)
+            // Solid resolves entryUrl from the page's hydration manifest at runtime.
+            if (
+              plain.includes(`\n${solidWeb}\n`) &&
+              plain.includes('Plugin: vite:import-analysis') &&
+              plain.includes(
+                'The above dynamic import cannot be analyzed by Vite.',
+              ) &&
+              hydrationImportFrame.test(plain)
+            )
+              return
+            warn(message, options)
+          }
+        },
+      },
       {
         name: 'example-module-inventory',
         generateBundle(_options, bundle) {

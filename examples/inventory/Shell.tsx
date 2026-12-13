@@ -1,20 +1,8 @@
 import { createEffect, createSignal, For, Show } from 'solid-js'
-import { Breadcrumbs } from '@wfe/components/breadcrumbs'
 import { Button } from '@wfe/components/fields'
 import { Icon } from '@wfe/components/icon'
 import { InlineAlert } from '@wfe/components/display'
 import { FormGrid } from '@wfe/components/form-layout'
-import {
-  DropdownMenuContent,
-  DropdownMenuIcon,
-  DropdownMenuItemIndicator,
-  DropdownMenuItemLabel,
-  DropdownMenuPortal,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuRoot,
-  DropdownMenuTrigger,
-} from '@wfe/components/dropdown-menu'
 import { DashboardPanel, DashboardShell } from '@wfe/components/dashboard'
 import type { DashboardNavigation } from '@wfe/components/dashboard'
 import { SidebarGroup } from '@wfe/components/sidebar-group'
@@ -28,7 +16,12 @@ import {
   galleryThemeOptions,
   layersForPreset,
 } from '../shared/appearance/galleryConfig'
+import {
+  AccountMenu,
+  AccountMenuChoices,
+} from '../shared/navigation/AccountMenu'
 import { createRecordNavigation } from '../shared/navigation/recordNavigation'
+import { WorkspaceBreadcrumbs } from '../shared/navigation/WorkspaceBreadcrumbs'
 import { useDemoAppearance } from '../shared/settings/demoAppearance'
 import { DemoSchemePicker } from '../shared/settings/DemoSchemePicker'
 import { DemoThemePicker } from '../shared/settings/DemoThemePicker'
@@ -118,6 +111,10 @@ const accounts = [
   { id: 'operator', name: 'Morgan Lee', role: 'Warehouse operator' },
   { id: 'restricted', name: 'Jamie Park', role: 'Restricted viewer' },
 ] as const
+const accountChoices = accounts.map(({ id, name, role }) => ({
+  value: id,
+  label: `${name} · ${role}`,
+}))
 
 function signedInForTab() {
   try {
@@ -217,108 +214,24 @@ function Workspace(props: { focusHeading: boolean }) {
   function navigate(path: string) {
     if (path !== location.pathname) navigation.write(path, null)
   }
-  function Header() {
-    const parentPage = () =>
+  const breadcrumbItems = () => {
+    const parent =
       route().type === 'record'
         ? pages[0]
         : route().type === 'transaction'
           ? pages[1]
           : undefined
-    return (
-      <Breadcrumbs aria-label="Inventory location" separator="/">
-        <Breadcrumbs.List>
-          <Breadcrumbs.Item>
-            <span>Ridgeway Manufacturing</span>
-          </Breadcrumbs.Item>
-          <Breadcrumbs.Item>
-            <Breadcrumbs.Separator />
-            <span>Warehouse inventory</span>
-          </Breadcrumbs.Item>
-          <Show when={parentPage()}>
-            {(page) => (
-              <Breadcrumbs.Item>
-                <Breadcrumbs.Separator />
-                <Show when={canRead()} fallback={<span>{page().label}</span>}>
-                  <Breadcrumbs.Link
-                    href={page().href}
-                    onClick={(event) => {
-                      if (
-                        event.button ||
-                        event.ctrlKey ||
-                        event.metaKey ||
-                        event.shiftKey ||
-                        event.altKey
-                      )
-                        return
-                      event.preventDefault()
-                      navigate(page().href)
-                    }}
-                  >
-                    {page().label}
-                  </Breadcrumbs.Link>
-                </Show>
-              </Breadcrumbs.Item>
-            )}
-          </Show>
-          <Breadcrumbs.Item>
-            <Breadcrumbs.Separator />
-            <h1
-              ref={(node) => {
-                heading = node
-              }}
-              tabindex={-1}
-            >
-              <Breadcrumbs.Current data-ui-text="system">
-                {title()}
-              </Breadcrumbs.Current>
-            </h1>
-          </Breadcrumbs.Item>
-        </Breadcrumbs.List>
-      </Breadcrumbs>
-    )
-  }
-  function HeaderActions() {
-    return (
-      <>
-        <div class="inventory-account-actions">
-          <Button
-            aria-expanded={appearanceOpen() ? 'true' : 'false'}
-            aria-controls="inventory-appearance"
-            onClick={() => setAppearanceOpen(!appearanceOpen())}
-          >
-            Appearance
-          </Button>
-          <DropdownMenuRoot placement="bottom-end">
-            <DropdownMenuTrigger aria-label={`View as ${account().name}`}>
-              {account().name}
-              <DropdownMenuIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuPortal>
-              <DropdownMenuContent>
-                <DropdownMenuRadioGroup
-                  value={account().id}
-                  onChange={(value) => {
-                    const next = accounts.find(({ id }) => id === value)
-                    if (next) setAccount(next)
-                  }}
-                >
-                  <For each={accounts}>
-                    {(option) => (
-                      <DropdownMenuRadioItem value={option.id} closeOnSelect>
-                        <DropdownMenuItemLabel>
-                          {option.name} · {option.role}
-                        </DropdownMenuItemLabel>
-                        <DropdownMenuItemIndicator />
-                      </DropdownMenuRadioItem>
-                    )}
-                  </For>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenuPortal>
-          </DropdownMenuRoot>
-        </div>
-      </>
-    )
+    const items: { label: string; href?: string }[] = [
+      { label: 'Ridgeway Manufacturing' },
+      { label: 'Warehouse inventory' },
+    ]
+    if (parent) {
+      items.push({
+        label: parent.label,
+        href: canRead() ? parent.href : undefined,
+      })
+    }
+    return items
   }
   return (
     <DefaultAppearance
@@ -331,8 +244,39 @@ function Workspace(props: { focusHeading: boolean }) {
         <div class="gallery-example-fill">
           <DashboardShell
             class="blocks-page inventory-shell"
-            header={<Header />}
-            headerActions={<HeaderActions />}
+            header={
+              <WorkspaceBreadcrumbs
+                label="Inventory location"
+                items={breadcrumbItems()}
+                title={title()}
+                titleRef={(node) => {
+                  heading = node
+                }}
+                onNavigate={navigate}
+              />
+            }
+            headerActions={
+              <>
+                <Button
+                  aria-expanded={appearanceOpen() ? 'true' : 'false'}
+                  aria-controls="inventory-appearance"
+                  onClick={() => setAppearanceOpen(!appearanceOpen())}
+                >
+                  Appearance
+                </Button>
+                <AccountMenu name={account().name}>
+                  <AccountMenuChoices
+                    label="View as"
+                    value={account().id}
+                    choices={accountChoices}
+                    onChange={(value) => {
+                      const next = accounts.find(({ id }) => id === value)
+                      if (next) setAccount(next)
+                    }}
+                  />
+                </AccountMenu>
+              </>
+            }
             scroll={fillContent() ? 'content' : 'main'}
             mainPadding={fillContent() ? 'none' : undefined}
             navigationLabel="Inventory navigation"

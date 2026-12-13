@@ -27,7 +27,7 @@
   --ui-form-max-width: 30rem;
   --ui-tree-row-min-height: 30px;
   --ui-tree-toggle-size: 24px;
-  --ui-tree-symbol-size: 18px;
+  --ui-tree-symbol-size: 12px;
   --ui-tree-indent: 20px;
   --ui-icon-stroke-width: 1;
   --ui-clear-icon-size: 14px;
@@ -45,6 +45,7 @@
   --ui-control-border-width: var(--ui-border-width);
   --ui-inline-action-border-width: initial;
   --ui-flat-control-border-width: initial;
+  --ui-field-panel-border: initial;
   --ui-field-rest-fill: initial;
   --ui-field-hover-surface: initial;
   --ui-field-rest-tint: initial;
@@ -57,13 +58,14 @@
   --ui-action-invalid-shadow: initial;
   --ui-field-open-fill: initial;
   --ui-file-drag-outline: initial;
-  --ui-field-invalid-underline: initial;
+  --ui-field-outline-color: initial;
   --ui-column-header-divider-width: initial;
   --ui-schedule-control-tint: initial;
   --ui-schedule-control-hover: initial;
   --ui-schedule-focus-width: initial;
   --ui-critical-schedule-color: initial;
   --ui-docked-container-border-width: initial;
+  --ui-panel-border: initial;
   --ui-drawer-border-width: initial;
   --ui-diagram-canvas-fill: initial;
   --ui-divider-width: var(--ui-border-width);
@@ -178,6 +180,11 @@
   --ui-laser-guide-visibility: 0;
   --ui-outline-primary-weight: 100%;
   --ui-action-hover-fill: none;
+  --ui-selection-outline-style: initial;
+  --ui-selection-focus-decoration: initial;
+  --ui-tab-selected-surface: initial;
+  --ui-tab-selected-text: initial;
+  --ui-tab-selected-image: initial;
   --ui-popup-border: initial;
   --ui-inline-action-surface: initial;
   --ui-inline-action-state-shadow: initial;
@@ -187,6 +194,12 @@
   --ui-table-header-action-padding: initial;
   --ui-table-header-chevron: initial;
   --ui-table-header-choice-icon-display: initial;
+  --ui-table-sort-pointer-ring: initial;
+  --ui-table-sort-pointer-fill: initial;
+  --ui-table-row-interaction-fill: initial;
+  --ui-table-row-hover-outline: initial;
+  --ui-table-row-focus-outline: initial;
+  --ui-table-row-focus-outline-offset: initial;
   --ui-menu-item-fill: initial;
   --ui-menu-item-text: initial;
   --ui-menu-item-image: initial;
@@ -211,6 +224,15 @@
   --ui-choice-hover-fill: initial;
   --ui-choice-hover-text-shadow: none;
   --ui-choice-selected-fill: var(--ui-highlight);
+  --ui-choice-row-hover-surface: initial;
+  --ui-choice-row-outline-style: initial;
+  --ui-choice-label-surface: initial;
+  --ui-choice-label-text: initial;
+  --ui-field-frame-focus-offset: initial;
+  --ui-choice-selected-row-surface: initial;
+  --ui-choice-selected-row-text: initial;
+  --ui-option-selected-surface: initial;
+  --ui-option-selected-text: initial;
   --ui-field-hover-fill: var(--ui-action-hover-fill);
   --ui-field-hover-overlay: transparent;
   --ui-state-invalid-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-error);
@@ -226,6 +248,9 @@
   --ui-disclosure-overflow: visible;
   --ui-disclosure-width: 10.5px;
   --ui-disclosure-height: 15.75px;
+  --ui-caret-width: 6px;
+  --ui-sort-indicator-gap: 2px;
+  --ui-sort-indicator-hover-fill: initial;
   --ui-listbox-padding: 6px;
   --ui-option-margin-y: 2px;
   --ui-neutral-dot-color: #999999;
@@ -250,6 +275,17 @@
   --ui-toggle-checked-surface: initial;
   --ui-toggle-checked-border: initial;
   --ui-toggle-checked-text: initial;
+  --ui-checkbox-checked-fill: initial;
+  --ui-checkbox-checked-mark: initial;
+  --ui-checkbox-checked-shadow: initial;
+  --ui-popup-caret-display: initial;
+  --ui-popup-caret-fallback-display: contents;
+  --ui-popup-caret-fill: initial;
+  --ui-popup-caret-background-size: initial;
+  --ui-popup-caret-grid-area: initial;
+  --ui-popup-caret-legacy-content: initial;
+  --ui-details-caret-content: initial;
+  --ui-details-marker-content: initial;
   --ui-switch-track: initial;
   --ui-switch-thumb: initial;
   --ui-switch-checked-thumb: initial;
@@ -260,6 +296,8 @@
   --ui-focus: var(--ui-focus-ring);
   --ui-field-focus-border: var(--ui-focus-ring);
   --ui-selection: var(--ui-primary);
+  --ui-text-selection-background: initial;
+  --ui-text-selection-color: initial;
   --ui-on-selection: var(--ui-on-primary);
 }
 
@@ -332,7 +370,7 @@
   --ui-gap: 6px;
   --ui-tree-row-min-height: var(--ui-row-height);
   --ui-tree-toggle-size: calc(var(--ui-control-height) - 2px);
-  --ui-tree-symbol-size: calc(var(--ui-control-height) - 8px);
+  --ui-tree-symbol-size: calc(var(--ui-control-height) / 2);
   --ui-tree-indent: calc(var(--ui-control-height) - 6px);
 }
 
@@ -350,7 +388,7 @@
   --ui-gap: 8px;
   --ui-tree-row-min-height: var(--ui-row-height);
   --ui-tree-toggle-size: calc(var(--ui-control-height) - 2px);
-  --ui-tree-symbol-size: calc(var(--ui-control-height) - 8px);
+  --ui-tree-symbol-size: calc(var(--ui-control-height) / 2);
   --ui-tree-indent: calc(var(--ui-control-height) - 6px);
 }
 
@@ -359,7 +397,8 @@
   [data-ui-tokens]:is(
     [data-ui-preset='vanilla'],
     [data-ui-preset='laser'],
-    [data-ui-preset='clean']
+    [data-ui-preset='clean'],
+    [data-ui-preset='clean-alt']
   )
 ) {
   --ui-divider-1: var(--ui-surface-1);
@@ -417,7 +456,8 @@
   [data-ui-tokens]:is(
       [data-ui-preset='vanilla'],
       [data-ui-preset='laser'],
-      [data-ui-preset='clean']
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
     )[data-ui-mode='dark']
 ) {
   --ui-error: #f87171;
@@ -428,7 +468,8 @@
   [data-ui-tokens]:is(
       [data-ui-preset='vanilla'],
       [data-ui-preset='laser'],
-      [data-ui-preset='clean']
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
     )[data-ui-mode='monochrome']
 ) {
   --ui-error: #000000;
@@ -439,7 +480,8 @@
   [data-ui-tokens]:is(
       [data-ui-preset='vanilla'],
       [data-ui-preset='laser'],
-      [data-ui-preset='clean']
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
     )[data-ui-density='default']
 ) {
   --ui-control-padding-x: 8px;
@@ -624,7 +666,9 @@
 }
 
 /* Clean */
-:where([data-ui-tokens][data-ui-preset='clean']) {
+:where(
+  [data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'])
+) {
   --ui-surface-1: #eeeeed;
   --ui-surface-2: #ffffff;
   --ui-surface-3: #fafafa;
@@ -689,10 +733,9 @@
   --ui-slider-thumb-fill: var(--ui-control-border);
   --ui-slider-invalid-thumb-fill: var(--ui-error);
   --ui-slider-disabled-thumb-fill: var(--ui-disabled-border);
-  --ui-action-invalid-shadow: var(--ui-field-invalid-underline);
+  --ui-field-outline-color: transparent;
   --ui-field-open-fill: var(--ui-inline-action-pressed-fill);
   --ui-file-drag-outline: var(--ui-focus-width) solid var(--ui-focus-ring);
-  --ui-field-invalid-underline: inset 0 -2px var(--ui-error);
   --ui-column-header-divider-width: var(--_ui-forced-border-width, 0px);
   --ui-schedule-control-tint: 16%;
   --ui-schedule-control-hover: var(--ui-action-hover-fill);
@@ -774,7 +817,12 @@
 }
 
 /* Clean, default density sizing */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-density='default']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-density='default']
+) {
   --ui-control-height: 34px;
   --ui-gap: 8px;
   --ui-control-padding-x: 10px;
@@ -782,7 +830,12 @@
 }
 
 /* Clean, dark mode */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-mode='dark']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-mode='dark']
+) {
   --ui-surface-1: #121211;
   --ui-surface-2: #1a1a19;
   --ui-surface-3: #212120;
@@ -808,12 +861,116 @@
 }
 
 /* Clean, light mode */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-mode='light']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-mode='light']
+) {
   --ui-success: #336b47;
 }
 
+/* Clean alternate, shared surfaces and outlines */
+:where([data-ui-tokens][data-ui-preset='clean-alt']) {
+  --ui-surface: var(--ui-surface-3);
+  --ui-muted-surface: var(--ui-surface-4);
+  --ui-highlight: var(--ui-muted-surface);
+  --ui-docked-container-border-width: var(--ui-border-width);
+  --ui-panel-border: var(--ui-border-width) solid var(--ui-border);
+  --ui-kanban-card-border-width: var(--ui-border-width);
+  --ui-column-header-divider-width: var(--ui-divider-width);
+  --ui-table-column-divider: var(--ui-border);
+  --ui-table-row-interaction-fill: color-mix(
+    in srgb,
+    var(--ui-muted-surface) 97%,
+    var(--ui-text)
+  );
+  --ui-table-row-hover-outline: none;
+  --ui-table-row-focus-outline: var(--ui-focus-width) solid var(--ui-text);
+  --ui-table-row-focus-outline-offset: calc(-2px - var(--ui-focus-width));
+  --ui-table-sort-pointer-ring: 0;
+  --ui-table-sort-pointer-fill: none;
+  --ui-sort-indicator-hover-fill: color-mix(
+    in srgb,
+    var(--ui-text) 75%,
+    var(--ui-pane-surface)
+  );
+  --ui-control-border: var(--_ui-forced-control-border-color, var(--ui-text));
+  --ui-checkbox-checked-fill: var(--ui-text);
+  --ui-checkbox-checked-mark: var(--ui-control-surface);
+  --ui-checkbox-checked-shadow: 0 0 transparent;
+  --ui-popup-caret-display: inline-block;
+  --ui-popup-caret-fallback-display: none;
+  --ui-popup-caret-fill: var(--ui-text);
+  --ui-popup-caret-background-size: 0 0;
+  --ui-popup-caret-grid-area: 1 / 1;
+  --ui-popup-caret-legacy-content: none;
+  --ui-details-caret-content: '';
+  --ui-details-marker-content: '';
+  --ui-outline-primary-weight: 0%;
+  --ui-selection-outline-style: none;
+  --ui-selection-focus-decoration: underline;
+  --ui-tab-selected-surface: var(--ui-text);
+  --ui-tab-selected-text: var(--ui-pane-surface);
+  --ui-tab-selected-image: none;
+  --ui-choice-row-hover-surface: var(--ui-table-row-interaction-fill);
+  --ui-choice-row-outline-style: none;
+  --ui-choice-label-surface: transparent;
+  --ui-choice-label-text: currentColor;
+  --ui-field-frame-focus-offset: calc(-1 * var(--ui-control-border-width));
+  --ui-choice-selected-row-surface: var(--ui-text);
+  --ui-choice-selected-row-text: var(--ui-pane-surface);
+  --ui-option-selected-surface: var(--ui-popup-text, var(--ui-text));
+  --ui-option-selected-text: var(--ui-popup-surface);
+  --ui-inline-action-border-width: var(--ui-control-border-width);
+  --ui-flat-control-border-width: var(--ui-control-border-width);
+  --ui-field-outline-color: initial;
+  --ui-field-panel-border: var(--ui-control-border);
+  --ui-field-rest-fill: var(--ui-pane-surface);
+  --ui-field-rest-tint: initial;
+  --ui-field-hover-tint: initial;
+  --ui-inline-action-surface: var(--ui-pane-surface);
+}
+
+/* Clean alternate, light mode */
+:where([data-ui-tokens][data-ui-preset='clean-alt'][data-ui-mode='light']) {
+  --ui-surface-1: #f8f8f8;
+  --ui-surface-2: #ffffff;
+  --ui-surface-3: #ffffff;
+  --ui-surface-4: #f5f5f5;
+  --ui-text: #0a0a0a;
+  --ui-muted-text: #6f6f6f;
+  --_ui-clean-border-color: #c8c8c8;
+  --ui-focus-ring: #a1a1a1;
+  --ui-selection: #cce1ff;
+  --ui-on-selection: var(--ui-text);
+  --ui-text-selection-background: var(--ui-selection);
+  --ui-text-selection-color: var(--ui-on-selection);
+}
+
+/* Clean alternate, dark mode */
+:where([data-ui-tokens][data-ui-preset='clean-alt'][data-ui-mode='dark']) {
+  --ui-surface-1: #101010;
+  --ui-surface-2: #0a0a0a;
+  --ui-surface-3: #171717;
+  --ui-surface-4: #262626;
+  --ui-text: #fafafa;
+  --ui-muted-text: #a1a1a1;
+  --_ui-clean-border-color: #303030;
+  --ui-focus-ring: #737373;
+  --ui-selection: #0b3d91;
+  --ui-on-selection: var(--ui-text);
+  --ui-text-selection-background: var(--ui-selection);
+  --ui-text-selection-color: var(--ui-on-selection);
+}
+
 /* Clean default primary */
-:where([data-ui-tokens][data-ui-preset='clean']:not([data-ui-primary])) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    ):not([data-ui-primary])
+) {
   --ui-primary-light: #145b9d;
   --ui-primary-dark: #4dabf7;
   --ui-on-primary-light: #ffffff;
@@ -822,7 +979,12 @@
 }
 
 /* Clean with neutral primary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-primary='neutral']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-primary='neutral']
+) {
   --ui-primary: var(--ui-text);
   --ui-on-primary: var(--ui-control-surface);
 }
@@ -844,7 +1006,12 @@
 }
 
 /* Clean Blue primary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-primary='blue']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-primary='blue']
+) {
   --ui-primary-light: #145b9d;
   --ui-primary-dark: #4dabf7;
   --ui-on-primary-light: #ffffff;
@@ -861,7 +1028,12 @@
 }
 
 /* Clean Teal primary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-primary='teal']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-primary='teal']
+) {
   --ui-primary-light: #087756;
   --ui-primary-dark: #63e6be;
   --ui-on-primary-light: #ffffff;
@@ -877,7 +1049,12 @@
 }
 
 /* Clean Green primary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-primary='green']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-primary='green']
+) {
   --ui-primary-light: #257735;
   --ui-primary-dark: #8ce99a;
   --ui-on-primary-light: #ffffff;
@@ -893,7 +1070,12 @@
 }
 
 /* Clean Violet primary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-primary='violet']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-primary='violet']
+) {
   --ui-primary-light: #7048e8;
   --ui-primary-dark: #aa8efb;
   --ui-on-primary-light: #ffffff;
@@ -917,7 +1099,12 @@
 }
 
 /* Clean Orange primary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-primary='orange']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-primary='orange']
+) {
   --ui-primary-light: #af4905;
   --ui-primary-dark: #ffa94d;
   --ui-on-primary-light: #ffffff;
@@ -957,7 +1144,12 @@
 }
 
 /* Clean Blue secondary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='blue']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='blue']
+) {
   --ui-secondary-light: #145b9d;
   --ui-secondary-dark: #4dabf7;
   --ui-on-secondary-light: #ffffff;
@@ -973,7 +1165,12 @@
 }
 
 /* Clean Teal secondary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='teal']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='teal']
+) {
   --ui-secondary-light: #087756;
   --ui-secondary-dark: #63e6be;
   --ui-on-secondary-light: #ffffff;
@@ -989,7 +1186,12 @@
 }
 
 /* Clean Green secondary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='green']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='green']
+) {
   --ui-secondary-light: #257735;
   --ui-secondary-dark: #8ce99a;
   --ui-on-secondary-light: #ffffff;
@@ -1005,7 +1207,12 @@
 }
 
 /* Clean Violet secondary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='violet']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='violet']
+) {
   --ui-secondary-light: #7048e8;
   --ui-secondary-dark: #aa8efb;
   --ui-on-secondary-light: #ffffff;
@@ -1029,7 +1236,12 @@
 }
 
 /* Clean Orange secondary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='orange']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='orange']
+) {
   --ui-secondary-light: #af4905;
   --ui-secondary-dark: #ffa94d;
   --ui-on-secondary-light: #ffffff;
@@ -1061,7 +1273,12 @@
 }
 
 /* Clean Yellow secondary */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='yellow']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='yellow']
+) {
   --ui-secondary-light: #81640d;
   --ui-secondary-dark: #ffe066;
   --ui-on-secondary-light: #ffffff;
@@ -1078,7 +1295,10 @@
 
 /* Clean Light blue secondary */
 :where(
-  [data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='light-blue']
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='light-blue']
 ) {
   --ui-secondary-light: #416c8d;
   --ui-secondary-dark: #74c0fc;
@@ -1096,7 +1316,10 @@
 
 /* Clean Dark blue secondary */
 :where(
-  [data-ui-tokens][data-ui-preset='clean'][data-ui-secondary='dark-blue']
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-secondary='dark-blue']
 ) {
   --ui-secondary-light: #1864ab;
   --ui-secondary-dark: #49a5f2;
@@ -1121,7 +1344,12 @@
 }
 
 /* Clean Blue accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='blue']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='blue']
+) {
   --ui-accent-light: #145b9d;
   --ui-accent-dark: #4dabf7;
   --ui-on-accent-light: #ffffff;
@@ -1137,7 +1365,12 @@
 }
 
 /* Clean Teal accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='teal']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='teal']
+) {
   --ui-accent-light: #087756;
   --ui-accent-dark: #63e6be;
   --ui-on-accent-light: #ffffff;
@@ -1153,7 +1386,12 @@
 }
 
 /* Clean Green accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='green']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='green']
+) {
   --ui-accent-light: #257735;
   --ui-accent-dark: #8ce99a;
   --ui-on-accent-light: #ffffff;
@@ -1169,7 +1407,12 @@
 }
 
 /* Clean Violet accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='violet']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='violet']
+) {
   --ui-accent-light: #7048e8;
   --ui-accent-dark: #aa8efb;
   --ui-on-accent-light: #ffffff;
@@ -1193,7 +1436,12 @@
 }
 
 /* Clean Orange accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='orange']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='orange']
+) {
   --ui-accent-light: #af4905;
   --ui-accent-dark: #ffa94d;
   --ui-on-accent-light: #ffffff;
@@ -1225,7 +1473,12 @@
 }
 
 /* Clean Yellow accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='yellow']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='yellow']
+) {
   --ui-accent-light: #81640d;
   --ui-accent-dark: #ffe066;
   --ui-on-accent-light: #ffffff;
@@ -1241,7 +1494,12 @@
 }
 
 /* Clean Light blue accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='light-blue']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='light-blue']
+) {
   --ui-accent-light: #416c8d;
   --ui-accent-dark: #74c0fc;
   --ui-on-accent-light: #ffffff;
@@ -1257,7 +1515,12 @@
 }
 
 /* Clean Dark blue accent */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-accent='dark-blue']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-accent='dark-blue']
+) {
   --ui-accent-light: #1864ab;
   --ui-accent-dark: #49a5f2;
   --ui-on-accent-light: #ffffff;
@@ -1265,7 +1528,12 @@
 }
 
 /* Clean, black and white mode */
-:where([data-ui-tokens][data-ui-preset='clean'][data-ui-mode='monochrome']) {
+:where(
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-mode='monochrome']
+) {
   --ui-surface-1: #ffffff;
   --ui-surface-2: #ffffff;
   --ui-surface-3: #ffffff;
@@ -1286,9 +1554,10 @@
 
 /* Clean default primary, black and white mode */
 :where(
-  [data-ui-tokens][data-ui-preset='clean'][data-ui-mode='monochrome']:not(
-      [data-ui-primary]
-    )
+  [data-ui-tokens]:is(
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt']
+    )[data-ui-mode='monochrome']:not([data-ui-primary])
 ) {
   --ui-primary: var(--ui-text);
   --ui-on-primary: var(--ui-control-surface);

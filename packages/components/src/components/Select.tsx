@@ -1,3 +1,4 @@
+import { PopupRowLabel } from './popupPresentation'
 import { LocaleContext } from '../internal/locale'
 import { withSlot } from '../internal/withSlot'
 import {
@@ -21,7 +22,8 @@ import {
 } from '../internal/controlDecoration'
 import type { IconDefinition } from '../icons/types'
 import { Icon } from './Icon'
-import { DisclosureIndicator } from './DisclosureIndicator'
+import { DisclosureGlyph } from './DisclosureIndicator'
+import { PopupCaret } from './PopupCaret'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { FieldContext } from '../internal/fieldContext'
 import * as Core from '../internal/controls/select'
@@ -194,9 +196,10 @@ export function SelectItem<T extends ValidComponent = 'li'>(
     <Primitive
       data-slot="select-item"
       {...props}
-      data-ui-section-decoration="primary"
       class={styledClasses('popup-option', props.class)}
-    />
+    >
+      <PopupRowLabel>{props.children}</PopupRowLabel>
+    </Primitive>
   )
 }
 /** Fixed-size selection marker shared by every choice popup. */
@@ -402,7 +405,7 @@ export function SelectIcon<T extends ValidComponent = 'span'>(
       {...props}
       class={styledClasses('ui-choice-icon', props.class)}
     >
-      {props.children ?? <DisclosureIndicator />}
+      <PopupCaret>{props.children ?? <DisclosureGlyph />}</PopupCaret>
     </Primitive>
   )
 }

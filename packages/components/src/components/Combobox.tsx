@@ -1,3 +1,4 @@
+import { PopupRowLabel } from './popupPresentation'
 import { LocaleContext } from '../internal/locale'
 import { withSlot } from '../internal/withSlot'
 import {
@@ -18,7 +19,8 @@ import type {
 import { CompoundControl } from '../internal/controlDecoration'
 import type { ControlDecorationProps } from '../internal/controlDecoration'
 import { Icon } from './Icon'
-import { DisclosureIndicator } from './DisclosureIndicator'
+import { DisclosureGlyph } from './DisclosureIndicator'
+import { PopupCaret } from './PopupCaret'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import * as Core from '../internal/controls/combobox'
 import { callHandler } from '../internal/events'
@@ -130,7 +132,10 @@ export function ComboboxTrigger<T extends ValidComponent = 'button'>(
       data-slot="combobox-trigger"
       {...props}
       class={styledClasses('choice-toggle ui-disclosure-trigger', props.class)}
-    />
+    >
+      {props.children}
+      <PopupCaret automatic />
+    </Primitive>
   )
 }
 export type ComboboxContentProps<
@@ -177,9 +182,10 @@ export function ComboboxItem<T extends ValidComponent = 'li'>(
     <Primitive
       data-slot="combobox-item"
       {...props}
-      data-ui-section-decoration="primary"
       class={styledClasses('popup-option', props.class)}
-    />
+    >
+      <PopupRowLabel>{props.children}</PopupRowLabel>
+    </Primitive>
   )
 }
 /** Fixed-size selection marker shared by every choice popup. */
@@ -300,7 +306,7 @@ export function ComboboxIcon<T extends ValidComponent = 'span'>(
       {...props}
       class={styledClasses('ui-choice-icon', props.class)}
     >
-      {props.children ?? <DisclosureIndicator />}
+      <PopupCaret>{props.children ?? <DisclosureGlyph />}</PopupCaret>
     </Primitive>
   )
 }

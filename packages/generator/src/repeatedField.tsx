@@ -3,8 +3,9 @@ import type { GeneratorControlMessageProps } from './controlMessages'
 import { resolveGeneratorMessages } from './messages'
 import type { GeneratorMessageProps } from './messages'
 import { For, Show, createMemo, onCleanup, untrack } from 'solid-js'
-import { Button, FieldError } from '@wfe/components/fields'
+import { Button, FieldError, IconButton } from '@wfe/components/fields'
 import { FieldGroup, FormActions } from '@wfe/components/form-layout'
+import { Icon } from '@wfe/components/icon'
 import type { Accessor } from 'solid-js'
 import type { FormScalar, FormRowErrors } from '@wfe/form'
 import type {
@@ -282,9 +283,15 @@ export function RepeatedField(
         )
           return
         const row = document.getElementById(rowId(key))
-        const target = row?.querySelector<HTMLElement>(
-          'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+        if (!row) return
+        const controls = row.querySelectorAll<HTMLElement>(
+          ':scope > .ui-form-layout > .ui-form-grid :is(input:not([type="hidden"], [readonly]), textarea:not([readonly]), select, button):not([tabindex="-1"], [aria-disabled="true"])',
         )
+        const target =
+          Array.from(controls).find(eligible) ??
+          row.querySelector<HTMLElement>(
+            ':scope > .ui-field-group-header > button',
+          )
         if (eligible(target)) target.focus({ preventScroll: true })
       }),
     )
@@ -326,7 +333,9 @@ export function RepeatedField(
   return (
     <FieldGroup
       id={props.id}
-      class={compact() ? 'ui-form-repeat' : undefined}
+      class="ui-form-repeat"
+      framed={false}
+      data-layout={compact() ? 'compact' : undefined}
       style={
         compact()
           ? { '--_ui-repeat-field-count': Math.max(1, fieldCount()) }
@@ -359,11 +368,26 @@ export function RepeatedField(
             const map = props.adapter.errors()
             return map && Object.hasOwn(map, key) ? map[key] : undefined
           }
+          const removeLabel = () =>
+            messages.removeRowLabel(label(), index() + 1)
           return (
             <FieldGroup
               id={rowId(key)}
               class={compact() ? 'ui-form-repeat-row' : undefined}
               title={messages.repeatedRowTitle(label(), index() + 1)}
+              headerAction={
+                <Show when={canRemove(item().row)}>
+                  <IconButton
+                    variant="ghost"
+                    aria-label={removeLabel()}
+                    title={messages.removeRow}
+                    disabled={locked()}
+                    onClick={(event) => remove(key, event.currentTarget)}
+                  >
+                    <Icon name="cross" />
+                  </IconButton>
+                </Show>
+              }
               columns={description().columns}
               data-generator-row={key}
               aria-invalid={
@@ -424,20 +448,6 @@ export function RepeatedField(
                 <FieldError id={`${rowId(key)}-error`} data-form-span="full">
                   {errors()?.row}
                 </FieldError>
-              </Show>
-              <Show when={canRemove(item().row)}>
-                <FormActions
-                  class={compact() ? 'ui-form-repeat-remove' : undefined}
-                  data-form-span="full"
-                >
-                  <Button
-                    aria-label={messages.removeRowLabel(label(), index() + 1)}
-                    disabled={locked()}
-                    onClick={(event) => remove(key, event.currentTarget)}
-                  >
-                    {messages.removeRow}
-                  </Button>
-                </FormActions>
               </Show>
             </FieldGroup>
           )

@@ -104,20 +104,34 @@ const catalog = [
   ['locale-direction', 'Locale and direction'],
   ['dates', 'Date, time and datetime'],
   ['files', 'File selection'],
+  ['attachments', 'Attachment previews'],
+  ['image-crop', 'Image crop'],
+  ['colors', 'Color picker'],
   ['tabs', 'Tabs'],
   ['breadcrumbs', 'Breadcrumbs'],
+  ['step-list', 'Steps'],
+  ['sidebar-links', 'Sidebar links'],
   ['contexts', 'Context switcher'],
   ['commands', 'Commands and search'],
   ['collapsible', 'Collapsible'],
   ['accordion', 'Accordion'],
   ['resizable', 'Resizable panes'],
+  ['entry', 'Entry panel'],
+  ['dashboard-layout', 'Dashboard layout'],
   ['overlays', 'Popover, menu and tooltip'],
   ['dialogs', 'Dialogs and confirmations'],
   ['display', 'Display and status'],
   ['toast-provider', 'Toast notifications'],
   ['avatar', 'Avatar'],
   ['hover-card', 'Hover card'],
+  ['meter', 'Usage meter'],
+  ['log-viewport', 'Message and log viewport'],
+  ['markdown', 'Markdown viewer'],
+  ['markdown-editor', 'Markdown editor'],
+  ['summary-list', 'Summary list'],
+  ['display-table', 'Display-only table'],
   ['table', 'Table'],
+  ['table-many-columns', 'Table with many columns'],
   ['pagination', 'Pagination and header actions'],
   ['table-load-more', 'Load more rows on scroll'],
 ]
@@ -132,6 +146,14 @@ const applicationBlocks = new Set([
   'blocks-user-notifications',
   'blocks-user-invitation',
 ])
+
+async function openCatalogGroups(navigation) {
+  await expect(navigation).toBeVisible()
+  for (const section of await navigation.locator('details').all()) {
+    if (!(await section.evaluate((node) => node.open)))
+      await section.locator('summary').click()
+  }
+}
 
 async function reviewContainedExample(target, url, id, scheme) {
   await target.setViewportSize({ width: 1280, height: 900 })
@@ -481,12 +503,7 @@ export async function galleryCases({
     const navigation = page.getByRole('navigation', {
       name: 'Component catalog',
     })
-    if (await navigation.isVisible()) {
-      for (const section of await navigation.locator('details').all()) {
-        if (!(await section.evaluate((node) => node.open)))
-          await section.locator('summary').click()
-      }
-    }
+    if (await navigation.isVisible()) await openCatalogGroups(navigation)
   }
   const name = () =>
     preview().getByRole('textbox', { name: 'Name', exact: true })
@@ -523,15 +540,18 @@ export async function galleryCases({
   await record(
     'gallery: table cell ranges copy in displayed order',
     async () => {
-      await loadPage(page, `${url}?gallery=table`)
       const table = preview().getByRole('table', {
         name: 'Records',
         exact: true,
       })
-      await expect(table).toBeVisible()
+      await loadPage(page, `${url}?gallery=table`, {
+        ready: () => expect(table).toBeVisible({ timeout: 15_000 }),
+      })
       await page
         .context()
-        .grantPermissions(['clipboard-read', 'clipboard-write'])
+        .grantPermissions(['clipboard-read', 'clipboard-write'], {
+          origin: new URL(page.url()).origin,
+        })
       const selectAndCopy = async (expected) => {
         const rows = table.locator('tr[data-row]')
         await rows.first().locator('td[data-column="id"]').click()
@@ -561,6 +581,41 @@ export async function galleryCases({
     },
   )
   await record(
+    'gallery: table search is visible before a long list of column filters',
+    async () => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      const toggle = preview().getByRole('button', { name: 'Table controls' })
+      for (const preset of reviewPresetIds) {
+        await loadPage(
+          page,
+          `${url}?gallery=table-many-columns&preset=${preset}`,
+          { ready: () => expect(toggle).toBeVisible({ timeout: 15_000 }) },
+        )
+        await toggle.click()
+
+        const search = preview().getByRole('searchbox', {
+          name: 'Search all columns',
+        })
+        const lastFilter = preview()
+          .getByRole('region', { name: 'Column filters' })
+          .getByRole('textbox', { name: 'Unit', exact: true })
+        await expect(search).toBeInViewport({ ratio: 1 })
+        await expect(lastFilter).toBeVisible()
+        await expect(lastFilter).not.toBeInViewport()
+
+        const rows = preview().locator('tr[data-row]')
+        await expect(rows).toHaveCount(2)
+        await search.fill('REF-002')
+        await expect(rows).toHaveCount(2)
+        await preview().getByRole('button', { name: 'Refresh results' }).click()
+        await expect(rows).toHaveCount(1)
+        await expect(rows.first()).toHaveAttribute('data-row', '2')
+        await lastFilter.scrollIntoViewIfNeeded()
+        await expect(lastFilter).toBeInViewport({ ratio: 1 })
+      }
+    },
+  )
+  await record(
     'gallery: all examples remain contained in one accessible document across modes',
     () =>
       reviewPage(async (target, assertFocus) => {
@@ -570,25 +625,41 @@ export async function galleryCases({
         })
         const host = target.locator('.gallery-example-host')
         const preview = host.locator('.gallery-preview')
-        // Reuse the shell across routes. The direct-link and history case
-        // covers loading the same route from its URL in a new document.
         for (const scheme of [1, 2]) {
           await loadPage(target, `${url}?gallery=fields&scheme=${scheme}`, {
             ready: () => expect(preview).toBeVisible(),
           })
+          await openCatalogGroups(navigation)
+          const destinations = new Map(
+            await navigation.locator('a[href]').evaluateAll((links) =>
+              links.map((link) => {
+                const href = new URL(link.href)
+                return [
+                  link.textContent.trim(),
+                  href.origin === location.origin &&
+                  href.pathname === location.pathname
+                    ? href.searchParams.get('gallery')
+                    : href.href,
+                ]
+              }),
+            ),
+          )
           for (const [index, [id, label]] of catalog.entries()) {
-            if (applicationBlocks.has(id) || (index % 2) + 1 !== scheme)
-              continue
-            await navigation
-              .getByRole('link', {
-                name: label,
-                exact: true,
-                includeHidden: true,
-              })
-              .evaluate((link) => link.click())
+            assert.equal(destinations.get(label), id, label)
+            if (representative && (index % 2) + 1 !== scheme) continue
+            const link = navigation.getByRole('link', {
+              name: label,
+              exact: true,
+            })
+            await link.click()
+            await expect(target).toHaveURL(
+              (route) => route.searchParams.get('gallery') === id,
+            )
             await expect(host).toHaveAttribute('aria-label', `${label} preview`)
             await expect(preview).toBeVisible()
-            await expectContainedExample(target, id)
+            await expect(link).toHaveAttribute('aria-current', 'page')
+            if (!applicationBlocks.has(id))
+              await expectContainedExample(target, id)
             await assertFocus()
           }
         }
@@ -626,6 +697,16 @@ export async function galleryCases({
       const drawer = target.getByRole('dialog', {
         name: 'Invoice export stops before download',
       })
+      const ticketLayout = (placement) => ({
+        placement,
+        regions: [
+          'Description',
+          'Acceptance criteria',
+          'Attachments',
+          'Comments',
+        ],
+        dateLabels: ['Created', 'First response', 'SLA due'],
+      })
       const layouts = [
         [1440, 'right'],
         [390, 'above'],
@@ -645,7 +726,10 @@ export async function galleryCases({
         await expect(drawer.getByRole('tablist')).toHaveCount(0)
         for (const [width, placement] of layouts) {
           await target.setViewportSize({ width, height: 900 })
-          await expectRecordLayout(drawer.locator('.record-layout'), placement)
+          await expectRecordLayout(
+            drawer.locator('.record-layout'),
+            ticketLayout(placement),
+          )
           await expectRecordRows(drawer.locator('.record-layout'))
         }
         await more('Open page', drawer)
@@ -659,7 +743,7 @@ export async function galleryCases({
 
         for (const [width, placement] of layouts) {
           await target.setViewportSize({ width, height: 900 })
-          await expectRecordLayout(layout, placement)
+          await expectRecordLayout(layout, ticketLayout(placement))
           await expectRecordRows(layout)
         }
         await target.setViewportSize({ width: 1440, height: 900 })
@@ -935,29 +1019,62 @@ export async function galleryCases({
     () =>
       reviewPage(async (target) => {
         await target.setViewportSize({ width: 820, height: 1180 })
-        await loadPage(
-          target,
-          `${url}?gallery=blocks-admin-app&viewport=tablet`,
-        )
+        await target.emulateMedia({ forcedColors: 'active' })
         const app = target.locator('.gallery-preview .blocks-page')
         const toggle = app.getByRole('button', { name: 'Admin navigation' })
         const navigation = app.getByRole('navigation', {
           name: 'Admin navigation',
         })
-        await toggle.press('Enter')
-        const tenant = navigation.getByRole('button', {
-          name: /^Change tenant/,
+        const header = app.locator(':scope > .ui-dashboard-header')
+        const breadcrumbs = header.getByRole('navigation', {
+          name: 'Admin location',
         })
-        await tenant.click()
-        await target
-          .getByRole('button', { name: 'Tenant Contoso', exact: true })
-          .click()
-        await expect(tenant).toHaveAccessibleName(
-          'Change tenant: Tenant Contoso',
+        const account = header.getByRole('button', {
+          name: /^Account menu for /,
+        })
+        await loadPage(
+          target,
+          `${url}?gallery=blocks-admin-app&viewport=tablet`,
+          { ready: () => expect(account).toBeVisible({ timeout: 15_000 }) },
         )
+        await expect(
+          breadcrumbs.locator('button, [aria-haspopup]'),
+        ).toHaveCount(0)
+        await expect(
+          breadcrumbs.locator('li > :not([aria-hidden])'),
+        ).toHaveText(['Northwind', 'Admin application', 'Members'])
+        await expect(header.getByRole('button').last()).toHaveAccessibleName(
+          'Account menu for Jo Miller · Platform administrator',
+        )
+        await account.press('Enter')
+        await target
+          .getByRole('menuitemradio', { name: 'Contoso', exact: true })
+          .click()
+        await expect(breadcrumbs.getByRole('listitem').first()).toHaveText(
+          'Contoso',
+        )
+        await expect(account).toBeFocused()
+        await toggle.press('Enter')
+        await navigation.getByRole('link').first().focus()
         await target.keyboard.press('Escape')
         await expect(navigation).toBeHidden()
         await expect(toggle).toBeFocused()
+        await account.press('Enter')
+        await target
+          .getByRole('menuitemradio', { name: 'Customer', exact: true })
+          .click()
+        await expect(account).toHaveAccessibleName(
+          'Account menu for Jo Miller · Customer',
+        )
+        await expect(account).toBeFocused()
+        await account.press('Enter')
+        await expect(
+          target
+            .getByRole('menuitemradio', { name: 'Customer', checked: true })
+            .locator('[data-slot="dropdown-menu-item-indicator"] svg'),
+        ).toBeVisible()
+        await target.keyboard.press('Escape')
+        await expect(account).toBeFocused()
       }),
   )
   await record(
@@ -1110,7 +1227,9 @@ export async function galleryCases({
         name: 'Component catalog',
       })
       const catalogLink = (name) =>
-        navigation.getByRole('link', { name, exact: true })
+        navigation
+          .getByRole('link', { name, exact: true })
+          .and(navigation.locator('a[href]'))
       await page.setViewportSize({ width: 1280, height: 900 })
       await loadPage(page, `${url}?gallery=fields`)
       await ready()
@@ -1187,27 +1306,18 @@ export async function galleryCases({
       } finally {
         await tab.close()
       }
-      const links = await navigation
-        .getByRole('link', { includeHidden: true })
-        .evaluateAll((nodes) =>
-          nodes.map((node) => [
-            node.textContent.trim(),
-            new URL(node.href).searchParams.get('gallery'),
-          ]),
-        )
-      const destinations = new Map(links)
-      for (const [id, label] of catalog)
-        assert.equal(destinations.get(label), id, label)
-
       for (const [id, label] of [catalog[0], ...catalog.slice(-2)]) {
-        await catalogLink(label).click()
+        const link = catalogLink(label)
+        await link.click()
         await expect(page.locator('.gallery-example-host')).toHaveAttribute(
           'aria-label',
           `${label} preview`,
         )
-        await ready()
-        await expect(catalogLink(label)).toHaveAttribute('aria-current', 'page')
-        assert.equal(new URL(page.url()).searchParams.get('gallery'), id)
+        await expect(preview().locator('.gallery-preview')).toBeVisible()
+        await expect(link).toHaveAttribute('aria-current', 'page')
+        await expect(page).toHaveURL(
+          (route) => route.searchParams.get('gallery') === id,
+        )
       }
       for (const [navigate, [id, label]] of [
         [() => page.goBack(), catalog.at(-2)],

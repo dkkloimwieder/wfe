@@ -1,6 +1,6 @@
 import {
   loadPage,
-  inBrowserCase,
+  retryNetworkChangedCase,
   attachDiagnostics,
   captureDiagnostic,
   errorDetails,
@@ -56,6 +56,7 @@ import { fileURLToPath } from 'node:url'
 import { loadavg } from 'node:os'
 import { chromium, expect } from '@playwright/test'
 import { choiceCases } from './choice-cases.mjs'
+import { fieldFrameCases } from './field-frame-cases.mjs'
 import { nativeFieldCases } from './native-field-cases.mjs'
 import { fieldConfigurationCases } from '../table-editing/field-configuration-cases.mjs'
 import { editingCallbackCases } from '../table-editing/editing-callback-cases.mjs'
@@ -296,7 +297,18 @@ await withArtifactRun(
         page.once('close', closeDiagnostics)
         return page
       }
-      let page = await createPage()
+      let sharedPage = await createPage()
+      let usedSharedPage = false
+      // Case groups share a reference across both phases of the suite.
+      const page = new Proxy(sharedPage, {
+        get(_target, property) {
+          usedSharedPage = true
+          const value = Reflect.get(sharedPage, property)
+          return typeof value === 'function' && property !== 'constructor'
+            ? value.bind(sharedPage)
+            : value
+        },
+      })
       if (firefoxSmoke) {
         // Start with a user visit before the smoke list opens direct links.
         await loadPage(page, url + '/', {
@@ -357,8 +369,8 @@ await withArtifactRun(
           },
         )
       const read = () => call('read')
-      const settle = () =>
-        page.evaluate(
+      const settle = (target = page) =>
+        target.evaluate(
           () =>
             new Promise((resolve) =>
               requestAnimationFrame(() => requestAnimationFrame(resolve)),
@@ -432,10 +444,23 @@ await withArtifactRun(
         const warnings = report.warnings.length
         const errors = report.errors.length
         const diagnostics = report.diagnostics?.length
+        const entryUrl = sharedPage.url()
+        const entryViewport = sharedPage.viewportSize()
+        usedSharedPage = false
         try {
-          await inBrowserCase(name, work)
-          await settle()
-          await reviewFocus(page)
+          await retryNetworkChangedCase(name, report, async (retry) => {
+            if (retry && usedSharedPage) {
+              // Retained locators still belong to this page after navigation.
+              await sharedPage.goto('about:blank')
+              if (entryViewport) await sharedPage.setViewportSize(entryViewport)
+              if (entryUrl !== 'about:blank')
+                await loadPage(sharedPage, entryUrl)
+            }
+            // Independent cases create a fresh page through reviewPage.
+            await work()
+            await settle(sharedPage)
+            await reviewFocus(sharedPage)
+          })
           assert.deepEqual(report.errors.slice(errors), [])
           assert.deepEqual(report.warnings.slice(warnings), [])
           if (captureDiagnostics)
@@ -482,8 +507,8 @@ await withArtifactRun(
       await avatarHoverCardCases({ url, record, reviewPage })
       // Gallery documents and the following control fixtures own separate pages.
       await reviewFocus(page)
-      await page.close()
-      page = await createPage()
+      await sharedPage.close()
+      sharedPage = await createPage()
       await entryPanelCases({ page, url, record })
       await subtableCases({ page, url, record })
       await tableTitleCases({ page, url, record })
@@ -506,6 +531,7 @@ await withArtifactRun(
       await booleanCases({ page, url, record, press, settle })
       await nativeFieldCases({ page, url, record, press, settle })
       await choiceCases({ page, url, record, press, settle })
+      await fieldFrameCases({ page, url, record })
       await record(
         'popup inherits live scope themes without changing placement or size',
         async () => {

@@ -8,11 +8,9 @@
 @import './surfaces.css';
 @import './file-input.css';
 @import './color-picker.css';
-@import './states.css';
 @import './layout.css';
 @import './form-layout.css';
 @import './collapsible.css';
-@import './disclosure.css';
 @import './tabs.css';
 @import './breadcrumbs.css';
 @import './flow-and-summary.css';
@@ -45,3 +43,5 @@
 @import './tree.css';
 
 @import './choice-selection.css';
+@import './states.css';
+@import './disclosure.css';

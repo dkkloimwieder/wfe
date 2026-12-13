@@ -1,4 +1,5 @@
 import { resolveMessages } from '../internal/messages'
+import type { nativeAggregations } from './engine/aggregations'
 import type { NativeAggregateChoice } from './engine/types'
 import {
   controlsPaneMessages,
@@ -106,6 +107,10 @@ export interface TableMessages {
   columnSummaries: string
   summaryHelp: string
   groupAggregateLabel?: (choice: NativeAggregateChoice) => string
+  /** Labels for built-in aggregates that are available only as fixed summaries. */
+  groupFixedAggregateLabel?: (
+    aggregate: Exclude<keyof typeof nativeAggregations, NativeAggregateChoice>,
+  ) => string
   emptyGroup: string
   yes: string
   no: string
@@ -278,6 +283,7 @@ export const tableMessages: Readonly<Required<TableMessages>> = {
   columnSummaries: groupingMessages.columnSummaries,
   summaryHelp: groupingMessages.summaryHelp,
   groupAggregateLabel: groupingMessages.groupAggregateLabel,
+  groupFixedAggregateLabel: groupingMessages.groupFixedAggregateLabel,
   emptyGroup: groupingMessages.emptyGroup,
   yes: columnFiltersMessages.yes,
   no: columnFiltersMessages.no,

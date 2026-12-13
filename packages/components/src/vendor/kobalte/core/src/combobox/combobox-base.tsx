@@ -20,6 +20,7 @@ import {
   omit,
   untrack,
 } from 'solid-js'
+import { createChoiceOptionMapping } from '../../../../../internal/controls/choiceOptionMapping.ts'
 import { changeComboboxSelection } from '../../../../../internal/controls/popupFocusRecovery.ts'
 import {
   FORM_CONTROL_PROP_NAMES,
@@ -430,22 +431,6 @@ export function ComboboxBase<
     })
   }
 
-  const getOptionValue = (option: Option) => {
-    const optionValue = mergedProps.optionValue
-
-    if (optionValue == null) {
-      // If no `optionValue`, the option itself is the value (ex: string[] of options).
-      return String(option)
-    }
-
-    // Get the value from the option object as a string.
-    return String(
-      typeof optionValue === 'function'
-        ? optionValue(option as any)
-        : (option as any)[optionValue],
-    )
-  }
-
   const getOptionLabel = (option: Option) => {
     const optionLabel = mergedProps.optionLabel
 
@@ -494,6 +479,13 @@ export function ComboboxBase<
     )
   })
 
+  const {
+    getOptionValue,
+    getOptionsFromValues,
+    selectedKeys,
+    defaultSelectedKeys,
+  } = createChoiceOptionMapping(mergedProps, allOptions)
+
   // Track what action is attempting to open the combobox.
   let openTriggerMode: ComboboxTriggerMode | undefined = 'focus'
   let restoringInputFocus = false
@@ -507,31 +499,9 @@ export function ComboboxBase<
     }
   }
 
-  const getOptionsFromValues = (values: Set<string>): Array<Option> => {
-    return [...values]
-      .map(
-        (value) =>
-          allOptions().find((option) => getOptionValue(option) === value) ??
-          mergedProps.value?.find((option) => getOptionValue(option) === value),
-      )
-      .filter((option) => option != null)
-  }
-
   const selection = createMultipleSelectionState({
-    selectedKeys: () => {
-      if (mergedProps.value != null) {
-        return mergedProps.value.map(getOptionValue)
-      }
-
-      return mergedProps.value
-    },
-    defaultSelectedKeys: () => {
-      if (mergedProps.defaultValue != null) {
-        return mergedProps.defaultValue.map(getOptionValue)
-      }
-
-      return mergedProps.defaultValue
-    },
+    selectedKeys,
+    defaultSelectedKeys,
     onSelectionChange: (selectedKeys) =>
       changeComboboxSelection(
         inputRef(),

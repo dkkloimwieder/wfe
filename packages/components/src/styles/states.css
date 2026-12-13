@@ -10,6 +10,10 @@
     .ui-menu,
     .ui-command-list,
     .ui-calendar,
+    .ui-event-calendar-day,
+    .ui-event-calendar-time-slot,
+    .column-resize,
+    .ui-gantt-resize,
     .ui-tabs-content,
     .table-scroll,
     .ui-log-viewport,
@@ -21,6 +25,11 @@
 :where([data-ui]) .ui-slider-thumb:focus-visible,
 :where([data-ui]) .ui-breadcrumbs-link:focus-visible,
 :where([data-ui]).ui-hover-card-link:focus-visible,
+:where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich)
+  a[href]:focus-visible,
+:where([data-ui]) .md-editor-frame:has(.md-rich:focus-visible),
+:where([data-ui]) .md-rich .ProseMirror-selectednode,
+:where([data-ui]) table[data-table-selection]:focus-visible,
 :where([data-ui]) .ui-code-cell-face:is([data-active], [data-selected]),
 :where([data-ui])
   .ui-toggle:has(.ui-toggle-input:focus-visible)
@@ -34,6 +43,48 @@
   outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
   outline-offset: var(--ui-focus-offset, 0px);
 }
+
+:where([data-ui]) :where(.ui-table) > tbody > tr[data-row] {
+  --_ui-table-row-selection-fill: transparent;
+  --_ui-table-row-focus-outline: initial;
+
+  &:where(
+    [aria-selected='true'],
+    [data-selected],
+    :has(> [data-row-selected])
+  ) {
+    --_ui-table-row-selection-fill: var(--ui-menu-item-fill, transparent);
+    background-color: var(--_ui-table-row-selection-fill);
+  }
+
+  &:where(:focus-visible, :has(:focus-visible)) {
+    --_ui-table-row-focus-outline: var(--ui-table-row-focus-outline);
+    background-color: var(
+      --ui-table-row-interaction-fill,
+      var(--_ui-table-row-selection-fill)
+    );
+    outline: var(--_ui-table-row-focus-outline, revert);
+    outline-offset: var(--ui-table-row-focus-outline-offset, revert);
+  }
+
+  &:hover {
+    background: var(
+      --ui-table-row-interaction-fill,
+      var(--ui-menu-item-fill, var(--ui-highlight, #f5f5f5))
+    );
+    outline: var(
+      --_ui-table-row-focus-outline,
+      var(
+        --ui-table-row-hover-outline,
+        var(--ui-focus-width, 1px) solid
+          var(--ui-accent, var(--ui-primary, #1971c2))
+      )
+    );
+    /* Leave room for the sticky header shadow inside the scroll area. */
+    outline-offset: calc(-2px - var(--ui-focus-width, 1px));
+  }
+}
+
 :where([data-ui]) .ui-code-cell-face[data-selected] {
   background-color: var(--ui-selection);
   color: var(--ui-on-selection);
@@ -125,6 +176,21 @@
   color: var(--ui-disabled-text, #919191);
 }
 
+@media (forced-colors: none) {
+  :where([data-ui])
+    .ui-button[data-tone][data-variant]:is(
+      :disabled,
+      [aria-disabled='true'],
+      [data-disabled]
+    ):where(:not([data-variant='filled'])) {
+    color: var(--ui-disabled-text, #919191);
+
+    &:where(:not([data-variant='ghost'])) {
+      border-color: var(--ui-disabled-border, #f0f0f0);
+    }
+  }
+}
+
 :where([data-ui]) .ui-field-value,
 :where([data-ui]) input:is([readonly], :disabled),
 :where([data-ui])
@@ -152,11 +218,352 @@
   cursor: default;
 }
 
-:where([data-ui])
-  :is(.ui-input-affix, .filter-input, .choice-control):has(
-    [aria-invalid='true'],
-    [data-invalid]
-  )
-  > :is(input, button.ui-button, button.choice-toggle) {
-  border-color: var(--ui-error, #9d251e);
+:where([data-ui-tokens]) {
+  --_ui-action-outline-style: solid;
+  --_ui-choice-row-text: initial;
+  --_ui-tree-guide-visibility: 0;
+}
+
+:where([data-ui], [data-ui-tokens]) .ui-check-control {
+  --_ui-toggle-checked-surface: var(--ui-checkbox-checked-fill);
+  --_ui-toggle-checked-border: var(--ui-checkbox-checked-fill);
+  --_ui-toggle-checked-text: var(--ui-checkbox-checked-mark);
+  --_ui-toggle-selected-shadow: var(--ui-checkbox-checked-shadow);
+}
+
+:where([data-ui-tokens][data-ui-glow]) {
+  --_ui-tree-guide-visibility: var(--ui-laser-guide-visibility);
+}
+
+/* Sortable headers can share pointer feedback between the title and sort buttons. */
+:where([data-ui], [data-ui-tokens])
+  :where(
+    [data-ui-action='header']:has(> .column-sort-icon),
+    .column-heading:has(> [data-ui-action='header'] > .column-sort-icon)
+      > .column-move
+  ) {
+  --_ui-action-pointer-ring: var(--ui-table-sort-pointer-ring);
+  --_ui-action-pointer-fill: var(--ui-table-sort-pointer-fill);
+}
+
+/* The focus owner supplies state to its visible face or its row label. */
+:where([data-ui], [data-ui-tokens])
+  :is(
+    .ui-button:where(button, a[href], [role='button'], [tabindex]),
+    .ui-breadcrumbs-link,
+    .ui-context-trigger,
+    [data-ui-action],
+    .ui-time-clock-face,
+    .ui-badge:is([role='button'], [tabindex]),
+    .ui-gantt-bar,
+    .ui-event-calendar-event
+  ):where(
+    :not(
+      .ui-disclosure-trigger,
+      .choice-toggle,
+      .ui-affix-trigger,
+      .ui-diagram-node-title,
+      .ui-menu-item,
+      .popup-option,
+      .ui-tree-item,
+      .ui-sidebar-link,
+      .ui-dashboard-menu a[href],
+      .ui-dashboard-navigation a[href],
+      .ui-context-trigger:has(
+        .ui-button,
+        [data-ui-control-surface],
+        [data-ui-action],
+        a[href],
+        table
+      )
+    )
+  ) {
+  --_ui-action-ring-color: var(
+    --ui-neutral-border-color,
+    var(--ui-border, #e5e5e5)
+  );
+  --_ui-action-ring-visible: 0;
+  --_ui-action-ring-layer: initial;
+  --_ui-action-ring-strength: 1;
+  --_ui-action-selection-outline-style: initial;
+  --_ui-action-hover-image: var(--_ui-action-pointer-fill);
+  --_ui-action-pressed-image: var(
+    --_ui-action-hover-image,
+    var(--ui-inline-action-pressed-fill, none)
+  );
+  --_ui-action-face-image: none;
+  --_ui-action-face-surface: initial;
+  --_ui-action-face-text: initial;
+
+  &:where(
+    :not(
+      :disabled,
+      [aria-disabled='true'],
+      [data-disabled],
+      [data-readonly]:not(.ui-event-calendar-event, .ui-gantt-bar)
+    )
+  ) {
+    &:where(
+      :is(:hover, :active):not(
+        :focus-visible,
+        :has(> .ui-diagram-node-title:focus-visible)
+      )
+    ) {
+      --_ui-action-ring-strength: var(--_ui-action-pointer-ring, 1);
+    }
+
+    &:is(
+      :active,
+      [aria-pressed='true'],
+      [aria-expanded='true'],
+      [aria-selected='true'],
+      [aria-current]:not(
+        [aria-current='false'],
+        [aria-current=''],
+        [aria-current='date']
+      ),
+      [data-ui-active='true'],
+      [data-selected],
+      [data-checked],
+      [aria-checked='true'],
+      [data-range-start],
+      [data-range-end]
+    ) {
+      --_ui-action-ring-color: var(--ui-primary, #1971c2);
+      --_ui-action-ring-visible: var(--_ui-action-ring-strength);
+      --_ui-action-ring-layer: var(--_ui-action-ring-visible);
+      --_ui-action-face-image: var(--_ui-action-pressed-image);
+      &:where([aria-selected='true']) {
+        --_ui-action-face-surface: var(--_ui-action-selected-surface);
+        --_ui-action-face-text: var(--_ui-action-selected-text);
+        --_ui-action-face-image: var(
+          --_ui-action-selected-image,
+          var(--_ui-action-pressed-image)
+        );
+      }
+    }
+
+    &:is(:hover, :focus-visible, :has(> .ui-diagram-node-title:focus-visible)) {
+      --_ui-action-ring-color: var(--ui-accent, var(--ui-primary, #1971c2));
+      --_ui-action-ring-visible: var(--_ui-action-ring-strength);
+      --_ui-action-ring-layer: var(--_ui-action-ring-visible);
+      --_ui-action-face-image: var(
+        --_ui-action-hover-image,
+        var(--ui-action-hover-fill, none)
+      );
+    }
+
+    &:where(.ui-tabs-trigger[aria-selected='true']) {
+      --_ui-action-selection-outline-style: var(--ui-selection-outline-style);
+
+      &:focus-visible {
+        text-decoration-line: var(--ui-selection-focus-decoration, none);
+      }
+    }
+  }
+
+  &:where(
+    .ui-button:not(.ui-calendar td button),
+    [data-ui-action]:not(.ui-diagram-node),
+    .ui-badge
+  ) {
+    @media (forced-colors: none) {
+      background-image: var(
+        --_ui-table-header-action-fill,
+        var(--_ui-action-face-image)
+      );
+    }
+  }
+
+  &:where(:not([data-ui-control-surface])) {
+    outline: calc(var(--ui-focus-width, 1px) * var(--_ui-action-ring-visible))
+      var(
+        --_ui-action-selection-outline-style,
+        var(--_ui-action-outline-style, solid)
+      )
+      var(--_ui-action-ring-color);
+    outline-offset: var(--ui-focus-offset, 0px);
+
+    @media (forced-colors: active) {
+      outline-style: solid;
+      outline-color: Highlight;
+    }
+  }
+}
+
+/* Choice rows share selection and highlight paint. Presets can keep the
+   compact Select label treatment or paint the entire row. */
+:where([data-ui], [data-ui-tokens])
+  :is(
+    .popup-option,
+    .ui-menu-item,
+    .ui-tree-item,
+    .ui-sidebar-link,
+    .ui-dashboard-menu a[href],
+    .ui-dashboard-navigation a[href]
+  ) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  border: 0;
+  border-radius: var(
+    --ui-menu-item-radius,
+    var(--ui-control-radius, var(--ui-radius, 0px))
+  );
+  background: var(--_ui-choice-row-surface);
+  box-shadow: none;
+  outline: none;
+  text-align: start;
+  text-decoration: none;
+  --_ui-action-ring-color: var(--ui-neutral-border-color);
+  --_ui-action-ring-visible: 0;
+  --_ui-action-ring-layer: auto;
+  --_ui-choice-row-surface: transparent;
+  --_ui-choice-row-text: inherit;
+  --_ui-choice-label-fill: transparent;
+  --_ui-choice-label-text: inherit;
+  --_ui-choice-fallback-fill: initial;
+  --_ui-choice-fallback-text: initial;
+
+  /* The depth guide shares the row surface with selection and highlight. */
+  &:where([aria-level]:not([aria-level='1'])) {
+    --_ui-guide-inset: calc(
+      var(--_ui-tree-row-inset) - var(--ui-tree-indent, 20px) +
+        var(--ui-tree-toggle-size, 24px) / 2 - var(--ui-border-width) / 2
+    );
+    --_ui-guide-color: color-mix(in srgb, var(--ui-border) 35%, transparent);
+    background-image: linear-gradient(
+      var(--_ui-guide-color),
+      var(--_ui-guide-color)
+    );
+    background-position: left var(--_ui-guide-inset) top;
+    background-size: calc(
+        var(--ui-border-width) * var(--_ui-tree-guide-visibility)
+      )
+      100%;
+    background-repeat: no-repeat;
+
+    &:dir(rtl) {
+      background-position: right var(--_ui-guide-inset) top;
+    }
+  }
+
+  &:where(
+    :focus-visible,
+    :has(:focus-visible),
+    :not(:disabled, [aria-disabled='true'], [data-disabled]):is(
+      :hover,
+      :active,
+      [data-highlighted],
+      [aria-expanded='true']
+    )
+  ) {
+    --_ui-action-ring-color: var(--ui-accent, var(--ui-primary, #1971c2));
+    --_ui-action-ring-visible: 1;
+    --_ui-action-ring-layer: 1;
+    --_ui-choice-row-surface: var(--ui-choice-row-hover-surface, transparent);
+  }
+
+  &:where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+    color: var(--_ui-choice-row-text);
+    &:where(
+      [data-selected],
+      [data-checked],
+      [aria-checked='true'],
+      [aria-current]:not(
+        [aria-current='false'],
+        [aria-current=''],
+        [aria-current='date']
+      )
+    ) {
+      --_ui-action-ring-color: var(--ui-primary, #1971c2);
+      --_ui-action-ring-visible: 1;
+      --_ui-action-ring-layer: 1;
+      --_ui-choice-row-surface: var(
+        --ui-option-selected-surface,
+        var(
+          --ui-choice-selected-row-surface,
+          var(--_ui-choice-fallback-fill, transparent)
+        )
+      );
+      --_ui-choice-row-text: var(
+        --ui-option-selected-text,
+        var(
+          --ui-choice-selected-row-text,
+          var(--_ui-choice-fallback-text, inherit)
+        )
+      );
+      --_ui-choice-label-fill: var(
+        --ui-choice-selection-surface,
+        var(
+          --ui-menu-item-fill,
+          var(--ui-choice-selected-fill, var(--ui-highlight))
+        )
+      );
+      --_ui-choice-label-text: var(
+        --ui-choice-selection-text,
+        var(--ui-menu-item-text, var(--ui-text))
+      );
+
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: SelectedItem;
+        color: SelectedItemText;
+      }
+    }
+
+    &:where(:hover, :focus-visible, :has(:focus-visible), [data-highlighted]) {
+      --_ui-action-ring-color: var(--ui-accent, var(--ui-primary, #1971c2));
+    }
+  }
+
+  & :where(.ui-action-label, [data-slot$='-item-label']) {
+    display: inline-block;
+    inline-size: fit-content;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+
+    @media (forced-colors: none) {
+      background-color: var(
+        --ui-choice-label-surface,
+        var(--_ui-choice-label-fill)
+      );
+      color: var(--ui-choice-label-text, var(--_ui-choice-label-text));
+    }
+  }
+
+  /* A link or item with custom content can supply its own label. */
+  &:where(:not(:has(:where(.ui-action-label, [data-slot$='-item-label'])))) {
+    --_ui-choice-fallback-fill: var(--_ui-choice-label-fill);
+    --_ui-choice-fallback-text: var(--_ui-choice-label-text);
+  }
+  & :where(.ui-action-label, [data-slot$='-item-label']),
+  &:where(:not(:has(:where(.ui-action-label, [data-slot$='-item-label'])))) {
+    @media (forced-colors: none) {
+      outline: calc(var(--ui-focus-width, 1px) * var(--_ui-action-ring-visible))
+        var(
+          --ui-choice-row-outline-style,
+          var(--_ui-action-outline-style, solid)
+        )
+        var(--_ui-action-ring-color);
+      outline-offset: var(--ui-focus-offset, 0px);
+    }
+  }
+
+  @media (forced-colors: active) {
+    &:is(
+      :focus-visible,
+      :has(:focus-visible),
+      :where(:not(:disabled, [aria-disabled='true'], [data-disabled])):is(
+        :hover,
+        [data-highlighted]
+      )
+    ) {
+      outline: var(--ui-focus-width, 1px) solid Highlight;
+      outline-offset: calc(-1 * var(--ui-focus-width, 1px));
+    }
+  }
+}
+
+:where([data-ui], [data-ui-tokens]) .ui-diagram-node-title:focus-visible {
+  outline: none;
 }
