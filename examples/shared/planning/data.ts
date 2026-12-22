@@ -15,23 +15,68 @@ type Files = {
   scheduling: SchedulingData
 }
 
-const isFile = <K extends keyof Files>(
-  module: unknown,
-): module is { default: Files[K] } =>
-  typeof module === 'object' && module !== null && 'default' in module
+declare const __PLANNING_LIVE__: boolean
+export const live =
+  typeof __PLANNING_LIVE__ !== 'undefined' && __PLANNING_LIVE__
 
-async function load<K extends keyof Files>(file: K): Promise<Files[K]> {
-  const module: unknown = await import(`./data/${file}.json`, {
-    with: { type: 'json' },
-  })
-  if (!isFile<K>(module)) throw new Error(`Invalid planning data: ${file}`)
-  return module.default
+const primaryTable = {
+  catalog: 'item',
+  operations: 'sales_order',
+  mrp: 'mrp_run',
+  scheduling: 'sched_run',
+}
+function tables<K extends keyof Files>(
+  file: K,
+  data: unknown,
+): data is Files[K] {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    primaryTable[file] in data &&
+    Object.values(data).every(Array.isArray)
+  )
+}
+
+async function load<K extends keyof Files>(
+  file: K,
+  run?: string,
+): Promise<Files[K]> {
+  let data: unknown
+  if (live) {
+    const response = await fetch(
+      '/api/' + file + (run ? '?run=' + encodeURIComponent(run) : ''),
+      { cache: 'no-store', signal: AbortSignal.timeout(60000) },
+    )
+    if (!response.ok) {
+      const problem: unknown = await response.json().catch(() => null)
+      throw new Error(
+        problem &&
+          typeof problem === 'object' &&
+          'message' in problem &&
+          typeof problem.message === 'string'
+          ? problem.message
+          : 'The planning service did not answer. Check that it is running.',
+      )
+    }
+    data = await response.json()
+  } else {
+    const module: unknown = await import(`./data/${file}.json`, {
+      with: { type: 'json' },
+    })
+    if (module && typeof module === 'object' && 'default' in module)
+      data = module.default
+  }
+  if (!tables(file, data))
+    throw new Error(
+      'Could not read the ' + file + ' tables. Check the planning data.',
+    )
+  return data
 }
 
 export const loadCatalog = () => load('catalog')
 export const loadOperations = () => load('operations')
-export const loadMrp = () => load('mrp')
-export const loadScheduling = () => load('scheduling')
+export const loadMrp = (run?: string) => load('mrp', run)
+export const loadScheduling = (run?: string) => load('scheduling', run)
 
 export const itemById = (catalog: CatalogData, id: string) =>
   catalog.item.find((row) => row.id === id)

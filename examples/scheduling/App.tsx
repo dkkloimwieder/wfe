@@ -5,6 +5,7 @@ import { current, data } from './schedule'
 import { calendarRow, groupRow, resourceRow, runRow } from './rows'
 import { loadTab, recordPage, schedulePages, table } from './Records'
 
+import { RunSchedule } from './RunSchedule'
 const schedule = schedulePages(current)
 const groups = [
   group(
@@ -12,7 +13,13 @@ const groups = [
     'navigation',
     [
       ...schedule,
-      table('Runs', 'schedule#runs', () => data.sched_run.map(runRow)),
+      table(
+        'Runs',
+        'schedule#runs',
+        () => data.sched_run.map(runRow),
+        undefined,
+        RunSchedule,
+      ),
     ],
     schedule[0],
   ),

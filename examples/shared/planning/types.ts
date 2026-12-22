@@ -1034,6 +1034,7 @@ export type SchedResourceGroup = {
 }
 
 export type SchedResourceGroupMember = {
+  site_location_id: string
   group_id: string
   resource_id: string
 }
@@ -1219,6 +1220,7 @@ export type SchedExceptionMessage = {
     | 'insufficient_lead_time'
     | 'material_delayed'
     | 'material_unavailable'
+    | 'expired_lot'
     | 'predecessor_delayed'
     | 'predecessor_unscheduled'
     | 'capacity_constrained'

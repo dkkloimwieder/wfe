@@ -6,6 +6,7 @@ Locate the work on the [schedule](/help/schedule#resource-schedule) or [dispatch
 Use the [schedule](/) to see which work occupies each shift.
 Each bar shows one continuous booking from the selected run. One operation can have several bars.
 The Schedule tab limits bookings to the open order or resource.
+The live resource schedule fits the whole run if the opening days show no bookings in the first screen of rows.
 
 Choose the row grouping that matches your question.
 
@@ -216,6 +217,7 @@ Read Reason alongside Type. Look for the first affected step before investigatin
 | Past due start          | The earlier plan placed the start before the snapshot. Check whether the previous plan still applies.                                                 |
 | Insufficient lead time  | The step would finish late even without material delays or competition for capacity. Check release time and route length.                             |
 | Material delayed        | Material readiness pushed the step past its limit. Check the arrival time.                                                                            |
+| Expired lot             | An input lot expires before the operation starts.                                                                                                     |
 | Material unavailable    | The scheduler lacks reliable supply timing for required material. Check missing quantities and uncertain receipts.                                    |
 | Predecessor delayed     | An earlier step passed its delay downstream. Trace the preceding work.                                                                                |
 | Predecessor unscheduled | A required earlier step has no schedule. Find its reason first.                                                                                       |

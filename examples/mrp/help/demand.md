@@ -85,7 +85,20 @@ Use Lines to compare products on one sales document. Each row shows one [sales l
 ## Forecasts
 
 Use [Forecasts](/forecasts) to check expected demand before the engine offsets sales.
-Each row represents one forecast amount for a date in a scenario.
+With saved files, each row shows one forecast amount for a date in a scenario.
+
+With live data, choose one site and one scenario. The grid shows the default demand pool that MRP plans.
+Each row shows an item and its unit. Each date column represents a forecast bucket.
+Open Actions beside the scenario to add items or weeks, copy the forecast or work with CSV files.
+
+- Choose Add item to find another item. Choose Add week to enter a bucket date. Enter quantities to save new rows or dates.
+- Select a cell and type, or press Enter to edit. Press Enter to accept or Escape to cancel. Paste a block of values from a spreadsheet. Undo reverses a whole paste.
+- Press Delete to set a quantity to zero. The row stays in the forecast.
+- Choose New scenario to copy the current forecast. Give it a name and choose Save.
+- Save sends only changed quantities. If the service rejects a cell, correct the marked value and save again.
+- Download CSV exports the saved forecast for the selected site and scenario. Upload CSV reads the site and scenario from the file. Check the line numbers if the service reports errors.
+
+Run MRP to plan the new forecast.
 
 | Field       | Meaning                                                           |
 | ----------- | ----------------------------------------------------------------- |

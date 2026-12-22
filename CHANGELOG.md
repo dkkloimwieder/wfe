@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The MRP and scheduling examples read live data from the planning service when `PLANNING_API` is set. They run MRP and the schedule, firm and convert orders, load demo data, and edit forecasts in a grid or a CSV file. Without the variable they read the saved files and show no action.
+- A select in a table header takes the width of its text.
+
 ## v0.0.24 (2026-12-21)
 
 - Vanilla Alt (`vanilla-alt`) adds rounded dashboard panels, neutral state fills, system typography, and compact labels.

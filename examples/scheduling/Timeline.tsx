@@ -1,3 +1,4 @@
+import { live } from '../shared/planning/data'
 import { HelpLink } from '../shared/workspace/Help'
 import { createMemo, createSignal, Show, useContext } from 'solid-js'
 import { ChartLegend, chartColors } from '@wfe/components/chart'
@@ -33,6 +34,7 @@ import {
 import { uncoveredTime } from './shifts'
 import { bookingFields, operationReason } from './rows'
 import './timeline.css'
+import { RunSchedule } from './RunSchedule'
 
 // Keep toolbar choices across page and record mounts.
 const [view, setView] = createSignal<'resource' | 'order'>('resource')
@@ -175,11 +177,13 @@ function timeline(schedule: Schedule, order?: string, resource?: string) {
     hide: boolean,
   ) {
     const { frame, shifts } = schedule.calendar.coverage(range)
-    const shaded = (byOrder ? orderRows : rows).map((row) => {
-      const id = rowCalendars.get(row.id)
-      return id ? { ...row, shadedRanges: shifts.get(id)?.shading } : row
-    })
-    if (!hide) return { rows: shaded }
+    function shadedRows() {
+      return (byOrder ? orderRows : rows).map((row) => {
+        const id = rowCalendars.get(row.id)
+        return id ? { ...row, shadedRanges: shifts.get(id)?.shading } : row
+      })
+    }
+    if (!hide) return { rows: shadedRows() }
     const visible = new Set<string>()
     function include(id: string) {
       const r = resources.get(id)!
@@ -199,12 +203,27 @@ function timeline(schedule: Schedule, order?: string, resource?: string) {
         if (row.parentId && expanded.has(row.parentId)) include(row.id)
       }
     }
-    if (!visible.size && !bookings.length) return { rows: shaded }
+    if (!visible.size && !bookings.length) return { rows: shadedRows() }
     const hiddenPeriods = uncoveredTime(frame, [
       ...intervals,
       ...[...visible].flatMap((id) => shifts.get(id)!.working),
     ])
-    return { rows: shaded, hiddenPeriods }
+    // A closed period hidden on the time axis needs no shading on each row.
+    // Compare the sorted ranges once per calendar, before rendering any cells.
+    for (const [id, shift] of shifts) {
+      let cursor = 0
+      const shading = shift.shading.filter((span) => {
+        while (
+          cursor < hiddenPeriods.length &&
+          hiddenPeriods[cursor]!.end <= span.start
+        )
+          cursor++
+        const gap = hiddenPeriods[cursor]
+        return !gap || gap.start > span.start || gap.end < span.end
+      })
+      shifts.set(id, { ...shift, shading })
+    }
+    return { rows: shadedRows(), hiddenPeriods }
   }
   const initialRange = schedule.calendar.initialRange
   const start = initialRange.start
@@ -243,6 +262,7 @@ function timeline(schedule: Schedule, order?: string, resource?: string) {
 }
 
 export function Timeline(props: {
+  runAction?: boolean
   schedule: Schedule
   order?: string
   resource?: string
@@ -265,6 +285,7 @@ export function Timeline(props: {
       calendar={(range, expanded) =>
         model().calendar(range, expanded, byOrder(), hideClosed())
       }
+      fitIfEmpty={live && !byOrder() && !props.resource}
       compactBars
       resultsHeaderAction={
         <HelpLink
@@ -276,6 +297,9 @@ export function Timeline(props: {
       }
       toolbar={
         <>
+          <Show when={props.runAction}>
+            <RunSchedule />
+          </Show>
           <Show when={!props.order && !props.resource}>
             <ToggleGroup
               aria-label="Schedule rows"

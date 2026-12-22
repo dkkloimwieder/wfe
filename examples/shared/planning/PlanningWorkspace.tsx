@@ -1,3 +1,5 @@
+import { live } from './data'
+import { requestedRun } from './results'
 import { For, Loading, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { DashboardPanel } from '@wfe/components/dashboard'
@@ -22,18 +24,25 @@ import { text, type ColumnValue, type Row } from './fields'
 
 export type Tab = { label: string; render: () => JSX.Element }
 type Section = { help: HelpTarget; title: string; fields: ColumnValue[] }
-export type RecordPage = { title: string; sections: Section[]; tabs: Tab[] }
+export type RecordPage = {
+  action?: () => JSX.Element
+  title: string
+  sections: Section[]
+  tabs: Tab[]
+}
 export function tables(defaults: Record<string, TableDefaults>, prefix = '') {
   return (
     label: string,
     help: HelpTarget,
     rows: () => Row[],
     viewId = label,
+    toolbar?: () => JSX.Element,
   ): Tab => ({
     label,
     render: () => (
       <PlanningTable
         title={label}
+        toolbar={toolbar?.()}
         help={help}
         rows={rows()}
         viewId={prefix + viewId}
@@ -121,6 +130,15 @@ export function PlanningWorkspace(props: {
       groups={props.groups}
       help={help}
       parseRoute={parseRoute}
+      documentNavigation={(path) =>
+        live &&
+        Boolean(
+          requestedRun(path) ||
+          path.startsWith('/firm-orders/') ||
+          /^\/forecasts\/?$/.test(path) ||
+          /^\/forecasts\/?$/.test(location.pathname),
+        )
+      }
       describe={(route) => route}
     >
       {({ route, navigate, pageRef }) => (
@@ -162,7 +180,10 @@ function RecordTabs(props: { record: RecordPage; tab?: string }) {
       }
       panelMount="active"
     >
-      <Tabs.List aria-label={props.record.title + ' sections'}>
+      <Tabs.List
+        end={props.record.action?.()}
+        aria-label={props.record.title + ' sections'}
+      >
         <Tabs.Trigger value="Details">Details</Tabs.Trigger>
         <For each={props.record.tabs}>
           {(tab) => <Tabs.Trigger value={tab.label}>{tab.label}</Tabs.Trigger>}

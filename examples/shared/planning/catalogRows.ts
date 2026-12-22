@@ -12,16 +12,21 @@ import {
   status,
   text,
 } from './fields'
+import { shortId } from './format'
 import { lotRules, planningMethods, workingDays } from './format'
 import {
   baseUnit,
+  groupBy,
   bomItem,
   catalog as c,
   itemColumn,
   items,
   locations,
   name,
-  ops,
+  byId,
+  bills,
+  operations,
+  revisions,
   poolColumn,
   revisionColumn,
   revisionTarget,
@@ -122,16 +127,11 @@ export function sourceRow(r: ItemSource) {
       ...effective(r),
       flag('Active', r.active),
     ],
-    [
-      reference(
-        'Bill of materials',
-        c.bom.find((b) => b.id === r.bom_id)?.number,
-      ),
-    ],
+    [reference('Bill of materials', bills.get(r.bom_id ?? '')?.number)],
   )
 }
 export function revisionRow(r: BomRevision) {
-  const bill = c.bom.find((b) => b.id === r.bom_id)!
+  const bill = bills.get(r.bom_id ?? '')!
   return row(
     r.id,
     [
@@ -165,14 +165,14 @@ export function stockRow(r: Inventory) {
   return row(
     r.id,
     [
-      text('Inventory number', r.id),
+      text('Inventory number', shortId(r.id)),
       siteColumn(locations.get(r.location_id)!.site_location_id),
       siteColumn(r.location_id, 'Location'),
       quantity('Quantity', r.quantity, unit(r.uom_id)),
       status(name(c.inventory_status, r.status_id)),
     ],
     [
-      reference('Lot', r.lot_id ?? undefined),
+      reference('Lot', r.lot_id ? shortId(r.lot_id) : undefined),
       poolColumn(r.demand_pool_id),
       revisionColumn(r.bom_revision_id),
       choice('Type', name(c.inventory_type, r.type_id)),
@@ -187,9 +187,7 @@ export function operationRow(r: BomOperation | WorkOrderOperation) {
   const job = 'work_order_id' in r
   const outputUnit = job
     ? unit(r.uom_id)
-    : baseUnit(
-        bomItem(c.bom_revision.find((b) => b.id === r.bom_revision_id)!.bom_id),
-      )
+    : baseUnit(bomItem(revisions.get(r.bom_revision_id)!.bom_id))
   return row(
     r.id,
     [
@@ -226,7 +224,7 @@ export function operationRow(r: BomOperation | WorkOrderOperation) {
         ? [
             reference(
               'Bill operation',
-              c.bom_operation.find((b) => b.id === r.bom_operation_id)?.number,
+              billSteps.get(r.bom_operation_id ?? '')?.number,
             ),
           ]
         : []),
@@ -240,8 +238,8 @@ const percent = new Intl.NumberFormat('en-US', {
 export function componentRow(r: BomOperationLine | WorkOrderOperationLine) {
   const job = 'work_order_operation_id' in r
   const op = job
-    ? ops.work_order_operation.find((o) => o.id === r.work_order_operation_id)
-    : c.bom_operation.find((o) => o.id === r.bom_operation_id)
+    ? operations.get(r.work_order_operation_id)
+    : billSteps.get(r.bom_operation_id)
   const u = unit(r.uom_id)
   return row(
     r.id,
@@ -290,17 +288,14 @@ export function componentRow(r: BomOperationLine | WorkOrderOperationLine) {
   )
 }
 export const bomLineColumn = (id: string | null) =>
-  reference(
-    'Bill component',
-    c.bom_operation_line.find((l) => l.id === id)?.number,
-  )
+  reference('Bill component', billLines.get(id ?? '')?.number)
+const billSteps = byId(c.bom_operation)
+const billLines = byId(c.bom_operation_line)
+const steps = groupBy(c.bom_operation, (o) => o.bom_revision_id)
+const components = groupBy(c.bom_operation_line, (l) => l.bom_operation_id)
 export function billOperations(id: string) {
-  return c.bom_operation
-    .filter((o) => o.bom_revision_id === id)
-    .sort((a, b) => a.line_number - b.line_number)
+  return (steps.get(id) ?? []).sort((a, b) => a.line_number - b.line_number)
 }
 export function billComponents(id: string) {
-  return billOperations(id).flatMap((o) =>
-    c.bom_operation_line.filter((l) => l.bom_operation_id === o.id),
-  )
+  return billOperations(id).flatMap((o) => components.get(o.id) ?? [])
 }

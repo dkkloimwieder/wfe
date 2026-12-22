@@ -1,6 +1,3 @@
-import { mergeConfig } from 'vite'
-import { exampleConfig } from '../vite-config.ts'
+import { planningConfig } from '../shared/planning/vite'
 
-export default mergeConfig(exampleConfig(import.meta.url), {
-  server: { host: '127.0.0.1', port: 7811, strictPort: true },
-})
+export default planningConfig(import.meta.url, 7811)

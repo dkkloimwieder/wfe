@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import {
   idField,
   section,
@@ -70,6 +71,9 @@ import {
   runRow,
 } from './rows'
 import { Pegging, Structure } from './Graphs'
+import { proposalAction } from './Actions'
+import { EmptyState } from '@wfe/components/display'
+import { PlanningPane } from '../shared/planning/Presentation'
 import { Timeline } from './Timeline'
 
 export const table = tables({
@@ -88,10 +92,14 @@ const pegging = (plan: Plan, roots: DocumentRef[]): Tab => ({
   render: () => <Pegging plan={plan} roots={roots} />,
 })
 
-export function planPages(plan: Plan) {
+export function planPages(plan: Plan, toolbar?: () => JSX.Element) {
   return {
-    orders: table('Planned orders', 'planning#planned-orders', () =>
-      plannedRows(plan),
+    orders: table(
+      'Planned orders',
+      'planning#planned-orders',
+      () => plannedRows(plan),
+      undefined,
+      toolbar,
     ),
     needs: table('Requirements', 'planning#requirements', () =>
       requirements(plan),
@@ -99,7 +107,17 @@ export function planPages(plan: Plan) {
     messages: table('Action messages', 'planning#action-messages', () =>
       plan.messages.map(messageRow),
     ),
-    timeline: { label: 'Timeline', render: () => <Timeline plan={plan} /> },
+    timeline: {
+      label: 'Timeline',
+      render: () =>
+        plan.proposals.size ? (
+          <Timeline plan={plan} />
+        ) : (
+          <PlanningPane title="Timeline" help="planning#timeline">
+            <EmptyState>No orders found.</EmptyState>
+          </PlanningPane>
+        ),
+    },
   }
 }
 
@@ -151,6 +169,7 @@ function proposalPage(order: Proposal, plan: Plan): RecordPage {
       hidden: true,
     })
   return {
+    action: proposalAction(order),
     title: type + ' ' + shortId(order.id),
     sections: [
       section(type, fixed ? 'planning#firm-order' : 'planning#planned-order', [
@@ -433,7 +452,7 @@ export function recordPage(
   run = published,
   line?: string,
 ): RecordPage | undefined {
-  const plan = plans.get(run)
+  const plan = run === published ? current : plans.get(run)
   if (!plan) return undefined
   function open<T>(list: Map<string, T>, show: (r: T) => RecordPage) {
     const row = list.get(id)

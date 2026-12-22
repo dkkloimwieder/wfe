@@ -4,6 +4,7 @@ Use [Load](/load) to find days when planned work exceeds available hours.
 Each colored cell compares bookings with working time for one resource or group on one local day.
 Read across for dates and down for codes. The app adds the saved load and capacity for each code and day.
 
+The chart lists only resources and groups with booked time. Scroll down to see more rows.
 Choose Chart or Table under Load view. Inspect a cell for the daily figures.
 
 | Field          | Meaning                                                    |

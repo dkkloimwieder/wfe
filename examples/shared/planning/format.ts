@@ -1,4 +1,4 @@
-import { loadCatalog } from './data'
+import { catalog } from './catalog'
 import { formatDate } from '../issue-workflow/formatDate'
 import { quantityLabel } from '../workspace/values'
 import type {
@@ -45,7 +45,7 @@ export function words(code: string) {
 export const shortId = (id: string) => id.slice(-8).toUpperCase()
 export const proposalType = (firm: boolean) =>
   firm ? 'Firm order' : 'Planned order'
-const planningZone = (await loadCatalog()).system_setting[0]!.timezone
+export const planningZone = catalog.system_setting[0]?.timezone ?? 'UTC'
 export const dateText = (value: string, showZone = true, zone = planningZone) =>
   formatDate(value, showZone, zone)
 export function duration(seconds: number) {
@@ -65,7 +65,7 @@ export const quantityText = (quantity: string, unit: string) =>
 export function reasonText(
   reason: string,
   items: ReadonlyMap<string, { number: string }>,
-  fallback: (id: string) => string = (id) => id,
+  fallback: (id: string) => string = shortId,
 ) {
   return reason
     .replace(

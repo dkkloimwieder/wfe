@@ -1,3 +1,5 @@
+import { EmptyState } from '@wfe/components/display'
+import { PlanningPane } from '../shared/planning/Presentation'
 import { HelpLink, type HelpTarget } from '../shared/workspace/Help'
 import { createMemo, createSignal, For } from 'solid-js'
 import {
@@ -48,6 +50,7 @@ import { weekdays } from '../shared/planning/format'
 import { Timeline } from './Timeline'
 import { Load } from './Load'
 
+import { RunSchedule } from './RunSchedule'
 const exceptionWidths = { Type: '18rem' }
 const sort: Record<string, TableDefaults> = {
   Runs: {
@@ -108,6 +111,7 @@ function Dispatch(props: {
       title={props.scope === 'order' ? 'Operations' : 'Dispatch list'}
       viewId={'scheduling-dispatch-' + (props.scope ?? 'all')}
       rows={props.rows.map(operationRow)}
+      toolbar={!props.scope ? <RunSchedule /> : undefined}
       rowDetails={details}
       defaults={{
         widths: {
@@ -162,32 +166,58 @@ function Dispatch(props: {
   )
 }
 
-export function schedulePages(s: Schedule, record = false): Tab[] {
+export function schedulePages(s: Schedule | undefined, record = false): Tab[] {
   return [
-    { label: 'Resource schedule', render: () => <Timeline schedule={s} /> },
+    {
+      label: 'Resource schedule',
+      render: () =>
+        s ? (
+          <Timeline schedule={s} runAction={!record} />
+        ) : (
+          <PlanningPane
+            title="Resource schedule"
+            toolbar={<RunSchedule />}
+            help="schedule#resource-schedule"
+          >
+            <EmptyState>No published schedule.</EmptyState>
+          </PlanningPane>
+        ),
+    },
     {
       label: 'Dispatch list',
       render: () => (
-        <Dispatch rows={s.dispatch} scope={record ? 'run' : undefined} />
+        <Dispatch rows={s?.dispatch ?? []} scope={record ? 'run' : undefined} />
       ),
     },
     table(
       'Orders',
       'schedule#orders',
-      () => s.orders.map(orderRow),
+      () => s?.orders.map(orderRow) ?? [],
       record ? 'Run orders' : 'Orders',
+      record ? undefined : RunSchedule,
     ),
     table(
       'Exceptions',
       'schedule#exceptions',
-      () => s.messages.map(exceptionRow),
+      () => s?.messages.map(exceptionRow) ?? [],
       record ? 'Run exceptions' : 'Exceptions',
+      record ? undefined : RunSchedule,
     ),
   ]
 }
-export const loadTab = (schedule: Schedule, resource?: string): Tab => ({
+export const loadTab = (
+  schedule: Schedule | undefined,
+  resource?: string,
+): Tab => ({
   label: 'Load',
-  render: () => <Load schedule={schedule} resource={resource} />,
+  render: () =>
+    schedule ? (
+      <Load schedule={schedule} resource={resource} />
+    ) : (
+      <PlanningPane title="Load" help="capacity#load-chart">
+        <EmptyState>No published schedule.</EmptyState>
+      </PlanningPane>
+    ),
 })
 
 function shifts(s: Schedule, id: string, label = 'Calendar'): Tab {
@@ -240,7 +270,7 @@ function record(
 export function recordPage(
   path: string,
   id: string,
-  run = current.run.id,
+  run = current?.run.id ?? '',
 ): RecordPage | undefined {
   if (path === 'runs') {
     const s = schedules.get(id)
@@ -273,7 +303,28 @@ export function recordPage(
     ])
   }
   const s = schedules.get(run)
-  if (!s) return
+  if (!s) {
+    if (run) return
+    const r = resources.get(id)
+    if (path === 'resources' && r)
+      return record(
+        r.code,
+        'Resource',
+        'resources#resource',
+        resourceRow(r),
+        [],
+      )
+    const c = calendars.get(id)
+    if (path === 'shift-calendars' && c)
+      return record(
+        c.code,
+        'Shift calendar',
+        'resources#shift-calendar',
+        calendarRow(c),
+        [],
+      )
+    return
+  }
   if (path === 'resources') {
     const r = resources.get(id)
     if (!r) return

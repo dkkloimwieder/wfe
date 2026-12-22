@@ -1,5 +1,13 @@
-import { loadScheduling } from '../shared/planning/data'
-import { byId, catalog, items, ops, work } from '../shared/planning/references'
+import { live } from '../shared/planning/data'
+import { requestedRun, scheduleResults } from '../shared/planning/results'
+import {
+  groupBy,
+  byId,
+  catalog,
+  items,
+  ops,
+  work,
+} from '../shared/planning/references'
 import {
   dateText,
   proposalType,
@@ -15,8 +23,9 @@ import type {
 } from '../shared/planning/types'
 import { shiftsFor } from './shifts'
 
-export const data = await loadScheduling()
-export const published = data.sched_planning_control[0]!.authoritative_run_id!
+export const data = await scheduleResults()
+export const published =
+  data.sched_planning_control[0]?.authoritative_run_id ?? ''
 export const resources = byId(data.sched_resource)
 export const groups = byId(data.sched_resource_group)
 export const calendars = byId(catalog.shift_calendar)
@@ -29,17 +38,6 @@ export const orders = byId(data.sched_order)
 export const operations = byId(data.sched_operation_schedule)
 export const runs = byId(data.sched_run)
 
-function groupBy<T>(rows: T[], key: (row: T) => string | null) {
-  const index = new Map<string, T[]>()
-  for (const row of rows) {
-    const id = key(row)
-    if (!id) continue
-    const matches = index.get(id)
-    if (matches) matches.push(row)
-    else index.set(id, [row])
-  }
-  return index
-}
 export const members = groupBy(
   data.sched_resource_group_member,
   (m) => m.group_id,
@@ -74,8 +72,10 @@ export const orderNumber = (o: SchedOrder) =>
     : shortId(o.firm_planned_order_id ?? o.planned_order_id!)
 export const orderTitle = (o: SchedOrder) =>
   o.work_order_id ? orderNumber(o) : sourceType(o) + ' ' + orderNumber(o)
-export const orderTarget = (o: SchedOrder) =>
-  target('orders', o.id, orderNumber(o))
+export const orderTarget = (o: SchedOrder) => ({
+  ...target('orders', o.id, orderNumber(o)),
+  run: o.sched_run_id === published ? undefined : o.sched_run_id,
+})
 const runTargets = new Map(
   data.sched_run.map((r) => [
     r.id,
@@ -166,5 +166,10 @@ function schedule(run: SchedRun) {
   }
 }
 export type Schedule = ReturnType<typeof schedule>
-export const schedules = new Map(data.sched_run.map((r) => [r.id, schedule(r)]))
-export const current = schedules.get(published)!
+const selected = live ? requestedRun(location.pathname) : undefined
+export const schedules = new Map(
+  data.sched_run
+    .filter((r) => !live || r.id === published || r.id === selected)
+    .map((r) => [r.id, schedule(r)]),
+)
+export const current = schedules.get(published)

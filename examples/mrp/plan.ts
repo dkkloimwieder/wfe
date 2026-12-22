@@ -1,7 +1,8 @@
-import { loadMrp } from '../shared/planning/data'
+import { materialResults } from '../shared/planning/results'
 import { target, type Target } from '../shared/planning/fields'
 import { dateText, shortId, words } from '../shared/planning/format'
 import {
+  groupBy,
   byId,
   demandLine,
   ops,
@@ -20,24 +21,34 @@ import type {
   MrpSupply,
 } from '../shared/planning/types'
 
-export const mrp = await loadMrp()
+export const mrp = await materialResults()
 export const runs = byId(mrp.mrp_run)
-export const published = mrp.mrp_planning_control[0]!.authoritative_run_id!
+export const published = mrp.mrp_planning_control[0]?.authoritative_run_id ?? ''
 export const firm = byId(mrp.mrp_firm_planned_order)
-const frozen = byId(mrp.mrp_firm_planned_order_line)
+export const frozen = byId(mrp.mrp_firm_planned_order_line)
+export const firmByProposal = new Map(
+  mrp.mrp_firm_planned_order.map((f) => [f.origin_planned_order_id, f]),
+)
 export type Proposal = MrpPlannedOrder | MrpFirmPlannedOrder
 export const isFirm = (order: Proposal): order is MrpFirmPlannedOrder =>
   'origin_run_id' in order
-export const proposalTarget = (order: Proposal) =>
-  target(
+export const proposalTarget = (order: Proposal) => ({
+  ...target(
     isFirm(order) ? 'firm-orders' : 'planned-orders',
     order.id,
     shortId(order.id),
-  )
+  ),
+  run:
+    !isFirm(order) && order.mrp_run_id !== published
+      ? order.mrp_run_id
+      : undefined,
+})
 export const runTarget = (run: MrpRun) =>
   target('runs', run.id, dateText(run.snapshot_at) + ' · ' + words(run.status))
-export const requirementTarget = (r: MrpRequirement) =>
-  target('requirements', r.id, 'Requirement · ' + dateText(r.need_date))
+export const requirementTarget = (r: MrpRequirement) => ({
+  ...target('requirements', r.id, 'Requirement · ' + dateText(r.need_date)),
+  run: r.mrp_run_id === published ? undefined : r.mrp_run_id,
+})
 export function converted(order: MrpFirmPlannedOrder) {
   if (order.converted_work_order_id)
     return orderTarget('work-orders', work.get(order.converted_work_order_id)!)
@@ -127,6 +138,9 @@ export function planFor(runId: string) {
     need: needs.get(peg.requirement_id)!,
   }))
   return {
+    bySource: groupBy(links, (l) => l.source.id),
+    byDemand: groupBy(links, (l) => l.demand.id),
+    byDocument: groupBy([...needs.values()], (r) => demands.get(r.id)!.id),
     runId,
     orders,
     supplies,
@@ -141,4 +155,4 @@ export function planFor(runId: string) {
 export type Plan = ReturnType<typeof planFor>
 export type Peg = Plan['links'][number]
 export const plans = new Map([...runs.keys()].map((id) => [id, planFor(id)]))
-export const current = plans.get(published)!
+export const current = plans.get(published) ?? planFor(published)

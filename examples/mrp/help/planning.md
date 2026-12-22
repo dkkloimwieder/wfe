@@ -95,12 +95,12 @@ The order supplies the route details. The source record supplies its type and pr
 Use the [Timeline](/timeline) to compare releases and arrivals for planned orders and firm supplies in one run.
 Expand an item to see a row for each order. Double-click a bar or focus it and press Enter to open the order.
 
-| Label          | Meaning                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Item and order | Item number and name above each order type and short identifier.                                                                |
-| Quantity       | [Order amount](/help/overview#common-fields) on the main bar. The bar spans Release through Receipt, including the receipt day. |
-| Receiving      | Extra days after Receipt through Available.                                                                                     |
-| Late           | Projected available when it falls after Available on a planned order.                                                           |
+| Label          | Meaning                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Item and order | Item number and name above each order type and short identifier.                                                                           |
+| Quantity       | [Order amount](/help/overview#common-fields) on bars with room for the label. Hover to check short bars. The bar includes the receipt day. |
+| Receiving      | Extra days after Receipt through Available.                                                                                                |
+| Late           | Projected available when it falls after Available on a planned order.                                                                      |
 
 A line connects the supplying order to the consuming order. Hover over or select an order to see its direct connections.
 Both orders must appear on the timeline. See [Pegging](/help/pegging#pegging-graph) for links to other records.

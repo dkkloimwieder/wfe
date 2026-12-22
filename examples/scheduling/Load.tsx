@@ -114,23 +114,30 @@ function dayAxis(s: Schedule, rows: Daily[]) {
 }
 
 function heatmap(schedule: Schedule, rows: Daily[]) {
-  const codes = rows.some((d) => typeof d.to === 'object')
-    ? data.sched_resource.map((r) => r.code)
-    : []
+  const loaded = new Set(rows.filter((d) => d.load > 0).map((d) => d.code))
+  const visible = rows.filter((d) => loaded.has(d.code))
   const groups = new Set(
-    rows.flatMap((d) => (typeof d.to === 'string' ? [d.code] : [])),
+    visible.flatMap((d) => (typeof d.to === 'string' ? [d.code] : [])),
   )
-  return defineChart({
-    marks: [cell(rows, { key: 'id', x: 'day', y: 'code', color: 'level' })],
-    scales: {
-      x: dayAxis(schedule, rows),
-      y: { scale: scaleBand().domain([...groups, ...codes]), grid: false },
-    },
-    color: {
-      domain: levels.map((l) => l.id),
-      range: levels.map((l) => l.color),
-    },
-  })
+  const codes = data.sched_resource
+    .filter((r) => loaded.has(r.code))
+    .map((r) => r.code)
+  return {
+    count: loaded.size,
+    definition: defineChart({
+      marks: [
+        cell(visible, { key: 'id', x: 'day', y: 'code', color: 'level' }),
+      ],
+      scales: {
+        x: dayAxis(schedule, rows),
+        y: { scale: scaleBand().domain([...groups, ...codes]), grid: false },
+      },
+      color: {
+        domain: levels.map((l) => l.id),
+        range: levels.map((l) => l.color),
+      },
+    }),
+  }
 }
 function dailyBars(schedule: Schedule, rows: Daily[]) {
   return defineChart({
@@ -228,7 +235,7 @@ export function Load(props: { schedule: Schedule; resource?: string }) {
         toolbar={<View />}
       >
         <Show
-          when={rows().length}
+          when={props.resource ? rows().length : heat().count}
           fallback={<EmptyState>No load data.</EmptyState>}
         >
           <div class="scheduling-load">
@@ -239,12 +246,21 @@ export function Load(props: { schedule: Schedule; resource?: string }) {
             <Show
               when={props.resource}
               fallback={
-                <Chart
-                  ariaLabel="Daily capacity utilization"
-                  definition={heat()}
-                  style={{ height: '100%' }}
-                  renderTooltipBody={loadDetails}
-                />
+                <div
+                  class="table-scroll"
+                  role="region"
+                  aria-label="Resource load"
+                  tabindex={0}
+                >
+                  <Chart
+                    ariaLabel="Daily capacity utilization"
+                    definition={heat().definition}
+                    style={{
+                      height: 'max(100%, ' + (4 + 2 * heat().count) + 'rem)',
+                    }}
+                    renderTooltipBody={loadDetails}
+                  />
+                </div>
               }
             >
               <Chart

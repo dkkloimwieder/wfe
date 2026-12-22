@@ -6,12 +6,14 @@ import {
   type ColumnValue,
   type Target,
 } from '../shared/planning/fields'
-import { dateText, quantityText } from '../shared/planning/format'
+import { shortId, dateText, quantityText } from '../shared/planning/format'
 import {
   baseUnit,
   itemColumn,
   locations,
-  ops,
+  inventory,
+  lots,
+  byId,
   purchaseLines,
   salesLines,
   siteColumn,
@@ -30,6 +32,7 @@ import {
 } from './plan'
 import { proposalRow } from './rows'
 
+const forecastIndex = byId(forecasts)
 export type Card = {
   title: string
   to: Target
@@ -105,7 +108,7 @@ function documentCard(plan: Plan, ref: DocumentRef): Card {
       'Delivery',
       transfer.number,
     )
-  const forecast = forecasts.find((f) => f.id === id)
+  const forecast = forecastIndex.get(id)
   if (forecast)
     return card(
       'Forecast',
@@ -128,15 +131,15 @@ function documentCard(plan: Plan, ref: DocumentRef): Card {
       'Need date',
       dateText(need.need_date),
     )
-  const stock = ops.inventory.find((s) => s.id === id)
+  const stock = inventory.get(id)
   const supply = plan.supplies.get(id)
-  const lot = ops.lot.find((l) => l.id === (stock?.lot_id ?? supply?.lot_id))
+  const lot = lots.get(stock?.lot_id ?? supply?.lot_id ?? '')
   const item = stock?.item_id ?? supply!.item_id!
   const fields = stock
     ? stockRow(stock).fields
     : [siteColumn(supply!.site_location_id)]
   if (!stock) {
-    const assigned = plan.links.filter((l) => l.source.id === id)
+    const assigned = plan.bySource.get(id) ?? []
     fields.push(quantity('Pegged quantity', sumPegs(assigned), baseUnit(item)))
   }
   const snapshot = date('Snapshot', runs.get(plan.runId)!.snapshot_at)
@@ -150,7 +153,11 @@ function documentCard(plan: Plan, ref: DocumentRef): Card {
     ],
     stock ? 'Quantity' : 'Pegged quantity',
     lot?.expiration_at ? 'Expires' : 'Snapshot',
-    stock?.id ?? lot?.id ?? locations.get(supply!.site_location_id!)!.number,
+    stock
+      ? shortId(stock.id)
+      : lot
+        ? shortId(lot.id)
+        : locations.get(supply!.site_location_id!)!.number,
   )
 }
 
@@ -175,8 +182,10 @@ export function trace(
   function follow(from: 'source' | 'demand', to: 'source' | 'demand') {
     const visited = new Set([root.id])
     for (const id of visited) {
-      for (const link of plan.links) {
-        if (link[from].id !== id) continue
+      for (const link of (from === 'source'
+        ? plan.bySource
+        : plan.byDemand
+      ).get(id) ?? []) {
         reached.add(link)
         visited.add(link[to].id)
         docs.set(link[to].id, link[to])
@@ -187,9 +196,8 @@ export function trace(
   if (direction !== 'Backward') follow('source', 'demand')
   const nodes = [...docs.values()].map((ref) => {
     const data = documentCard(plan, ref)
-    const missing = [...plan.needs.values()].filter(
-      (r) =>
-        plan.demands.get(r.id)?.id === ref.id && Number(r.uncovered_qty) > 0,
+    const missing = (plan.byDocument.get(ref.id) ?? []).filter(
+      (r) => Number(r.uncovered_qty) > 0,
     )
     for (const r of missing) {
       const field = quantity('Uncovered', r.uncovered_qty, baseUnit(r.item_id))

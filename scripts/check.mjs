@@ -86,7 +86,9 @@ async function checkBrowsers() {
       {
         ...browserEnv,
         BENCH_SHARD: shard ?? '',
-        NODE_ENV: ['inventory', 'issue-tracker'].includes(example)
+        NODE_ENV: ['inventory', 'issue-tracker', 'mrp', 'scheduling'].includes(
+          example,
+        )
           ? 'development'
           : 'production',
       },
@@ -120,6 +122,8 @@ async function checkBrowsers() {
   return parallel([
     runGallery(),
     runExample('inventory'),
+    runExample('mrp'),
+    runExample('scheduling'),
     runExample('issue-tracker'),
     runDashboard(),
   ])

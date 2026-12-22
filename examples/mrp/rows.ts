@@ -20,6 +20,11 @@ import {
   items,
   name,
   ops,
+  byId,
+  sources,
+  salesReleases,
+  workLines,
+  purchaseReleases,
   poolColumn,
   siteColumn,
 } from '../shared/planning/references'
@@ -33,7 +38,8 @@ import {
   converted,
   firm,
   isFirm,
-  mrp,
+  firmByProposal,
+  frozen,
   plans,
   proposalTarget,
   published,
@@ -45,6 +51,7 @@ import {
   type Peg,
 } from './plan'
 
+const allocationLines = byId(ops.allocation_line)
 export function runRow(r: MrpRun) {
   return row(
     r.id,
@@ -81,14 +88,10 @@ const identity = (r: { item_id: string; site_location_id: string }) => [
 export function proposalRow(r: Proposal) {
   const fixed = isFirm(r)
   const origin = fixed
-    ? plans.get(r.origin_run_id)!.orders.get(r.origin_planned_order_id)!
+    ? plans.get(r.origin_run_id)?.orders.get(r.origin_planned_order_id)
     : r
-  const linked = mrp.mrp_firm_planned_order.find(
-    (f) =>
-      f.origin_planned_order_id === r.id &&
-      f.origin_run_id === origin.mrp_run_id,
-  )
-  const source = catalog.item_source.find((s) => s.id === r.item_source_id)!
+  const linked = firmByProposal.get(r.id)
+  const source = sources.get(r.item_source_id)!
   return row(
     r.id,
     [
@@ -124,9 +127,13 @@ export function proposalRow(r: Proposal) {
       flag('Intercompany', r.intercompany),
       ...(fixed
         ? [
-            reference('Origin planned order', proposalTarget(origin)),
-            date('Required release', origin.required_release_date),
-            date('Projected available', origin.projected_available_date),
+            ...(origin
+              ? [
+                  reference('Origin planned order', proposalTarget(origin)),
+                  date('Required release', origin.required_release_date),
+                  date('Projected available', origin.projected_available_date),
+                ]
+              : []),
           ]
         : [
             numeric('Split index', r.split_index),
@@ -195,9 +202,8 @@ export function needRow(r: MrpRequirement) {
         r.demand_sales_order_line_release_id
           ? {
               ...to,
-              label: ops.sales_order_line_release.find(
-                (l) => l.id === r.demand_sales_order_line_release_id,
-              )!.number,
+              label: salesReleases.get(r.demand_sales_order_line_release_id)!
+                .number,
             }
           : undefined,
       ),
@@ -206,17 +212,15 @@ export function needRow(r: MrpRequirement) {
         r.demand_work_order_operation_line_id
           ? {
               ...to,
-              label: ops.work_order_operation_line.find(
-                (l) => l.id === r.demand_work_order_operation_line_id,
-              )!.number,
+              label: workLines.get(r.demand_work_order_operation_line_id)!
+                .number,
             }
           : undefined,
       ),
       numeric(
         'Frozen line',
-        mrp.mrp_firm_planned_order_line.find(
-          (l) => l.id === r.demand_firm_planned_order_line_id,
-        )?.line_number ?? null,
+        frozen.get(r.demand_firm_planned_order_line_id ?? '')?.line_number ??
+          null,
       ),
     ],
   )
@@ -255,8 +259,8 @@ export function messageRow(m: MrpActionMessage) {
 export function pegRow(link: Peg, mode: 'supply' | 'demand' | 'both') {
   const { peg, need, source, demand } = link
   const supply = plans.get(peg.mrp_run_id)!.supplies.get(peg.supply_id)!
-  const release = ops.purchase_order_line_release.find(
-    (l) => l.id === supply.purchase_order_line_release_id,
+  const release = purchaseReleases.get(
+    supply.purchase_order_line_release_id ?? '',
   )
   return row(
     peg.id,
@@ -278,8 +282,7 @@ export function pegRow(link: Peg, mode: 'supply' | 'demand' | 'both') {
     [
       reference(
         'Allocation line',
-        ops.allocation_line.find((l) => l.id === peg.allocation_line_id)
-          ?.number,
+        allocationLines.get(peg.allocation_line_id ?? '')?.number,
       ),
       reference(
         'Purchase release',

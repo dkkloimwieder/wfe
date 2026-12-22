@@ -3,10 +3,21 @@
 Material requirements planning (MRP) compares what you need with stock and expected receipts.
 Use it to find missing material, see which orders depend on it and check when supply can arrive.
 
-The app reads saved planning results alongside inventory balances, orders, forecasts and planning rules.
+The app shows planning results alongside inventory balances, orders, forecasts and planning rules.
 A run means one planning calculation. The main planning pages use the published run. Open [Runs](/runs) to inspect earlier results and simulations.
 A simulation shows a trial plan. A snapshot records the inputs at one point in time. The order and setup lists show the accompanying records, which can reflect later changes.
-The app is read-only today. An action message recommends a review. It changes no orders.
+An action message recommends a review. It changes no orders.
+
+## Work with live data
+
+When the app uses saved files, you can explore the results. Connect to the planning service to use these actions.
+
+1. If [Items](/items) is empty, choose Load demo catalog. On [Sales orders](/sales-orders), choose Generate demand. Select a site and start date. Preview the counts before you choose Load. Back lets you change the form.
+2. Review [Forecasts](/forecasts). Choose a site and scenario. [Edit or upload quantities](/help/demand#forecasts) and save your work.
+3. On [Planned orders](/) or [Runs](/runs), choose Run MRP. Check the snapshot time, horizon in days and forecast scenario. Turn on Simulation for a trial that leaves the published plan in place.
+4. Run MRP. The calculation continues if you close the page. Review the status, counts and warnings. Choose Open run to inspect the results.
+5. Open a planned order from the published run. Choose Firm and check the item, quantity and dates. Confirm to open the new firm order. If another plan has replaced this one, reload the page and review the new proposals.
+6. On a firm order, choose Convert. Check the details before you confirm. Review the order type, any change in availability and any inputs the service assigned to an operation by default. Choose Open order to see the purchase order, work order or transfer.
 
 ## Read the plan
 
@@ -26,7 +37,7 @@ Use Columns to show extra fields. Lists omit columns with no values. Details omi
 
 | Field       | Meaning                                                                                                                        |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| ID          | The last eight characters of a proposal or commitment identifier on order lists. Details show the full record identifier.      |
+| ID          | Details shows the full record identifier. Other views show the last eight characters.                                          |
 | Item        | Material number. Open it for policies and stock.                                                                               |
 | Site        | Facility number where the need occurs or supply arrives.                                                                       |
 | Demand pool | Group of needs that can use the supply. The common pool serves shared needs.                                                   |

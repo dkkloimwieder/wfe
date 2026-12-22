@@ -27,6 +27,7 @@ import {
 } from '../shared/planning/catalogRows'
 import { quantityText } from '../shared/planning/format'
 import {
+  groupBy,
   bomItem,
   catalog,
   itemTarget,
@@ -199,6 +200,10 @@ export function Pegging(props: { plan: Plan; roots: DocumentRef[] }) {
   )
 }
 
+const revisionsByItem = groupBy(
+  catalog.bom_revision,
+  (r) => r.site_location_id + '/' + bomItem(r.bom_id),
+)
 function structure(root: BomRevision) {
   const nodes = new Map<string, Graph['nodes'][number]>()
   const edges: Graph['edges'] = []
@@ -222,11 +227,9 @@ function structure(root: BomRevision) {
     if (!revision) return
     for (const line of billComponents(revision.id)) {
       if (!line.item_id) continue
-      const child = catalog.bom_revision.find(
-        (r) =>
-          r.site_location_id === root.site_location_id &&
-          bomItem(r.bom_id) === line.item_id,
-      )
+      const child = revisionsByItem.get(
+        root.site_location_id + '/' + line.item_id,
+      )?.[0]
       visit(line.item_id, child)
       edges.push({
         id: line.id,

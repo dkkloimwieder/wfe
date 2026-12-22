@@ -184,6 +184,9 @@
     white-space: nowrap;
   }
 }
+:where([data-ui]) .table-workspace-header-actions > .ui-select-field {
+  inline-size: auto;
+}
 :where([data-ui]) .table-workspace-header-actions button {
   height: var(--ui-control-height, 2rem);
   padding-block: 0;

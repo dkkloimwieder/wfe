@@ -1,0 +1,3 @@
+.forecast-grid .table-workspace-header-actions > [role='group'] {
+  inline-size: clamp(6rem, 13cqi, 11rem);
+}

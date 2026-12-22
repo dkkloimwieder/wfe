@@ -17,7 +17,11 @@ import { current } from './plan'
 import { firmRows, runRows } from './rows'
 import { planPages, recordPage, table } from './Records'
 
-const planning = planPages(current)
+import { live } from '../shared/planning/data'
+import { EmptyItems, GenerateDemand } from './Demo'
+import { Forecasts } from './Forecasts'
+import { RunMrp } from './Actions'
+const planning = planPages(current, RunMrp)
 const groups = [
   group(
     'Planning',
@@ -28,15 +32,21 @@ const groups = [
       planning.needs,
       planning.messages,
       table('Firm orders', 'planning#firm-orders', () => firmRows),
-      table('Runs', 'planning#runs', () => runRows),
+      table('Runs', 'planning#runs', () => runRows, undefined, RunMrp),
     ],
     planning.orders,
   ),
   group('Demand', 'people', [
-    table('Sales orders', 'demand#sales-orders', () =>
-      ops.sales_order_line.map(lineRow),
+    table(
+      'Sales orders',
+      'demand#sales-orders',
+      () => ops.sales_order_line.map(lineRow),
+      undefined,
+      GenerateDemand,
     ),
-    table('Forecasts', 'demand#forecasts', () => forecasts),
+    live
+      ? { label: 'Forecasts', render: Forecasts }
+      : table('Forecasts', 'demand#forecasts', () => forecasts),
   ]),
   group('Supply', 'grid', [
     table('Purchase orders', 'supply#purchase-orders', () =>
@@ -51,9 +61,11 @@ const groups = [
     table('Allocations', 'supply#allocations', () => allocations),
   ]),
   group('Setup', 'controls', [
-    table('Items', 'setup#items', () =>
-      catalog.item_planning_policy.map(policyRow),
-    ),
+    live && !catalog.item.length
+      ? { label: 'Items', render: EmptyItems }
+      : table('Items', 'setup#items', () =>
+          catalog.item_planning_policy.map(policyRow),
+        ),
     table('Sources', 'setup#sources', () => catalog.item_source.map(sourceRow)),
     table('Bills of materials', 'setup#bills-of-materials', () =>
       catalog.bom_revision.map(revisionRow),

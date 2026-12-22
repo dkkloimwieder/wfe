@@ -123,6 +123,7 @@ export function Timeline(props: { plan: Plan }) {
   return (
     <WorkspaceTimeline
       label="Timeline"
+      compactBars
       resultsHeaderAction={<HelpLink title="Timeline" to="planning#timeline" />}
       rowHeading="Item and order"
       model={model()}

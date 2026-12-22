@@ -15,22 +15,8 @@ export const examples = [
   required('status-tiles'),
   required('grid'),
   required('inventory', ['development']),
-  {
-    id: 'mrp',
-    status: 'diagnostic',
-    reason: 'Read-only material planning example without a browser runner.',
-    runner: false,
-    types: 'examples/mrp/tsconfig.json',
-    modes: [],
-  },
-  {
-    id: 'scheduling',
-    status: 'diagnostic',
-    reason: 'Read-only production scheduling example without a browser runner.',
-    runner: false,
-    types: 'examples/scheduling/tsconfig.json',
-    modes: [],
-  },
+  required('mrp', ['development']),
+  required('scheduling', ['development']),
   required('shell'),
   required('issue-tracker', ['development']),
   required('charts'),
@@ -87,6 +73,14 @@ export const examples = [
 ]
 
 export const excludedModes = [
+  ...['mrp', 'scheduling'].flatMap((id) =>
+    ['source', 'distribution'].map((mode) => ({
+      id,
+      mode,
+      reason:
+        'The planning runners exercise the live Vite proxy and saved files in development.',
+    })),
+  ),
   ...['source', 'distribution'].map((mode) => ({
     id: 'inventory',
     mode,

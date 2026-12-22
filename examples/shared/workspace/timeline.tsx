@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show } from 'solid-js'
+import { createSignal, createMemo, Show, onSettled, untrack } from 'solid-js'
 import { Button } from '@wfe/components/fields'
 import type { JSX } from '@solidjs/web'
 import {
@@ -51,6 +51,7 @@ export function WorkspaceTimeline<T>(props: {
     initialRange?: GanttRange
   }
   compactBars?: boolean
+  fitIfEmpty?: boolean
   allDependencies?: boolean
   calendar?: (
     range: GanttRange,
@@ -70,6 +71,20 @@ export function WorkspaceTimeline<T>(props: {
   related?: (owner: T) => string[]
 }) {
   const time = createTimelineRange(() => props.model)
+  let timeline: HTMLDivElement | undefined
+  const initial = untrack(() => (props.fitIfEmpty ? props.model : undefined))
+  onSettled(() => {
+    if (!initial?.intervals.length) return
+    // Measure the actual first screen, excluding virtual rows below the fold.
+    requestAnimationFrame(() => {
+      const scroll = timeline?.querySelector('.ui-gantt-scroll')
+      if (!scroll?.isConnected || time.range() !== initial.initialRange) return
+      const bottom = scroll.getBoundingClientRect().bottom
+      for (const bar of scroll.querySelectorAll('[data-interval]'))
+        if (bar.getBoundingClientRect().top < bottom) return
+      time.change(initial.range)
+    })
+  })
   const [collapsed, setCollapsed] = createSignal(new Set<string>())
   const expanded = createMemo(() =>
     props.model.groups.filter((id) => !collapsed().has(id)),
@@ -152,6 +167,7 @@ export function WorkspaceTimeline<T>(props: {
   })
   return (
     <div
+      ref={timeline}
       class="planning-timeline"
       onPointerOver={(e) => setHovered(intervalId(e.target))}
       onPointerOut={(e) => setHovered(intervalId(e.relatedTarget))}

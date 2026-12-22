@@ -12,6 +12,7 @@ import {
 import {
   catalog as c,
   ops,
+  byId,
   demandLine,
   itemColumn,
   name,
@@ -194,8 +195,9 @@ export function workRow(order: WorkOrder) {
   )
 }
 
+const allocationIndex = byId(ops.allocation)
 export const allocations = ops.allocation_line.map((line) => {
-  const a = ops.allocation.find((a) => a.id === line.allocation_id)!
+  const a = allocationIndex.get(line.allocation_id)!
   const demand = demandLine(line)?.to
   return row(
     line.id,

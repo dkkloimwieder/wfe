@@ -178,20 +178,44 @@ Preview with `pnpm exec vite --config examples/inventory/vite.config.ts`. Open `
 
 Build with `pnpm exec vite build --config examples/inventory/vite.config.ts`. When the preview is running, use `node examples/inventory/run.mjs` to run the Chromium cases.
 
+## Live planning
+
+By default, the MRP and scheduling apps read the saved files in `examples/shared/planning/data` and hide actions that change data.
+
+For live data, start the planning service as described in the Planning API section of the wrp README.
+Use a local database for the demo. The service has no login.
+Start each app from the wfe root in a separate terminal.
+
+```sh
+PLANNING_API=http://127.0.0.1:7820 pnpm exec vite --config examples/mrp/vite.config.ts
+```
+
+```sh
+PLANNING_API=http://127.0.0.1:7820 pnpm exec vite --config examples/scheduling/vite.config.ts
+```
+
+Vite forwards `/api` requests to the service. Restart Vite after changing `PLANNING_API`.
+Open Items in MRP to load the demo catalog into an empty database.
+Generate 50 orders from Sales orders and load the preview. Run MRP before you run the schedule.
+Each app loads whole tables. Keep the demo small.
+
+Run `node examples/mrp/run.mjs` and `node examples/scheduling/run.mjs` separately for the Chromium checks.
+Each runner starts its own test service and checks both modes.
+
 ## Planning help
 
 Both planning examples list guides under Help. See [MRP help](mrp/help/overview.md) and [scheduling help](scheduling/help/overview.md). Choose Show help beside Appearance in the account menu to add links beside section and view titles. Each port saves its own preference in browser storage. Each guide loads on demand. A link such as `/help/planning#dates` opens the matching section.
 
 ## scheduling
 
-Explore the published production schedule, dispatch list, orders, exceptions, capacity and shift calendars. Group bookings by resource or order, follow operation dependencies and toggle closed hours. Open a saved run to see its bookings and load, including group assignments in the infinite-capacity simulation. All records are read-only.
+Explore the published production schedule, dispatch list, orders, exceptions, capacity and shift calendars. Group bookings by resource or order, follow operation dependencies and toggle closed hours. Open a saved run to see its bookings and load, including group assignments in the infinite-capacity simulation. In live mode, run a schedule from the published material plan.
 
 Preview with `pnpm exec vite --config examples/scheduling/vite.config.ts` at `http://127.0.0.1:7812/`.
 Build with `pnpm exec vite build --config examples/scheduling/vite.config.ts`.
 
 ## mrp
 
-Browse the published material plan, follow demand and supply through the pegging graph or table, and inspect order dates on the timeline. Runs opens the saved plans and simulation. The example reads saved planning results and makes no changes to orders or plans.
+Browse the published material plan, follow demand and supply through the pegging graph or table, and inspect order dates on the timeline. Runs opens the saved plans and simulation. In live mode, edit forecasts, run MRP, firm proposals and convert firm orders.
 
 Preview with `pnpm exec vite --config examples/mrp/vite.config.ts` at `http://127.0.0.1:7811/`.
 Build with `pnpm exec vite build --config examples/mrp/vite.config.ts`.

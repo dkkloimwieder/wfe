@@ -111,6 +111,7 @@ export function Workspace<Route extends object>(props: {
   groups: readonly Group[]
   parseRoute: (path: string) => Route
   describe: (route: Route) => Location
+  documentNavigation?: (path: string) => boolean
   focusHeading?: boolean
   account: { name: string; role: string; canRead?: boolean }
   menu?: JSX.Element
@@ -166,7 +167,9 @@ export function Workspace<Route extends object>(props: {
 
   function navigate(path: string) {
     const current = location.pathname + (props.help ? location.hash : '')
-    if (path !== current) navigation.write(path, null)
+    if (path === current) return
+    if (props.documentNavigation?.(path)) location.assign(path)
+    else navigation.write(path, null)
   }
   const breadcrumbItems = () => {
     const parent = page().parent
