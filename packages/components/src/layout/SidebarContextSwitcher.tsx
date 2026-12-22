@@ -185,6 +185,7 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
         gutter={8}
       >
         <Popover.Trigger
+          kind={props.compact ? 'icon' : 'embedded'}
           ref={setTrigger}
           class="ui-sidebar-context-trigger"
           disabled={props.disabled}
@@ -245,6 +246,7 @@ export function SidebarContextSwitcher(props: SidebarContextSwitcherProps) {
             <Show when={parentKey()} keyed>
               {(key) => (
                 <Button
+                  kind="embedded"
                   class="ui-sidebar-context-parent"
                   disabled={props.disabled || props.parent?.disabled}
                   onFocus={(event) => {

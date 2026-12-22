@@ -86,7 +86,7 @@ export function createAnchorLocale(
   fallbackAnchor?: () => Element | null | undefined,
 ) {
   const parent = useLocaleScope()
-  const [anchor, setAnchor] = createSignal<Element | undefined>(undefined, {
+  const [anchor, setAnchor] = createSignal<HTMLElement | undefined>(undefined, {
     ownedWrite: true,
   })
   const [settled, setSettled] = createSignal(false)
@@ -109,6 +109,7 @@ export function createAnchorLocale(
           : undefined)
       )
     },
+    anchor,
     setAnchor,
   }
 }

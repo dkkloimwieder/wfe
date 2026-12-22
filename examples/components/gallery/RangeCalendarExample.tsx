@@ -4,6 +4,7 @@ import {
   Checkbox,
   DateRangePicker,
   Field,
+  FieldGroup,
   HelpText,
   Input,
   Label,
@@ -42,72 +43,76 @@ export function RangeCalendarExample(props: { state?: GalleryState }) {
   const text = (value: CalendarRange | undefined) =>
     value ? `${value.start} to ${value.end ?? '…'}` : 'Empty range'
   return (
-    <section
-      class="example-stack gallery-example-fill"
-      style={{ 'max-width': '100%' }}
+    <form
+      class="example-stack"
+      data-form-panels=""
       aria-label="Calendar range review"
+      onSubmit={(event) => {
+        event.preventDefault()
+        setSubmitted(
+          new FormData(event.currentTarget)
+            .getAll('booking')
+            .filter((value) => typeof value === 'string')
+            .join(' to ') || 'No range submitted',
+        )
+      }}
     >
-      <p>
-        Select a start date, then an end date. November 12 is unavailable as an
-        endpoint. The application decides which complete intervals to accept.
-      </p>
-      <Checkbox checked={accept()} onCheckedChange={setAccept}>
-        <Checkbox.Input />
-        <Checkbox.Control>
-          <Checkbox.Indicator />
-        </Checkbox.Control>
-        <Checkbox.Label>Accept range changes</Checkbox.Label>
-      </Checkbox>
-      <ToggleGroup
-        aria-label="Visible months"
-        items={[
-          { value: 'one', label: 'One month' },
-          { value: 'two', label: 'Two months' },
-        ]}
-        value={months() === 1 ? 'one' : 'two'}
-        allowEmpty={false}
-        onValueChange={(next) => {
-          if (next) setMonths(next === 'one' ? 1 : 2)
-        }}
-      />
-      <Button
-        onClick={() =>
-          setLocale((value) => (value === 'en-US' ? 'fr-FR' : 'en-US'))
-        }
-      >
-        {locale() === 'en-US' ? 'Use French locale' : 'Use English locale'}
-      </Button>
-      <div data-range-inline>
-        <RangeCalendar
-          label="Inline range"
-          value={range()}
-          initialMonth="2026-11-01"
-          min="2026-11-01"
-          max="2027-01-20"
-          locale={locale()}
-          numberOfMonths={months()}
-          disabled={disabled()}
-          readonly={readonly()}
-          isDateDisabled={(value) => value === '2026-11-12'}
-          onValueChange={(next) => {
-            setRequest(`Calendar ${text(next)}`)
-            if (accept()) setRange(next)
-          }}
-        />
-      </div>
-      <output data-range-value>{text(range())}</output>
-      <form
-        class="example-stack"
-        onSubmit={(event) => {
-          event.preventDefault()
-          setSubmitted(
-            new FormData(event.currentTarget)
-              .getAll('booking')
-              .filter((value) => typeof value === 'string')
-              .join(' to ') || 'No range submitted',
-          )
-        }}
-      >
+      <header class="ui-card example-stack">
+        <p>
+          Select a start date, then an end date. November 12 is unavailable as
+          an endpoint. The application decides which complete intervals to
+          accept.
+        </p>
+        <Checkbox checked={accept()} onCheckedChange={setAccept}>
+          <Checkbox.Input />
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Checkbox.Label>Accept range changes</Checkbox.Label>
+        </Checkbox>
+        <div class="example-actions">
+          <ToggleGroup
+            aria-label="Visible months"
+            items={[
+              { value: 'one', label: 'One month' },
+              { value: 'two', label: 'Two months' },
+            ]}
+            value={months() === 1 ? 'one' : 'two'}
+            allowEmpty={false}
+            onValueChange={(next) => {
+              if (next) setMonths(next === 'one' ? 1 : 2)
+            }}
+          />
+          <Button
+            onClick={() =>
+              setLocale((value) => (value === 'en-US' ? 'fr-FR' : 'en-US'))
+            }
+          >
+            {locale() === 'en-US' ? 'Use French locale' : 'Use English locale'}
+          </Button>
+        </div>
+      </header>
+      <FieldGroup decoration="primary" title="Inline calendar">
+        <div data-range-inline>
+          <RangeCalendar
+            label="Inline range"
+            value={range()}
+            initialMonth="2026-11-01"
+            min="2026-11-01"
+            max="2027-01-20"
+            locale={locale()}
+            numberOfMonths={months()}
+            disabled={disabled()}
+            readonly={readonly()}
+            isDateDisabled={(value) => value === '2026-11-12'}
+            onValueChange={(next) => {
+              setRequest(`Calendar ${text(next)}`)
+              if (accept()) setRange(next)
+            }}
+          />
+        </div>
+      </FieldGroup>
+      <FieldGroup decoration="neutral" title="Booking form">
         <Field disabled={disabled()} readonly={readonly()}>
           <Label>Booking window</Label>
           <DateRangePicker
@@ -131,22 +136,29 @@ export function RangeCalendarExample(props: { state?: GalleryState }) {
             proposals keep the accepted dates.
           </HelpText>
         </Field>
-        <Button
-          aria-pressed={compactLabel() ? 'true' : 'false'}
-          onClick={() => setCompactLabel((value) => !value)}
-        >
-          Use a short booking label
-        </Button>
+        <div class="example-actions">
+          <Button
+            aria-pressed={compactLabel() ? 'true' : 'false'}
+            onClick={() => setCompactLabel((value) => !value)}
+          >
+            Use a short booking label
+          </Button>
+        </div>
         <Input
           aria-label="Retained range draft"
           placeholder="Keep a planning note while selecting dates"
         />
-        <Button type="submit">Submit range values</Button>
-      </form>
-      <output data-range-request aria-live="polite">
-        {request()}
-      </output>
-      <output aria-label="Range form result">{submitted()}</output>
-    </section>
+      </FieldGroup>
+      <footer class="ui-card example-stack">
+        <div class="example-actions">
+          <Button type="submit">Submit range values</Button>
+        </div>
+        <output data-range-value>{text(range())}</output>
+        <output data-range-request aria-live="polite">
+          {request()}
+        </output>
+        <output aria-label="Range form result">{submitted()}</output>
+      </footer>
+    </form>
   )
 }

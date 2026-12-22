@@ -1,6 +1,7 @@
 import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
 import { expect } from '@playwright/test'
 import { loadPage } from '../../shared/browser/runner.mjs'
+import { expectOutsideDayRing } from '../../shared/browser/calendar-rings.mjs'
 import { expectSamePickerAnchor, pickerBounds } from './time-cases.mjs'
 
 export async function eventCalendarCases({
@@ -276,6 +277,42 @@ export async function eventCalendarCases({
       }),
   )
 
+  await record('event-calendar: month day rings clear their neighbors', () =>
+    reviewPage(async (page) => {
+      for (const preset of [
+        'default',
+        'clean-alt',
+        'clean-ui',
+        'vanilla-alt',
+      ]) {
+        for (const scheme of [1, 2]) {
+          const review = await open(page, false, preset, scheme)
+          const day = (value) =>
+            review.locator(
+              `[data-calendar-day="${value}"] .ui-event-calendar-date`,
+            )
+          const today = day('2026-11-12')
+          const selected = day('2026-11-11')
+          const hovered = day('2026-11-13')
+          await expect(today).toHaveAttribute('aria-current', 'date')
+          await today.press('ArrowLeft')
+          await expect(selected).toBeFocused()
+          await selected.press('Enter')
+          const popup = page.getByRole('dialog', { name: /November 11/ })
+          await expect(popup).toBeVisible()
+          await page.keyboard.press('Escape')
+          await expect(popup).toBeHidden()
+          await expect(selected).toHaveAttribute('data-selected', '')
+          await hovered.hover()
+          if (preset === 'default') {
+            await expectOutsideDayRing(selected, 'The selected month day')
+            await expectOutsideDayRing(today, 'Today in the month grid')
+            await expectOutsideDayRing(hovered, 'The hovered month day')
+          }
+        }
+      }
+    }),
+  )
   await record('event-calendar: phone date selection and event list', () =>
     reviewPage(
       async (page) => {
@@ -295,9 +332,9 @@ export async function eventCalendarCases({
               ).size,
           )
         expect(rows).toBeLessThanOrEqual(2)
-        await expect(list.getByRole('listitem').nth(2)).toBeInViewport({
-          ratio: 1,
-        })
+        const thirdEvent = list.getByRole('listitem').nth(2)
+        await thirdEvent.scrollIntoViewIfNeeded()
+        await expect(thirdEvent).toBeInViewport({ ratio: 1 })
         for (const face of await list.locator('[data-event-id]').all()) {
           await expect(face).toHaveCSS(
             'justify-content',

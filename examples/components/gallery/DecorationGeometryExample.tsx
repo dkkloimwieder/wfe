@@ -10,10 +10,15 @@ import {
   Label,
   Theme,
   SelectField,
+  Slider,
   defaultDecorationGeometry,
   themeTokens,
 } from '@wfe/components'
-import type { DecorationGeometry } from '@wfe/components'
+import type {
+  DecorationGeometry,
+  ThemeMode,
+  ThemePreset,
+} from '@wfe/components'
 
 // The nested owner changes geometry while keeping the gallery appearance.
 const inheritedAppearance = Object.fromEntries(
@@ -61,7 +66,10 @@ const ranges = [
     step: 0.05,
   },
 ] as const
-export function DecorationGeometryExample() {
+export function DecorationGeometryExample(props: {
+  preset: ThemePreset
+  mode: ThemeMode
+}) {
   const [geometry, setGeometry] = createSignal<DecorationGeometry>({
     ...defaultDecorationGeometry,
     randomizeOnHover: false,
@@ -89,8 +97,7 @@ export function DecorationGeometryExample() {
           {(range) => (
             <Field>
               <Label>{range.label}</Label>
-              <Input
-                type="range"
+              <Slider
                 min={range.min}
                 max={range.max}
                 step={range.step}
@@ -98,7 +105,7 @@ export function DecorationGeometryExample() {
                 onValueChange={(value) =>
                   setGeometry((current) => ({
                     ...current,
-                    [range.key]: Number(value),
+                    [range.key]: value,
                   }))
                 }
               />
@@ -124,8 +131,7 @@ export function DecorationGeometryExample() {
         <Show when={geometry().scale === 'power'}>
           <Field>
             <Label>Exponent</Label>
-            <Input
-              type="range"
+            <Slider
               min={0.1}
               max={4}
               step={0.05}
@@ -133,7 +139,7 @@ export function DecorationGeometryExample() {
               onValueChange={(value) =>
                 setGeometry((current) => ({
                   ...current,
-                  exponent: Number(value),
+                  exponent: value,
                 }))
               }
             />
@@ -157,25 +163,23 @@ export function DecorationGeometryExample() {
         </Checkbox>
         <Field>
           <Label>Preview width</Label>
-          <Input
-            type="range"
-            min="240"
-            max="1000"
-            step="0.05"
+          <Slider
+            min={240}
+            max={1000}
+            step={0.05}
             value={width()}
-            onValueChange={(value) => setWidth(Number(value))}
+            onValueChange={setWidth}
           />
           <output>{width().toFixed(2)}px maximum</output>
         </Field>
         <Field>
           <Label>Preview height</Label>
-          <Input
-            type="range"
-            min="240"
-            max="1000"
-            step="0.05"
+          <Slider
+            min={240}
+            max={1000}
+            step={0.05}
             value={height()}
-            onValueChange={(value) => setHeight(Number(value))}
+            onValueChange={setHeight}
           />
           <output>{height().toFixed(2)}px</output>
         </Field>
@@ -223,6 +227,8 @@ export function DecorationGeometryExample() {
         {(sampleId) => (
           <Theme
             id={`geometry-preview-${sampleId}`}
+            preset={props.preset}
+            mode={props.mode}
             decorationGeometry={geometry()}
             style={inheritedAppearance}
             class="geometry-preview"

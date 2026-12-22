@@ -7,21 +7,31 @@ import {
   Switch,
 } from 'solid-js'
 import { EmptyState } from '@wfe/components/display'
+import { DashboardPanel } from '@wfe/components/dashboard'
 import { ChunkBoundary, ChunkLoading, inventoryChunk } from './ChunkBoundary'
-import { PostingDrawer } from './PostingDrawer'
+import { PostingDrawer, postingForm } from './PostingDrawer'
 import { operatorPages } from './routes'
 import type { Navigate, Route } from './routes'
 import { InventoryTable, TransactionsTable } from './Tables'
 import type { OpenPosting } from './Tables'
 import { createInventory, delayedRead } from './store'
 
-const records = inventoryChunk('Records.tsx', () => import('./Records'))
-const operator = inventoryChunk('Operator.tsx', () => import('./Operator'))
+const records = inventoryChunk({
+  file: 'Records.tsx',
+  load: () => import('./Records'),
+  exports: ['InventoryRecord', 'TransactionRecord'],
+})
+const operator = inventoryChunk({
+  file: 'Operator.tsx',
+  load: () => import('./Operator'),
+  exports: ['Operator'],
+})
 
 export function App(props: {
   route: Route
   canRead: () => boolean
   navigate: Navigate
+  pageRef: (node: HTMLElement) => void
 }) {
   const store = createInventory()
   const route = () => props.route
@@ -79,11 +89,43 @@ export function App(props: {
         <Match when={route().type === 'transactions'}>
           <TransactionsTable store={store} navigate={navigate} />
         </Match>
+        <Match
+          when={
+            route().type === 'open-inventory' ||
+            route().type === 'open-inventory-variant'
+              ? route().type
+              : undefined
+          }
+          keyed
+        >
+          {(type) => (
+            <ChunkBoundary source={postingForm} label="posting form">
+              {({ PostingSheet }) => (
+                <DashboardPanel flush ref={props.pageRef}>
+                  <PostingSheet
+                    command="inventory.open"
+                    rows={[]}
+                    store={store}
+                    host={{
+                      type: 'page',
+                      entryRow: type === 'open-inventory-variant',
+                      onPosted: (id) => navigate(`/transaction/${id}`),
+                    }}
+                  />
+                </DashboardPanel>
+              )}
+            </ChunkBoundary>
+          )}
+        </Match>
         <Match when={operatorPages.find(({ id }) => id === route().type)} keyed>
           {(page) => (
             <ChunkBoundary source={operator} label={page.label}>
               {({ Operator }) => (
-                <Operator command={page.command} store={store} />
+                <Operator
+                  command={page.command}
+                  store={store}
+                  pageRef={props.pageRef}
+                />
               )}
             </ChunkBoundary>
           )}
@@ -105,12 +147,14 @@ export function App(props: {
                 }
               >
                 {(row) => (
-                  <InventoryRecord
-                    row={row()}
-                    store={store}
-                    navigate={navigate}
-                    openPosting={openPosting}
-                  />
+                  <DashboardPanel flush ref={props.pageRef}>
+                    <InventoryRecord
+                      row={row()}
+                      store={store}
+                      navigate={navigate}
+                      openPosting={openPosting}
+                    />
+                  </DashboardPanel>
                 )}
               </Show>
             )}
@@ -131,7 +175,12 @@ export function App(props: {
                 }
               >
                 {(row) => (
-                  <TransactionRecord transaction={row()} navigate={navigate} />
+                  <DashboardPanel flush ref={props.pageRef}>
+                    <TransactionRecord
+                      transaction={row()}
+                      navigate={navigate}
+                    />
+                  </DashboardPanel>
                 )}
               </Show>
             )}

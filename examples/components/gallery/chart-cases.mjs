@@ -1,16 +1,20 @@
 import { reviewPresetSchemes } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
-import { reviewChartGrammar } from '../../shared/charts/grammar-review.mjs'
+import {
+  chartPageIds,
+  reviewChartPage,
+  reviewGeneratedDescriptions,
+} from '../../shared/charts/chart-page-review.mjs'
 
 export async function galleryChartCases({ url, record, reviewPage }) {
-  await record('gallery: chart grammar loads only on chart routes', () =>
+  await record('gallery: chart runtime loads only on chart routes', () =>
     reviewPage(async (page) => {
       const requests = []
       page.on('request', (request) => {
         const path = new URL(request.url()).pathname
         if (
-          /\/(?:vendor\/charts\/|charts\/(?:Grammar|TimeSeries)\.|(?:Grammar|TimeSeries)[-.]|d3[-_])/.test(
+          /\/(?:vendor\/charts\/|charts\/(?:BarCharts|LineCharts)\.|(?:BarCharts|LineCharts)[-.]|d3[-_])/.test(
             path,
           ) &&
           !path.endsWith('.css')
@@ -22,17 +26,28 @@ export async function galleryChartCases({ url, record, reviewPage }) {
         page.locator('.gallery-preview input:not([type=hidden])').first(),
       ).toBeVisible()
       expect(requests).toEqual([])
-      await loadPage(page, `${url}?gallery=chart-layers`)
+      const chartLinks = page
+        .getByRole('navigation', { name: 'Component catalog' })
+        .locator('a[href*="gallery=chart-"]')
+      expect(
+        await chartLinks.evaluateAll((links) =>
+          links.map((link) => new URL(link.href).searchParams.get('gallery')),
+        ),
+      ).toEqual(chartPageIds.map((id) => `chart-${id}`))
+      await loadPage(page, `${url}?gallery=chart-bars`)
       await expect(
-        page.getByRole('img', { name: 'Layered request trend', exact: true }),
+        page.getByRole('img', {
+          name: 'October receipts by warehouse in units',
+          exact: true,
+        }),
       ).toBeVisible()
       expect(requests.length).toBeGreaterThan(0)
     }),
   )
-  for (const family of ['layers', 'data', 'polar'])
-    for (const { preset, scheme } of reviewPresetSchemes)
+  for (const id of chartPageIds) {
+    for (const { preset, scheme } of reviewPresetSchemes) {
       await record(
-        `gallery: chart grammar ${family} ${preset} scheme ${scheme}`,
+        `gallery: chart-${id} ${preset} scheme ${scheme} interactions`,
         () =>
           reviewPage(async (page) => {
             await page.setViewportSize({
@@ -41,62 +56,79 @@ export async function galleryChartCases({ url, record, reviewPage }) {
             })
             await loadPage(
               page,
-              `${url}?gallery=chart-${family}&preset=${preset}&scheme=${scheme}`,
+              `${url}?gallery=chart-${id}&preset=${preset}&scheme=${scheme}`,
             )
-            await reviewChartGrammar(page, { family })
-            expect(
-              await page.evaluate(
-                () => document.documentElement.scrollWidth <= innerWidth,
-              ),
-            ).toBe(true)
+            await reviewChartPage(page, { id })
+            if (id === 'descriptions') await reviewGeneratedDescriptions(page)
           }),
       )
-  await record(
-    'gallery: disposed chart grammar cannot select retained points',
-    () =>
-      reviewPage(async (page) => {
-        await loadPage(page, `${url}?gallery=chart-polar`)
-        await expect(
-          page.getByRole('img', { name: 'Service composition', exact: true }),
-        ).toBeVisible()
-        await page.evaluate(() => {
-          window.retainedGrammar = document.querySelector(
-            '[data-chart-grammar]',
-          )
-          window.retainedGrammarApi = window.retainedGrammar.chartGrammar
-          window.retainedGrammarSvg = document.querySelector(
-            '[data-chart-panel="pie"] svg',
-          )
-        })
-        const nav = page.locator('.ui-dashboard-navigation')
-        await nav
-          .locator('details')
-          .filter({ has: page.locator('summary', { hasText: /^Forms$/ }) })
-          .locator('summary')
-          .click()
-        await nav.getByRole('link', { name: 'Fields', exact: true }).click()
-        await expect(
-          page.locator('.gallery-preview input:not([type=hidden])').first(),
-        ).toBeVisible()
-        expect(
+    }
+  }
+  // Navigation must dispose each chart family, including both linked history charts.
+  for (const [id, label] of [
+    ['lines', 'Daily steel bearing quote candlesticks in USD'],
+    ['distribution', 'Picking cycle box plot by warehouse'],
+    ['parts', 'Warehouse shares of all October receipt units'],
+    ['large-data', 'Sensor temperature history'],
+  ]) {
+    await record(
+      `gallery: chart-${id} disposal closes pinned details and releases charts`,
+      () =>
+        reviewPage(async (page) => {
+          await loadPage(page, `${url}?gallery=chart-${id}`)
+          const chart = page.getByRole('img', { name: label, exact: true })
+          await expect(chart).toBeVisible()
+          await chart.focus()
+          await chart.press('ArrowRight')
+          await chart.press('Enter')
+          await expect(
+            page.locator('.ts-chart-tooltip[data-sticky="true"]:visible'),
+          ).toBeVisible()
           await page.evaluate(() => {
-            const before = window.retainedGrammarApi.selections()
-            window.retainedGrammarSvg.dispatchEvent(
-              new KeyboardEvent('keydown', {
-                key: 'ArrowRight',
-                bubbles: true,
-              }),
-            )
-            window.retainedGrammarSvg.dispatchEvent(
-              new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-            )
-            return (
-              !window.retainedGrammar.isConnected &&
-              !window.retainedGrammar.chartGrammar &&
-              before === window.retainedGrammarApi.selections()
-            )
-          }),
-        ).toBe(true)
-      }),
-  )
+            window.retainedCharts = [
+              ...document.querySelectorAll('.gallery-preview .ts-chart'),
+            ]
+          })
+          const nav = page.locator('.ui-dashboard-navigation')
+          const forms = nav
+            .locator('details')
+            .filter({ has: page.locator('summary', { hasText: /^Forms$/ }) })
+          if (!(await forms.evaluate((node) => node.open)))
+            await forms.locator('summary').click()
+          await nav.getByRole('link', { name: 'Fields', exact: true }).click()
+          await expect(
+            page.locator('.gallery-preview input:not([type=hidden])').first(),
+          ).toBeVisible()
+          await expect(page.locator('.ts-chart-tooltip')).toHaveCount(0)
+          expect(
+            await page.evaluate(async () => {
+              for (const surface of window.retainedCharts) {
+                for (const key of ['ArrowRight', 'Enter'])
+                  surface.dispatchEvent(
+                    new KeyboardEvent('keydown', { key, bubbles: true }),
+                  )
+                for (const type of ['pointermove', 'pointerup'])
+                  surface.dispatchEvent(
+                    new PointerEvent(type, {
+                      bubbles: true,
+                      clientX: 100,
+                      clientY: 100,
+                    }),
+                  )
+              }
+              window.dispatchEvent(new Event('resize'))
+              await new Promise((resolve) => requestAnimationFrame(resolve))
+              return (
+                window.retainedCharts.every(
+                  (surface) => !surface.isConnected,
+                ) &&
+                !document.querySelector(
+                  '.gallery-preview .ts-chart, .ts-chart-tooltip',
+                )
+              )
+            }),
+          ).toBe(true)
+        }),
+    )
+  }
 }

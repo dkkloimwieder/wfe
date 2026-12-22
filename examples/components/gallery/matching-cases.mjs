@@ -11,8 +11,12 @@ export async function matchingCases({ page, url, record }) {
       const list = page.getByRole('listbox')
       await input.fill(' No ')
       await expect(page.getByRole('status')).toHaveText(
-        'Type 3 or more characters',
+        'Type 3 or more characters to search',
       )
+      await expect(list.getByRole('option')).toHaveCount(0)
+      await input.fill('No matching record')
+      const empty = page.getByRole('status').filter({ hasText: 'No results.' })
+      await expect(empty).toBeVisible()
       await expect(list.getByRole('option')).toHaveCount(0)
       await input.fill('North')
       await expect(list).toHaveAttribute('aria-busy', 'true')
@@ -39,6 +43,40 @@ export async function matchingCases({ page, url, record }) {
     'matching: contains, prefix and ranked fuzzy options follow typed input',
     async () => {
       await loadPage(page, `${url}?gallery=choices`)
+      const choices = page.locator('.gallery-example-host')
+      const matchWidth = choices.getByRole('switch', {
+        name: 'Match popup to field width',
+      })
+      for (const sameWidth of [false, true]) {
+        if (sameWidth) await matchWidth.press('Space')
+        for (const family of ['select', 'combobox']) {
+          const trigger = choices
+            .locator(`[data-slot="${family}-trigger"]`)
+            .first()
+          await trigger.click()
+          const popup = page.locator(`[data-slot="${family}-content"]`).first()
+          await expect(
+            popup.getByRole('option', { name: /Regional warehouse/ }),
+          ).toBeVisible()
+          const field =
+            family === 'select'
+              ? trigger
+              : choices.locator('[data-slot="combobox-control"]').first()
+          await expect
+            .poll(async () => {
+              const [anchor, content] = await Promise.all([
+                field.boundingBox(),
+                popup.boundingBox(),
+              ])
+              if (!anchor || !content) return false
+              const difference = content.width - anchor.width
+              return sameWidth ? Math.abs(difference) <= 1 : difference > 1
+            })
+            .toBe(true)
+          await page.keyboard.press('Escape')
+        }
+      }
+      await matchWidth.press('Space')
       const visible = () => page.getByRole('option')
       const contains = page.getByRole('combobox', {
         name: 'Contains',

@@ -4,6 +4,7 @@ import type {
   Button,
   BUTTON_TONES,
   BUTTON_VARIANTS,
+  ButtonKind,
   ButtonLink,
   ButtonLinkProps,
   ButtonProps,
@@ -41,6 +42,7 @@ export type ExportedTypes = Assert<
     Button: typeof Button
     BUTTON_TONES: typeof BUTTON_TONES
     BUTTON_VARIANTS: typeof BUTTON_VARIANTS
+    ButtonKind: ButtonKind
     ButtonLink: typeof ButtonLink
     ButtonLinkProps: ButtonLinkProps
     ButtonProps: ButtonProps

@@ -1,5 +1,21 @@
 :where(.ui-dashboard[data-ui]) {
-  --_ui-navigation-width: var(--ui-navigation-width, 15rem);
+  --_ui-navigation-width: var(--ui-navigation-width, 13.5rem);
+  --_ui-dashboard-main-column: 1 / -1;
+  --_ui-navigation-chrome-inset: max(
+    var(--ui-control-padding-y, 0.25rem),
+    var(--_ui-paint-clearance, 0rem)
+  );
+  --_ui-compact-navigation-width: max(
+    var(--ui-navigation-rail-width, 0rem),
+    calc(
+      max(
+          var(--ui-sidebar-control-height, var(--ui-control-height, 2rem)),
+          var(--ui-control-height, 2rem)
+        ) +
+        2 * var(--_ui-navigation-chrome-inset) +
+        var(--ui-border-width, 0.0625rem)
+    )
+  );
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -11,13 +27,14 @@
   background: var(--ui-surface, #fcfcfd);
 }
 :where(.ui-dashboard[data-ui][data-has-navigation]) {
+  --_ui-dashboard-main-column: 2 / -1;
   grid-template-columns:
-    var(--_ui-navigation-width, var(--ui-navigation-width, 15rem))
+    var(--_ui-navigation-width, var(--ui-navigation-width, 13.5rem))
     minmax(0, 1fr);
 }
 :where([data-ui]) .ui-dashboard-header {
   grid-row: 1;
-  grid-column: 1 / -1;
+  grid-column: var(--_ui-dashboard-main-column);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -33,19 +50,102 @@
 }
 :where([data-ui]) .ui-dashboard-navigation {
   grid-column: 1;
-  grid-row: 2;
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-rows: subgrid;
   min-width: 0;
   min-height: 0;
+  border-inline-end: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
+  background: var(--ui-surface, #fcfcfd);
+}
+:where([data-ui])
+  :is(
+    .ui-dashboard-navigation-header,
+    .ui-dashboard-navigation-footer,
+    .ui-dashboard-navigation-close
+  ) {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding-block: var(--_ui-navigation-chrome-inset);
+  padding-inline: max(
+    var(--ui-control-padding-x, 0.625rem),
+    var(--_ui-navigation-chrome-inset)
+  );
+  gap: var(--ui-gap, 0.5rem);
+}
+:where([data-ui]) .ui-dashboard-navigation-header {
+  border-bottom: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
+  min-block-size: var(--ui-dashboard-header-height, auto);
+}
+:where([data-ui]) .ui-dashboard-navigation-header > .ui-button {
+  inline-size: 100%;
+  min-inline-size: 0;
+  justify-content: space-between;
+}
+:where([data-ui])
+  .ui-dashboard-navigation-header
+  > .ui-button[data-ui-button-kind='icon'] {
+  inline-size: var(--ui-control-height, 2rem);
+  justify-content: center;
+  margin-inline: auto;
+}
+:where([data-ui])
+  .ui-dashboard-navigation-header
+  > .ui-button
+  > span:first-child {
+  min-inline-size: 0;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where([data-ui]) .ui-dashboard-navigation-content {
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+:where([data-ui])
+  .ui-dashboard-navigation-header
+  + .ui-dashboard-navigation-content {
+  grid-row: 2 / -1;
+}
+:where([data-ui]) .ui-dashboard-navigation-body {
+  flex: 1;
+  min-block-size: 0;
+  min-inline-size: 0;
   overflow: auto;
-  /* Side regions follow the table filter pane. One token sets the space at the
-     region edge and between its panels. */
-  --_ui-scroll-padding: var(--ui-region-gap, var(--ui-gap, 8px));
+  --_ui-scroll-padding: var(--ui-region-gap, var(--ui-gap, 0.5rem));
   --_ui-scroll-padding-inline: var(
     --ui-menu-inline-inset,
     var(--_ui-scroll-padding)
   );
-  border-inline-end: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
-  background: var(--ui-surface, #fcfcfd);
+}
+:where([data-ui]) .ui-dashboard-navigation-footer {
+  grid-column: 1;
+  justify-content: flex-start;
+  border-inline-end: var(--ui-border-width) solid var(--ui-border);
+}
+:where([data-ui]) .ui-dashboard-navigation-close {
+  flex: none;
+  justify-content: flex-start;
+  display: none;
+}
+:where(.ui-dashboard[data-ui][data-navigation-collapsed])
+  > .ui-dashboard-navigation
+  > .ui-dashboard-navigation-header,
+:where(.ui-dashboard[data-ui][data-navigation-collapsed])
+  > .ui-dashboard-footer
+  > .ui-dashboard-navigation-footer {
+  padding-inline: var(--_ui-navigation-chrome-inset);
+}
+:where(.ui-dashboard[data-ui][data-navigation-collapsed])
+  > .ui-dashboard-footer
+  > .ui-dashboard-navigation-footer {
+  justify-content: center;
 }
 :where([data-ui]) :is(.ui-dashboard-toggle, .ui-dashboard-close) {
   display: none;
@@ -71,6 +171,27 @@
 :where(.ui-dashboard[data-ui][data-main-padding='none']) > .ui-dashboard-main {
   --ui-table-frame-width: 0px;
   padding: 0;
+}
+:where([data-ui])
+  .ui-dashboard-main:has(> :where(.ui-dashboard-panel[data-flush])) {
+  padding: 0;
+}
+/* Docked workspaces meet the page edges. */
+:where([data-ui])
+  .ui-dashboard:is([data-scroll='content'], [data-main-padding='none'])
+  > .ui-dashboard-main
+  > .table-workspace {
+  border: 0;
+  box-shadow: none;
+}
+/* Tabs on a page without padding bring their own space at the page edges. */
+:where([data-ui])
+  .ui-dashboard:is([data-scroll='content'], [data-main-padding='none'])
+  > .ui-dashboard-main
+  > .ui-tabs
+  > :is(.ui-tabs-header, .ui-tabs-list) {
+  padding-block-start: var(--ui-layout-inset);
+  padding-inline: var(--ui-layout-inset);
 }
 :where([data-ui]) .ui-dashboard-title {
   min-inline-size: 0;
@@ -106,6 +227,24 @@
   min-height: 0;
   overflow: hidden;
   --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
+}
+:where([data-ui]) .ui-dashboard-panel[data-flush] {
+  container: ui-dashboard-panel / size;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  padding: calc(2 * var(--ui-layout-inset));
+}
+:where([data-ui])
+  .ui-dashboard-panel[data-flush]:has(
+    > .ui-form-layout[data-form-panels='wide']:only-child
+  ) {
+  padding: max(
+    calc(2 * var(--ui-layout-inset)),
+    var(--_ui-scroll-gutter, 0rem)
+  );
 }
 :where([data-ui])
   :is(
@@ -200,6 +339,7 @@
   :where(
     .ui-dashboard:not([data-ui-responsive-ready])[data-ui][data-has-navigation]
   ) {
+    --_ui-dashboard-main-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr);
   }
   :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
@@ -208,12 +348,13 @@
       var(--ui-popup-border);
     position: absolute;
     inset-inline-start: 0;
-    grid-row: 2 / 3;
+    grid-row: 1 / 3;
+    grid-template-rows: auto minmax(0, 1fr);
     grid-column: 1 / -1;
     inset-block: 0;
     z-index: 10;
     width: min(
-      var(--_ui-navigation-width, var(--ui-navigation-width, 15rem)),
+      var(--_ui-navigation-width, var(--ui-navigation-width, 13.5rem)),
       100%
     );
     display: none;
@@ -226,12 +367,43 @@
         )[data-ui][data-navigation-open]
     )
     > .ui-dashboard-navigation {
-    display: var(--_ui-dashboard-drawer-display, block);
+    display: grid;
   }
   :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
-    > :is(.ui-dashboard-header, .ui-dashboard-navigation, .ui-dashboard-context)
-    > :is(.ui-dashboard-toggle, .ui-dashboard-close) {
-    display: inline-block;
+    > .ui-dashboard-header
+    > .ui-dashboard-toggle,
+  :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
+    > :is(.ui-dashboard-navigation, .ui-dashboard-footer)
+    .ui-dashboard-close {
+    display: inline-flex;
+  }
+  :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
+    > .ui-dashboard-navigation
+    .ui-dashboard-navigation-close {
+    display: flex;
+  }
+  :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
+    > .ui-dashboard-footer
+    .ui-dashboard-divider-toggle,
+  :where(
+      .ui-dashboard[data-ui]:not(
+          [data-ui-responsive-ready],
+          [data-navigation-open]
+        )
+    )
+    > .ui-dashboard-footer
+    > .ui-dashboard-navigation-footer {
+    display: none;
+  }
+  :where(
+      .ui-dashboard[data-ui]:not(
+          [data-ui-responsive-ready]
+        )[data-navigation-open]
+    )
+    > .ui-dashboard-footer {
+    --_ui-dashboard-footer-columns: min(var(--_ui-navigation-width), 100%)
+      minmax(0, 1fr);
+    --_ui-dashboard-footer-content-column: 2 / -1;
   }
 }
 
@@ -239,6 +411,7 @@
 :where(
   .ui-dashboard[data-ui-responsive-ready][data-navigation-drawer][data-ui][data-has-navigation]
 ) {
+  --_ui-dashboard-main-column: 1 / -1;
   grid-template-columns: minmax(0, 1fr);
 }
 :where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
@@ -247,12 +420,13 @@
     var(--ui-popup-border);
   position: absolute;
   inset-inline-start: 0;
-  grid-row: 2 / 3;
+  grid-row: 1 / 3;
+  grid-template-rows: auto minmax(0, 1fr);
   grid-column: 1 / -1;
   inset-block: 0;
   z-index: 10;
   width: min(
-    var(--_ui-navigation-width, var(--ui-navigation-width, 15rem)),
+    var(--_ui-navigation-width, var(--ui-navigation-width, 13.5rem)),
     100%
   );
   display: none;
@@ -262,12 +436,40 @@
     .ui-dashboard[data-ui-responsive-ready][data-navigation-drawer][data-ui][data-navigation-open]
   )
   > .ui-dashboard-navigation {
-  display: var(--_ui-dashboard-drawer-display, block);
+  display: grid;
 }
 :where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
-  > :is(.ui-dashboard-header, .ui-dashboard-navigation, .ui-dashboard-context)
-  > :is(.ui-dashboard-toggle, .ui-dashboard-close) {
-  display: inline-block;
+  > .ui-dashboard-header
+  > .ui-dashboard-toggle,
+:where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
+  > :is(.ui-dashboard-navigation, .ui-dashboard-footer)
+  .ui-dashboard-close {
+  display: inline-flex;
+}
+:where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
+  > .ui-dashboard-navigation
+  .ui-dashboard-navigation-close {
+  display: flex;
+}
+:where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
+  > .ui-dashboard-footer
+  .ui-dashboard-divider-toggle,
+:where(
+    .ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer]:not(
+        [data-navigation-open]
+      )
+  )
+  > .ui-dashboard-footer
+  > .ui-dashboard-navigation-footer {
+  display: none;
+}
+:where(
+    .ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer][data-navigation-open]
+  )
+  > .ui-dashboard-footer {
+  --_ui-dashboard-footer-columns: min(var(--_ui-navigation-width), 100%)
+    minmax(0, 1fr);
+  --_ui-dashboard-footer-content-column: 2 / -1;
 }
 
 :where(.ui-dashboard[data-ui][data-has-footer]) {
@@ -278,7 +480,7 @@
 }
 :where(.ui-dashboard[data-ui][data-has-navigation][data-has-context]) {
   grid-template-columns:
-    var(--_ui-navigation-width, var(--ui-navigation-width, 15rem)) var(
+    var(--_ui-navigation-width, var(--ui-navigation-width, 13.5rem)) var(
       --ui-context-width,
       14rem
     )
@@ -308,13 +510,31 @@
 :where([data-ui]) .ui-dashboard-footer {
   grid-row: 3;
   grid-column: 1 / -1;
-  min-width: 0;
-  min-block-size: var(--ui-control-height, 32px);
+  display: grid;
+  grid-template-columns: var(--_ui-dashboard-footer-columns, subgrid);
+  min-inline-size: 0;
+  min-block-size: var(--ui-control-height, 2rem);
   max-block-size: 20dvh;
-  overflow: auto;
-  --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
-  border-top: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-top: var(--ui-border-width) solid var(--ui-border);
   background: var(--ui-surface, #fcfcfd);
+}
+:where([data-ui]) .ui-dashboard-footer-content {
+  grid-column: var(
+    --_ui-dashboard-footer-content-column,
+    var(--_ui-dashboard-main-column)
+  );
+  min-inline-size: 0;
+  min-block-size: 0;
+  align-content: center;
+  overflow: auto;
+  --_ui-scroll-padding: var(--_ui-navigation-chrome-inset);
+  --_ui-scroll-padding-inline: var(--ui-layout-inset, var(--ui-cell-padding-x));
+}
+:where([data-ui]) .ui-dashboard-footer-label {
+  font-size: var(--ui-small-font-size);
+  color: var(--ui-muted-text);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 :where([data-ui]) .ui-dashboard-menu {
   display: grid;
@@ -350,7 +570,7 @@
       )[data-ui][data-has-navigation][data-has-context]
   ) {
     grid-template-columns:
-      var(--_ui-navigation-width, var(--ui-navigation-width, 15rem))
+      var(--_ui-navigation-width, var(--ui-navigation-width, 13.5rem))
       minmax(0, 1fr);
   }
   :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
@@ -374,7 +594,7 @@
     grid-column: 1 / -1;
     inset-inline-start: var(
       --_ui-navigation-width,
-      var(--ui-navigation-width, 15rem)
+      var(--ui-navigation-width, 13.5rem)
     );
   }
   :where(
@@ -400,7 +620,7 @@
   .ui-dashboard[data-ui-responsive-ready][data-context-drawer][data-ui][data-has-navigation][data-has-context]
 ) {
   grid-template-columns:
-    var(--_ui-navigation-width, var(--ui-navigation-width, 15rem))
+    var(--_ui-navigation-width, var(--ui-navigation-width, 13.5rem))
     minmax(0, 1fr);
 }
 :where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-context-drawer])
@@ -422,7 +642,7 @@
   grid-column: 1 / -1;
   inset-inline-start: var(
     --_ui-navigation-width,
-    var(--ui-navigation-width, 15rem)
+    var(--ui-navigation-width, 13.5rem)
   );
 }
 :where(
@@ -513,15 +733,16 @@
         [data-ui-responsive-ready]
       )[data-ui][data-navigation-collapsed]
   ) {
-    --_ui-navigation-width: var(--ui-navigation-rail-width, 3.5rem);
+    --_ui-navigation-width: var(--_ui-compact-navigation-width);
   }
   :where(
       .ui-dashboard:not(
           [data-ui-responsive-ready]
         )[data-ui][data-navigation-collapsed]
     )
-    > .ui-dashboard-navigation {
-    padding-inline: 0;
+    > .ui-dashboard-navigation
+    .ui-dashboard-navigation-body {
+    padding-inline: var(--_ui-navigation-chrome-inset);
   }
 }
 
@@ -531,33 +752,33 @@
       [data-navigation-drawer]
     )[data-ui][data-navigation-collapsed]
 ) {
-  --_ui-navigation-width: var(--ui-navigation-rail-width, 3.5rem);
+  --_ui-navigation-width: var(--_ui-compact-navigation-width);
 }
 :where(
     .ui-dashboard[data-ui-responsive-ready]:not(
         [data-navigation-drawer]
       )[data-ui][data-navigation-collapsed]
   )
-  > .ui-dashboard-navigation {
-  padding-inline: 0;
+  > .ui-dashboard-navigation
+  .ui-dashboard-navigation-body {
+  padding-inline: var(--_ui-navigation-chrome-inset);
 }
 
-/* Panels in a rail sit one region gap apart. The rail stays a block box, so
-   the drawer display rules keep working. The first child is the hidden close
-   button. A navigation rail with sidebar groups keeps its own row model. */
+/* Side region sections keep their existing spacing. */
 :where([data-ui])
-  :is(
-    .ui-dashboard-navigation:not(:has(> .ui-sidebar-group)),
-    .ui-dashboard-context
-  )
-  > :is(.ui-dashboard-close, .ui-dashboard-context-close)
+  .ui-dashboard-navigation-body:not(:has(> .ui-sidebar-group))
+  > *
+  + :not(.ui-collapsible),
+:where([data-ui])
+  .ui-dashboard-context
+  > .ui-dashboard-context-close
   ~ *
   ~ :not(.ui-collapsible) {
   margin-block-start: var(--ui-region-gap, var(--ui-gap, 8px));
 }
 /* Compact sections touch the rail edges, as in the table filter pane. */
 :where([data-ui])
-  :is(.ui-dashboard-navigation, .ui-dashboard-context):has(
+  :is(.ui-dashboard-navigation-body, .ui-dashboard-context):has(
     > .ui-collapsible:not(.ui-sidebar-group-panel)
   ) {
   --_ui-scroll-padding: 0px;
@@ -570,16 +791,28 @@
     .ui-dashboard-context,
     .ui-dialog-content.ui-sheet
   )
-  :is(.ui-field-set, .ui-card) {
+  :is(.ui-field-set, .ui-card):where(
+    :not(.ui-form-repeat[data-layout='inline'])
+  ) {
   --ui-field-gap: var(--ui-gap, 8px);
   padding: var(--ui-cell-padding-x, 8px);
 }
 :where([data-ui])
-  .ui-dashboard-navigation:has(> .ui-sidebar-group, > .ui-sidebar-group-panel) {
+  .ui-dashboard-navigation-body:has(
+    > .ui-sidebar-group,
+    > .ui-sidebar-group-panel
+  ) {
   --_ui-sidebar-gap: var(--ui-control-padding-y, 4px);
+  --_ui-sidebar-heading-inset: calc(
+    var(--ui-sidebar-control-height, var(--ui-control-height)) - 2 *
+      var(--ui-border-width) + var(--ui-gap)
+  );
   /* The rail edges equal the section gap. Section decoration fits in it. */
-  --_ui-scroll-decoration-clearance: 0px;
-  --_ui-dashboard-drawer-display: flex;
+  --_ui-scroll-gutter: max(
+    var(--_ui-paint-clearance),
+    calc(var(--ui-focus-width, 1px) + var(--ui-focus-offset, 0px))
+  );
+  display: flex;
   flex-direction: column;
   --_ui-scroll-padding: var(--_ui-sidebar-gap);
   --_ui-scroll-padding-inline: var(
@@ -591,39 +824,35 @@
   scrollbar-width: thin;
 }
 :where([data-ui])
-  .ui-dashboard-navigation
+  .ui-dashboard-navigation-body
   > :is(.ui-sidebar-context, .ui-sidebar-group, .ui-sidebar-group-panel)
   + :is(.ui-sidebar-group, .ui-sidebar-group-panel) {
   margin-block-start: var(--_ui-sidebar-gap);
 }
 
 :where([data-ui])
-  .ui-dashboard-navigation:has(> .ui-sidebar-group, > .ui-sidebar-group-panel)
+  .ui-dashboard-navigation-body:has(
+    > .ui-sidebar-group,
+    > .ui-sidebar-group-panel
+  )
   > * {
   flex-shrink: 0;
-}
-/* Let the drawer start with its navigation. The header toggle also closes it. */
-:where([data-ui])
-  .ui-dashboard-navigation:has(> .ui-sidebar-group, > .ui-sidebar-group-panel)
-  > .ui-dashboard-close {
-  order: 1;
-  align-self: start;
-  margin-block-start: var(--_ui-sidebar-gap);
 }
 /* The navigation menu inherits the section's color. */
 :where([data-ui]) .ui-sidebar-group > .ui-section > .ui-collapsible-content {
   color: inherit;
 }
 :where([data-ui]) .ui-sidebar-group[data-compact] {
+  --_ui-rail-button-height: var(
+    --ui-sidebar-control-height,
+    var(--ui-control-height)
+  );
   display: flex;
   justify-content: center;
   align-items: center;
 }
 :where([data-ui]) .ui-sidebar-group[data-compact] > .ui-button {
-  flex-shrink: 0;
-  inline-size: var(--ui-sidebar-control-height, var(--ui-control-height, 32px));
-  block-size: var(--ui-sidebar-control-height, var(--ui-control-height, 32px));
-  padding: 0;
+  --ui-control-height: var(--_ui-rail-button-height);
 }
 :where([data-ui]) .ui-sidebar-flyout {
   inline-size: min(18rem, calc(100vw - 24px));
@@ -631,46 +860,6 @@
 }
 :where([data-ui]) .ui-sidebar-flyout .ui-dashboard-menu {
   margin-inline: var(--ui-menu-surface-bleed, 0px);
-}
-
-:where([data-ui]) .ui-dashboard-navigation-divider {
-  grid-row: 2;
-  grid-column: 1;
-  position: relative;
-  min-inline-size: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-:where([data-ui]) .ui-dashboard-divider-toggle {
-  position: absolute;
-  inset-inline-end: -17px;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 28px;
-  block-size: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  pointer-events: auto;
-}
-:where([data-ui]) .ui-dashboard-divider-toggle[aria-expanded='true'] {
-  inset-inline-end: -11px;
-}
-@media (width < 48rem) {
-  :where(.ui-dashboard[data-ui]:not([data-ui-responsive-ready]))
-    > .ui-dashboard-navigation-divider {
-    display: none;
-  }
-}
-
-/* The owning component applies the same layout at narrow container widths. */
-:where(.ui-dashboard[data-ui][data-ui-responsive-ready][data-navigation-drawer])
-  > .ui-dashboard-navigation-divider {
-  display: none;
 }
 
 /* Padded content surfaces own a separate table frame within a flush shell. */
@@ -696,9 +885,10 @@
   block-size: 100dvh;
   overflow: auto;
   --_ui-scroll-padding: calc(2 * var(--ui-content-padding, 16px));
-  background: var(--ui-canvas-surface, var(--ui-surface, #fcfcfd));
-  background-image: var(--ui-canvas-pattern);
-  background-size: var(--ui-canvas-pattern-size);
+  --_ui-page-canvas-surface: var(
+    --ui-canvas-surface,
+    var(--ui-surface, #fcfcfd)
+  );
 }
 :where([data-ui]) .ui-entry-panel[hidden]:not([hidden='until-found']) {
   display: none;
@@ -741,7 +931,7 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--ui-surface, #fcfcfd);
+  background: var(--ui-panel-surface, var(--ui-surface, #fcfcfd));
   pointer-events: none;
 }
 @media (forced-colors: active) {
@@ -771,14 +961,18 @@
 :where([data-ui]) .ui-sidebar-context {
   min-inline-size: 0;
 }
-:where([data-ui]) .ui-dashboard-navigation > .ui-sidebar-context[data-compact] {
+:where([data-ui])
+  .ui-dashboard-navigation-body
+  > .ui-sidebar-context[data-compact] {
   display: flex;
   justify-content: center;
 }
 :where([data-ui]) .ui-sidebar-context-trigger {
-  inline-size: 100%;
   justify-content: flex-start;
   gap: var(--ui-gap, 8px);
+}
+:where([data-ui]) .ui-sidebar-context-trigger[data-ui-button-kind='embedded'] {
+  inline-size: 100%;
 }
 :where([data-ui]) .ui-sidebar-context-label {
   display: grid;
@@ -790,9 +984,6 @@
 :where([data-ui])
   .ui-sidebar-context[data-compact]
   .ui-sidebar-context-trigger {
-  inline-size: var(--ui-control-height, 32px);
-  block-size: var(--ui-control-height, 32px);
-  padding: 0;
   justify-content: center;
 }
 :where([data-ui]).ui-sidebar-context-popup {
@@ -815,4 +1006,250 @@
     --ui-menu-item-radius,
     var(--ui-control-radius, var(--ui-radius, 0px))
   );
+}
+
+:where([data-ui]) .ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-layout-inset);
+  padding: var(--ui-layout-inset);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+:where([data-ui]) .ui-action-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-gap);
+  min-inline-size: 0;
+}
+:where([data-ui]) .ui-action-bar[data-framed] {
+  padding: var(--ui-control-padding-y) var(--ui-control-padding-x);
+  border: var(--ui-border-width) solid
+    var(--ui-action-bar-frame-border, var(--ui-text));
+  background: var(--ui-pane-surface);
+}
+:where([data-ui]) .ui-action-bar > .ui-action-bar-text {
+  flex: 1;
+  min-inline-size: min(100%, var(--ui-button-min-width));
+  margin: 0;
+}
+:where([data-ui]) .ui-action-bar[data-framed] > .ui-action-bar-text {
+  font-family: var(--ui-mono-font-family, monospace);
+}
+
+:where([data-ui]) .ui-metric {
+  font-size: var(--ui-metric-size);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0;
+  &:where(:not(h1, h2, h3, h4, h5, h6)) {
+    text-transform: none;
+  }
+}
+@scope ([data-ui]) to ([data-ui-tokens]) {
+  .ui-action-bar:not([data-size='normal']) .ui-button {
+    --ui-control-height: var(--ui-table-control-height);
+    --ui-button-min-width: var(--ui-table-control-height);
+    --ui-control-padding-x: var(--ui-gap);
+    --ui-control-padding-y: 0;
+    min-block-size: var(--ui-control-height);
+    gap: var(--ui-gap);
+    font-family: var(--ui-font-family);
+    font-size: var(--ui-compact-label-size);
+    font-weight: var(--ui-button-font-weight);
+  }
+
+  .ui-action-bar .ui-button {
+    /* Selected and hovered buttons keep the shared state fill. */
+    &[data-variant='outline']:not(:disabled, [aria-pressed='true']) {
+      border-color: var(
+        --ui-action-bar-border,
+        var(--_ui-outline-border, var(--ui-button-border))
+      );
+      &:not(:hover, :focus-visible, :active) {
+        background-color: var(--ui-action-bar-surface, var(--ui-surface));
+      }
+    }
+  }
+}
+
+:where([data-ui])
+  .ui-sidebar-group
+  > .ui-sidebar-group-panel
+  > .ui-collapsible-content {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:where([data-ui]) .ui-sidebar-group .ui-dashboard-menu {
+  padding: var(--_ui-sidebar-gap);
+  overflow: visible;
+}
+:where([data-ui]) .ui-sidebar-group .ui-dashboard-menu > a {
+  padding-inline-start: calc(
+    var(--_ui-sidebar-heading-inset) - var(--_ui-sidebar-gap)
+  );
+}
+:where([data-ui])
+  .ui-sidebar-group-panel[data-text-only]
+  .ui-dashboard-menu
+  > a {
+  padding-inline-start: calc(var(--ui-gap) - var(--_ui-sidebar-gap));
+}
+:where([data-ui]) .ui-sidebar-context-trigger[data-ui-button-kind='embedded'] {
+  block-size: var(--ui-context-switcher-height);
+  box-sizing: border-box;
+}
+
+@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+  @media (width < 48rem) {
+    :scope {
+      --ui-page-padding: var(--ui-layout-inset);
+    }
+  }
+
+  :scope .ui-dashboard-header {
+    min-block-size: var(--ui-dashboard-header-height);
+    --_ui-scroll-padding: calc(
+      (
+          var(--ui-dashboard-header-height) - var(--ui-control-height) -
+            var(--ui-border-width)
+        ) /
+        2
+    );
+    --_ui-scroll-padding-inline: var(--ui-layout-inset);
+    background: var(--ui-canvas-surface);
+  }
+
+  .ui-dashboard-title:not(:where(.ui-breadcrumbs-item > *)) {
+    font-size: var(--ui-heading-font-size);
+    font-weight: var(--ui-strong-font-weight);
+  }
+
+  .ui-dashboard-panel-header > :is(h1, h2, h3, h4, h5, h6) {
+    font-size: var(--ui-font-size);
+  }
+
+  .ui-dashboard-panel-heading > p {
+    font-size: var(--ui-small-font-size);
+    color: var(--ui-muted-text);
+  }
+
+  :scope .ui-dashboard-navigation {
+    background: var(--ui-canvas-surface);
+  }
+
+  :scope .ui-dashboard-navigation-body {
+    --_ui-sidebar-gap: var(--ui-border-width);
+    --_ui-scroll-padding: var(--ui-border-width);
+  }
+
+  .ui-dashboard:not([data-scroll='content'], [data-main-padding='none'])
+    > .ui-dashboard-main:not(:has(> .ui-dashboard-panel[data-flush])) {
+    --_ui-scroll-padding: var(--ui-page-padding);
+    --_ui-scroll-padding-inline: max(
+      var(--ui-page-padding),
+      calc((100% - var(--ui-page-max-width)) / 2)
+    );
+    gap: var(--ui-page-gap);
+  }
+
+  .ui-collapsible.ui-sidebar-group-panel > summary,
+  .ui-dashboard-menu > :is(p, h2, h3) {
+    color: var(--ui-muted-text);
+    font-size: var(--ui-small-font-size);
+    font-weight: var(--ui-sidebar-heading-weight);
+  }
+
+  .ui-sidebar-group-panel {
+    --_ui-section-heading-size: var(--ui-sidebar-control-height);
+  }
+
+  .ui-collapsible.ui-sidebar-group-panel > summary {
+    --_ui-disclosure-scale: 1;
+    padding-inline: var(--ui-control-padding-x);
+    min-block-size: var(--ui-sidebar-control-height);
+  }
+
+  .ui-sidebar-group-panel > summary > .ui-section-control {
+    padding: 0;
+  }
+
+  .ui-sidebar-group-panel .ui-section-icon {
+    inline-size: var(--ui-icon-size);
+    block-size: var(--ui-icon-size);
+  }
+
+  :is(
+      .ui-sidebar-group-panel > summary .ui-section-icon,
+      .ui-sidebar-link,
+      .ui-dashboard-menu a
+    )
+    > .ui-icon {
+    inline-size: var(--ui-icon-size);
+    block-size: var(--ui-icon-size);
+    opacity: 0.5;
+    color: var(--ui-text);
+  }
+
+  .ui-sidebar-group-panel
+    > summary
+    :is(.ui-disclosure-indicator, .ui-disclosure-caret) {
+    inline-size: var(--ui-small-icon-size);
+    block-size: var(--ui-small-icon-size);
+    color: var(--ui-text);
+    opacity: 0.4;
+    margin-inline-end: 0;
+  }
+
+  .ui-sidebar-group-panel
+    > summary:is(:hover, :focus-visible)
+    :is(.ui-disclosure-indicator, .ui-disclosure-caret) {
+    opacity: 1;
+  }
+
+  .ui-sidebar-group-panel .ui-dashboard-menu {
+    padding-inline-start: var(--ui-sidebar-child-indent);
+    background-image: linear-gradient(var(--ui-border), var(--ui-border));
+    background-size: var(--ui-border-width) 100%;
+    background-position: left var(--ui-sidebar-guide-inset) top;
+    background-repeat: no-repeat;
+
+    &:dir(rtl) {
+      background-position: right var(--ui-sidebar-guide-inset) top;
+    }
+  }
+
+  .ui-sidebar-group-panel[data-text-only] .ui-dashboard-menu {
+    padding-inline-start: var(--_ui-sidebar-gap);
+    background-image: none;
+  }
+
+  :is(
+    .ui-sidebar-link,
+    .ui-dashboard-menu a[href],
+    .ui-dashboard-navigation a[href]
+  ) {
+    --ui-choice-selected-row-surface: var(--ui-sidebar-selected-surface);
+    --ui-choice-row-hover-surface: var(--ui-highlight);
+    min-block-size: var(--ui-sidebar-control-height);
+    padding-block: max(
+      0rem,
+      calc(
+        (
+            var(--ui-sidebar-control-height) - var(--ui-font-size) *
+              var(--ui-line-height)
+          ) /
+          2
+      )
+    );
+    padding-inline: var(--ui-control-padding-x);
+    gap: var(--ui-gap);
+
+    &[aria-current]:not([aria-current='false']) {
+      font-weight: var(--ui-heading-weight);
+    }
+  }
 }

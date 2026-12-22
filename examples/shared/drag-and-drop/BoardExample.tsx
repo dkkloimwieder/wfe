@@ -88,7 +88,7 @@ const seedIssues = () =>
   Object.fromEntries(
     seed.map((issue) => [issue.id, { ...issue, tags: [...issue.tags] }]),
   )
-export function BoardExample() {
+export function BoardExample(props: { outlinedClean?: boolean } = {}) {
   const columnInstructionsId = createUniqueId()
   const [lanes, setLanes] = createSignal(initial)
   const [issues, setIssues] = createStore<Record<string, Issue>>(seedIssues())
@@ -220,16 +220,33 @@ export function BoardExample() {
   }
   const issueFor = (id: SortableId) => issues[String(id)]!
   return (
-    <section class="board-example" aria-label="Issue board example">
-      <header class="board-example-toolbar">
-        <h1>Issue board</h1>
-        <Button
-          disabled={readonly() || loading()}
-          onClick={(event) => edit(undefined, event.currentTarget)}
-        >
-          <Icon glyph={iconPlus} />
-          Create issue
-        </Button>
+    <section
+      class={props.outlinedClean ? 'board-example ui-stack' : 'board-example'}
+      aria-label="Issue board example"
+    >
+      <header class="table-workspace-header">
+        <div class="table-workspace-title">
+          <div
+            class="table-workspace-title-face ui-button"
+            data-variant="outline"
+            data-tone="neutral"
+          >
+            <div class="table-workspace-title-text">
+              <h1>Board</h1>
+            </div>
+          </div>
+        </div>
+        <div class="table-workspace-header-actions">
+          <Button
+            disabled={readonly() || loading()}
+            onClick={(event) => edit(undefined, event.currentTarget)}
+          >
+            <Icon glyph={iconPlus} />
+            Create issue
+          </Button>
+        </div>
+      </header>
+      <div class="ui-action-bar">
         <Checkbox checked={readonly()} onChange={setReadonly}>
           <Checkbox.Input />
           <Checkbox.Control>
@@ -265,11 +282,12 @@ export function BoardExample() {
         >
           Reset
         </Button>
-      </header>
+      </div>
       <p class="board-example-help">
         Drag a card to move it. Focus a card and press Space to pick it up.
         Arrow keys choose a destination, Space drops, and Escape cancels. Click
-        a card or press Enter on it to edit.
+        a card or press F2 to open its details. Focus a card and press Enter or
+        type to rename it.
       </p>
       <Show
         when={!loading()}
@@ -279,14 +297,24 @@ export function BoardExample() {
           </div>
         }
       >
-        <KanbanBoard aria-label="Issues">
+        <KanbanBoard
+          aria-label="Issues"
+          style={
+            props.outlinedClean
+              ? {
+                  '--ui-kanban-column-width':
+                    'var(--ui-kanban-compact-column-width, 15rem)',
+                }
+              : undefined
+          }
+        >
           <For each={lanes().map((lane) => lane.id)}>
             {(laneId) => {
               const lane = () => lanes().find((value) => value.id === laneId)!
               return (
                 <KanbanColumn
-                  frameless
-                  style={stageStyle(laneId)}
+                  frameless={!props.outlinedClean}
+                  style={props.outlinedClean ? undefined : stageStyle(laneId)}
                   headerDecoration={laneId === 'done' ? 'neutral' : 'primary'}
                   headerDecorationAlways
                   instructionsId={columnInstructionsId}
@@ -312,7 +340,20 @@ export function BoardExample() {
                           sortable={sorter}
                           disabled={readonly()}
                           data-issue={String(id)}
+                          data-complete={
+                            props.outlinedClean && laneId === 'done'
+                              ? ''
+                              : undefined
+                          }
                           onOpen={(card) => edit(issueFor(id), card)}
+                          onRename={(title) => {
+                            if (readonly() || loading() || !title.trim()) return
+                            setIssues((draft) => {
+                              const issue = draft[String(id)]
+                              if (issue) issue.title = title.trim()
+                            })
+                            setMessage(`Renamed ${title.trim()}.`)
+                          }}
                           actions={
                             <DropdownMenu>
                               <DropdownMenu.Trigger
@@ -388,7 +429,9 @@ export function BoardExample() {
         scope={columnSorter.dragDrop}
       />
       <DragPreview scope={columnSorter.dragDrop} />
-      <footer class="board-example-footer">
+      <footer
+        class={props.outlinedClean ? 'ui-action-bar' : 'board-example-footer'}
+      >
         <span role="status">{message()}</span>
         <span data-ui-text="system" data-move-requests={requests()}>
           {requests()} move requests

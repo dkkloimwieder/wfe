@@ -5,7 +5,11 @@ import {
   inspectComposition,
   warnMixedControlProps,
 } from '../internal/controlDiagnostics'
-import { choiceContentHandlers, choiceContentSlots } from './choiceContent'
+import {
+  choiceContentHandlers,
+  choiceContentSlots,
+  virtualChoiceLabels,
+} from './choiceContent'
 import { renderCompoundFieldRoot } from '../internal/fieldRendering'
 import { HiddenChoiceSelect } from '../internal/HiddenChoiceSelect'
 import {
@@ -19,13 +23,17 @@ import type {
 import { CompoundControl } from '../internal/controlDecoration'
 import type { ControlDecorationProps } from '../internal/controlDecoration'
 import { Icon } from './Icon'
-import { DisclosureGlyph } from './DisclosureIndicator'
 import { PopupCaret } from './PopupCaret'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import * as Core from '../internal/controls/combobox'
 import { callHandler } from '../internal/events'
 import { createSignal, omit, onSettled, Show, untrack } from 'solid-js'
-import { ChoiceScope, createChoiceScope, useChoiceScope } from './choiceScope'
+import {
+  ChoiceScope,
+  createChoiceScope,
+  defaultChoicePlacement,
+  useChoiceScope,
+} from './choiceScope'
 import type { Component } from 'solid-js'
 import type { JSX, ValidComponent } from '@solidjs/web'
 import type {
@@ -76,6 +84,9 @@ export function ComboboxRoot<
     get defaultOpen() {
       return props.defaultOpen
     },
+    get sameWidth() {
+      return props.sameWidth
+    },
     get disabled() {
       return state.disabled() || state.readonly()
     },
@@ -93,6 +104,8 @@ export function ComboboxRoot<
             'invalid',
             'onValueChange',
           ) as typeof props)}
+          placement={props.placement ?? defaultChoicePlacement}
+          sameWidth={false}
           disabled={state.disabled()}
           required={state.required()}
           readOnly={state.readonly()}
@@ -134,7 +147,7 @@ export function ComboboxTrigger<T extends ValidComponent = 'button'>(
       class={styledClasses('choice-toggle ui-disclosure-trigger', props.class)}
     >
       {props.children}
-      <PopupCaret automatic />
+      <PopupCaret automatic choice />
     </Primitive>
   )
 }
@@ -160,6 +173,7 @@ export function ComboboxContent<T extends ValidComponent = 'div'>(
     <Primitive
       data-slot="combobox-content"
       {...rest}
+      data-choice-same-width={scope.sameWidth() ? '' : undefined}
       dir={props.dir ?? scope.reading.dir()}
       lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('popup-content', props.class)}
@@ -236,14 +250,45 @@ export function ComboboxListbox<
   T extends ValidComponent = 'ul',
 >(props: PolymorphicProps<T, ComboboxListboxProps<Option, OptGroup, T>>) {
   const Primitive = Core.Listbox as Component<typeof props>
+  const context = Core.useComboboxContext()
   return (
     <Primitive
       data-slot="combobox-listbox"
       {...props}
+      data-virtual-choice-labels={virtualChoiceLabels(context)}
       class={styledClasses('popup-listbox', props.class)}
     />
   )
 }
+/** A click in the text opens the full list. Tab focus and a label click do not. */
+function openOnClick(
+  event: MouseEvent,
+  context: ReturnType<typeof Core.useComboboxContext>,
+) {
+  const input = context.inputRef()
+  if (
+    event.defaultPrevented ||
+    !input ||
+    input.readOnly ||
+    input.matches(':disabled') ||
+    context.isOpen() ||
+    context.triggerMode() === 'manual'
+  )
+    return
+  // A label click also reaches the input, but its pointer is outside the input.
+  const box = input.getBoundingClientRect()
+  if (
+    event.clientX < box.left ||
+    event.clientX > box.right ||
+    event.clientY < box.top ||
+    event.clientY > box.bottom
+  )
+    return
+  context.open(false, 'manual')
+  // Typing then replaces the current text. A range that the user drew stays.
+  if (input.selectionStart === input.selectionEnd) input.select()
+}
+
 export type ComboboxInputProps<
   T extends ValidComponent | HTMLElement = HTMLElement,
 > = Core.ComboboxInputProps<T> & { class?: ClassValue }
@@ -253,6 +298,7 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
   const Primitive = Core.Input as Component<typeof props>
   const target = createCompoundFieldTarget(props)
   const scope = useChoiceScope()
+  const context = Core.useComboboxContext()
   return (
     <Primitive
       data-slot="combobox-input"
@@ -260,6 +306,12 @@ export function ComboboxInput<T extends ValidComponent = 'input'>(
       {...target}
       class={styledClasses('choice-input', props.class)}
       ref={[scope.setControl, untrack(() => props.ref)]}
+      onClick={(
+        event: MouseEvent & { currentTarget: ElementOf<T>; target: Element },
+      ) => {
+        callHandler(event, props.onClick)
+        openOnClick(event, context)
+      }}
       onKeyDown={(
         event: KeyboardEvent & { currentTarget: ElementOf<T>; target: Element },
       ) => {
@@ -306,7 +358,7 @@ export function ComboboxIcon<T extends ValidComponent = 'span'>(
       {...props}
       class={styledClasses('ui-choice-icon', props.class)}
     >
-      <PopupCaret>{props.children ?? <DisclosureGlyph />}</PopupCaret>
+      <PopupCaret choice>{props.children}</PopupCaret>
     </Primitive>
   )
 }

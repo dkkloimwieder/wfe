@@ -32,7 +32,7 @@ import {
 import {
   defaults,
   galleryThemeOptions,
-  layersForPreset,
+  defaultsForPreset,
   defaultPrimaryChoice,
   schemeForPreset,
 } from '../shared/appearance/galleryConfig'
@@ -78,24 +78,31 @@ export function ThemeExplorer() {
   let frame: number | undefined
   let alive = true
 
-  const preset = () => config().preset
+  const preset = createMemo(() => config().preset)
+  const mode = createMemo(() => modeName(config().scheme))
   const noOverrides: Record<string, string> = {}
-  const active = () => overrides()[preset()] ?? noOverrides
-  const options = () => ({
+  const active = createMemo(() => overrides()[preset()] ?? noOverrides)
+  const options = createMemo(() => ({
     ...galleryThemeOptions(config()),
-    preset: config().preset,
-    mode: modeName(config().scheme),
-  })
+    preset: preset(),
+    mode: mode(),
+  }))
   const [overridesOnly, setOverridesOnly] = createSignal(false)
   // Each token shows the tokens.css block that sets it for the current choices.
   const sources = createMemo(() => themeTokenSources(options()))
   const base = themeTokenBlocks[0]!.title
-  const names = createMemo(() =>
-    Object.keys({ ...themeTokens(options()), ...active() }).filter(
-      (name) =>
-        name.startsWith('--') &&
-        (!overridesOnly() || (sources()[name] ?? base) !== base),
-    ),
+  const names = createMemo(
+    () =>
+      Object.keys({ ...themeTokens(options()), ...active() }).filter(
+        (name) =>
+          name.startsWith('--') &&
+          (!overridesOnly() || (sources()[name] ?? base) !== base),
+      ),
+    {
+      equals: (left, right) =>
+        left.length === right.length &&
+        left.every((name, index) => name === right[index]),
+    },
   )
   const summary = createMemo(() => {
     const all = Object.values(sources())
@@ -132,6 +139,7 @@ export function ThemeExplorer() {
   })
   function choosePreset(value: string) {
     if (!isThemePreset(value)) return
+    const next = defaultsForPreset(value)
     setConfig((current) => ({
       ...current,
       preset: value,
@@ -141,7 +149,9 @@ export function ThemeExplorer() {
         current.primary === defaultPrimaryChoice(current.preset)
           ? defaultPrimaryChoice(value)
           : current.primary,
-      layers: layersForPreset(value),
+      decorations: next.decorations,
+      accent: next.accent,
+      layers: next.layers,
     }))
     setCopyStatus('')
     refresh()
@@ -180,9 +190,9 @@ export function ThemeExplorer() {
   return (
     <DefaultAppearance
       class="gallery-shell"
-      options={galleryThemeOptions(config())}
-      preset={config().preset}
-      mode={modeName(config().scheme)}
+      options={options()}
+      preset={preset()}
+      mode={mode()}
       style={appliedOverrides(active())}
     >
       <DashboardShell

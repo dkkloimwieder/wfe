@@ -1,5 +1,5 @@
 import { getElementDirection, useLocaleScope } from '../internal/locale'
-import { localeWeekStart } from '../internal/dateLocale'
+import { formatCalendarDay, localeWeekStart } from '../internal/dateLocale'
 import { resolveCalendarMessages, type CalendarMessages } from './dateMessages'
 import {
   calendarRangeValue,
@@ -29,6 +29,7 @@ import {
   isDateWithinBounds,
 } from '../utils/date'
 import { dateFormatter, numberFormatter } from '../utils/intlFormat'
+import { dateTimeParts } from '../utils/dateTime'
 import { utcDate, modifyDate } from '../vendor/corvu-calendar/utils'
 import { navigateDay } from '../vendor/corvu-calendar/navigation'
 
@@ -87,13 +88,14 @@ export function RangeCalendar(props: RangeCalendarProps) {
 }
 
 type CalendarViewProps = CalendarProps & {
+  timeZone?: string
   numberOfMonths?: number
   readonly?: boolean
   selected?: (day: string) => boolean
   rangeStart?: string
   rangeEnd?: string
 }
-function CalendarView(props: CalendarViewProps) {
+export function CalendarView(props: CalendarViewProps) {
   const scope = useLocaleScope()
   const locale = () => props.locale ?? scope.locale() ?? 'en-US'
   const direction = () => props.direction ?? scope.dir()
@@ -128,8 +130,20 @@ function CalendarView(props: CalendarViewProps) {
   const help = createUniqueId()
   let host!: HTMLDivElement
   let alive = true
-  onSettled(() => () => {
-    alive = false
+  const [now, setNow] = createSignal<Date>()
+  const today = createMemo(() => {
+    const date = now()
+    if (!date) return
+    const timeZone = props.timeZone
+    return timeZone
+      ? dateTimeParts(date.toISOString(), timeZone).date
+      : dateValue(utcDate(date.getFullYear(), date.getMonth(), date.getDate()))
+  })
+  onSettled(() => {
+    setNow(new Date())
+    return () => {
+      alive = false
+    }
   })
   const weekStart = createMemo(() =>
     Math.max(
@@ -157,12 +171,6 @@ function CalendarView(props: CalendarViewProps) {
       year: 'numeric',
       timeZone: 'UTC',
     })
-  const label = (day: Date) =>
-    dateFormatter(locale(), {
-      calendar: 'gregory',
-      dateStyle: 'full',
-      timeZone: 'UTC',
-    }).format(day)
   const monthViews = createMemo(() =>
     Array.from({ length: monthCount() }, (_, index) => {
       const first = modifyDate(parseDate(month())!, { month: index })
@@ -299,6 +307,7 @@ function CalendarView(props: CalendarViewProps) {
                       >
                         <Show when={visible(day)}>
                           <Button
+                            kind="embedded"
                             type="button"
                             data-date={value}
                             data-outside={
@@ -314,7 +323,10 @@ function CalendarView(props: CalendarViewProps) {
                               props.rangeEnd === value ? '' : undefined
                             }
                             data-readonly={props.readonly ? '' : undefined}
-                            aria-label={label(day)}
+                            aria-current={
+                              today() === value ? 'date' : undefined
+                            }
+                            aria-label={formatCalendarDay(day, locale())}
                             tabindex={
                               tabDay() && dateValue(tabDay()!) === value
                                 ? 0
@@ -397,6 +409,7 @@ function CalendarView(props: CalendarViewProps) {
     >
       <div class="ui-calendar-navigation">
         <Button
+          kind="icon"
           type="button"
           aria-label={
             choosing() ? messages.previousYear : messages.previousMonth
@@ -423,6 +436,7 @@ function CalendarView(props: CalendarViewProps) {
           </span>
         </Button>
         <Button
+          kind="embedded"
           class="ui-calendar-heading ui-label"
           aria-describedby={title}
           aria-label={messages.chooseMonthYear}
@@ -443,6 +457,7 @@ function CalendarView(props: CalendarViewProps) {
           </span>
         </Button>
         <Button
+          kind="icon"
           type="button"
           aria-label={choosing() ? messages.nextYear : messages.nextMonth}
           disabled={
@@ -498,6 +513,7 @@ function CalendarView(props: CalendarViewProps) {
               <For each={Array.from({ length: 12 }, (_, index) => index)}>
                 {(index) => (
                   <Button
+                    kind="embedded"
                     disabled={props.disabled}
                     onClick={() => {
                       const year = Number(month().slice(0, 4))

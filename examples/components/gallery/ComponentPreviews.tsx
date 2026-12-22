@@ -70,6 +70,10 @@ import { entryFor } from './catalog'
 import { lazyComponentViews } from './LazyComponentPreviews'
 import type { GalleryId, GalleryState } from './catalog'
 import type { blockViews } from './BlocksPreviews'
+import type { ThemeMode, ThemePreset } from '@wfe/components'
+
+const TaskBoardExample = lazyComponentViews['task-board']
+const EventCalendarExample = lazyComponentViews['event-calendar']
 
 const views = {
   ...lazyComponentViews,
@@ -81,17 +85,11 @@ const views = {
   'hover-card': HoverCardExample,
   'context-menu': ContextMenuExample,
   commands: CommandRecipe,
-  gantt: () => (
+  'task-board': () => (
     <div class="gallery-example-fill">
-      <lazyComponentViews.gantt />
+      <TaskBoardExample />
     </div>
   ),
-  kanban: () => (
-    <div class="gallery-example-fill">
-      <lazyComponentViews.kanban />
-    </div>
-  ),
-  'decoration-geometry': DecorationGeometryExample,
   'input-decoration': InputDecorationExample,
   'form-actions': FormActionsExample,
   'repeated-fields': RepeatedFieldsExample,
@@ -111,6 +109,7 @@ const views = {
   dates: Dates,
   dialogs: () => <Dialogs sheetOptions />,
   table: () => <TableExample />,
+  spreadsheet: lazyComponentViews.spreadsheet,
   'table-many-columns': () => <TableExample manyColumns />,
   'display-table': DisplayTableExample,
   subtables: SubTables,
@@ -137,7 +136,10 @@ const views = {
   'locale-direction': LocaleExample,
   'log-viewport': LogViewportExample,
 }
-type ComponentPreviewId = Exclude<GalleryId, keyof typeof blockViews>
+export type ComponentPreviewId = Exclude<
+  GalleryId,
+  keyof typeof blockViews | 'page-background'
+>
 
 declare global {
   interface Window {
@@ -148,13 +150,18 @@ declare global {
 export function ComponentPreview(props: {
   id: ComponentPreviewId
   state: GalleryState
+  preset: ThemePreset
+  mode: ThemeMode
   showCleanReview: boolean
+  outlinedClean: boolean
   onNavigate?: (id: GalleryId) => void
 }) {
   // The gallery remounts this owner when the example ID changes.
   const id = untrack(() => props.id)
   if (id === 'themes')
     return <lazyComponentViews.themes showClean={props.showCleanReview} />
+  if (id === 'decoration-geometry')
+    return <DecorationGeometryExample preset={props.preset} mode={props.mode} />
   const entry = entryFor(id)
   const lifecycle = (
     {
@@ -274,6 +281,19 @@ export function ComponentPreview(props: {
       else Reflect.set(window, fixtureKey, previousFixture)
     }
   })
+  if (id === 'gantt')
+    return (
+      <div class="gallery-example-fill">
+        <lazyComponentViews.gantt outlinedClean />
+      </div>
+    )
+  if (id === 'event-calendar') return <EventCalendarExample outlinedClean />
+  if (id === 'kanban')
+    return (
+      <div class="gallery-example-fill">
+        <lazyComponentViews.kanban outlinedClean />
+      </div>
+    )
   return (
     <Dynamic
       component={views[id]}

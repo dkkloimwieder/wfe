@@ -1,0 +1,66 @@
+.table-scroll.inventory-trace-scroll:has(> .inventory-trace-graph) {
+  flex: 1;
+  block-size: 100%;
+}
+
+.inventory-trace-graph,
+.inventory-trace-graph > .ui-form-grid {
+  block-size: 100%;
+}
+
+.inventory-trace-graph > .ui-form-grid {
+  grid-template-rows: 1fr;
+  align-items: stretch;
+}
+
+.inventory-trace-graph .ui-diagram {
+  display: flex;
+  flex-direction: column;
+}
+
+.inventory-trace-graph .ui-diagram-surface {
+  flex: 1 0 10rem;
+}
+
+.inventory-trace-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ui-section-gap);
+  align-items: start;
+  text-align: start;
+}
+
+.inventory-trace-detail > .inventory-trace-leg {
+  padding-block: var(--ui-gap);
+}
+
+.inventory-trace-leg {
+  display: grid;
+  gap: var(--ui-cell-padding-y);
+  min-inline-size: 0;
+  max-inline-size: var(--ui-field-max-width);
+  font-weight: var(--ui-font-weight, normal);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-transform: none;
+}
+
+/* Keep record links on the value baseline, including inside portal content. */
+:is(.inventory-trace-leg dd, .planning-timeline .ui-gantt-row-label)
+  a.ui-button[data-variant='ghost'] {
+  justify-content: start;
+  text-align: start;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-transform: none;
+  vertical-align: baseline;
+}
+.inventory-trace-leg dd a.ui-button[data-variant='ghost'],
+.inventory-trace-leg dd a.ui-button .ui-truncate {
+  display: inline;
+  white-space: normal;
+}

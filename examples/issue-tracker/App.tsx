@@ -9,9 +9,17 @@ import {
   Show,
   Switch,
 } from 'solid-js'
-import { Button, EmptyState, Icon, InlineAlert } from '@wfe/components'
-import { Breadcrumbs } from '@wfe/components/breadcrumbs'
 import {
+  Button,
+  EmptyState,
+  FormGrid,
+  Icon,
+  InlineAlert,
+} from '@wfe/components'
+import { Breadcrumbs } from '@wfe/components/breadcrumbs'
+import { DropdownMenu } from '@wfe/components/dropdown-menu'
+import {
+  DashboardPanel,
   DashboardShell,
   SidebarGroup,
   SidebarLink,
@@ -20,9 +28,8 @@ import type { DashboardNavigation } from '@wfe/components/layout'
 import { DefaultAppearance } from '../shared/appearance/DefaultAppearance'
 import { schemeMode, schemes } from '../shared/appearance/appearance'
 import {
-  defaults,
+  defaultsForPreset,
   galleryThemeOptions,
-  layersForPreset,
 } from '../shared/appearance/galleryConfig'
 import { useDemoAppearance } from '../shared/settings/demoAppearance'
 import { DemoSchemePicker } from '../shared/settings/DemoSchemePicker'
@@ -38,7 +45,10 @@ import type { Section } from './routes'
 import { createRecordNavigation } from '../shared/navigation/recordNavigation'
 import { createTracker, people, personName } from './store'
 import { issueChoice } from './issueActions'
-import { CurrentPerson } from '../shared/issue-workflow/Workflow'
+import {
+  AccountMenu,
+  AccountMenuChoices,
+} from '../shared/navigation/AccountMenu'
 import { ActivityTable } from '../shared/issue-workflow/Activity'
 const IssueBoard = lazy(() =>
   import('./Board').then(({ IssueBoard }) => ({ default: IssueBoard })),
@@ -47,6 +57,7 @@ const IssueBoard = lazy(() =>
 const availableSchemes = schemes.filter(
   (choice) => schemeMode(choice) !== 'monochrome',
 )
+const personChoices = people.map(({ id, name }) => ({ value: id, label: name }))
 type IssueSection = 'issues' | 'board' | 'milestones'
 function NavigationGroup(props: {
   group: (typeof groups)[number]
@@ -124,11 +135,7 @@ export function App() {
   const mode = () => appearance.resolveMode(scheme())
   const options = () => {
     const preset = appearance.preset()
-    return galleryThemeOptions({
-      ...defaults,
-      preset,
-      layers: layersForPreset(preset),
-    })
+    return galleryThemeOptions(defaultsForPreset(preset))
   }
   let opener: HTMLElement | undefined
   let newButton: HTMLButtonElement | undefined
@@ -189,6 +196,19 @@ export function App() {
   const restoreFocus = () => (opener?.isConnected ? opener : newButton)
   function openNew(parent?: string) {
     setAdding({ parent, document: section() === 'documents' && !parent })
+  }
+  function NewRecordAction() {
+    return (
+      <Button
+        tone="primary"
+        ref={(node) => {
+          newButton = node
+        }}
+        onClick={() => openNew()}
+      >
+        {section() === 'documents' ? 'New document' : 'New issue'}
+      </Button>
+    )
   }
   function showActivity(id: string) {
     setActivityPage((page) => page + 1)
@@ -385,7 +405,7 @@ export function App() {
           }
           mainLabel={labelFor(section())}
           scroll={pageId() ? 'main' : 'content'}
-          mainPadding={pageId() ? undefined : 'none'}
+          mainPadding="none"
           navigationCollapsed={collapsed()}
           onNavigationCollapsedChange={setCollapsed}
           navigationLabel="Tracker navigation"
@@ -393,16 +413,6 @@ export function App() {
           closeLabel="Close sidebar"
           navigation={(controls) => (
             <>
-              <CurrentPerson
-                people={people}
-                value={store.currentUser().id}
-                compact={controls.compact()}
-                onChange={(id) => {
-                  store.setCurrentUser(id)
-                  if (criteria().issues.userView === 'assigned')
-                    setIssuesPage((page) => page + 1)
-                }}
-              />
               <For each={groups}>
                 {(group) => (
                   <NavigationGroup
@@ -415,33 +425,44 @@ export function App() {
               </For>
             </>
           )}
-          headerActions={
-            <>
-              <Button
-                aria-expanded={appearanceOpen() ? 'true' : 'false'}
-                aria-controls="tracker-appearance"
-                onClick={() => setAppearanceOpen((open) => !open)}
+          navigationHeader={(controls) => (
+            <AccountMenu
+              name={store.currentUser().name}
+              sidebar
+              compact={controls.compact()}
+            >
+              <AccountMenuChoices
+                label="Change current user"
+                value={store.currentUser().id}
+                choices={personChoices}
+                onChange={(id) => {
+                  store.setCurrentUser(id)
+                  if (criteria().issues.userView === 'assigned')
+                    setIssuesPage((page) => page + 1)
+                }}
+              />
+              <DropdownMenu.Separator />
+              <DropdownMenu.Item
+                onSelect={() => {
+                  setAppearanceOpen((open) => !open)
+                  controls.close()
+                }}
               >
                 Appearance
-              </Button>
-              <Show when={pageId()} fallback={null}>
-                <Button onClick={() => navigateSection(section())}>
-                  Back to {labelFor(section())}
-                </Button>
-              </Show>
-              <Show when={!pageId()}>
-                <Button
-                  tone="primary"
-                  ref={(node) => {
-                    newButton = node
+              </DropdownMenu.Item>
+              <Show when={pageId()}>
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    navigateSection(section())
+                    controls.close()
                   }}
-                  onClick={() => openNew()}
                 >
-                  {section() === 'documents' ? 'New document' : 'New issue'}
-                </Button>
+                  Back to {labelFor(section())}
+                </DropdownMenu.Item>
               </Show>
-            </>
-          }
+            </AccountMenu>
+          )}
+          navigationFooter="WAMN INDUSTRIES"
         >
           <section
             id="tracker-appearance"
@@ -450,12 +471,12 @@ export function App() {
             hidden={!appearanceOpen()}
           >
             <Show when={appearanceOpen()}>
-              <DemoThemePicker
-                value={appearance.preset()}
-                onChange={(value) => void appearance.savePreset(value)}
-              />
-              <div class="appearance-review">
-                <div class="appearance-pickers">
+              <DashboardPanel title="Display" titleAs="h2">
+                <FormGrid columns={1}>
+                  <DemoThemePicker
+                    value={appearance.preset()}
+                    onChange={(value) => void appearance.savePreset(value)}
+                  />
                   <DemoSchemePicker
                     choices={availableSchemes}
                     value={availableSchemes.find(
@@ -469,8 +490,8 @@ export function App() {
                         void appearance.saveScheme(choice)
                     }}
                   />
-                </div>
-              </div>
+                </FormGrid>
+              </DashboardPanel>
               <Show when={appearance.failure()}>
                 <InlineAlert tone="error" announce="polite">
                   {appearance.failure()}
@@ -485,6 +506,7 @@ export function App() {
                   <Refusal message={message()} />
                   <Show when={issuesPage()} keyed>
                     <IssueTable
+                      toolbarActions={<NewRecordAction />}
                       store={store}
                       criteria={getCriteria('issues')}
                       onCriteria={(next) => updateCriteria('issues', next)}
@@ -497,6 +519,7 @@ export function App() {
                 <Match when={section() === 'board'}>
                   <Loading fallback={<p role="status">Loading board…</p>}>
                     <IssueBoard
+                      toolbarActions={<NewRecordAction />}
                       store={store}
                       criteria={getCriteria('board')}
                       onCriteria={(next) => updateCriteria('board', next)}
@@ -509,6 +532,7 @@ export function App() {
                 <Match when={section() === 'milestones'}>
                   <Refusal message={message()} />
                   <IssueTable
+                    toolbarActions={<NewRecordAction />}
                     milestone
                     store={store}
                     criteria={getCriteria('milestones')}
@@ -521,6 +545,7 @@ export function App() {
                 <Match when={section() === 'activity'}>
                   <Show when={activityPage()} keyed>
                     <ActivityTable
+                      toolbarActions={<NewRecordAction />}
                       rows={history()}
                       issue={
                         new URLSearchParams(sectionSearch()).get('issue') ?? ''
@@ -534,6 +559,7 @@ export function App() {
                 </Match>
                 <Match when={section() === 'documents'}>
                   <DocumentsTable
+                    toolbarActions={<NewRecordAction />}
                     store={store}
                     archived={archived()}
                     onArchived={setArchived}
@@ -544,7 +570,9 @@ export function App() {
             </div>
           </Show>
           <Show when={pageId()} keyed>
-            <RecordContent record={route().record!} />
+            <DashboardPanel flush>
+              <RecordContent record={route().record!} />
+            </DashboardPanel>
           </Show>
           <Show when={route().peek?.id} keyed>
             <Peek record={route().peek!} />

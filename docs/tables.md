@@ -10,6 +10,8 @@ Contents
 - [Table filters](#table-filters)
 - [Shared value formatting](#shared-value-formatting)
 - [Table selection](#table-selection)
+- [Range edits](#range-edits)
+- [Undo accepted edits](#undo-accepted-edits)
 - [Row-dependent actions](#row-dependent-actions)
 - [Table development diagnostics](#table-development-diagnostics)
 - [Shared Table presentation](#shared-table-presentation)
@@ -41,6 +43,8 @@ Set `deferControls: true` on the controls pane to load filter editors when the u
 Import `stagedFilters` from `@wfe/components/table/column-filters` to apply search and column filters together. Pass the applied `criteria` and an `onApply` handler. If the application filters records in a request, set `manual: true` and return the matching records through the table source.
 
 The table registers each feature when it creates the controller. Read changing configuration through getters. The controller filters first. It then sorts, groups, and pages the rows. The application owns records, requests, and writes.
+
+Use `clientPagination()` from `@wfe/components/table/client-pagination` with the default row renderer when the list can grow. The `controlsPane` layout accepts `resultsHeader` for the shared centered title and `resultsLabel` for the scroll region. Set `fill: false` to fit short lists and scroll longer lists under the sticky column headers in a bounded container. For tabs in a bounded container, use `Tabs fill` and set `padding="none"` on the panel to align the workspace and divider.
 
 Open `?gallery=display-table` to see a three-row example.
 
@@ -214,6 +218,8 @@ Create one table controller inside the Solid owner that renders it. Update recor
 
 Give the workspace a definite height. Inside DashboardShell, use `scroll="content"` and a panel with `fill`. Controls and results scroll independently. The header and footer stay outside the results scroller.
 
+The header centers the table title and keeps the actions at the start. Long titles end with an ellipsis when space runs out.
+
 Controls start on the left. Use `controlsPlacement` for a controlled position or `defaultControlsPlacement` for an initial position. The available positions are left, top, and right. Top controls wrap and use at most 35% of the workspace height at their initial size. Set `--ui-table-controls-width` or `--ui-table-controls-height` to change the default dimensions.
 
 Set `controlsResizable` to enable the desktop separator. Size uses a percentage from 10 to 90. Use `defaultControlsSize` for local state or `controlsSize` with `onControlsSizeChange` for controlled size. Enter or a double-click collapses or reopens the pane.
@@ -251,7 +257,7 @@ Filters and Grouping start open. Display columns starts closed. Section headings
 
 Use `toolbarActions` for actions in the header. Use `actions`, `configuration`, and `formatting` for sections in the controls pane. `headerEnabled={false}` omits the header and controls. `controlsEnabled={false}` omits the pane and toggle. `footerEnabled={false}` omits summary and pagination. Child tables default to no controls, refresh, or footer. Column headings stay available.
 
-For custom presentation, give the results scroller the `table-scroll` class. Pass `controls`, `controlsHeader`, `resultsHeader`, `footer`, or `footerActions` as needed. Use `controlsRef` to receive the handle for opening the pane and focusing a control.
+For custom presentation, give the results scroller the `table-scroll` class. Pass `controls`, `controlsHeader`, `resultsHeader`, `footer`, or `footerActions` as needed. Use `resultsHeaderAction` for a link or control beside the title. It sits outside the title face and its truncated text. Use `controlsRef` to receive the handle for opening the pane and focusing a control.
 
 #### Manual processing and sort requests
 
@@ -374,7 +380,7 @@ Use `kind: 'reference'` for records such as items, locations, and users. Use `ki
 
 The reference filter loads the searchable picker when you open it. You can keep several records selected and remove each one with its chip. The picker renders only the visible part of the list and a small margin around it.
 
-Supply `search(query, { offset, signal })` to return a page of `{ value, label }` options. `value` is the record ID. Return `hasMore: true` when more results are available. The picker requests offset `0` for a new query and advances the offset as it loads more results. An empty query requests the initial list.
+Supply `search(query, { offset, limit, signal })` to return a page of `{ value, label }` options. `value` is the record ID. Return `hasMore: true` when more results are available. The picker requests up to 200 options per page. It starts at offset `0` and uses the current option count as the next offset. An empty query requests the initial list.
 
 Supply `lookupLabels(ids, signal)` to return options for the requested IDs. Saved views store the IDs, and the filter asks for those labels when it restores a view. If a label is unavailable, the filter shows the ID. Both callbacks can use the abort signal to cancel obsolete requests.
 
@@ -631,6 +637,66 @@ For custom selection, supply displayed record IDs, selectable column IDs, and sy
 
 Open `?gallery=table` for cell copying or `?gallery=subtables` for separate selection in parent and child tables.
 
+## Range edits
+
+Create a `createRangeEdits` controller from `@wfe/components/table` alongside
+your `createTableSelection`. Pass it as `rangeEdits` to Table. For TableCore,
+register `cellSelection({ rangeEdits })` from
+`@wfe/components/table/cell-selection` and render DisplayTable as usual.
+The range edit controller supplies the selection for either presentation.
+
+```ts
+const rangeEdits = createRangeEdits({
+  selection,
+  canEdit: ({ column }) => column !== 'id',
+  onChange: ({ reason, changes }) => acceptChanges(reason, changes),
+})
+```
+
+Each request contains a reason (`edit`, `paste`, `clear`, `cut`, or `fill`)
+and an array of `{ row, column, value }` entries with stable row and column
+IDs and string values. The application validates, converts and accepts the
+entries together. Pass `canEdit` to omit cells that cannot be changed.
+
+Select a cell and press Enter to edit its current text. Typing starts with the
+typed character. Press Enter to save or Escape to cancel and return focus to
+the table. Leaving the input requests a save without moving focus back.
+Delete or Backspace clears the selected rectangle. Copy and cut write the
+selection as tab-separated text. Paste starts at the upper-left corner of the
+selection, accepts quoted fields and clips to the available rows and columns.
+Text editors keep their native clipboard operations.
+
+Call `rangeEdits.clear()` to request empty strings or `rangeEdits.fill(value)`
+to fill the selection. The fill value can be a string or a function of the
+cell IDs. Return undefined from that function to skip a cell.
+Keep the selection toolbar inside the table workspace with
+`class="table-selection-actions"` so pressing a command preserves the selection.
+
+Client pagination starts at 100 rows with 100, 500 and 1000 as the default
+page sizes. Supply the current page's row IDs to the selection controller.
+For a direct Table composition, use `createTableClientPagination` from
+`@wfe/components/table/client-pagination` to supply `rows` and the shared
+`TablePagination` props, as the spreadsheet does.
+TableCore continues to render native rows by default.
+
+Open `?gallery=spreadsheet` to select the Feeling and Next step cells in
+the customer feedback sheet and press Run. Edit, clear, cut, copy or paste
+cells, then undo or redo the whole accepted change with one action.
+
+## Undo accepted edits
+
+Create an application-owned `createUndoStack` from `@wfe/components` alongside
+the Table or TableCore controller. Supply an `apply` callback that writes the
+record values, and call `record(before, after)` after accepting a cell edit or
+the entire batch. Use immutable snapshots or patches that include the affected
+record IDs. Record a finished batch once so one Undo restores all its values.
+Keep drafts, selection and rejected edits out of the history. See the
+[undo stack contract](drag-and-drop.md#undo-and-redo).
+
+In `?gallery=table`, open the Workspace example. Flag a row, or select several
+rows and choose Flag selected. Undo and Redo restore the accepted flags without
+changing the selection. The keyboard shortcuts work within the workspace.
+
 ## Row-dependent actions
 
 A row action uses the current record to decide what to show and enable.
@@ -767,6 +833,8 @@ export function Results(props) {
 ### Behavior and options
 
 Both components share headers, cells, group rows, and row details. ReadOnlyTable adds a workspace with standard table controls. Use [Table workspace](#table-workspace) for layout and slots.
+
+Hovered, focused, or selected rows use a darker background in light mode and a lighter background in dark mode. The sort triangles show the column sort state. Keyboard focus underlines the column action label.
 
 Use a stable `renderCell` callback for stateful record content. Read `cell.getValue()` inside reactive JSX. Column movement retains mounted cell owners. Hiding a column or removing a row disposes its cells.
 

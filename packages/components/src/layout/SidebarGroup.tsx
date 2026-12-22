@@ -110,6 +110,7 @@ export function SidebarGroup(props: SidebarGroupProps) {
     retainFocus()
     return (
       <Button
+        kind="icon"
         aria-label={props.label}
         title={props.label}
         aria-pressed={props.active ? 'true' : 'false'}
@@ -168,6 +169,7 @@ export function SidebarGroup(props: SidebarGroupProps) {
         gutter={12}
       >
         <Popover.Trigger
+          kind="icon"
           aria-label={props.label}
           title={props.label}
           aria-pressed={props.active ? 'true' : 'false'}

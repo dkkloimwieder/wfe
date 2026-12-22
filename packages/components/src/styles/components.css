@@ -193,11 +193,12 @@
   border: 0;
 }
 :where([data-ui]) .resize-grip {
+  --_ui-resize-grip-rest-width: 0.125rem;
   position: absolute;
   left: 5px;
   top: 8px;
   bottom: 8px;
-  width: 2px;
+  width: var(--_ui-resize-grip-rest-width);
   background: var(--ui-control-border, #e5e5e5);
 }
 :where([data-ui]) .popup-trigger {
@@ -223,6 +224,20 @@
 :where([data-ui]) .ui-select-choice-icon {
   flex: none;
 }
+:where([data-ui]) .ui-select-field .popup-trigger > [data-slot='select-value'] {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  > .ui-select-choice-label {
+    max-inline-size: 100%;
+  }
+  .ui-select-choice-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 
 :where([data-ui]) .popup-content {
   display: flex;
@@ -230,31 +245,134 @@
   max-height: var(--kb-popper-content-available-height, calc(100dvh - 16px));
   z-index: 1001;
   min-width: calc(var(--ui-font-size, 12px) * 11);
-  max-width: calc(100vw - calc(var(--ui-font-size, 12px) * 1));
+  max-width: var(
+    --_ui-popup-viewport-width,
+    calc(100vw - calc(var(--ui-font-size, 12px) * 1))
+  );
 }
-:where([data-ui]) .popup-listbox {
+/* Fit the longest option or the field, within the popup and viewport limits. */
+:where([data-ui])
+  :is(
+    [data-slot='select-content'],
+    [data-slot='combobox-content']
+  ).popup-content {
+  --_ui-choice-viewport-width: max(
+    0px,
+    calc(
+      var(--kb-popper-content-available-width, 100dvw) - 2 *
+        var(--_ui-laser-popup-gutter, 0px)
+    )
+  );
+  --_ui-choice-max-width: min(
+    var(--ui-choice-popup-max-width, 30em),
+    var(--_ui-choice-viewport-width)
+  );
+  min-width: min(
+    var(--kb-popper-anchor-width, 0px),
+    var(--_ui-choice-max-width)
+  );
+  width: max-content;
+  max-width: var(--_ui-choice-max-width);
+
+  &[data-choice-same-width] {
+    width: var(--kb-popper-anchor-width);
+  }
+
+  .popup-option {
+    overflow-wrap: anywhere;
+  }
+}
+:where([data-ui]) :is(.popup-listbox, .ui-reference-popup) {
   --_ui-choice-list-padding: var(
     --ui-listbox-padding,
     calc(var(--ui-font-size, 12px) * 0.25)
   );
+  --_ui-choice-list-row-size: calc(
+    var(--ui-row-height, 32px) + var(--ui-option-margin-y)
+  );
+}
+:where([data-ui]) .popup-listbox {
+  --_ui-listbox-clearance: 0px;
+  --_ui-listbox-inline-inset: var(
+    --ui-menu-inline-inset,
+    var(--_ui-choice-list-padding)
+  );
+  --_ui-listbox-inline-padding: max(
+    var(--_ui-listbox-inline-inset),
+    var(--_ui-listbox-clearance)
+  );
   list-style: none;
-  padding-block: 0;
-  padding-inline: var(--ui-menu-inline-inset, var(--_ui-choice-list-padding));
-  margin: var(--_ui-choice-list-padding) 0;
+  padding-block: var(--_ui-listbox-clearance)
+    calc(var(--_ui-listbox-clearance) + var(--ui-option-margin-y));
+  padding-inline: var(--_ui-listbox-inline-padding);
+  margin-block: calc(
+    var(--_ui-choice-list-padding) - var(--_ui-listbox-clearance)
+  );
+  margin-inline: calc(
+    var(--_ui-listbox-inline-inset) - var(--_ui-listbox-inline-padding)
+  );
+  scroll-padding: max(
+    var(--_ui-choice-list-padding),
+    var(--_ui-listbox-clearance)
+  );
   min-height: 0;
-  max-height: calc(10 * var(--ui-row-height, 32px));
+  /* Ten rows with their spacing fit before the list scrolls. */
+  max-height: calc(
+    10 * var(--_ui-choice-list-row-size) + var(--ui-option-margin-y) + 2 *
+      var(--_ui-listbox-clearance)
+  );
   overflow-y: auto;
+}
+:where([data-ui]) .popup-listbox[data-virtual-choice-labels]::before {
+  /* Virtual rows are positioned out of flow. A hidden line per label supplies
+     their max-content width, including the space for the selection mark. */
+  content: attr(data-virtual-choice-labels);
+  display: block;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+  padding-inline: var(--ui-cell-padding-x, 8px);
+  padding-inline-end: calc(
+    var(--ui-cell-padding-x, 8px) + var(--_ui-popup-option-gap) +
+      var(--_ui-popup-indicator-size)
+  );
+}
+:where([data-ui]) :is(.popup-listbox, .popup-option) {
+  --_ui-popup-option-gap: 8px;
+  --_ui-popup-indicator-size: calc(var(--ui-font-size, 12px) + 4px);
+}
+:where([data-ui]) .ui-reference-popup {
+  block-size: calc(
+    var(--_ui-reference-popup-rows) * var(--_ui-choice-list-row-size) +
+      var(--ui-option-margin-y) + 2 *
+      (var(--_ui-choice-list-padding) + var(--ui-border-width, 1px))
+  );
+}
+/* The positioner writes the transform origin when it places the popup. */
+:where([data-ui])
+  .ui-reference-popup:not(
+    [data-popper-positioner][style*='--kb-popper-content-transform-origin:']
+      > [data-ready]
+  ) {
+  visibility: hidden;
+}
+:where([data-ui]) .ui-reference-popup > .popup-listbox {
+  flex: 1 1 auto;
+}
+:where([data-ui]) .ui-reference-popup > .choice-status {
+  order: -1;
 }
 :where([data-ui]) .popup-virtual-row {
   /* Contain the option margin, so the measured row height is its pitch. */
   display: flow-root;
 }
-:where([data-ui]) .popup-option {
+:where([data-ui]) :is(.popup-option, .ui-menu-item) {
   display: flex;
   align-items: center;
   min-height: var(--ui-row-height, 32px);
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--_ui-popup-option-gap);
   padding: var(--ui-cell-padding-y, 6px) var(--ui-cell-padding-x, 8px);
   cursor: default;
 }
@@ -318,7 +436,7 @@
   font-size: var(--ui-small-font-size, 12px);
 }
 :where([data-ui]) .ui-field-set {
-  background: var(--ui-surface, #fcfcfd);
+  background: var(--ui-panel-surface, var(--ui-surface, #fcfcfd));
   margin: 0;
   min-width: 0;
   padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
@@ -335,12 +453,10 @@
   flex: 1;
   min-width: 0;
 }
-:where([data-ui]) .ui-icon-button {
-  box-sizing: border-box;
-  width: var(--ui-control-height, 32px);
-  height: var(--ui-control-height, 32px);
-  flex: none;
-  padding: 0;
+:where([data-ui]) .ui-button.ui-icon-button[data-ui-icon-quiet] {
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
 }
 :where([data-ui]) .ui-selection-chips {
   display: flex;
@@ -507,16 +623,23 @@
   display: none;
 }
 :where([data-ui]) .ui-dialog-content.ui-sheet {
-  background: var(
-    --ui-main-surface,
-    var(--ui-popup-surface, var(--ui-surface, #fcfcfd))
-  );
+  --_ui-form-panel-surface: var(--ui-popup-surface, var(--ui-surface, #fcfcfd));
+  background: var(--_ui-form-panel-surface);
   gap: var(--ui-region-gap, var(--ui-gap, 8px));
-  --_ui-scroll-padding: var(--ui-region-gap, var(--ui-gap, 8px));
+  --_ui-scroll-padding: var(--ui-layout-inset);
   transform: none;
   max-height: 100dvh;
   box-shadow: none;
   align-content: start;
+}
+:where([data-ui]) .ui-dialog-content.ui-sheet[data-sheet-scroll='body'] {
+  display: flex;
+  flex-direction: column;
+}
+
+:where([data-ui]) .ui-sheet[data-sheet-scroll='body'] > :last-child {
+  min-block-size: 0;
+  flex: 1 1 auto;
 }
 :where([data-ui]) .ui-sheet[data-side='left'],
 :where([data-ui]) .ui-sheet[data-side='right'] {
@@ -598,19 +721,50 @@
   }
 }
 
+.ui-popup-portal {
+  display: contents;
+}
+/* Changing picker stages can grow an absolutely positioned popup before the
+   positioner measures it. Keep that transient size out of document scrolling. */
+.ui-popup-portal:has(> [data-popper-positioner] > .ui-datetime-popup) {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.ui-popup-portal .ui-datetime-popup {
+  pointer-events: auto;
+}
+.ui-popup-portal:has(> [data-popper-positioner] > .ui-datetime-popup),
 :where([data-ui]) .ui-popup-portal > [data-popper-positioner] {
   z-index: 1001;
 }
 :where([data-ui]) :is(.ui-popover, .ui-menu, .ui-tooltip) {
   z-index: 1001;
   box-sizing: border-box;
-  max-width: min(360px, calc(100dvw - 16px));
+  max-width: min(360px, var(--_ui-popup-viewport-width, calc(100dvw - 16px)));
   max-height: var(--kb-popper-content-available-height, calc(100dvh - 16px));
   overflow: auto;
   font: inherit;
 }
-:where([data-ui]) :is(.ui-menu, .ui-tooltip) {
+:where([data-ui]) [data-slot='dropdown-menu-content'] {
+  --_ui-popup-viewport-width: var(
+    --kb-popper-content-available-width,
+    calc(100dvw - 2 * var(--_ui-popup-viewport-inset))
+  );
+}
+:where([data-ui]) .ui-tooltip {
   padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  max-block-size: min(
+    var(--kb-popper-content-available-height, 100dvh),
+    calc(
+      100dvh - 2 *
+        var(
+          --kb-popper-content-overflow-padding,
+          var(--_ui-popup-viewport-inset)
+        )
+    )
+  );
 }
 :where([data-ui]) :is(.ui-popover, .ui-menu, .ui-tooltip)[data-closed] {
   display: none;
@@ -633,10 +787,16 @@
 }
 :where([data-ui]) .ui-menu {
   min-width: 160px;
-  padding: var(--ui-menu-padding, 3px);
-  padding-inline: var(--ui-menu-inline-inset, var(--ui-menu-padding, 3px));
+  --_ui-scroll-padding: var(
+    --ui-listbox-padding,
+    calc(var(--ui-font-size) * 0.25)
+  );
+  --_ui-scroll-padding-inline: var(
+    --ui-menu-inline-inset,
+    var(--_ui-scroll-padding)
+  );
 }
-:where([data-ui]) :is(.ui-menu-item, .ui-menu-label) {
+:where([data-ui]) .ui-menu-label {
   padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
 }
 :where([data-ui]) .ui-menu-item {
@@ -661,6 +821,7 @@
   color: var(--ui-text, #262626);
 }
 :where([data-ui]) .ui-card {
+  background: var(--ui-panel-surface, var(--ui-surface, #fcfcfd));
   border-width: var(
     --ui-docked-container-border-width,
     var(--ui-border-width, 1px)
@@ -670,12 +831,16 @@
 :where([data-ui]) .ui-badge {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--ui-border, #e5e5e5);
-  border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
-  padding: 0 var(--ui-badge-padding-x, 4px);
-  background: var(--ui-muted-surface, #fcfcfd);
-  font-size: var(--ui-small-font-size, 12px);
+  border: var(--ui-badge-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-radius: var(
+    --ui-badge-radius,
+    var(--ui-control-radius, var(--ui-radius, 0px))
+  );
+  padding: var(--ui-badge-padding-y, 0) var(--ui-badge-padding-x, 4px);
+  background: var(--ui-badge-surface, var(--ui-muted-surface, #fcfcfd));
+  font-size: var(--ui-badge-font-size, var(--ui-small-font-size, 12px));
   line-height: 1.5;
+  font-weight: var(--ui-badge-weight, 400);
 }
 @media (forced-colors: none) {
   :where([data-ui]) .ui-badge {
@@ -683,12 +848,12 @@
     --_ui-badge-surface: color-mix(
       in srgb,
       var(--_ui-badge-tone) var(--ui-badge-tint),
-      var(--ui-muted-surface, #fcfcfd)
+      var(--ui-badge-surface, var(--ui-muted-surface, #fcfcfd))
     );
     color: var(--_ui-badge-tone, inherit);
     background-color: var(
       --_ui-badge-surface,
-      var(--ui-muted-surface, #fcfcfd)
+      var(--ui-badge-surface, var(--ui-muted-surface, #fcfcfd))
     );
 
     &[data-tone='success'] {
@@ -713,8 +878,9 @@
   );
   background-color: color-mix(
     in srgb,
-    var(--_ui-alert-tone, var(--ui-surface, #fcfcfd)) var(--ui-badge-tint, 0%),
-    var(--ui-surface, #fcfcfd)
+    var(--_ui-alert-tone, var(--ui-panel-surface, var(--ui-surface, #fcfcfd)))
+      var(--ui-badge-tint, 0%),
+    var(--ui-panel-surface, var(--ui-surface, #fcfcfd))
   );
 }
 :where([data-ui]) .ui-inline-alert[data-tone='success'] {
@@ -890,8 +1056,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: calc(var(--ui-font-size, 12px) + 4px);
-  height: calc(var(--ui-font-size, 12px) + 4px);
+  width: var(--_ui-popup-indicator-size);
+  height: var(--_ui-popup-indicator-size);
   line-height: 1;
   pointer-events: none;
 }
@@ -1026,4 +1192,18 @@
 :where([data-ui]).ui-toggle-group[data-orientation='vertical'] {
   flex-direction: column;
   align-items: flex-start;
+}
+
+@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+  .ui-label {
+    font-size: var(--ui-small-font-size);
+  }
+
+  .ui-badge[data-tone] {
+    border-color: var(--ui-border);
+  }
+
+  .ui-badge[data-appearance='dashed'] {
+    border-style: dashed;
+  }
 }

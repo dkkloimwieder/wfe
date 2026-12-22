@@ -157,6 +157,13 @@ export function createTableSelection(options: TableSelectionOptions) {
     })
   }
   return {
+    get rowIds(): readonly string[] {
+      return axes().rows.ids
+    },
+    get columnIds(): readonly string[] {
+      return axes().columns.ids
+    },
+    getText: options.getText,
     get range() {
       return bounds() ? accepted().value : undefined
     },

@@ -86,6 +86,7 @@
 
 /* Center the same equilateral triangle in each indicator box. */
 :where([data-ui]) .ui-popup-caret,
+:where([data-ui]) .ui-popup-caret::before,
 :where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before,
 :where([data-ui]) .column-sort-icon[data-sort]::before,
 :where([data-ui]) .column-sort-icon[data-sort]::after {
@@ -104,8 +105,47 @@
 :where([data-ui]) .ui-popup-caret,
 :where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before {
   --_ui-caret-width: var(--ui-caret-width, 6px);
-  --_ui-caret-fill: var(--ui-popup-caret-fill);
+  --_ui-caret-fill: var(
+    --_ui-field-adornment-caret-fill,
+    var(--ui-popup-caret-fill)
+  );
   display: var(--ui-popup-caret-display, none);
+}
+
+:where([data-ui]) .ui-popup-caret {
+  --_ui-popup-caret-angle: initial;
+  rotate: var(--_ui-popup-caret-angle, none);
+
+  &:where(
+    :dir(rtl):not(.ui-popup-caret-native),
+    .ui-native-select:dir(rtl) + *
+  ) {
+    rotate: calc(-1 * var(--_ui-popup-caret-angle));
+  }
+
+  &:where(
+    :is(.popup-trigger, .choice-toggle, .ui-date-trigger)[aria-expanded='true']
+      > *,
+    :is(.popup-trigger, .choice-toggle)[aria-expanded='true']
+      > .ui-choice-icon
+      > *,
+    .ui-native-select:open + *
+  ) {
+    rotate: none;
+  }
+}
+
+:where([data-ui]) .ui-popup-caret[data-popup-caret-choice] {
+  --_ui-caret-fill: var(--ui-popup-caret-fill, var(--ui-neutral-border-color));
+  --_ui-popup-caret-angle: -90deg;
+  display: inline-block;
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  .ui-date-trigger > .ui-popup-caret {
+    --_ui-caret-fill: var(--ui-popup-caret-fill);
+    --_ui-popup-caret-angle: -90deg;
+  }
 }
 
 :where([data-ui]) .ui-disclosure-caret,
@@ -179,7 +219,7 @@
 @media (forced-colors: none) {
   :where([data-ui])
     :is(
-      [data-ui-action='header']:enabled:hover,
+      [data-ui-action='header']:enabled:is(:hover, :focus-visible),
       .column-header:hover .column-heading > [data-ui-action='header']:enabled
     )
     > .column-sort-icon[data-sort] {
@@ -195,15 +235,24 @@
 }
 
 :where([data-ui]) .ui-native-select:has(+ .ui-popup-caret-native) {
-  grid-area: var(--ui-popup-caret-grid-area, auto);
+  grid-area: var(--ui-popup-caret-grid-area, 1 / 1);
+  background-image: none;
 }
 
 :where([data-ui])
   .ui-native-select:not([multiple]):is(:not([size]), [size='0'], [size='1'])
   + .ui-popup-caret-native {
-  grid-area: var(--ui-popup-caret-grid-area, auto);
-  place-self: center end;
+  grid-area: var(--ui-popup-caret-grid-area, 1 / 1);
+  place-self: center self-end;
   margin-inline-end: var(--ui-input-padding-x, 10px);
+}
+
+:where([data-ui]) .ui-native-select:dir(ltr) + .ui-popup-caret-native {
+  direction: ltr;
+}
+
+:where([data-ui]) .ui-native-select:dir(rtl) + .ui-popup-caret-native {
+  direction: rtl;
 }
 
 :where([data-ui])
@@ -240,17 +289,11 @@
 
 @scope ([data-ui-tokens]) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
-    .table-workspace-header-actions .popup-trigger > .ui-choice-icon-auto {
-      display: var(
-        --ui-popup-caret-display,
-        var(--ui-table-header-choice-icon-display, inline-flex)
-      );
-    }
     .table-workspace-header-actions
       :is(
         .popup-trigger,
         :is([aria-haspopup='menu'], [aria-haspopup='true']):not(.ui-icon-button)
-      ):not(:has(.ui-choice-icon:not(.ui-choice-icon-auto)))::after {
+      ):not(:has(.ui-choice-icon))::after {
       content: var(
         --ui-popup-caret-legacy-content,
         var(--ui-table-header-chevron, normal)
@@ -295,6 +338,7 @@
 
 @media (forced-colors: active) {
   :where([data-ui]) .ui-popup-caret,
+  :where([data-ui]) .ui-popup-caret[data-popup-caret-choice],
   :where([data-ui-tokens]) details:not(.ui-collapsible) > summary::before {
     --_ui-caret-fill: ButtonText;
     forced-color-adjust: none;
@@ -302,6 +346,11 @@
   :where([data-ui]) .column-sort-icon[data-sort] {
     --_ui-sort-active: ButtonText;
     --_ui-sort-muted: GrayText;
+  }
+  :where([data-ui])
+    [data-ui-action='header']:focus-visible
+    > .column-sort-icon {
+    --_ui-sort-muted: Highlight;
   }
   :where([data-ui]) .column-sort-icon[data-sort]::before,
   :where([data-ui]) .column-sort-icon[data-sort]::after {
@@ -319,5 +368,29 @@
   }
   :where([data-ui]) .ui-disclosure-indicator {
     fill: ButtonFace;
+  }
+}
+
+/* Paint the triangle inside the filter so the glow can escape its shape. */
+@scope ([data-ui-tokens][data-ui-glow-outline]) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :scope .column-sort-icon[data-sort] {
+      --ui-sort-indicator-hover-fill: var(--_ui-cue-color, var(--ui-text));
+      --_ui-sort-muted: var(--ui-sort-indicator-hover-fill);
+      --_ui-sort-active: var(--_ui-sort-muted);
+    }
+
+    :scope .ui-popup-caret {
+      position: relative;
+      clip-path: none;
+      background: none;
+
+      &::before {
+        --_ui-caret-fill: var(--_ui-cue-color, var(--ui-text));
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+    }
   }
 }

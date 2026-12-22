@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import { createMemo, For, Show, untrack } from 'solid-js'
 import { Button, EmptyState, SwitchField } from '@wfe/components'
 import { ReadOnlyTable } from '@wfe/components/table'
@@ -28,7 +29,6 @@ import {
 } from './issueActions'
 import {
   ActionPalette,
-  ChoiceMenu,
   PropertyPicker,
   RecordContext,
 } from '../shared/issue-workflow/Workflow'
@@ -296,9 +296,9 @@ const issueWidths = {
   revision: '6rem',
   blockerProgress: '13rem',
 }
-const pageSizes = [10, 25, 50]
 export function IssueTable(
   props: ListProps & {
+    toolbarActions: JSX.Element
     milestone?: boolean
     onSearch: (search: string) => void
     onRefusal: (message: string) => void
@@ -374,6 +374,7 @@ export function IssueTable(
       onOpen={props.onIssue}
     >
       <ReadOnlyTable
+        toolbarActions={props.toolbarActions}
         class="tracker-issues-table"
         table={table}
         title={props.milestone ? 'Milestones' : 'Issues'}
@@ -389,17 +390,6 @@ export function IssueTable(
         }}
         bulkActions={
           <Show when={selectedIds().length}>
-            <For each={groups(selectedIds())}>
-              {(group) => (
-                <ChoiceMenu
-                  label={group.label}
-                  choices={group.choices}
-                  onChange={group.run}
-                >
-                  {group.label}
-                </ChoiceMenu>
-              )}
-            </For>
             <ActionPalette
               label="Selected issue commands"
               groups={groups(selectedIds())}
@@ -407,22 +397,20 @@ export function IssueTable(
           </Show>
         }
         fill
-        toolbarLayout="wrap"
+        toolbarLayout="nowrap"
         minWidth={props.milestone ? '156rem' : '143rem'}
         columnWidths={issueWidths}
-        cellWrap="normal"
+        cellWrap="ellipsis"
         controlsPlacement="left"
         defaultControlsCollapsed
         refreshEnabled={false}
         filterMode="live"
         clientPagination={{
-          pageSizes,
           get resetKey() {
             return props.criteria
           },
         }}
         controls={{
-          sorting: false,
           filtering: false,
           grouping: false,
         }}
@@ -488,7 +476,8 @@ export function IssueTable(
           </EmptyState>
         )}
         rowActions={(row) => {
-          if (props.criteria.order === 'priority') return
+          if (props.criteria.order === 'priority' || table.state.sorting.length)
+            return
           const ids = table.getRowIds()
           const index = ids.indexOf(row.id)
           return [
@@ -590,6 +579,7 @@ const documentColumns: readonly NativeColumnDef<TrackerDocument>[] = [
   },
 ]
 export function DocumentsTable(props: {
+  toolbarActions: JSX.Element
   store: Tracker
   archived: boolean
   onArchived: (archived: boolean) => void
@@ -608,16 +598,17 @@ export function DocumentsTable(props: {
   const table = useTable(rows, documentColumns)
   return (
     <ReadOnlyTable
+      toolbarActions={props.toolbarActions}
       class="tracker-documents-table"
       table={table}
       title="Documents"
       fill
-      toolbarLayout="wrap"
+      toolbarLayout="nowrap"
       minWidth="42rem"
       columnWidths={{ title: '24rem', archived: '8rem', updatedAt: '13.5rem' }}
       defaultControlsCollapsed
-      clientPagination={{ pageSizes }}
-      controls={{ filtering: false, sorting: false, grouping: false }}
+      clientPagination={{}}
+      controls={{ filtering: false, grouping: false }}
       filterMode="live"
       search={{ label: 'Search document titles' }}
       filtersActive={props.archived}

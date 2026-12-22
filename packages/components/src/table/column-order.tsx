@@ -4,7 +4,7 @@ import {
   moveColumn,
   columnMoveDestination,
 } from './TableColumnMove'
-import { createColumnSorting } from './columnMovePointer'
+import { createSortable } from '../sortable/createSortable'
 import { columnLabel } from './columnLabel'
 import type { TableMessages } from './messages'
 import type { DisplayColumn, DisplayCell } from './DisplayTable'
@@ -28,8 +28,10 @@ function moveHeader<
   canMove?: (column: C) => boolean
   label: (column: C) => string
   reorder: (id: string, destination: Parameters<typeof moveColumn>[2]) => void
-}): TableFeature<C, V, 'beforeHeader'> {
+}): TableFeature<C, V, 'beforeHeader' | 'hasColumnMove'> {
   return (table) => {
+    const hasColumnMove = (column: C) =>
+      configuration.enabled !== false && canMove(column)
     const canMove = (column: C) => configuration.canMove?.(column) !== false
     const label = configuration.label
     const reorderColumn = configuration.reorder
@@ -41,7 +43,7 @@ function moveHeader<
           .map((column) => column.id),
       { lazy: true },
     )
-    const columnSorting = createColumnSorting({
+    const columnSorting = createSortable({
       autoScroll: 'horizontal',
       get containers() {
         return [{ id: 'columns', items: movable() }]
@@ -56,10 +58,11 @@ function moveHeader<
       },
     })
     return {
+      hasColumnMove,
       beforeHeader: (column) => (
-        <Show when={configuration.enabled !== false && canMove(column)}>
+        <Show when={hasColumnMove(column)}>
           <ColumnMoveControl
-            sorting={columnSorting}
+            scope={columnSorting}
             messages={configuration.messages}
             id={column.id}
             label={label(column)}
@@ -136,7 +139,7 @@ export function columnOrder<C extends DisplayColumn, V extends DisplayCell<C>>(
       if (configuration.value === undefined) setLocal(next)
       configuration.onChange?.(next)
     }
-    const display = moveHeader<C, V>({
+    const createHeader = moveHeader<C, V>({
       get messages() {
         return configuration.messages
       },
@@ -152,9 +155,20 @@ export function columnOrder<C extends DisplayColumn, V extends DisplayCell<C>>(
         )
         change(next)
       },
-    })(table)
+    })
+    let display: ReturnType<typeof createHeader>
     return {
-      ...display,
+      setup() {
+        // The sorter reads visible columns immediately. Wait until the core
+        // has registered every column transform before caching that list.
+        display = createHeader(table)
+      },
+      get hasColumnMove() {
+        return display.hasColumnMove
+      },
+      get beforeHeader() {
+        return display.beforeHeader
+      },
       view: {
         capture: () => ({ columnOrder: order().slice() }),
         restore: (state: TableViewState) => change(state.columnOrder ?? []),

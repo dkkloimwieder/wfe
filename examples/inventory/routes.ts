@@ -18,6 +18,12 @@ export const operatorPages = commands.map((command) => {
 const inventoryPages = [
   { id: 'inventory', label: 'Inventory', href: '/' },
   { id: 'transactions', label: 'Transactions', href: '/transactions' },
+  { id: 'open-inventory', label: 'Open inventory', href: '/open-inventory' },
+  {
+    id: 'open-inventory-variant',
+    label: 'Open inventory variant',
+    href: '/open-inventory-variant',
+  },
 ] as const
 export const pages = [...inventoryPages, ...operatorPages]
 export const navigationGroups = [
@@ -30,9 +36,8 @@ export type Route =
 export function parseRoute(pathname: string): Route {
   const path = pathname.replace(/\/$/, '')
   if (path === '' || path === '/inventory') return { type: 'inventory' }
-  if (path === '/transactions') return { type: 'transactions' }
-  const operatorPage = operatorPages.find(({ href }) => href === path)
-  if (operatorPage) return { type: operatorPage.id }
+  const page = pages.find(({ href }) => href === path)
+  if (page) return { type: page.id }
   const match = /^\/(inventory|transaction)\/([a-z0-9-]+)$/i.exec(path)
   if (match)
     return {

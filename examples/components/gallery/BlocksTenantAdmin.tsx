@@ -3,6 +3,8 @@ import {
   createMemo,
   createSignal,
   For,
+  Match,
+  Switch,
   Show,
   untrack,
 } from 'solid-js'
@@ -389,6 +391,9 @@ export function BlocksTenantAdmin(props: {
       <BlockTable
         table={memberTable}
         title="Members"
+        toolbarActions={
+          (props.sidebar || props.contentOnly) && <InviteMember />
+        }
         minWidth="59rem"
         columnWidths={{
           email: '15rem',
@@ -628,6 +633,7 @@ export function BlocksTenantAdmin(props: {
       <BlockTable
         table={keyTable}
         title="API keys"
+        toolbarActions={(props.sidebar || props.contentOnly) && <CreateKey />}
         pageSizes={[5, 10, 25]}
         pageScope={[tenant().id]}
         columnWidths={{ lastUsed: '8.5rem' }}
@@ -696,12 +702,6 @@ export function BlocksTenantAdmin(props: {
               onChange={setSelectedTenant}
             />
           </Show>
-          <Show when={tab() === 'Members'}>
-            <InviteMember />
-          </Show>
-          <Show when={tab() === 'API keys'}>
-            <CreateKey />
-          </Show>
         </>
       }
       navigationLabel="Tenant navigation"
@@ -730,12 +730,25 @@ export function BlocksTenantAdmin(props: {
         when={props.sidebar || props.contentOnly}
         fallback={
           <Tabs
-            class="blocks-tabs"
+            fill
+            class="tenant-tabs"
             value={tab()}
             onValueChange={setTab}
             panelMount="active"
           >
-            <Tabs.List aria-label="Tenant sections">
+            <Tabs.List
+              aria-label="Tenant sections"
+              end={
+                <Switch>
+                  <Match when={tab() === 'Members'}>
+                    <InviteMember />
+                  </Match>
+                  <Match when={tab() === 'API keys'}>
+                    <CreateKey />
+                  </Match>
+                </Switch>
+              }
+            >
               <For each={tabNames}>
                 {(name) => <Tabs.Trigger value={name}>{name}</Tabs.Trigger>}
               </For>

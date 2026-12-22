@@ -74,7 +74,7 @@ export function DragExample() {
     containers()[0]!.items.find((item) => item !== id) ?? null
   return (
     <div class="drag-example">
-      <section class="drag-example-section">
+      <section class="ui-card drag-example-section">
         <h2>Drag and drop</h2>
         <p>
           These examples use application-owned state. Reject a request to keep
@@ -109,7 +109,10 @@ export function DragExample() {
           </Button>
         </div>
       </section>
-      <section class="drag-example-section" aria-label="Assign a document">
+      <section
+        class="ui-card drag-example-section"
+        aria-label="Assign a document"
+      >
         <h2>Generic targets</h2>
         <article ref={source.ref.bind(source)} class="drag-example-source">
           <DragHandle
@@ -168,7 +171,10 @@ export function DragExample() {
         <DragDropFeedback scope={scope} instructionsId={instructions} />
         <DragPreview scope={scope} tone="primary" />
       </section>
-      <section class="drag-example-section" aria-label="Sortable agenda">
+      <section
+        class="ui-card drag-example-section"
+        aria-label="Sortable agenda"
+      >
         <h2>Controlled list</h2>
         <ol ref={list.ref.bind(list)} class="drag-example-list">
           <For each={containers()[0]!.items}>
@@ -228,7 +234,7 @@ export function DragExample() {
         />
         <DragPreview scope={sorter.dragDrop} tone="secondary" />
       </section>
-      <p role="status" class="drag-example-section">
+      <p role="status" class="ui-card drag-example-section">
         {message() || 'No requests yet.'}
       </p>
     </div>

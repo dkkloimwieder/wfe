@@ -1,5 +1,5 @@
-import type { TableColumnAlignment } from './Table'
-import type { NativeTableState } from './engine'
+import type { TableColumnAlignment } from './DisplayTable'
+import type { NativeTableState } from './engine/types'
 import { isAggregateChoice } from './engine/aggregations'
 
 export type TableViewValue =

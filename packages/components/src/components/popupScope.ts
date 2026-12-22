@@ -1,7 +1,7 @@
 import { createAnchorLocale } from '../internal/locale'
 import type { LocalePreferences } from '../internal/locale'
 import { portalMount } from '../internal/portalMount'
-import { createContext, onCleanup, useContext } from 'solid-js'
+import { createContext, untrack, useContext } from 'solid-js'
 
 export type PopupFamily =
   'popover' | 'tooltip' | 'dropdown-menu' | 'context-menu'
@@ -12,18 +12,11 @@ export function createPopupScope(
   preferences?: LocalePreferences,
 ) {
   const reading = createAnchorLocale(preferences, anchor)
-  let trigger: HTMLElement | undefined
-  onCleanup(() => {
-    trigger = undefined
-  })
   return {
     family,
     reading,
-    setTrigger: (node: HTMLElement) => {
-      trigger = node
-      reading.setAnchor(node)
-    },
-    mount: () => portalMount(trigger ?? anchor?.()),
+    setTrigger: reading.setAnchor,
+    mount: () => portalMount(untrack(reading.anchor) ?? anchor?.()),
   }
 }
 export const PopupScope = createContext<ReturnType<

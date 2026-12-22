@@ -25,7 +25,15 @@ import {
 import { checkVariantTargets } from './variant-parity.mjs'
 
 const presetLabels = reviewPresetIds.map((preset) =>
-  preset === 'default' ? 'Sketchy' : preset[0].toUpperCase() + preset.slice(1),
+  preset === 'default'
+    ? 'Sketchy'
+    : preset === 'vanilla-alt'
+      ? 'Vanilla Alt'
+      : preset === 'clean-alt'
+        ? 'Clean Alt'
+        : preset === 'clean-ui'
+          ? 'Clean UI'
+          : preset[0].toUpperCase() + preset.slice(1),
 )
 const gate = process.argv.includes('--gate')
 
@@ -319,10 +327,10 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
         for (const preset of presetLabels) {
           await choose('Preset', preset)
           for (const selector of [
-            '.ui-dashboard-navigation',
+            '.ui-dashboard-navigation-body',
             '.table-workspace-controls-body',
           ]) {
-            const { gaps, sidebarGap } = await page
+            const { gaps, inset, sidebarGap } = await page
               .locator(selector)
               .evaluate((rail) => {
                 const sections = [
@@ -344,9 +352,14 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                 })
                 return {
                   gaps,
+                  inset: [
+                    parseFloat(getComputedStyle(rail).paddingInlineStart),
+                    parseFloat(getComputedStyle(rail).paddingInlineEnd),
+                    parseFloat(getComputedStyle(rail).paddingBlockStart),
+                  ],
                   sidebarGap: parseFloat(
                     getComputedStyle(rail).getPropertyValue(
-                      '--ui-control-padding-y',
+                      '--_ui-sidebar-gap',
                     ),
                   ),
                 }
@@ -354,9 +367,14 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
             const detail = `${preset} ${selector} ${JSON.stringify(gaps)}`
             assert.ok(gaps.length > 2, detail)
             const expected =
-              selector === '.ui-dashboard-navigation' ? sidebarGap : 0
+              selector === '.ui-dashboard-navigation-body' ? sidebarGap : 0
             assert.ok(
-              gaps.flat().every((gap) => Math.abs(gap - expected) < 0.5),
+              gaps.every(
+                ([left, right, gap], index) =>
+                  Math.abs(left - inset[0]) < 0.5 &&
+                  Math.abs(right - inset[1]) < 0.5 &&
+                  Math.abs(gap - (index ? expected : inset[2])) < 0.5,
+              ),
               detail,
             )
           }

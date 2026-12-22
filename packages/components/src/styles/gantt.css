@@ -13,15 +13,6 @@
 :where([data-ui]) .ui-gantt-toolbar {
   flex: none;
 }
-:where([data-ui]) .ui-gantt-toolbar[data-narrow] {
-  grid-template-columns: minmax(0, 1fr);
-}
-:where([data-ui]) .ui-gantt-toolbar[data-narrow] > .table-workspace-title {
-  grid-area: 1 / 1;
-}
-:where([data-ui]) .ui-gantt-toolbar[data-narrow] > .ui-gantt-actions {
-  grid-area: 2 / 1;
-}
 :where([data-ui]) .ui-gantt-actions:empty {
   display: none;
 }
@@ -44,7 +35,7 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--ui-surface);
+  background: var(--ui-table-head-surface, var(--ui-pane-surface));
   font-size: var(--ui-small-font-size, 12px);
 }
 :where([data-ui]) .ui-gantt-row-label {
@@ -64,13 +55,26 @@
 :where([data-ui]) :is(.ui-gantt-track, .ui-gantt-axis-track) {
   position: relative;
   min-width: 0;
+}
+:where([data-ui]) .ui-gantt-axis-track {
   overflow: hidden;
+}
+/* Time bars end at the range. Their labels can extend into the scroll area. */
+:where([data-ui]) .ui-gantt-track:not(:has(.ui-gantt-bar-label[data-outside])) {
+  overflow: clip visible;
 }
 :where([data-ui]) .ui-gantt-axis-track > span {
   position: absolute;
-  top: 8px;
+  top: 50%;
+  translate: 0 -50%;
   white-space: nowrap;
-  padding-inline: 4px;
+  padding-inline: var(--ui-control-padding-y);
+}
+:where([data-ui]) .ui-gantt-shading {
+  position: absolute;
+  inset-block: 0;
+  background: var(--ui-chart-focus-band);
+  pointer-events: none;
 }
 :where([data-ui]) .ui-gantt-gridline {
   position: absolute;
@@ -101,8 +105,9 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  padding: 0 5px;
-  font: inherit;
+  padding: 0 var(--ui-event-calendar-time-padding, var(--ui-gap));
+  font-weight: var(--ui-schedule-title-weight);
+  font-size: var(--ui-event-calendar-event-font-size, inherit);
   cursor: pointer;
 }
 :where([data-ui]) .ui-gantt-bar[data-critical] {
@@ -114,15 +119,8 @@
   padding: 0;
   background: transparent;
 }
-:where([data-ui]) .ui-gantt-bar[data-milestone] .ui-gantt-bar-label {
-  visibility: hidden;
-}
 :where([data-ui])
-  :is(
-    .ui-gantt-bar-label,
-    .ui-event-calendar-event-label,
-    .ui-event-calendar-event-time
-  ) {
+  :is(.ui-event-calendar-event-label, .ui-event-calendar-event-time) {
   z-index: 1;
   min-width: 0;
   max-width: 80%;
@@ -133,9 +131,41 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+:where([data-ui]) .ui-gantt-item .ui-gantt-bar[data-compact] {
+  padding-inline: 0;
+}
+:where([data-ui]) .ui-gantt-bar[data-compact] .ui-gantt-label-slot {
+  margin-inline: var(--ui-gap);
+}
+:where([data-ui]) .ui-gantt-label-slot {
+  column-gap: var(--ui-gap);
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+}
 :where([data-ui]) .ui-gantt-bar-label {
-  border: var(--ui-border-width, 1px) solid var(--ui-border);
-  background: var(--ui-surface);
+  flex: none;
+  inline-size: max-content;
+  line-height: normal;
+  white-space: nowrap;
+  color: inherit;
+  z-index: 1;
+}
+:where([data-ui]) .ui-gantt-bar-label[data-outside] {
+  position: absolute;
+  left: calc(100% + var(--ui-gap));
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ui-text);
+}
+:where([data-ui])
+  .ui-gantt-bar-label[data-outside]
+  .ui-event-calendar-event-time {
+  color: var(--ui-muted-text);
+}
+:where([data-ui]) .ui-gantt-bar .ui-event-calendar-event-time {
+  display: none;
 }
 :where([data-ui]) .ui-gantt-progress {
   position: absolute;
@@ -223,7 +253,7 @@
   .ui-gantt-bar[data-milestone][data-readonly]
   .ui-gantt-milestone
   path {
-  stroke: var(--ui-border);
+  stroke: color-mix(in srgb, var(--ui-muted-text), var(--ui-border));
 }
 :where([data-ui])
   .ui-gantt-bar[data-milestone][data-readonly]
@@ -246,4 +276,71 @@
   height: 100%;
   pointer-events: none;
   stroke-width: var(--ui-border-width, 1px);
+}
+
+:where([data-ui]) .ui-gantt-card-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  inline-size: var(--ui-form-header-field-max-width);
+  block-size: var(--ui-layout-inset);
+}
+:where([data-ui]).ui-gantt[data-card-scale] .ui-gantt-row-label {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  background: var(--ui-pane-surface);
+}
+:where([data-ui]).ui-gantt[data-card-scale] .ui-gantt-axis-track > span {
+  translate: -50% -50%;
+}
+:where([data-ui]).ui-gantt[data-card-scale='sequential'] .ui-gantt-gridline {
+  border-inline-start: var(--ui-border-width) solid var(--ui-border);
+}
+:where([data-ui]).ui-gantt[data-card-scale] .ui-gantt-item {
+  transform: translateY(-50%);
+}
+:where([data-ui]).ui-gantt[data-card-scale] .ui-gantt-bar {
+  block-size: auto;
+  border-color: var(--ui-border);
+  padding: var(--ui-control-padding-x);
+  border-radius: var(--ui-panel-radius);
+  background-color: var(--ui-pane-surface);
+  text-align: start;
+  text-transform: none;
+}
+:where([data-ui]) .ui-gantt-card-content {
+  display: grid;
+  gap: var(--ui-gap);
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-weight: var(--ui-font-weight, normal);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where([data-ui]) .ui-gantt-card-title {
+  text-transform: var(--ui-system-text-transform, uppercase);
+  font-weight: var(--ui-schedule-title-weight);
+}
+
+:where([data-ui]) .ui-gantt-break {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: var(--ui-border-width) solid
+    color-mix(in srgb, var(--ui-text), var(--ui-border));
+  pointer-events: none;
+}
+:where([data-ui]) .ui-gantt-summary {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  block-size: var(--ui-status-indicator-size);
+  background: var(--ui-text);
+  pointer-events: none;
+}
+:where([data-ui]) .ui-gantt-dependencies path[data-highlighted='false'] {
+  stroke: color-mix(in srgb, var(--ui-muted-text), var(--ui-border));
+}
+:where([data-ui]) .ui-gantt-dependencies path[data-highlighted='true'] {
+  stroke: var(--ui-diagram-edge-color, var(--ui-text));
 }

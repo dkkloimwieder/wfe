@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Edit a text value inline and report the requested change.",
+  "members": ["createInlineEdit"],
+  "example": "import { createSignal, Show, untrack } from 'solid-js'\nimport {\n  Button, Input, createInlineEdit, type InlineEditSession,\n} from '@wfe/components'\nimport { nativeEvents } from '@wfe/components/events'\n\nexport function Example() {\n  const [label, setLabel] = createSignal('Draft')\n  let item!: HTMLButtonElement\n  const edit = createInlineEdit<void>({\n    getText: label,\n    onSave: (_, text) => setLabel(text),\n    restoreFocus: () => item.focus(),\n  })\n  function Editor(props: { session: InlineEditSession<void> }) {\n    const ref = edit.bindInput(untrack(() => props.session))\n    return <Input aria-label=\"Edit title\" defaultValue={props.session.text} ref={ref} />\n  }\n  return (\n    <>\n      <Button\n        hidden={!!edit.session()}\n        ref={[\n          (node) => { item = node },\n          nativeEvents({\n            click: () => edit.start(undefined),\n            keydown: (event) => edit.onKeyDown(event, undefined),\n          }),\n        ]}\n      >\n        {label()}\n      </Button>\n      <Show when={edit.session()} keyed>\n        {(session) => <Editor session={session} />}\n      </Show>\n    </>\n  )\n}",
+  "gallery": "spreadsheet",
+  "notes": "Enter or typing starts a draft. Enter saves, Escape cancels, and focus returns to the item. Bind the shared Input in the keyed editor owner. [Inline editing](inputs.md#inline-editing)"
+}

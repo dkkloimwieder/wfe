@@ -4,7 +4,7 @@ import { DefaultAppearance } from '../shared/appearance/DefaultAppearance'
 import {
   defaults,
   galleryThemeOptions,
-  layersForPreset,
+  defaultsForPreset,
 } from '../shared/appearance/galleryConfig'
 import { demoThemeChoices } from '../shared/settings/demoAppearance'
 import { forceState, installForcedStateRules } from './force-states'
@@ -15,11 +15,7 @@ import './variants.css'
 const presets = demoThemeChoices.map(({ value, label }) => ({
   value,
   label,
-  options: galleryThemeOptions({
-    ...defaults,
-    preset: value,
-    layers: layersForPreset(value),
-  }),
+  options: galleryThemeOptions(defaultsForPreset(value)),
 }))
 
 type Group = keyof typeof groups

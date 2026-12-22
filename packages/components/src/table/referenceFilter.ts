@@ -4,7 +4,7 @@ export type TableReferenceFilterConfig = {
   kind: 'reference'
   search: (
     query: string,
-    request: { offset: number; signal: AbortSignal },
+    request: { offset: number; limit: number; signal: AbortSignal },
   ) => Promise<{
     options: readonly ReferenceSelectOption[]
     hasMore?: boolean

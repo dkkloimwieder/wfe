@@ -1,0 +1,9 @@
+.planning-timeline
+  .ui-gantt-bar[data-interval$='/receiving'][aria-pressed='false']:not(
+    [data-ui-active],
+    :hover,
+    :focus-visible
+  ) {
+  background-color: var(--ui-muted-surface);
+  color: var(--ui-text);
+}

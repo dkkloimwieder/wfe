@@ -49,8 +49,12 @@ export function calendarPeriod(
   start: Date,
   view: Exclude<EventCalendarView, 'month'>,
   timeZone: string,
+  weekLength = 7,
 ) {
-  const end = stepPeriod(start, view, 1)
+  const end =
+    view === 'week'
+      ? modifyDate(start, { day: weekLength })
+      : stepPeriod(start, view, 1)
   const days: CalendarDay[] = []
   let instant = zonedBoundary(start, timeZone)
   for (let date = start; date < end;) {

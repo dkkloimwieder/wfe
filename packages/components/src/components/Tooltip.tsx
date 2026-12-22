@@ -1,4 +1,5 @@
-import { omit, untrack } from 'solid-js'
+import { createSignal, omit, untrack } from 'solid-js'
+import { createPopupSpacing } from '../internal/popupSpacing'
 import type { LocalePreferences } from '../internal/locale'
 import { withSlot } from '../internal/withSlot'
 import { warnMixedControlProps } from '../internal/controlDiagnostics'
@@ -16,8 +17,26 @@ export type TooltipRootProps = Core.TooltipRootProps & LocalePreferences
 export function TooltipRoot(props: TooltipRootProps) {
   warnMixedControlProps('Tooltip', props, ['open', 'defaultOpen'])
   const attributes = omit(props, 'dir', 'locale')
+  const [expanded, setExpanded] = createSignal(
+    untrack(() => props.defaultOpen ?? false),
+  )
   return popupRoot(
-    () => <Core.Root {...attributes} />,
+    (scope) => {
+      const spacing = createPopupSpacing(() =>
+        (props.open ?? expanded()) ? scope.reading.anchor() : undefined,
+      )
+      return (
+        <Core.Root
+          {...attributes}
+          gutter={props.gutter ?? spacing()?.gap}
+          overflowPadding={props.overflowPadding ?? spacing()?.inset}
+          onOpenChange={(open) => {
+            setExpanded(open)
+            props.onOpenChange?.(open)
+          }}
+        />
+      )
+    },
     'tooltip',
     undefined,
     props,

@@ -7,7 +7,7 @@ import type {
   DecorationGeometry,
   DecorationSamples,
 } from './decorationGeometry'
-import { decoratedSelectors } from './decoratedSelectors'
+import { decoratedChoiceRow, decoratedSelectors } from './decoratedSelectors'
 
 // A menu's positioner owns its backing, so the menu itself is not sampled.
 // A slider thumb has an untilted ring that still needs room to fit.
@@ -422,6 +422,7 @@ const sides = ['top', 'right', 'bottom', 'left'] as const
 // sections stay in place.
 const staying =
   '[data-ui-section-decoration], .ui-entry-panel-surface, [data-popper-positioner], .ui-slider-thumb, .ui-sidebar-group-panel'
+const reservedClearance = `${decoratedChoiceRow}, .ui-form-repeat-surface`
 const layers = new WeakMap<HTMLElement, string>()
 const faces = new WeakMap<HTMLElement, string>()
 // While the theme measures a ring, the ring takes pointer input at full size
@@ -429,7 +430,8 @@ const faces = new WeakMap<HTMLElement, string>()
 const probe = (node: HTMLElement) => {
   if (!node.matches(staying)) {
     layers.set(node, node.style.zIndex)
-    node.style.zIndex = '1'
+    // The layer of a hovered or focused action in states.css.
+    node.style.zIndex = '2'
   }
   node.style.setProperty('--_ui-decoration-events', 'auto')
   faces.set(node, node.style.getPropertyValue('--_ui-decoration-face'))
@@ -862,7 +864,10 @@ export function fitDecorations(
           box.top + box.height / 2,
         )
         if (!hit || (hit !== node && !node.contains(hit))) continue
-        const fit = fitRing(ring, document)
+        // Choice lists and inline repeat sections reserve space for the full ring.
+        const fit = node.matches(reservedClearance)
+          ? unfitted
+          : fitRing(ring, document)
         result.set(node, { fit, face: decorationFaceClip(ring, fit) })
       }
     } finally {

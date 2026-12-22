@@ -1,13 +1,25 @@
 {
   "importPath": "@wfe/components/diagram",
-  "purpose": "Lay out and display nodes and their connections.",
-  "members": ["Diagram", "layoutDiagram"],
+  "purpose": "Lay out, display and edit nodes and their connections.",
+  "members": [
+    "Diagram",
+    "layoutDiagram",
+    "createNodeMove",
+    "createPortConnection"
+  ],
   "example": "import { Diagram } from '@wfe/components/diagram'\n\nexport function Example() {\n  return (\n    <Diagram label=\"Workflow\" nodes={[]} edges={[]} />\n  )\n}",
   "gallery": "workflow",
   "state": [
     "data-diagram-node",
     "data-diagram-edge",
     "data-diagram-port-label",
+    "data-diagram-focus",
+    "data-diagram-port",
+    "data-port-direction",
+    "data-connectable",
+    "data-connect",
+    "data-movable",
+    "data-dragging",
     "data-fit-content",
     "data-side",
     "data-selected"
@@ -17,8 +29,24 @@
       "name": "select",
       "argument": "DiagramSelection | null",
       "reports": "onSelectionChange"
+    },
+    {
+      "name": "moveNode",
+      "argument": "DiagramNodeMove",
+      "reports": "onNodeMove"
+    },
+    {
+      "name": "connect",
+      "argument": "DiagramConnection",
+      "reports": "onConnect"
+    },
+    {
+      "name": "disconnect",
+      "argument": "DiagramSelection",
+      "reports": "onDisconnect"
     }
   ],
+  "notes": "Enable node dragging in manual layout with `onNodeMove`. Set port directions and `onConnect` to enable wires, restrict targets with `canConnect`, and handle Delete with `onDisconnect`. [Diagram editing](diagrams.md#editing)",
   "defaults": {
     "Diagram": {
       "layout": "manual",

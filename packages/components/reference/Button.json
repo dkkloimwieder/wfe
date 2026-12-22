@@ -2,10 +2,13 @@
   "importPath": "@wfe/components/fields",
   "purpose": "Run an action or navigate with a button or link.",
   "members": ["Button", "ButtonLink", "IconButton"],
-  "example": "import { Button, ButtonLink, IconButton } from '@wfe/components/fields'\n\nexport function Example() {\n  return (\n    <>\n      <Button>Save</Button>\n      <ButtonLink href=\"/records\">Records</ButtonLink>\n      <IconButton aria-label=\"Add\"><span aria-hidden=\"true\">+</span></IconButton>\n    </>\n  )\n}",
+  "example": "import { Button, ButtonLink, IconButton } from '@wfe/components/fields'\nimport { Icon } from '@wfe/components/icon'\n\nexport function Example() {\n  return (\n    <>\n      <Button>Save</Button>\n      <ButtonLink href=\"/records\">Records</ButtonLink>\n      <IconButton quiet aria-label=\"Remove\"><Icon name=\"cross\" /></IconButton>\n    </>\n  )\n}",
   "gallery": "buttons",
+  "state": ["data-ui-button-kind"],
+  "notes": "Button and ButtonLink default to `kind='text'` and use `--ui-button-min-width`, which defaults to `8em`. Use `kind='icon'` for an icon-only trigger or link with an accessible name. It uses `--ui-control-height` for both dimensions. Use `kind='embedded'` when a field, choice, or navigation row owns the size. IconButton always uses the icon kind and requires an accessible label. Set `quiet` for a text-colored icon that grows on hover and keeps keyboard focus feedback. Tabs apply the minimum width token independently.",
   "defaults": {
     "Button": {
+      "kind": "text",
       "type": "button",
       "variant": "outline"
     },
@@ -14,6 +17,7 @@
       "variant": "outline"
     },
     "ButtonLink": {
+      "kind": "text",
       "variant": "outline"
     }
   },

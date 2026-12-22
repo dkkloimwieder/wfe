@@ -53,7 +53,7 @@ The server exports full-query CSV with the current visible columns, labels, orde
 
 ## charts
 
-This fixture shows responsive plots, generated charts, derived data, statistics, and time series. Its source tables show the original values.
+The chart qualification fixture exercises accepted data updates, pinned details, linked ranges, generated charts and server adoption. The gallery provides the chart examples and source tables. The fixture also renders them through its `?example=bars`, `?example=lines`, `?example=parts`, `?example=distribution`, `?example=relation`, `?example=radial`, `?example=flow`, `?example=maps`, `?example=large-data` and `?example=descriptions` routes.
 
 Preview with `pnpm exec vite --config examples/charts/vite.config.ts --host 127.0.0.1 --port 7793 --strictPort`.
 
@@ -163,11 +163,13 @@ Run `node examples/hydration/run.mjs` to build both bundles and open a temporary
 
 ## inventory
 
+The sidebar account menu shows the current user and role. Choose a role or open Appearance from that menu. The full-width app footer has a collapse button below the sidebar and a muted label below the main content.
+
 Browse inventory and transactions for two warehouses. Filter or sort the Inventory table, or search by inventory number. Select an inventory number to open its record. Use History and Trace to find transactions and related inventory records.
 
-Trace follows split and merge links from the record. Backward finds the records it came from. Forward finds the records made from it. Between records finds the path to another inventory number. Depth limits the number of links to follow. Set these criteria in the Trace table controls, then press Trace inventory.
+An Open inventory transaction can create several inventory records. Trace follows quantity changes along split and merge links from the record. All is the default direction. Backward finds the records it came from. Forward finds the records made from it. All follows links in both directions. Choose the direction in the toolbar and switch between tree, timeline, graph and flat table views. The tree and flat table show each reached transaction once with detail for the reached records. The timeline shows inventory rows with transaction cards. New inventory cards show full record details and existing inventory cards show changes. Arrows follow each inventory history and link records along transaction connections. Sequential is the default and gives each distinct transaction date/time an equal column. Actual uses elapsed time with zoom and pan. Hover or focus a card to see its full transaction detail. Graph nodes show inventory at creation or after a change. New inventory shows full record detail. Existing inventory shows changed fields. Transaction labels connect the nodes, with unlabeled branches at split and merge points. Hover or focus a transaction line label to see its full detail. Expand a flat table row to see the same detail. Transaction date/time and Recorded date/time use the browser time zone. Table controls also offer Between records and a depth limit. Press Trace inventory to apply those criteria.
 
-Use the Inventory table toolbar, or the actions at the top of a record's Details tab, to open a posting drawer. Open inventory is only on the Inventory table. The example uses in-memory data and a short delay. Reload the page to reset inventory and transactions.
+Use the three-dots Actions menu in the Inventory table toolbar or at the top of a record's Details tab to open a posting drawer. Open inventory is the first item in the table's Actions menu and needs no row selection. Closing the drawer returns focus to Actions. The example uses in-memory data and a short delay. Reload the page to reset inventory and transactions.
 
 The inventory, transaction, effects, and posting preview tables use `DisplayTable` with selected table features, including cell selection. The controls start closed. Open the controls to load the filter editors.
 
@@ -175,7 +177,25 @@ Preview with `pnpm exec vite --config examples/inventory/vite.config.ts`. Open `
 
 Build with `pnpm exec vite build --config examples/inventory/vite.config.ts`. When the preview is running, use `node examples/inventory/run.mjs` to run the Chromium cases.
 
+## Planning help
+
+Both planning examples list guides under Help. Choose Show help beside Appearance in the account menu to add links beside section and view titles. Each port saves its own preference in browser storage. Each guide loads on demand. A link such as `/help/planning#dates` opens the matching section.
+
+## scheduling
+
+Explore the published production schedule, dispatch list, orders, exceptions, capacity and shift calendars. Group bookings by resource or order, follow operation dependencies and toggle closed hours. Open a saved run to see its bookings and load, including group assignments in the infinite-capacity simulation. All records are read-only.
+
+Preview with `pnpm exec vite --config examples/scheduling/vite.config.ts` at `http://127.0.0.1:7812/`.
+
+## mrp
+
+Browse the published material plan, follow demand and supply through the pegging graph or table, and inspect order dates on the timeline. Runs opens the saved plans and simulation. The example reads saved planning results and makes no changes to orders or plans.
+
+Preview with `pnpm exec vite --config examples/mrp/vite.config.ts` at `http://127.0.0.1:7811/`.
+
 ## issue-tracker
+
+The sidebar menu shows the current person. Choose a person or open Appearance from that menu. The full-width app footer has a collapse button below the sidebar and a muted label below the main content.
 
 Plan and track the Inventory MVP through Issues, Board, Milestones, and Documents. The tracker keeps its records in memory.
 
@@ -327,7 +347,7 @@ The [hydration fixture](#hydration) runs the same theme cases in all three deliv
 
 ## theme-explorer
 
-This fixture edits tokens in Sketchy, Vanilla, Laser, and Clean. The token panel shows computed values and the block that supplies each value.
+This fixture edits tokens in Sketchy, Vanilla, Vanilla Alt, Laser, Clean, Clean Alt, and Clean UI. The token panel shows computed values and the block that supplies each value.
 
 Preview with `pnpm exec vite --config examples/theme-explorer/vite.config.ts --port 7806`.
 
@@ -393,11 +413,11 @@ Open `http://127.0.0.1:7790/`. Add `?gallery=<id>` to open an example such as `?
 
 Choose a category and example in the sidebar. The header shows the category and example as breadcrumbs. On narrow screens, open navigation with Components. Choosing an example closes the drawer and moves focus to its title. Escape closes navigation and returns focus to the toggle. Modified link clicks keep native browser behavior.
 
-The desktop divider control collapses the sidebar. In Appearance, choose whether a compact group opens a flyout or expands the sidebar. Either choice retains the current example.
+The app footer spans the window. Its button below the sidebar collapses the sidebar. In Appearance, choose whether a compact group opens a flyout or expands the sidebar. Either choice retains the current example.
 
 ### Review controls
 
-Appearance selects the preset, mode, colors, and surface layers. It starts collapsed so the example has space. Sketchy adds controls for dot and border colors and opacity. See the [theme guide](../docs/theme.md#themes) for public configuration.
+Open Appearance from the Gallery menu at the top of the sidebar. It selects the preset, mode, colors, and surface layers. It starts collapsed so the example has space. Sketchy adds controls for dot and border colors and opacity. See the [theme guide](../docs/theme.md#themes) for public configuration.
 
 Available state controls depend on the example. Form fields can demonstrate normal, disabled, readonly, and invalid states. Buttons and tabs offer the states listed in the [catalog](components/gallery/catalog.ts).
 
@@ -442,7 +462,7 @@ Open `?app=screen` to see the version 1 JSON form and its local save action.
 | `?app=details`               | Record details and deletion confirmation.              |
 | `?app=agent`                 | A project form and an agent console.                   |
 
-Open `?app=agent&preset=vanilla` or `?app=agent&preset=laser` for the other presets.
+Use the `preset` query parameter to choose `vanilla`, `vanilla-alt`, `laser`, `clean`, `clean-alt`, or `clean-ui`, for example `?app=agent&preset=clean-ui`.
 
 ### Platform routes and snapshot
 

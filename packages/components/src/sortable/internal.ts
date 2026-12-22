@@ -1,4 +1,5 @@
-import type { SortableId } from './move'
+import type { SortableId, SortableMove } from './move'
+import type { DragOperation } from '../dnd/types'
 import type { SortableData, SortableScope } from './types'
 export function sortableKey(
   kind: SortableData['kind'],
@@ -10,20 +11,13 @@ export function sortableKey(
 }
 interface SortableInternal {
   elements: Map<SortableId, HTMLElement>
-  createItem: typeof import('./registrations').createSortableItem
+  resolve(operation: DragOperation<SortableData>): SortableMove | null
   registerFocus(id: SortableId, node: HTMLElement): () => void
   hasItem(id: SortableId): boolean
   hasContainer(id: SortableId): boolean
   accepts(item: SortableId, target: SortableData): boolean
 }
 
-/** Register a reader of an existing sortable scope without importing its engine. */
-export function createScopedSortableItem(
-  scope: SortableScope,
-  options: Parameters<SortableInternal['createItem']>[1],
-) {
-  return getSortableInternal(scope).createItem(scope, options)
-}
 const internals = new WeakMap<SortableScope, SortableInternal>()
 export function setSortableInternal(
   scope: SortableScope,

@@ -1,0 +1,61 @@
+.chart-examples {
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26em), 1fr));
+  gap: var(--ui-layout-inset);
+  min-inline-size: 0;
+}
+/* Panels in one row share the row tracks, so their charts line up. */
+.chart-example {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: var(--ui-gap);
+  min-inline-size: 0;
+  padding: var(--ui-layout-inset);
+  border: var(--ui-docked-container-border-width, var(--ui-border-width)) solid
+    var(--ui-border);
+  background: var(--ui-panel-surface, var(--ui-surface));
+}
+.chart-example-controls,
+.chart-example-body {
+  display: grid;
+  align-content: start;
+  gap: var(--ui-gap);
+  min-inline-size: 0;
+}
+/* Legends share one line when they fit. Actions take their own line. */
+.chart-example-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  align-content: start;
+  column-gap: var(--ui-layout-inset);
+}
+.chart-example-controls > .chart-example-actions {
+  flex-basis: 100%;
+}
+.chart-example[data-wide] {
+  grid-column: 1 / -1;
+}
+.chart-example-header > :is(h2, p) {
+  margin: 0;
+}
+.chart-example-header > h2 {
+  font: inherit;
+  font-weight: var(--ui-heading-weight);
+  text-transform: none;
+}
+.chart-example-header > p {
+  color: var(--ui-muted-text);
+}
+.chart-example-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-gap);
+}
+.chart-example [data-align='end'] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

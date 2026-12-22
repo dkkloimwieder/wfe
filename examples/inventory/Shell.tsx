@@ -1,119 +1,24 @@
-import { createEffect, createSignal, For, Show } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import { Button } from '@wfe/components/fields'
-import { Icon } from '@wfe/components/icon'
-import { InlineAlert } from '@wfe/components/display'
-import { FormGrid } from '@wfe/components/form-layout'
-import { DashboardPanel, DashboardShell } from '@wfe/components/dashboard'
-import type { DashboardNavigation } from '@wfe/components/dashboard'
-import { SidebarGroup } from '@wfe/components/sidebar-group'
-import { SidebarLink } from '@wfe/components/sidebar-link'
-import { ToastProvider } from '@wfe/components/toast'
+import { DropdownMenu } from '@wfe/components/dropdown-menu'
+import { DashboardPanel } from '@wfe/components/dashboard'
 import { DefaultAppearance } from '../shared/appearance/DefaultAppearance'
-import { schemeMode, schemes } from '../shared/appearance/appearance'
-import {
-  defaultPrimaryChoice,
-  defaults,
-  galleryThemeOptions,
-  layersForPreset,
-} from '../shared/appearance/galleryConfig'
-import {
-  AccountMenu,
-  AccountMenuChoices,
-} from '../shared/navigation/AccountMenu'
-import { createRecordNavigation } from '../shared/navigation/recordNavigation'
-import { WorkspaceBreadcrumbs } from '../shared/navigation/WorkspaceBreadcrumbs'
-import { useDemoAppearance } from '../shared/settings/demoAppearance'
-import { DemoSchemePicker } from '../shared/settings/DemoSchemePicker'
-import { DemoThemePicker } from '../shared/settings/DemoThemePicker'
+import { AccountMenuChoices } from '../shared/navigation/AccountMenu'
+import { Workspace } from '../shared/workspace/Workspace'
 import { ChunkBoundary, inventoryChunk } from './ChunkBoundary'
 import { navigationGroups, pages, parseRoute } from './routes'
-import type { Navigate, Route } from './routes'
 import { sessionKey, sessionValue } from './session'
+import { inventoryAccounts } from './fixtures'
 
-const inventoryApp = inventoryChunk('App.tsx', () => import('./App'))
+const inventoryApp = inventoryChunk({
+  file: 'App.tsx',
+  load: () => import('./App'),
+  exports: ['App'],
+})
 
-type InventoryNavigationProps = {
-  route: Route['type']
-  controls: DashboardNavigation
-  navigate: Navigate
-}
-
-function InventoryNavigation(props: InventoryNavigationProps) {
-  return (
-    <For each={navigationGroups}>
-      {(group) => <InventoryNavigationGroup {...props} group={group} />}
-    </For>
-  )
-}
-
-function InventoryNavigationGroup(
-  props: InventoryNavigationProps & {
-    group: (typeof navigationGroups)[number]
-  },
-) {
-  const [open, setOpen] = createSignal(true)
-  const active = () =>
-    props.route === 'record'
-      ? 'inventory'
-      : props.route === 'transaction'
-        ? 'transactions'
-        : props.route
-  return (
-    <SidebarGroup
-      label={props.group.label}
-      icon={<Icon name={props.group.icon} />}
-      active={props.group.pages.some(({ id }) => id === active())}
-      compact={props.controls.compact()}
-      open={open()}
-      onOpenChange={setOpen}
-      onExpand={() => setOpen(true)}
-    >
-      {(close) => (
-        <For each={props.group.pages}>
-          {(page) => {
-            let link: HTMLAnchorElement | undefined
-            const shellNode = () => link?.closest('.blocks-page')
-            return (
-              <SidebarLink
-                ref={(node) => {
-                  link = node
-                }}
-                href={page.href}
-                active={page.id === active()}
-                onSelect={() => props.navigate(page.href)}
-                closeGroup={close}
-                closeNavigation={props.controls.close}
-                scrollTarget={() =>
-                  shellNode()?.querySelector<HTMLElement>(
-                    ':scope > .ui-dashboard-main',
-                  )
-                }
-                focusTarget={() =>
-                  shellNode()?.querySelector<HTMLElement>(
-                    ':scope > .ui-dashboard-header h1',
-                  )
-                }
-              >
-                {page.label}
-              </SidebarLink>
-            )
-          }}
-        </For>
-      )}
-    </SidebarGroup>
-  )
-}
-
-const availableSchemes = schemes.filter(
-  (choice) => schemeMode(choice) !== 'monochrome',
-)
-const accounts = [
-  { id: 'operator', name: 'Morgan Lee', role: 'Warehouse operator' },
-  { id: 'restricted', name: 'Jamie Park', role: 'Restricted viewer' },
-] as const
-const accountChoices = accounts.map(({ id, name, role }) => ({
+const accountChoices = inventoryAccounts.map(({ id, label }) => ({
   value: id,
-  label: `${name} · ${role}`,
+  label,
 }))
 
 function signedInForTab() {
@@ -142,9 +47,9 @@ export function Shell() {
     <Show
       when={signedIn()}
       fallback={
-        <DefaultAppearance preset="clean">
+        <DefaultAppearance preset="clean-alt">
           <main class="inventory-sign-in">
-            <DashboardPanel title="Warehouse inventory" titleAs="h1">
+            <DashboardPanel title="WAMN Industries" titleAs="h1">
               <Button tone="accent" variant="filled" onClick={signIn}>
                 Sign in to demo
               </Button>
@@ -153,194 +58,74 @@ export function Shell() {
         </DefaultAppearance>
       }
     >
-      <Workspace focusHeading={focusHeading} />
+      <InventoryWorkspace focusHeading={focusHeading} />
     </Show>
   )
 }
 
-function Workspace(props: { focusHeading: boolean }) {
-  const appearance = useDemoAppearance('clean')
-  const [appearanceOpen, setAppearanceOpen] = createSignal(false)
-  const [collapsed, setCollapsed] = createSignal(false)
-  const [route, setRoute] = createSignal(parseRoute(location.pathname))
-  const [account, setAccount] = createSignal<(typeof accounts)[number]>(
-    accounts[0],
-  )
-  const canRead = () => account().id === 'operator'
-  const scheme = () => appearance.savedScheme() ?? 'system'
-  const mode = () => appearance.resolveMode(scheme())
-  const options = () => {
-    const preset = appearance.preset()
-    return galleryThemeOptions({
-      ...defaults,
-      preset,
-      primary: defaultPrimaryChoice(preset),
-      layers: layersForPreset(preset),
-    })
-  }
-  const title = () => {
-    const current = route()
-    if (current.type === 'record') return current.id
-    if (current.type === 'transaction') return `Transaction ${current.id}`
-    return (
-      pages.find(({ id }) => id === current.type)?.label ?? 'Page not found'
-    )
-  }
-  const fillContent = () =>
-    canRead() &&
-    (route().type === 'inventory' ||
-      route().type === 'transactions' ||
-      route().type === 'record' ||
-      route().type === 'transaction')
-  let heading: HTMLHeadingElement | undefined
-  const navigation = createRecordNavigation(() => {
-    setRoute(parseRoute(location.pathname))
-  })
-  createEffect(title, (value) => {
-    document.title = value === 'Inventory' ? value : `${value} | Inventory`
-  })
-  createEffect(
-    route,
-    () => {
-      heading?.focus({ preventScroll: true })
-      heading
-        ?.closest('.blocks-page')
-        ?.querySelector(':scope > .ui-dashboard-main')
-        ?.scrollTo({ top: 0 })
-    },
-    { defer: !props.focusHeading },
-  )
-
-  function navigate(path: string) {
-    if (path !== location.pathname) navigation.write(path, null)
-  }
-  const breadcrumbItems = () => {
-    const parent =
-      route().type === 'record'
-        ? pages[0]
-        : route().type === 'transaction'
-          ? pages[1]
-          : undefined
-    const items: { label: string; href?: string }[] = [
-      { label: 'Ridgeway Manufacturing' },
-      { label: 'Warehouse inventory' },
-    ]
-    if (parent) {
-      items.push({
-        label: parent.label,
-        href: canRead() ? parent.href : undefined,
-      })
-    }
-    return items
-  }
+function InventoryWorkspace(props: { focusHeading: boolean }) {
+  const [account, setAccount] = createSignal<
+    (typeof inventoryAccounts)[number]
+  >(inventoryAccounts[0])
   return (
-    <DefaultAppearance
-      class="gallery-shell"
-      preset={appearance.preset()}
-      mode={mode()}
-      options={options()}
+    <Workspace
+      id="inventory"
+      label="Inventory"
+      section="Warehouse inventory"
+      account={account()}
+      groups={navigationGroups}
+      focusHeading={props.focusHeading}
+      parseRoute={parseRoute}
+      describe={(route) => {
+        if (route.type === 'record')
+          return {
+            title: route.id,
+            parent: pages[0],
+            active: 'inventory',
+            fill: false,
+          }
+        if (route.type === 'transaction')
+          return {
+            title: `Transaction ${route.id}`,
+            parent: pages[1],
+            active: 'transactions',
+            fill: false,
+          }
+        return {
+          title:
+            pages.find(({ id }) => id === route.type)?.label ??
+            'Page not found',
+          active: route.type,
+          fill: route.type === 'inventory' || route.type === 'transactions',
+        }
+      }}
+      menu={
+        <>
+          <AccountMenuChoices
+            label="View as"
+            value={account().id}
+            choices={accountChoices}
+            onChange={(value) => {
+              const next = inventoryAccounts.find(({ id }) => id === value)
+              if (next) setAccount(next)
+            }}
+          />
+          <DropdownMenu.Separator />
+        </>
+      }
     >
-      <ToastProvider>
-        <div class="gallery-example-fill">
-          <DashboardShell
-            class="blocks-page inventory-shell"
-            header={
-              <WorkspaceBreadcrumbs
-                label="Inventory location"
-                items={breadcrumbItems()}
-                title={title()}
-                titleRef={(node) => {
-                  heading = node
-                }}
-                onNavigate={navigate}
-              />
-            }
-            headerActions={
-              <>
-                <Button
-                  aria-expanded={appearanceOpen() ? 'true' : 'false'}
-                  aria-controls="inventory-appearance"
-                  onClick={() => setAppearanceOpen(!appearanceOpen())}
-                >
-                  Appearance
-                </Button>
-                <AccountMenu name={account().name}>
-                  <AccountMenuChoices
-                    label="View as"
-                    value={account().id}
-                    choices={accountChoices}
-                    onChange={(value) => {
-                      const next = accounts.find(({ id }) => id === value)
-                      if (next) setAccount(next)
-                    }}
-                  />
-                </AccountMenu>
-              </>
-            }
-            scroll={fillContent() ? 'content' : 'main'}
-            mainPadding={fillContent() ? 'none' : undefined}
-            navigationLabel="Inventory navigation"
-            toggleLabel="Menu"
-            closeLabel="Close sidebar"
-            navigationCollapsed={collapsed()}
-            onNavigationCollapsedChange={setCollapsed}
-            mainLabel={title()}
-            navigation={(controls) => (
-              <Show when={canRead()}>
-                <InventoryNavigation
-                  route={route().type}
-                  controls={controls}
-                  navigate={navigate}
-                />
-              </Show>
-            )}
-          >
-            <Show when={appearanceOpen()}>
-              <section
-                id="inventory-appearance"
-                class="gallery-appearance"
-                aria-label="Appearance settings"
-              >
-                <DashboardPanel title="Display" titleAs="h2">
-                  <FormGrid columns={1}>
-                    <DemoThemePicker
-                      value={appearance.preset()}
-                      onChange={(value) => void appearance.savePreset(value)}
-                    />
-                    <Show when={appearance.failure()}>
-                      <InlineAlert announce="assertive" tone="error">
-                        {appearance.failure()}
-                      </InlineAlert>
-                    </Show>
-                    <DemoSchemePicker
-                      choices={availableSchemes}
-                      value={availableSchemes.find(
-                        (choice) => schemeMode(choice) === mode(),
-                      )!}
-                      system={scheme() === 'system'}
-                      onSystem={() => void appearance.saveScheme('system')}
-                      onChange={(value) => {
-                        const choice = schemeMode(value)
-                        if (choice === 'light' || choice === 'dark')
-                          void appearance.saveScheme(choice)
-                      }}
-                    />
-                  </FormGrid>
-                </DashboardPanel>
-              </section>
-            </Show>
-            <ChunkBoundary
-              source={inventoryApp}
-              label="inventory"
-              reloadOnRetry
-            >
-              {({ App }) => (
-                <App route={route()} canRead={canRead} navigate={navigate} />
-              )}
-            </ChunkBoundary>
-          </DashboardShell>
-        </div>
-      </ToastProvider>
-    </DefaultAppearance>
+      {({ route, canRead, navigate, pageRef }) => (
+        <ChunkBoundary source={inventoryApp} label="inventory" reloadOnRetry>
+          {({ App }) => (
+            <App
+              route={route()}
+              canRead={canRead}
+              navigate={navigate}
+              pageRef={pageRef}
+            />
+          )}
+        </ChunkBoundary>
+      )}
+    </Workspace>
   )
 }

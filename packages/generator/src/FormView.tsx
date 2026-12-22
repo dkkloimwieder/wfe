@@ -1,4 +1,5 @@
 import { isFormColumnCount, isFormSpan } from './guards'
+import { invalidInput } from './formValidation'
 import { RepeatedField, validateRepeatedDescription } from './repeatedField'
 import {
   checkboxField,
@@ -17,6 +18,7 @@ import {
 } from './fieldRenderers'
 import { resolveGeneratorMessages } from './messages'
 import type {
+  RowErrorMap,
   RuntimeRow,
   RuntimeRepeatedField,
   RuntimeRepeatedBinding,
@@ -44,18 +46,17 @@ import {
   untrack,
 } from 'solid-js'
 import { InlineAlert } from '@wfe/components/display'
-import { FormGrid, FieldGroup, FormActions } from '@wfe/components/form-layout'
+import {
+  FormGrid,
+  FieldGroup,
+  FormActions,
+  FormFieldColumns,
+} from '@wfe/components/form-layout'
 import { nativeEvents } from '@wfe/components/events'
 import type { Accessor, Component } from 'solid-js'
 import { isServer } from '@solidjs/web'
 import type { JSX } from '@solidjs/web'
-import type {
-  FormContract,
-  FormErrors,
-  FormScalar,
-  FormShape,
-  FormRowErrors,
-} from '@wfe/form'
+import type { FormContract, FormErrors, FormScalar, FormShape } from '@wfe/form'
 import type {
   CustomFieldProps,
   FormChoice,
@@ -135,7 +136,6 @@ type RuntimeBindings<T extends object & FormShape<T>> = {
   status?: Accessor<ViewStatus>
 }
 
-type RowErrorMap = Readonly<Record<string, FormRowErrors<RuntimeRow>>>
 const fieldPath = (key: string) => JSON.stringify(['field', key])
 const rowPath = (key: string, row: string, child: string) =>
   JSON.stringify(['row', key, row, child])
@@ -165,8 +165,10 @@ function firstInvalidControl(
   draft: HTMLInputElement | undefined,
 ) {
   const field = Array.from(
-    element.querySelectorAll<HTMLElement>('.ui-field[data-invalid]'),
-  ).find((node) => node.closest('form') === element)
+    element.querySelectorAll<HTMLElement>(
+      '.ui-field[data-invalid], [data-generator-field][aria-invalid="true"]',
+    ),
+  ).find((node) => node.closest('form') === element && outsideEntryRow(node))
   const control = Array.from(
     field?.querySelectorAll<HTMLElement>(
       'input, select, textarea, button, [tabindex]',
@@ -177,26 +179,21 @@ function firstInvalidControl(
       !node.matches(':disabled, [type="hidden"]') &&
       !node.closest('[aria-hidden="true"]'),
   )
-  if (!control || !draft) return control ?? draft
+  if (!control || !draft)
+    return (
+      control ??
+      draft ??
+      field ??
+      element.querySelector<HTMLElement>('[data-generator-form-error]')
+    )
   return control.compareDocumentPosition(draft) &
     Node.DOCUMENT_POSITION_PRECEDING
     ? draft
     : control
 }
 
-function invalidInput(element: HTMLFormElement | undefined) {
-  return Array.from(
-    element?.querySelectorAll<HTMLInputElement>(
-      'input[data-ui-invalid-input]',
-    ) ?? [],
-  ).find(
-    (input) =>
-      input.isConnected &&
-      !input.matches(':disabled') &&
-      !input.readOnly &&
-      input.form === element,
-  )
-}
+const outsideEntryRow = (element: Element) =>
+  !element.closest('[data-generator-entry-row]')
 
 function renderFormView<
   T extends object & FormShape<T>,
@@ -213,8 +210,9 @@ function renderFormView<
   const submitDisabled = () => form.pending || !!bindings().submitDisabled?.()
   const submitHidden = () => !!bindings().submitHidden?.()
   const identity = untrack(() => props.description.id)
-  const domId = `generated-form-${createUniqueId()}`
-  let regions = new Map<string, string | undefined>()
+  const generatedId = `generated-form-${createUniqueId()}`
+  const domId = untrack(() => props.id ?? generatedId)
+  let regions = new Map<string, string | number | undefined>()
   const description = createMemo(() => {
     const value = props.description
     requireValue(
@@ -228,9 +226,13 @@ function renderFormView<
     )
     const columns = value.layout?.columns ?? 1
     requireValue(isFormColumnCount(columns), 'unsupported form column count')
-    const groups = value.layout?.groups
-    const nextRegions = new Map<string, string | undefined>()
+    const { groups, fieldColumns } = value.layout ?? {}
+    const nextRegions = new Map<string, string | number | undefined>()
     if (groups !== undefined) {
+      requireValue(
+        fieldColumns === undefined,
+        'form groups and field columns cannot be combined',
+      )
       uniqueIds(
         groups.map((group) => group.id),
         'form group',
@@ -259,8 +261,26 @@ function renderFormView<
         )
         for (const key of group.fields) nextRegions.set(key, group.id)
       }
-    } else
+    } else {
       for (const field of value.fields) nextRegions.set(field.field, undefined)
+      if (fieldColumns !== undefined) {
+        requireValue(
+          Array.isArray(fieldColumns) &&
+            fieldColumns.length === 2 &&
+            fieldColumns.every(
+              (column) => Array.isArray(column) && column.length > 0,
+            ),
+          'form field columns require two nonempty lists of fields',
+        )
+        uniqueIds(fieldColumns.flat(), 'column field')
+        for (const [column, keys] of fieldColumns.entries()) {
+          for (const key of keys) {
+            requireValue(nextRegions.has(key), `unknown column field "${key}"`)
+            nextRegions.set(key, column)
+          }
+        }
+      }
+    }
     for (const field of value.fields) {
       // Validate all metadata before any custom component or repeated-row callback runs.
       const runtime = field as unknown as
@@ -271,18 +291,22 @@ function renderFormView<
           requireFieldRenderer(child, renderers[child.control])
       } else validateScalarDescription(runtime)
       requireFieldRenderer(runtime, renderers[runtime.control])
-      const groupId = nextRegions.get(field.field)
+      const region = nextRegions.get(field.field)
       const groupColumns =
-        groups === undefined
+        region === undefined
           ? columns
-          : (groups.find((group) => group.id === groupId)?.columns ?? 1)
+          : (groups?.find((group) => group.id === region)?.columns ?? 1)
+      requireValue(
+        typeof region !== 'number' || runtime.control !== 'repeat',
+        `field columns require scalar fields ("${field.field}")`,
+      )
       requireValue(
         isFormSpan(field.span, groupColumns),
         `unsupported span for field "${field.field}"`,
       )
       requireValue(
-        !regions.has(field.field) || regions.get(field.field) === groupId,
-        `remount the form view to move field "${field.field}" between groups`,
+        !regions.has(field.field) || regions.get(field.field) === region,
+        `remount the form view to move field "${field.field}" between groups or columns`,
       )
     }
     regions = nextRegions
@@ -362,7 +386,8 @@ function renderFormView<
     )
       return
     const target = event.target as Element | null
-    const field = target?.closest<HTMLElement>('[data-generator-field]')
+    if (!target || !outsideEntryRow(target)) return
+    const field = target.closest<HTMLElement>('[data-generator-field]')
     if (!field || field.closest('form') !== element || field.contains(next))
       return
     const key = field.dataset.generatorField!
@@ -413,6 +438,17 @@ function renderFormView<
     if (outcome.status === 'success') {
       setTouched(new Set<string>())
       setAttempted(false)
+    } else if (
+      element?.isConnected &&
+      (outcome.status === 'invalid' ||
+        outcome.status === 'rejected' ||
+        outcome.status === 'error')
+    ) {
+      flush()
+      firstInvalidControl(
+        element,
+        invalidInput(element, outsideEntryRow),
+      )?.focus()
     }
   }
   if (DEV && !isServer)
@@ -435,9 +471,9 @@ function renderFormView<
       event.preventDefault()
       if (!description().submit || submitDisabled() || submitHidden()) return
       setAttempted(true)
-      const draft = invalidInput(event.currentTarget)
+      flush()
+      const draft = invalidInput(event.currentTarget, outsideEntryRow)
       if (draft || hasValidationErrors(validation())) {
-        flush()
         firstInvalidControl(event.currentTarget, draft)?.focus()
         return
       }
@@ -534,11 +570,18 @@ function renderFormView<
         description().fields.map((field) => [field.field as string, field]),
       ),
   )
+  const ungroupedFields = createMemo(() => {
+    const { fields, layout } = description()
+    if (!layout?.fieldColumns) return fields
+    const columnKeys = new Set(layout.fieldColumns.flat())
+    return fields.filter((field) => !columnKeys.has(field.field))
+  })
   preserveReorderFocus(domId, () => {
     const current = description()
-    const keys =
-      current.layout?.groups?.flatMap((group) => group.fields) ??
-      current.fields.map((field) => field.field)
+    const keys = current.layout?.groups?.flatMap((group) => group.fields) ?? [
+      ...(current.layout?.fieldColumns?.flat() ?? []),
+      ...ungroupedFields().map((field) => field.field),
+    ]
     return keys.flatMap((key) => {
       const field = groupedFields().get(key)! as unknown as
         RuntimeScalarField | RuntimeRepeatedField
@@ -573,7 +616,7 @@ function renderFormView<
       disabled: submitDisabled,
       hidden: submitHidden,
       submit: true,
-      invalidInput: () => !!invalidInput(element),
+      invalidInput: () => Boolean(invalidInput(element, outsideEntryRow)),
       run: submit,
     })
     return (
@@ -591,39 +634,39 @@ function renderFormView<
       </Show>
     )
   }
-  return (
-    <form
-      data-ui=""
-      class="ui-form"
-      id={domId}
-      data-generator-view={description().id}
-      aria-label={
-        labelledBy() ? undefined : (description().title ?? description().id)
-      }
-      aria-labelledby={labelledBy()}
-      aria-busy={
-        form.pending || bindings().status?.().loading ? 'true' : 'false'
-      }
-      novalidate
-      ref={(node) => {
-        element = node
-        formEvents(node)
-      }}
-    >
+  const fields = () => (
+    <>
       <Show when={!labelledBy() && description().title}>
         <h2 data-ui-text="system">{description().title}</h2>
       </Show>
       <Show
         when={description().layout?.groups !== undefined}
         fallback={
-          <FormGrid columns={description().layout?.columns}>
-            <For each={description().fields} keyed={(field) => field.field}>
+          <FormGrid
+            columns={description().layout?.columns}
+            spacing={props.spacing}
+          >
+            <Show when={description().layout?.fieldColumns}>
+              {(columns) => (
+                <FormFieldColumns columns={columns()}>
+                  {(column: Accessor<readonly string[]>) => (
+                    <For each={column()}>
+                      {(key) => <FieldView field={groupedFields().get(key)!} />}
+                    </For>
+                  )}
+                </FormFieldColumns>
+              )}
+            </Show>
+            <For each={ungroupedFields()} keyed={(field) => field.field}>
               {(field) => <FieldView field={field()} />}
             </For>
           </FormGrid>
         }
       >
-        <FormGrid columns={description().layout?.columns}>
+        <FormGrid
+          columns={description().layout?.columns}
+          spacing={props.spacing}
+        >
           <For
             each={description().layout?.groups ?? []}
             keyed={(group) => group.id}
@@ -646,19 +689,66 @@ function renderFormView<
       </Show>
       <Show when={formError()}>
         {(error) => (
-          <InlineAlert announce="assertive" tone="error">
+          <InlineAlert
+            announce="assertive"
+            tone="error"
+            data-generator-form-error=""
+            tabindex={-1}
+          >
             {error()}
           </InlineAlert>
         )}
       </Show>
       <Show when={form.phase === 'error'}>
-        <InlineAlert announce="assertive" tone="error">
+        <InlineAlert
+          announce="assertive"
+          tone="error"
+          data-generator-form-error=""
+          tabindex={-1}
+        >
           {messages.formActionFailed}
         </InlineAlert>
       </Show>
       <StatusView messages={props.messages} status={bindings().status} />
-      <Show when={description().submit || description().actions?.length}>
+    </>
+  )
+  return (
+    <form
+      data-ui=""
+      class="ui-form"
+      id={domId}
+      data-generator-view={description().id}
+      data-form-panels={description().layout?.groups?.length ? '' : undefined}
+      data-form-spacing={props.spacing}
+      aria-label={
+        labelledBy()
+          ? undefined
+          : (props['aria-label'] ?? description().title ?? description().id)
+      }
+      aria-labelledby={labelledBy()}
+      aria-busy={
+        form.pending || bindings().status?.().loading ? 'true' : 'false'
+      }
+      novalidate
+      ref={(node) => {
+        element = node
+        formEvents(node)
+      }}
+    >
+      {fields()}
+      <Show
+        fallback={props.footer}
+        when={
+          props.footer === undefined &&
+          (description().submit || description().actions?.length)
+        }
+      >
         <FormActions>
+          <ActionsView
+            descriptions={description().actions ?? []}
+            bindings={bindings().actions}
+            register={agent?.action}
+          />
           <Show
             when={
               description().submit && (agent ? description().submit!.id : true)
@@ -667,11 +757,6 @@ function renderFormView<
           >
             {(_id) => <SubmitButton description={description().submit!} />}
           </Show>
-          <ActionsView
-            descriptions={description().actions ?? []}
-            bindings={bindings().actions}
-            register={agent?.action}
-          />
         </FormActions>
       </Show>
     </form>

@@ -47,7 +47,7 @@ The six private packages use Solid. Applications own records, routing, permissio
 | [Table selection](tables.md#table-selection)                 | Rectangular cell selection and copying. Row selection stores IDs for application actions.                             |
 | [Display formatting](tables.md#shared-value-formatting)      | Date, datetime, numeric, boolean, and short-hash formats preserve raw values.                                         |
 | [Virtual rows](../packages/components/src/virtual/README.md) | One shared engine renders the visible rows and a buffer.                                                              |
-| [Charts](charts.md#charts)                                   | Responsive SVG plots, layered and polar marks, data transforms, controlled legends, and tooltips.                     |
+| [Charts](charts.md#charts)                                   | Responsive SVG and Canvas plots, shared marks, legends, pinned popups and zoom.                                       |
 | [Diagrams](diagrams.md)                                      | Read-only workflow and relationship graphs with manual or automatic layout, pan, zoom, fit, and controlled selection. |
 | [Gantt](gantt.md)                                            | A controlled schedule with a row hierarchy, milestones, dependencies, and interval edits.                             |
 | [Drag and drop](drag-and-drop.md#drag-and-drop)              | Generic drag scopes, controlled sorting, feedback, previews, and Kanban presentation.                                 |
@@ -56,7 +56,7 @@ The six private packages use Solid. Applications own records, routing, permissio
 
 [Dashboard layout](layout.md#dashboard-layout) supplies panels, grids, navigation regions, and responsive drawers. ActivityList presents activity items. [EntryPanel](layout.md#entrypanel) centers a short form or entry screen.
 
-[Theme](theme.md#themes) selects Sketchy, Vanilla, Laser, or Clean. Shared styles define density, spacing, typography, surfaces, and focus. Import `@wfe/components/styles.css` once. Use the [icon catalog](buttons.md#icons) for selective imports.
+[Theme](theme.md#themes) selects Sketchy, Vanilla, Vanilla Alt, Laser, Clean, Clean Alt, or Clean UI. Shared styles define density, spacing, typography, surfaces, and focus. Import `@wfe/components/styles.css` once. Use the [icon catalog](buttons.md#icons) for selective imports.
 
 ## Examples
 

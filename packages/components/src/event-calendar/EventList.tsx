@@ -287,6 +287,7 @@ function WindowedEventList(props: {
       onKeyDown={(event) => {
         if (event.defaultPrevented) return
         const focused = event.target as HTMLElement
+        if (focused.closest('input, textarea, [contenteditable]')) return
         const editor = focused.closest('[data-calendar-editable]')
         if (event.key === 'Tab' && editor) {
           const controls = [...editor.querySelectorAll('button')]

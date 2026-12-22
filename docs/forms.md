@@ -444,7 +444,7 @@ The hydration cases also cover textarea, native choices, switches, Select, and C
 
 ## Form layout
 
-FormGrid, FieldGroup, and FormActions arrange fields and buttons.
+FormGrid, FieldGroup, and FormActions arrange fields and buttons. A framed FormSection includes its label and fields on one panel in every preset.
 
 ### Import
 
@@ -505,18 +505,22 @@ Native attributes, classes, refs, and owned event handlers remain available.
 #### Action rows
 
 `FormActions` renders a `div` with the shared `ui-form-actions` class.
-It wraps children with the shared gap and keeps buttons at their natural widths.
+It wraps children with the shared gap, aligns actions at the end, and keeps buttons at their natural widths.
+Use the optional `primary` button props for the filled primary action rendered after the secondary actions.
+`FormGrid` accepts the same primary action for its footer.
 Native attributes, classes, refs, and owned event handlers remain available.
-The application supplies the children, order, button types, and callbacks.
-The container does not submit a form or hide itself when empty.
+Applications supply action labels, button types and callbacks.
 
 ```tsx
 import { Button, FormActions } from '@wfe/components'
 
 export function RecordActions(props: { cancel: () => void }) {
   return (
-    <FormActions role="group" aria-label="Record actions">
-      <Button type="submit">Save</Button>
+    <FormActions
+      role="group"
+      aria-label="Record actions"
+      primary={{ type: 'submit', children: 'Save' }}
+    >
       <Button type="button" onClick={props.cancel}>
         Cancel
       </Button>

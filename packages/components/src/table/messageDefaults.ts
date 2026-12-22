@@ -7,6 +7,8 @@ export const controlsPaneMessages: Pick<
   | 'workspace'
   | 'controls'
   | 'closeControls'
+  | 'showControls'
+  | 'hideControls'
   | 'controlsPlacement'
   | 'controlsLeft'
   | 'controlsTop'
@@ -15,6 +17,8 @@ export const controlsPaneMessages: Pick<
   workspace: 'Table workspace',
   controls: 'Table controls',
   closeControls: 'Close table controls',
+  showControls: 'Show controls',
+  hideControls: 'Hide controls',
   controlsPlacement: 'Controls placement',
   controlsLeft: 'Left',
   controlsTop: 'Top',
@@ -302,6 +306,7 @@ export const cellSelectionMessages: Pick<
   | 'selection'
   | 'selectionHelp'
   | 'selectionKeyboardHelp'
+  | 'rangeEditHelp'
   | 'selectRows'
   | 'selectColumns'
   | 'selectAll'
@@ -314,6 +319,8 @@ export const cellSelectionMessages: Pick<
     'Drag cells or use Shift and arrow keys to extend the selection.',
   selectionKeyboardHelp:
     'Drag cells or use Shift with arrow keys. Shift Space selects rows. Control or Command Space selects columns. Copy uses the normal shortcut.',
+  rangeEditHelp:
+    'Press Enter or type to edit the focused cell. Enter saves and Escape cancels. Delete clears the selection. Cut and paste use the normal shortcuts.',
   selectRows: 'Select rows',
   selectColumns: 'Select columns',
   selectAll: 'Select all',

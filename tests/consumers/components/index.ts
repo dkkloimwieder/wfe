@@ -45,6 +45,7 @@ import type {
   Button,
   BUTTON_TONES,
   BUTTON_VARIANTS,
+  ButtonKind,
   ButtonLink,
   ButtonLinkProps,
   ButtonProps,
@@ -74,7 +75,13 @@ import type {
   CollapsibleProps,
   CollapsibleSection,
   CollapsibleSectionProps,
+  ColorFormat,
+  ColorGamut,
   ColorPicker,
+  ColorPickerDetails,
+  ColorPickerMessages,
+  ColorPickerPanel,
+  ColorPickerPanelProps,
   ColorPickerProps,
   ColumnDestination,
   columnMoveDestination,
@@ -221,8 +228,12 @@ import type {
   FormActionsProps,
   formatDisplayValue,
   FormColumns,
+  FormFieldColumns,
+  FormFieldColumnsProps,
   FormGrid,
   FormGridProps,
+  FormSection,
+  FormSectionProps,
   FormSpan,
   fromLegacyTableFilterValue,
   Gantt,
@@ -609,6 +620,7 @@ export type ExportedTypes = Assert<
     Button: typeof Button
     BUTTON_TONES: typeof BUTTON_TONES
     BUTTON_VARIANTS: typeof BUTTON_VARIANTS
+    ButtonKind: ButtonKind
     ButtonLink: typeof ButtonLink
     ButtonLinkProps: ButtonLinkProps
     ButtonProps: ButtonProps
@@ -638,7 +650,13 @@ export type ExportedTypes = Assert<
     CollapsibleProps: CollapsibleProps
     CollapsibleSection: typeof CollapsibleSection
     CollapsibleSectionProps: CollapsibleSectionProps
+    ColorFormat: ColorFormat
+    ColorGamut: ColorGamut
     ColorPicker: typeof ColorPicker
+    ColorPickerDetails: ColorPickerDetails
+    ColorPickerMessages: ColorPickerMessages
+    ColorPickerPanel: typeof ColorPickerPanel
+    ColorPickerPanelProps: ColorPickerPanelProps
     ColorPickerProps: ColorPickerProps
     ColumnDestination: ColumnDestination
     columnMoveDestination: typeof columnMoveDestination
@@ -787,8 +805,12 @@ export type ExportedTypes = Assert<
     FormActionsProps: FormActionsProps
     formatDisplayValue: typeof formatDisplayValue
     FormColumns: FormColumns
+    FormFieldColumns: typeof FormFieldColumns
+    FormFieldColumnsProps: FormFieldColumnsProps<unknown>
     FormGrid: typeof FormGrid
     FormGridProps: FormGridProps
+    FormSection: typeof FormSection
+    FormSectionProps: FormSectionProps
     FormSpan: FormSpan
     fromLegacyTableFilterValue: typeof fromLegacyTableFilterValue
     Gantt: typeof Gantt

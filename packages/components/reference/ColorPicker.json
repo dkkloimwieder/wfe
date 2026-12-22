@@ -1,15 +1,16 @@
 {
   "importPath": "@wfe/components",
   "purpose": "Choose a color.",
-  "members": ["ColorPicker"],
+  "members": ["ColorPicker", "ColorPickerPanel"],
   "example": "import { ColorPicker } from '@wfe/components'\n\nexport function Example() {\n  return (\n    <ColorPicker label=\"Accent\" value=\"#2255aa\" onValueChange={() => {}} />\n  )\n}",
   "gallery": "colors",
-  "state": ["data-disabled", "data-readonly", "data-invalid"],
+  "state": [
+    "data-disabled",
+    "data-readonly",
+    "data-invalid",
+    "data-out-of-gamut"
+  ],
   "actions": [
-    {
-      "name": "setValue",
-      "argument": "string",
-      "reports": "onValueChange"
-    }
+    { "name": "setValue", "argument": "string", "reports": "onValueChange" }
   ]
 }

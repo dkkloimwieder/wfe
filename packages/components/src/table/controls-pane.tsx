@@ -6,6 +6,7 @@ import { createContainerLayout } from '../internal/containerLayout'
 import type { TableMessages } from './messages'
 import { ownsFocus } from '../internal/ownedFocus'
 import { ResizeHandle } from '../components/Resizable'
+import { Tooltip } from '../components/Tooltip'
 import { Icon } from '../components/Icon'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import {
@@ -20,6 +21,7 @@ import {
   untrack,
 } from 'solid-js'
 import { Button, IconButton } from '../components/NativeFields'
+import { FormActions } from '../components/FormLayout'
 import type { TableControlsPlacement } from './tableViewState'
 import type { DisplayColumn, DisplayCell } from './DisplayTable'
 import type { TableFeature, TablePaneViewBinding } from './tableFeature'
@@ -55,6 +57,7 @@ export type ControlsPaneProps = {
   controlsHeader?: JSX.Element
   controlsRef?: (handle: TableControlsHandle) => void
   resultsHeader?: JSX.Element
+  resultsHeaderAction?: JSX.Element
   footer?: JSX.Element
   footerActions?: JSX.Element
   children: JSX.Element
@@ -62,8 +65,12 @@ export type ControlsPaneProps = {
   controlsLabel?: string
   toggleLabel?: string
   closeLabel?: string
+  /** Fill the available height when true, or fit the results when false. */
   fill?: boolean
-  toolbarLayout?: 'wrap'
+  /** Choose the workspace layout at mount. Form tables place commands below the results. */
+  layout?: 'workspace' | 'form'
+  /** Compatibility layout option. Workspace headers use one control row. */
+  toolbarLayout?: 'wrap' | 'nowrap'
   class?: ClassValue
   style?: JSX.CSSProperties
 }
@@ -74,6 +81,7 @@ export function ControlsPane(
     bindViews?: TablePaneViewBinding
   },
 ) {
+  const formLayout = untrack(() => props.layout === 'form')
   const messages = resolveTableMessageGroup(
     controlsPaneMessages,
     () => props.messages,
@@ -190,11 +198,12 @@ export function ControlsPane(
     if (enabled || !workspace) return
     const active = document.activeElement
     if (
-      ownsFocus(header, active) ||
+      ownsFocus(header ?? headerActions, active) ||
       (headerFocused && active === document.body)
     )
       workspace.focus({ preventScroll: true })
     if (header) panelObserver?.unobserve(header)
+    if (headerActions) panelObserver?.unobserve(headerActions)
     header = undefined
     headerActions = undefined
     headerFocused = false
@@ -287,7 +296,7 @@ export function ControlsPane(
   })
   const events = nativeEvents<HTMLElement>({
     focusin: (event) => {
-      headerFocused = ownsFocus(header, event.target as Node)
+      headerFocused = ownsFocus(header ?? headerActions, event.target as Node)
       footerFocused = ownsFocus(footerElement, event.target as Node)
       panelFocused = Boolean(
         panel?.contains(event.target as Node) ||
@@ -309,7 +318,8 @@ export function ControlsPane(
         !controlsOwnFocus(event.relatedTarget)
       ) {
         panelFocused = false
-        if (!ownsFocus(header, event.relatedTarget)) headerFocused = false
+        if (!ownsFocus(header ?? headerActions, event.relatedTarget))
+          headerFocused = false
         if (!ownsFocus(footerElement, event.relatedTarget))
           footerFocused = false
       }
@@ -378,6 +388,11 @@ export function ControlsPane(
         if (entries) layout.observe(entries)
         else layout.measure()
         setHeaderHeight(height)
+        if (header && headerActions) {
+          const width = box(headerActions)?.width
+          if (width !== undefined)
+            header.style.setProperty('--_ui-header-action-width', `${width}px`)
+        }
         if (
           props.controlsResizable === true &&
           !collapsed() &&
@@ -419,7 +434,7 @@ export function ControlsPane(
     // Set the drawer layout before the toolbar and results are first painted.
     if (observer) layout.initialize()
     else measure()
-    for (const node of [workspace, header, panel, results])
+    for (const node of [workspace, header, headerActions, panel, results])
       if (node) observer?.observe(node, { box: 'border-box' })
     props.controlsRef?.({ focus: focusControls })
     const doc = panel?.ownerDocument ?? document
@@ -480,12 +495,57 @@ export function ControlsPane(
     header = undefined
     footerElement = undefined
   })
+  function ToolbarActions() {
+    return (
+      <>
+        <Show when={controlsEnabled()} keyed>
+          {(_enabled) => (
+            <Tooltip>
+              <Tooltip.Trigger
+                as={IconButton}
+                class="table-controls-toggle"
+                ref={(node) => {
+                  toggle = node
+                }}
+                aria-controls={panelId}
+                aria-label={props.toggleLabel ?? messages.controls}
+                aria-expanded={
+                  (narrow() ? open() : !collapsed()) ? 'true' : 'false'
+                }
+                onClick={() => {
+                  if (views?.active()) changeCollapsed(!panelCollapsed())
+                  else if (narrow()) {
+                    if (open()) close()
+                    else setOpen(true)
+                  } else changeCollapsed(!collapsed())
+                }}
+              >
+                <Icon class="table-controls-icon" name="controls" />
+              </Tooltip.Trigger>
+              <Tooltip.Portal>
+                <Tooltip.Content>
+                  {panelCollapsed()
+                    ? messages.showControls
+                    : messages.hideControls}
+                </Tooltip.Content>
+              </Tooltip.Portal>
+            </Tooltip>
+          )}
+        </Show>
+        <Show when={props.controlsHeader} keyed>
+          {(actions) => actions}
+        </Show>
+      </>
+    )
+  }
   return (
     <section
       data-ui=""
       tabindex={-1}
       class={styledClasses('table-workspace', props.class)}
+      data-table-layout={formLayout ? 'form' : undefined}
       data-table-fill={props.fill ? '' : undefined}
+      data-table-fit-content={props.fill === false ? '' : undefined}
       data-toolbar-layout={props.toolbarLayout}
       style={{
         ...props.style,
@@ -514,7 +574,7 @@ export function ControlsPane(
         events,
       ]}
     >
-      <Show when={headerEnabled()} keyed>
+      <Show when={headerEnabled() && !formLayout} keyed>
         {(_enabled) => (
           <header
             class="table-workspace-header"
@@ -540,45 +600,16 @@ export function ControlsPane(
                   </div>
                 )}
               </Show>
+              {props.resultsHeaderAction}
             </div>
             <div
               class="table-workspace-header-actions"
               ref={(node) => {
                 headerActions = node
+                panelObserver?.observe(node, { box: 'border-box' })
               }}
             >
-              <Show when={controlsEnabled()} keyed>
-                {(_enabled) => (
-                  <IconButton
-                    class="table-controls-toggle"
-                    ref={(node) => {
-                      toggle = node
-                    }}
-                    title={
-                      (narrow() ? open() : !collapsed())
-                        ? 'HIDE CONTROLS'
-                        : 'SHOW CONTROLS'
-                    }
-                    aria-controls={panelId}
-                    aria-label={props.toggleLabel ?? messages.controls}
-                    aria-expanded={
-                      (narrow() ? open() : !collapsed()) ? 'true' : 'false'
-                    }
-                    onClick={() => {
-                      if (views?.active()) changeCollapsed(!panelCollapsed())
-                      else if (narrow()) {
-                        if (open()) close()
-                        else setOpen(true)
-                      } else changeCollapsed(!collapsed())
-                    }}
-                  >
-                    <Icon class="table-controls-icon" name="controls" />
-                  </IconButton>
-                )}
-              </Show>
-              <Show when={props.controlsHeader} keyed>
-                {(actions) => actions}
-              </Show>
+              <ToolbarActions />
             </div>
           </header>
         )}
@@ -631,8 +662,25 @@ export function ControlsPane(
           </>
         )}
       </Show>
+      {/* In a form, table actions sit above the table at the end edge. */}
+      <Show when={headerEnabled() && formLayout}>
+        <FormActions
+          align="end"
+          class="table-workspace-form-actions"
+          ref={(node) => {
+            headerActions = node
+          }}
+        >
+          <ToolbarActions />
+        </FormActions>
+      </Show>
       <div
-        class="table-workspace-results"
+        class={styledClasses(
+          'table-workspace-results',
+          formLayout && 'ui-form-repeat-surface',
+        )}
+        data-ui-section-decoration={formLayout ? 'neutral' : undefined}
+        data-ui-section-always={formLayout ? '' : undefined}
         ref={(node) => {
           results = node
         }}

@@ -388,7 +388,7 @@ export function ReadOnlyTable<T, M>(props: ReadOnlyTableProps<T, M>) {
           width={props.width}
           minWidth={props.minWidth}
           columnWidths={viewWidths()}
-          cellWrap={props.cellWrap}
+          cellWrap={props.cellWrap ?? 'ellipsis'}
           headerEnd={props.headerEnd}
           renderBody={props.renderBody}
           loadMore={loadMore()}

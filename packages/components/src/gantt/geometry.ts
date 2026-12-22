@@ -1,3 +1,6 @@
+import type { GanttTimeScale } from './timeScale'
+import { fromDate, toCalendarDate } from '@internationalized/date'
+import { scaleUtc } from 'd3-scale'
 import type {
   GanttDependency,
   GanttInterval,
@@ -78,11 +81,18 @@ export function ganttDateToX(
   date: Date,
   range: GanttRange,
   width: number,
+  scale?: GanttTimeScale,
 ): number {
   const [start, end] = times(range, false)
   positive(width, 'Gantt width')
   const value = date.getTime()
   if (!Number.isFinite(value)) throw new RangeError('Gantt date must be finite')
+  if (scale) {
+    const duration = scale.duration(range)
+    return duration
+      ? ((scale.project(value) - scale.project(start)) / duration) * width
+      : 0
+  }
   return ((value - start) / (end - start)) * width
 }
 
@@ -90,14 +100,120 @@ export function ganttXToDate(
   x: number,
   range: GanttRange,
   width: number,
+  scale?: GanttTimeScale,
 ): Date {
   const [start, end] = times(range, false)
   positive(width, 'Gantt width')
   if (!Number.isFinite(x)) throw new RangeError('Gantt position must be finite')
-  const date = new Date(start + (x / width) * (end - start))
+  const date = new Date(
+    scale
+      ? scale.restore(
+          scale.project(start) + (x / width) * scale.duration(range),
+          x === width,
+        )
+      : start + (x / width) * (end - start),
+  )
   if (!Number.isFinite(date.getTime()))
     throw new RangeError('Gantt date must be finite')
   return date
+}
+
+/** Regular elapsed-time ticks shared by the schedule and instant-card axes. */
+export function ganttTimeTicks(
+  range: GanttRange,
+  count: number,
+  timeZone: string,
+): Date[] {
+  const [start, end] = times(range, false)
+  // Align regular elapsed ticks to the display zone at the start of the range.
+  const offset = fromDate(range.start, timeZone).offset
+  // The schedule labels have minute precision even at the closest zoom.
+  const minuteCount = Math.max(1, Math.floor((end - start) / 60000))
+  return scaleUtc()
+    .domain([new Date(start + offset), new Date(end + offset)])
+    .ticks(Math.min(count, minuteCount))
+    .map((date) => new Date(date.getTime() - offset))
+    .filter((date) => date.getTime() < end)
+}
+
+/** Anchor the local date at the first visible instant of each day. */
+export function visibleTimeTicks(
+  range: GanttRange,
+  count: number,
+  zone: string,
+  scale: GanttTimeScale,
+) {
+  const duration = scale.duration(range)
+  const ticks: {
+    date: Date
+    fraction: number
+    grid: number
+    dayStart: boolean
+  }[] = []
+  let lastDay = ''
+  for (const span of scale.visible(range)) {
+    const allotted = (scale.duration(span) / duration) * count
+    const dates = ganttTimeTicks(span, Math.max(1, Math.round(allotted)), zone)
+    const candidates = new Set([+span.start, ...dates.map(Number)])
+    // A continuous stretch can include midnight between two regular ticks.
+    if (scale.duration(span) <= count * 86400000) {
+      let day = toCalendarDate(fromDate(span.start, zone)).add({ days: 1 })
+      while (+day.toDate(zone) < +span.end) {
+        candidates.add(+day.toDate(zone))
+        day = day.add({ days: 1 })
+      }
+    }
+    for (const time of [...candidates].sort((a, b) => a - b)) {
+      const date = new Date(time)
+      const day = toCalendarDate(fromDate(date, zone)).toString()
+      const dayStart = day !== lastDay
+      lastDay = day
+      const fraction = ganttDateToX(date, range, 1, scale)
+      // Preserve dates in preference to intervening hour labels.
+      const previous = ticks.at(-1)
+      if (previous && (fraction - previous.fraction) * (count + 1) < 1) {
+        if (!dayStart || previous.dayStart) continue
+        ticks.pop()
+      }
+      ticks.push({ date, fraction, grid: fraction, dayStart })
+    }
+  }
+  return ticks
+}
+
+/** Geometry for instant cards. Sequential columns preserve distinct instants. */
+export function ganttCardScale(
+  intervals: readonly GanttInterval[],
+  range: GanttRange,
+  viewportWidth: number,
+  cardWidth: number,
+  inset: number,
+  scale: 'sequential' | 'actual',
+) {
+  const sequential = scale === 'sequential'
+  const dates = [
+    ...new Set(intervals.map((interval) => interval.start.getTime())),
+  ].sort((a, b) => a - b)
+  const indices = new Map(dates.map((date, index) => [date, index]))
+  const columnMinimum = cardWidth + 2 * inset
+  const width = Math.max(
+    viewportWidth,
+    columnMinimum * (sequential ? Math.max(1, dates.length) : 2),
+  )
+  const columnWidth = width / Math.max(1, dates.length)
+  const timeWidth = Math.max(1, width - columnMinimum)
+  const x = (date: Date) =>
+    sequential
+      ? ((indices.get(date.getTime()) ?? 0) + 0.5) * columnWidth - cardWidth / 2
+      : inset + ganttDateToX(date, range, timeWidth)
+  const ticks = sequential
+    ? dates.map((time, index) => ({
+        date: new Date(time),
+        fraction: ((index + 0.5) * columnWidth) / width,
+        grid: (index * columnWidth) / width,
+      }))
+    : []
+  return { width, cardWidth, inset, x, ticks }
 }
 
 export interface GanttIntervalGeometry {
@@ -112,6 +228,7 @@ export function ganttIntervalGeometry(
   interval: GanttRange,
   range: GanttRange,
   width: number,
+  scale?: GanttTimeScale,
 ): GanttIntervalGeometry | null {
   const [start, end] = times(interval)
   const [low, high] = times(range, false)
@@ -119,6 +236,22 @@ export function ganttIntervalGeometry(
   const milestone = start === end
   if (milestone ? start < low || start >= high : end <= low || start >= high)
     return null
+  if (scale) {
+    const left = scale.project(Math.max(start, low))
+    const right = scale.project(Math.min(end, high))
+    if (
+      !scale.duration(range) ||
+      (milestone ? scale.restore(left) !== start : right <= left)
+    )
+      return null
+    return {
+      x: ((left - scale.project(low)) / scale.duration(range)) * width,
+      width: ((right - left) / scale.duration(range)) * width,
+      milestone,
+      clippedStart: start < low,
+      clippedEnd: end > high,
+    }
+  }
   return {
     x: ((Math.max(start, low) - low) / (high - low)) * width,
     width:
@@ -472,6 +605,8 @@ export function ganttDependencyPath(
   rowHeight: number,
   viewport: GanttViewport,
   intervalCenters?: ReadonlyMap<string, number>,
+  cards?: { x: (date: Date) => number; cardWidth: number },
+  scale?: GanttTimeScale,
 ): string | null {
   times(range, false)
   positive(width, 'Gantt width')
@@ -487,15 +622,26 @@ export function ganttDependencyPath(
   const source = intervals.byId.get(dependency.from)
   const target = intervals.byId.get(dependency.to)
   if (!source || !target) return null
+  if (
+    scale &&
+    (!scale.duration(range) ||
+      (source.start < source.end && !scale.duration(source)) ||
+      (target.start < target.end && !scale.duration(target)))
+  )
+    return null
   const sourceRow = rowIndices.get(source.rowId)
   const targetRow = rowIndices.get(target.rowId)
   if (sourceRow === undefined || targetRow === undefined) return null
   const a = {
-    x: ganttDateToX(source.end, range, width),
+    x: cards
+      ? cards.x(source.start) + cards.cardWidth
+      : ganttDateToX(source.end, range, width, scale),
     y: intervalCenters?.get(source.id) ?? (sourceRow + 0.5) * rowHeight,
   }
   const b = {
-    x: ganttDateToX(target.start, range, width),
+    x: cards
+      ? cards.x(target.start)
+      : ganttDateToX(target.start, range, width, scale),
     y: intervalCenters?.get(target.id) ?? (targetRow + 0.5) * rowHeight,
   }
   const middle = (a.x + b.x) / 2
@@ -516,12 +662,16 @@ export function ganttDependencyPath(
           b,
         ]
   const parts: string[] = []
+  let last: { x: number; y: number } | undefined
   for (let i = 1; i < points.length; i++) {
     const segment = clipSegment(points[i - 1]!, points[i]!, viewport)
-    if (segment)
-      parts.push(
-        `M${segment[0].x},${segment[0].y}L${segment[1].x},${segment[1].y}`,
-      )
+    if (segment) {
+      const [start, end] = segment
+      if (!cards || !last || last.x !== start.x || last.y !== start.y)
+        parts.push(`M${start.x},${start.y}`)
+      parts.push(`L${end.x},${end.y}`)
+      last = end
+    }
   }
   return parts.length ? parts.join(' ') : null
 }
@@ -534,10 +684,11 @@ export interface GanttPackedInterval {
 /** Stable chronological packing. Each item occupies the first available ending lane. */
 export function packGanttIntervals(
   intervals: readonly GanttInterval[],
+  span: (interval: GanttInterval) => readonly [number, number] = times,
 ): GanttPackedInterval[] {
   const ordered = intervals.map((interval) => ({
     interval,
-    times: times(interval),
+    times: span(interval),
   }))
   ordered.sort(
     (a, b) =>

@@ -19,7 +19,7 @@ export function FilterSelect(
       <label for={id} class="ui-label">
         {props.label}
       </label>
-      <SelectField {...props} id={id} />
+      <SelectField {...props} id={id} placeholder="Any" />
     </div>
   )
 }

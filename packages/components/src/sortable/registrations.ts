@@ -3,8 +3,6 @@ import {
   createDraggableRegistration,
   createDroppableRegistration,
 } from '../dnd/registrations'
-import { defaultCollisionDetection } from '../vendor/dnd-kit/collision/src/index'
-import type { CollisionDetector } from '../vendor/dnd-kit/abstract/src/core/index'
 import { getSortableInternal, sortableKey } from './internal'
 import type {
   SortableContainerOptions,
@@ -13,20 +11,6 @@ import type {
   SortableScope,
 } from './types'
 import type { DroppableRegistration } from '../dnd'
-
-// Preserve pointer-over-shape preference before preferring an item within its list.
-// Absolute item priorities would let a wide card overlapping the neighboring list
-// defeat the container actually under the pointer.
-const itemCollision: CollisionDetector = (input) => {
-  const collision = defaultCollisionDetection(input)
-  return collision
-    ? { ...collision, priority: collision.priority * 2 + 1 }
-    : null
-}
-const containerCollision: CollisionDetector = (input) => {
-  const collision = defaultCollisionDetection(input)
-  return collision ? { ...collision, priority: collision.priority * 2 } : null
-}
 
 export function createSortableItem(
   scope: SortableScope,
@@ -70,8 +54,15 @@ export function createSortableItemRegistration(
     { allowPointer },
   )
   const target = createSortableTarget(scope, options)
-  const [element, setElement] = createSignal<HTMLElement>()
-  const [handle, setHandle] = createSignal<HTMLElement>()
+  const [element, setElement] = createSignal<HTMLElement | undefined>(
+    undefined,
+    {
+      ownedWrite: true,
+    },
+  )
+  const [handle, setHandle] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  })
   createEffect(
     () => ({ id: options.id, node: handle() ?? element() }),
     ({ id, node }) => (node ? internal.registerFocus(id, node) : undefined),
@@ -122,9 +113,14 @@ export function createSortableTarget(
         item.data.kind === 'item' &&
         internal.accepts(item.data.id, { kind: 'item', id: options.id }),
     },
-    itemCollision,
+    'item',
   )
-  const [element, setElement] = createSignal<HTMLElement>()
+  const [element, setElement] = createSignal<HTMLElement | undefined>(
+    undefined,
+    {
+      ownedWrite: true,
+    },
+  )
   createEffect(
     () => ({ id: options.id, element: element() }),
     ({ id, element: node }) => {
@@ -169,6 +165,6 @@ export function createSortableContainer(
         item.data.kind === 'item' &&
         internal.accepts(item.data.id, { kind: 'container', id: options.id }),
     },
-    containerCollision,
+    'container',
   )
 }

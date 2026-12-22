@@ -1,4 +1,5 @@
-import { createSignal, For, Show, untrack } from 'solid-js'
+import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
+import type { SummaryListItem } from '@wfe/components'
 import type { JSX } from '@solidjs/web'
 import {
   AlertDialog,
@@ -12,6 +13,9 @@ import {
   FieldError,
   FormActions,
   FormGrid,
+  FormFieldColumns,
+  FormSection,
+  SummaryList,
   Icon,
   IconButton,
   Input,
@@ -65,6 +69,7 @@ export function ChoiceMenu(props: {
   return (
     <DropdownMenu>
       <DropdownMenu.Trigger
+        kind={showsValue() && props.variant === 'ghost' ? 'embedded' : 'text'}
         class={showsValue() ? 'record-value-trigger' : undefined}
         aria-label={props.label}
         aria-description={
@@ -82,17 +87,32 @@ export function ChoiceMenu(props: {
         </Show>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content>
-          <For each={props.choices}>
-            {({ value, label }) => (
-              <DropdownMenu.Item
-                disabled={props.value === value}
-                onSelect={() => props.onChange(value)}
-              >
-                {label}
-              </DropdownMenu.Item>
-            )}
-          </For>
+        <DropdownMenu.Content data-ui-text="value">
+          <Show
+            when={showsValue()}
+            fallback={
+              <For each={props.choices}>
+                {({ value, label }) => (
+                  <DropdownMenu.Item onSelect={() => props.onChange(value)}>
+                    {label}
+                  </DropdownMenu.Item>
+                )}
+              </For>
+            }
+          >
+            <DropdownMenu.RadioGroup
+              value={props.value ?? ''}
+              onChange={props.onChange}
+            >
+              <For each={props.choices}>
+                {({ value, label }) => (
+                  <DropdownMenu.RadioItem value={value}>
+                    {label}
+                  </DropdownMenu.RadioItem>
+                )}
+              </For>
+            </DropdownMenu.RadioGroup>
+          </Show>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu>
@@ -119,9 +139,12 @@ export function PropertyPicker(props: {
           setMessage(result.ok ? '' : result.message)
         }}
       >
-        {props.display ??
-          props.choices.find(({ value }) => value === props.value)?.label ??
-          'None'}
+        {props.display ?? (
+          <span class="ui-truncate">
+            {props.choices.find(({ value }) => value === props.value)?.label ??
+              'None'}
+          </span>
+        )}
       </ChoiceMenu>
       <Refusal message={message()} />
     </>
@@ -129,7 +152,11 @@ export function PropertyPicker(props: {
 }
 
 export function RecordLayout(props: { children: JSX.Element }) {
-  return <article class="record-layout">{props.children}</article>
+  return (
+    <article class="record-layout" data-form-panels="">
+      {props.children}
+    </article>
+  )
 }
 
 export function IssueRecordLayout(props: {
@@ -138,7 +165,7 @@ export function IssueRecordLayout(props: {
   children: JSX.Element
 }) {
   return (
-    <article class="record-layout record-issue">
+    <article class="record-layout record-issue" data-form-panels="">
       {props.header}
       <div class="record-issue-regions">
         <RecordProperties>{props.properties}</RecordProperties>
@@ -155,10 +182,10 @@ export function RecordHeader(props: {
 }) {
   return (
     <header class="record-header">
-      <div>
-        <div class="record-number">{props.number}</div>
-        {props.title}
+      <div class="record-number" data-ui-text="system">
+        {props.number}
       </div>
+      {props.title}
       {props.children}
     </header>
   )
@@ -291,11 +318,49 @@ export function RecordRow(props: {
   )
 }
 
+export function RecordSection(props: {
+  label: string
+  action?: JSX.Element
+  level?: 3 | 4
+  class?: string
+  children: JSX.Element
+}) {
+  return (
+    <FormSection
+      as="section"
+      framed
+      label={props.label}
+      class={props.class}
+      headingLevel={props.level ?? 3}
+      headerAction={props.action}
+    >
+      {props.children}
+    </FormSection>
+  )
+}
+
 export function RecordProperties(props: { children: JSX.Element }) {
   return (
-    <section class="record-properties" aria-label="Properties">
+    <RecordSection label="Properties" class="record-properties">
       {props.children}
-    </section>
+    </RecordSection>
+  )
+}
+
+export function RecordPropertyColumns(props: {
+  items: readonly SummaryListItem[]
+}) {
+  const columns = createMemo(() => {
+    const items = props.items
+    const middle = Math.ceil(items.length / 2)
+    return [items.slice(0, middle), items.slice(middle)] as const
+  })
+  return (
+    <FormFieldColumns columns={columns()}>
+      {(column: () => readonly SummaryListItem[]) => (
+        <SummaryList framedValues items={column()} />
+      )}
+    </FormFieldColumns>
   )
 }
 
@@ -308,13 +373,14 @@ export function TextProperty(props: {
   return (
     <Popover open={open()} onOpenChange={setOpen}>
       <Popover.Trigger
+        kind="embedded"
         class="record-value-trigger"
         variant="ghost"
         aria-label={props.label}
         aria-description={props.value || 'Not set'}
         data-ui-text="value"
       >
-        {props.value || 'Not set'}
+        <span class="ui-truncate">{props.value || 'Not set'}</span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content onOpenAutoFocus={(event) => event.preventDefault()}>
@@ -391,15 +457,15 @@ function TextDraft(props: {
         images?.save?.()
         props.onClose()
       }}
+      primary={{
+        type: 'submit',
+        disabled: !valid(),
+        children: `Save ${props.label.toLowerCase()}`,
+      }}
       footer={
-        <>
-          <Button type="submit" tone="primary" disabled={!valid()}>
-            Save {props.label.toLowerCase()}
-          </Button>
-          <Button type="button" onClick={props.onClose}>
-            Cancel
-          </Button>
-        </>
+        <Button type="button" onClick={props.onClose}>
+          Cancel
+        </Button>
       }
     >
       <Show
@@ -468,63 +534,64 @@ export function InlineText(props: {
       onClick={startEditing}
     />
   )
-  return (
-    <div
-      class="record-editable"
-      role={props.title ? undefined : 'region'}
-      aria-label={props.title ? undefined : props.label}
-    >
-      <Show when={!props.title}>
-        <div class="record-section-heading">
-          <h3>{props.label}</h3>
-          <Show when={!editing()}>{pencil()}</Show>
-        </div>
-      </Show>
-      <Show
-        when={editing()}
-        fallback={
-          <div
-            class="record-text"
-            onClick={(event) => {
-              if (
-                event.target instanceof Element &&
-                !event.target.closest(
-                  'a, button, input, label, [role="button"]',
-                ) &&
-                !window.getSelection()?.toString()
-              )
-                startEditing()
-            }}
+  const content = () => (
+    <Show
+      when={editing()}
+      fallback={
+        <div
+          class="record-text"
+          onClick={(event) => {
+            if (
+              event.target instanceof Element &&
+              !event.target.closest(
+                'a, button, input, label, [role="button"]',
+              ) &&
+              !window.getSelection()?.toString()
+            )
+              startEditing()
+          }}
+        >
+          <Show
+            when={props.title}
+            fallback={
+              <Show when={props.value}>
+                <Markdown value={props.value} imageSource={props.imageSource} />
+              </Show>
+            }
           >
-            <Show
-              when={props.title}
-              fallback={
-                <Show when={props.value}>
-                  <Markdown
-                    value={props.value}
-                    imageSource={props.imageSource}
-                  />
-                </Show>
-              }
-            >
-              <div class="record-section-heading">
-                <h2>{props.value}</h2>
-                {pencil()}
-              </div>
-            </Show>
-          </div>
-        }
-      >
-        <TextDraft
+            <div class="example-actions">
+              <h2>{props.value}</h2>
+              {pencil()}
+            </div>
+          </Show>
+        </div>
+      }
+    >
+      <TextDraft
+        label={props.label}
+        value={props.value}
+        markdown={props.markdown}
+        images={props.draftImages}
+        onSave={props.save}
+        onClose={() => setEditing(false)}
+      />
+    </Show>
+  )
+  return (
+    <Show
+      when={props.title}
+      fallback={
+        <RecordSection
+          class="record-editable"
           label={props.label}
-          value={props.value}
-          markdown={props.markdown}
-          images={props.draftImages}
-          onSave={props.save}
-          onClose={() => setEditing(false)}
-        />
-      </Show>
-    </div>
+          action={<Show when={!editing()}>{pencil()}</Show>}
+        >
+          {content()}
+        </RecordSection>
+      }
+    >
+      <div class="record-editable">{content()}</div>
+    </Show>
   )
 }
 
@@ -747,13 +814,13 @@ export function CreateDialog(props: {
             queueMicrotask(() => titleInput?.focus())
           } else props.onCreated(result.id)
         }}
+        primary={{
+          type: 'submit',
+          disabled: !valid(),
+          children: props.submitLabel,
+        }}
         footer={
-          <>
-            <Button type="submit" tone="primary" disabled={!valid()}>
-              {props.submitLabel}
-            </Button>
-            <Dialog.CloseButton aria-label="Cancel">Cancel</Dialog.CloseButton>
-          </>
+          <Dialog.CloseButton aria-label="Cancel">Cancel</Dialog.CloseButton>
         }
       >
         <Field required invalid={Boolean(titleError())}>
@@ -788,10 +855,12 @@ export function CreateDialog(props: {
                   onChange={chip.run}
                   variant="ghost"
                 >
-                  {
-                    chip.choices.find(({ value }) => value === chip.value)
-                      ?.label
-                  }
+                  <span class="ui-truncate">
+                    {
+                      chip.choices.find(({ value }) => value === chip.value)
+                        ?.label
+                    }
+                  </span>
                 </ChoiceMenu>
               )}
             </For>
@@ -802,7 +871,9 @@ export function CreateDialog(props: {
           checked={more()}
           onCheckedChange={setMore}
         />
-        <p role="status">{notice()}</p>
+        <p role="status" class="sr-only">
+          {notice()}
+        </p>
         <Refusal message={message()} />
       </FormGrid>
     )

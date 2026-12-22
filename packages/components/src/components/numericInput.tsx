@@ -132,6 +132,7 @@ export function createNumericInput<
     },
   )
   createNativeFormResetListener(inputRef, () => {
+    setTouched(false)
     setEdit({ text: options.draftText(options.accepted()), visible: false })
   })
   const disabled = () => props.disabled ?? field?.disabled()
@@ -139,10 +140,12 @@ export function createNumericInput<
   const locked = () => disabled() || readonly() || input()?.matches(':disabled')
   const dir = () => props.dir ?? options.direction()
   const errorId = `${options.errorIdPrefix}-${createUniqueId()}`
+  const [touched, setTouched] = createSignal(false)
   const issue = createMemo(() => {
     const text = draft()
     return options.validate(text, options.parse(text))
   })
+  const visibleIssue = () => issue() && (touched() || Boolean(draft().trim()))
   const message = () => {
     const current = issue()
     return current === undefined ? '' : options.message(current)
@@ -223,14 +226,14 @@ export function createNumericInput<
       return issue() ? '' : undefined
     },
     get invalid() {
-      return Boolean(issue()) || (props.invalid ?? field?.invalid())
+      return Boolean(visibleIssue()) || (props.invalid ?? field?.invalid())
     },
     get 'aria-invalid'() {
-      return issue() ? 'true' : props['aria-invalid']
+      return visibleIssue() ? 'true' : props['aria-invalid']
     },
     get 'aria-describedby'() {
       return (
-        [props['aria-describedby'], issue() ? errorId : undefined]
+        [props['aria-describedby'], visibleIssue() ? errorId : undefined]
           .filter(Boolean)
           .join(' ') || undefined
       )
@@ -239,6 +242,9 @@ export function createNumericInput<
       return [props.ref, setInputRef]
     },
     onValueChange: change,
+    onInvalid() {
+      setTouched(true)
+    },
     onFocus(event) {
       if (
         !callHandler(
@@ -250,6 +256,7 @@ export function createNumericInput<
         setEdit((previous) => ({ ...previous, visible: true }))
     },
     onBlur(event) {
+      setTouched(true)
       options.stopAction?.()
       if (
         callHandler(
@@ -316,7 +323,7 @@ export function createNumericInput<
           data-slot={`${options.slot}-error`}
           id={errorId}
           class="ui-field-error"
-          hidden={!issue()}
+          hidden={!visibleIssue()}
         >
           {message()}
         </span>

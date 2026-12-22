@@ -1,5 +1,3 @@
-import { FinancialCharts } from '../shared/charts/Financial'
-import { Statistics } from '../shared/charts/Statistics'
 import { ChartDescriptions } from '../shared/charts/DescriptionExample'
 import { Theme } from '@wfe/components/theme'
 import { createMemo, createSignal, Show, untrack } from 'solid-js'
@@ -7,6 +5,7 @@ import { Button, Input, Card, EmptyState, InlineAlert } from '@wfe/components'
 import {
   Chart,
   ChartLegend,
+  chartColors,
   scaleUtc,
   defineChart,
   lineY,
@@ -33,9 +32,30 @@ import type { SurfaceLayers } from '../shared/appearance/appearance'
 import '@wfe/components/styles.css'
 import '../shared/appearance/style.css'
 import './style.css'
-import { ChartGrammar } from '../shared/charts/Grammar'
-import { FocusContext } from '../shared/charts/FocusContext'
-import { TimeSeries } from '../shared/charts/TimeSeries'
+import { EngineFixture } from './EngineFixture'
+import { BarCharts } from '../shared/charts/BarCharts'
+import { LineCharts } from '../shared/charts/LineCharts'
+import { PartCharts } from '../shared/charts/PartCharts'
+import { DistributionCharts } from '../shared/charts/DistributionCharts'
+import { RelationCharts } from '../shared/charts/RelationCharts'
+import { PolarCharts } from '../shared/charts/PolarCharts'
+import { FlowCharts } from '../shared/charts/FlowCharts'
+import { MapCharts } from '../shared/charts/MapCharts'
+import { LargeData } from '../shared/charts/LargeData'
+import { ChartExample, ChartExamples } from '../shared/charts/ChartExample'
+
+const examples = {
+  bars: BarCharts,
+  lines: LineCharts,
+  parts: PartCharts,
+  distribution: DistributionCharts,
+  relation: RelationCharts,
+  radial: PolarCharts,
+  flow: FlowCharts,
+  maps: MapCharts,
+  'large-data': LargeData,
+  descriptions: ChartDescriptions,
+}
 
 type Row = { id: string; x: number; y: number }
 type Context = Parameters<
@@ -46,6 +66,7 @@ export function App(props: {
   ready?: (api: ChartFixture) => void
   standalone?: boolean
   hidden?: boolean
+  example?: string
 }) {
   if (untrack(() => props.standalone))
     return (
@@ -63,6 +84,17 @@ export function App(props: {
         />
       </div>
     )
+  const Example = untrack(() =>
+    props.example && Object.hasOwn(examples, props.example)
+      ? examples[props.example as keyof typeof examples]
+      : undefined,
+  )
+  if (Example)
+    return (
+      <Theme class="chart-preview">
+        <Example />
+      </Theme>
+    )
   const [scheme, setScheme] = createSignal(schemes[1]!)
   const [primary, setPrimary] = createSignal(primaryColors[1]!)
   const [layers, setLayers] = createSignal<SurfaceLayers>(defaultLayers)
@@ -75,14 +107,14 @@ export function App(props: {
         id: 'requests',
         label: 'Requests',
         lineStyle: 'solid' as const,
-        color: 'var(--ui-primary)',
+        color: chartColors.series(1),
         visible: series().requests,
       },
       {
         id: 'capacity',
         label: 'Capacity',
         lineStyle: 'dashed' as const,
-        color: 'var(--ui-primary)',
+        color: chartColors.series(2),
         visible: series().capacity,
       },
     ]
@@ -106,7 +138,14 @@ export function App(props: {
                 { id: 'b', x: 1, y: 4 },
                 { id: 'c', x: 2, y: 1 + revision() },
               ],
-          { id: 'requests', x: 'x', y: 'y', key: 'id', points: true },
+          {
+            id: 'requests',
+            x: 'x',
+            y: 'y',
+            key: 'id',
+            z: () => 'requests',
+            points: true,
+          },
         ),
         lineY(
           empty() || !series().capacity
@@ -121,11 +160,14 @@ export function App(props: {
             x: 'x',
             y: 'y',
             key: 'id',
+            z: () => 'capacity',
             strokeDasharray: '4 3',
             strokeOpacity: 0.55,
           },
         ),
       ],
+      color: { domain: ['requests', 'capacity'] },
+      focus: 'group-x',
       scales: { x: { scale: scaleLinear }, y: { scale: scaleLinear } },
       tooltip: {
         use: tooltip,
@@ -139,7 +181,6 @@ export function App(props: {
     <Card data-custom-tooltip>
       {tip.defaultBody}
       <Input aria-label="Tooltip note" />
-      <Button onClick={() => tip.dismiss()}>Close</Button>
     </Card>
   )
   untrack(() => props.ready?.({ context: () => context }))
@@ -181,59 +222,56 @@ export function App(props: {
         onPrimaryChange={setPrimary}
         onLayersChange={setLayers}
       />
-      <main class="chart-review-grid">
-        <section
-          class="chart-review-panel"
-          aria-label="Line chart panel"
-          aria-busy={loading() ? 'true' : 'false'}
+      <ChartExamples>
+        <ChartExample
+          title="Line chart panel"
+          description="Requests and capacity."
+          actions={
+            <div class="chart-review-actions">
+              <ChartLegend
+                label="Request series"
+                items={legendItems()}
+                onVisibilityChange={(id, value) => {
+                  if (!rejectSeries())
+                    setSeries((previous) => ({ ...previous, [id]: value }))
+                }}
+              />
+              <Button
+                aria-pressed={rejectSeries() ? 'true' : 'false'}
+                onClick={() => setRejectSeries((value) => !value)}
+              >
+                Reject visibility changes
+              </Button>
+              <Button onClick={() => setReverseLegend((value) => !value)}>
+                Reverse legend
+              </Button>
+            </div>
+          }
         >
-          <h2>LINE</h2>
-          <div class="chart-review-actions">
-            <ChartLegend
-              label="Request series"
-              items={legendItems()}
-              onVisibilityChange={(id, value) => {
-                if (!rejectSeries())
-                  setSeries((previous) => ({ ...previous, [id]: value }))
-              }}
-            />
-            <Button
-              aria-pressed={rejectSeries() ? 'true' : 'false'}
-              onClick={() => setRejectSeries((value) => !value)}
-            >
-              Reject visibility changes
-            </Button>
-            <Button onClick={() => setReverseLegend((value) => !value)}>
-              Reverse legend
-            </Button>
+          <div aria-busy={loading() ? 'true' : 'false'}>
+            <Show when={loading()}>
+              <InlineAlert announce="polite">Loading chart data</InlineAlert>
+            </Show>
+            <Show when={empty()}>
+              <EmptyState>No chart data</EmptyState>
+            </Show>
+            <Show when={visible()}>
+              <Chart
+                definition={spec()}
+                ariaLabel={label()}
+                height={280}
+                initialWidth={640}
+                renderTooltipBody={rich() ? renderBody : undefined}
+                onRender={(value) => {
+                  context = value
+                }}
+              />
+            </Show>
           </div>
-          <Show when={loading()}>
-            <InlineAlert announce="polite">Loading chart data</InlineAlert>
-          </Show>
-          <Show when={empty()}>
-            <EmptyState>No chart data</EmptyState>
-          </Show>
-          <Show when={visible()}>
-            <Chart
-              definition={spec()}
-              ariaLabel={label()}
-              height={280}
-              initialWidth={640}
-              renderTooltipBody={rich() ? renderBody : undefined}
-              onRender={(value) => {
-                context = value
-              }}
-            />
-          </Show>
-        </section>
+        </ChartExample>
         <ForCharts revision={revision()} />
-      </main>
-      <ChartGrammar />
-      <TimeSeries />
-      <FocusContext />
-      <FinancialCharts />
-      <Statistics />
-      <ChartDescriptions />
+      </ChartExamples>
+      <EngineFixture />
     </Theme>
   )
 }
@@ -255,10 +293,9 @@ function ForCharts(props: { revision: number }) {
     defineChart({
       marks: [barY(rows(), { x: 'label', y: 'value' })],
       scales: {
-        x: { scale: () => scaleBand().padding(0.15) },
+        x: { scale: scaleBand },
         y: { scale: scaleLinear },
       },
-      tooltip: { use: tooltip, portal: tooltipPortal },
     }),
   )
   const area = createMemo(() =>
@@ -286,39 +323,39 @@ function ForCharts(props: { revision: number }) {
         },
         y: { scale: scaleLinear },
       },
-      tooltip: { use: tooltip, portal: tooltipPortal },
     }),
   )
   const scatter = createMemo(() =>
     defineChart({
       marks: [dot(rows(), { x: (_, context) => context.index, y: 'value' })],
       scales: { x: { scale: scaleLinear }, y: { scale: scaleLinear } },
-      tooltip: { use: tooltip, portal: tooltipPortal },
     }),
   )
   return (
     <>
-      <section class="chart-review-panel" aria-label="Bar chart panel">
-        <h2>BAR</h2>
+      <ChartExample title="Bar chart panel" description="Daily requests.">
         <Chart definition={bars()} ariaLabel="Daily requests" height={280} />
-      </section>
-      <section class="chart-review-panel" aria-label="Area chart panel">
-        <h2>TIME SERIES (AREA)</h2>
+      </ChartExample>
+      <ChartExample
+        title="Area chart panel"
+        description="Request volume over time."
+      >
         <Chart definition={area()} ariaLabel="Request volume" height={280} />
-      </section>
-      <section class="chart-review-panel" aria-label="Scatter chart panel">
-        <h2>SCATTER</h2>
+      </ChartExample>
+      <ChartExample
+        title="Scatter chart panel"
+        description="Request observations."
+      >
         <Chart
           definition={scatter()}
           ariaLabel="Request observations"
           height={280}
         />
-      </section>
-      <section
-        class="chart-review-panel chart-review-generated"
-        aria-label="Generated chart panel"
+      </ChartExample>
+      <ChartExample
+        title="Generated chart panel"
+        description="Generated daily requests."
       >
-        <h2>GENERATED CHART</h2>
         <ChartView
           description={generatedDescription}
           bindings={{
@@ -326,7 +363,7 @@ function ForCharts(props: { revision: number }) {
             formatters: { count: (value) => `${String(value)} requests` },
           }}
         />
-      </section>
+      </ChartExample>
     </>
   )
 }

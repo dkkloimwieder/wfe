@@ -1,633 +1,432 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  createUniqueId,
-  For,
-  Match,
-  Show,
-  Switch,
-} from 'solid-js'
+import { createMemo, For, Match, Show, Switch } from 'solid-js'
 import { Diagram } from '@wfe/components/diagram'
-import type { DiagramEdge, DiagramProps } from '@wfe/components/diagram'
-import { ButtonLink } from '@wfe/components/fields'
-import { Tree } from '@wfe/components/tree'
-import type { TreeNode } from '@wfe/components/tree'
+import type {
+  DiagramEdge,
+  DiagramNodeContext,
+  DiagramProps,
+} from '@wfe/components/diagram'
+import { Collapsible } from '@wfe/components/collapsible'
+import { FormGrid } from '@wfe/components/form-layout'
+import { Gantt } from '@wfe/components/gantt'
+import type {
+  GanttDependency,
+  GanttInterval,
+  GanttRow,
+} from '@wfe/components/gantt'
+import { createTimelineRange } from '../shared/workspace/timeline'
 import { formatDate } from '../shared/issue-workflow/formatDate'
 import { RecordLink } from '../shared/issue-workflow/RecordLink'
+import {
+  TraceDetail,
+  TraceGraphRecordDetail,
+  TraceGraphRecordTitle,
+  TraceTimelineRecordDetail,
+} from './TraceDetail'
 import type { Navigate } from './routes'
-import type { Direction, TraceEffect, Transaction } from './store'
+import type { Effect, TraceTransaction, Transaction } from './store'
 import './TraceViews.css'
 
 export type TraceView = 'tree' | 'timeline' | 'graph'
+export type TraceTimelineScale = 'sequential' | 'actual'
 
-type TraceEvent = Pick<Transaction, 'id' | 'action' | 'businessTime'> & {
-  time: number
-  links: readonly Transaction['links'][number][]
-}
-type TraceRecord = { id: string; depth: number; events: TraceEvent[] }
-type TraceConnection = { from: string; to: string; event: TraceEvent }
+type Connection = { from: string; to: string; inventory: string }
+const transactionLabel = (transaction: TraceTransaction) =>
+  `${transaction.action} · ${transaction.id}`
 
-function traceModel(
-  effects: readonly TraceEffect[],
-  transactions: readonly Transaction[],
-) {
-  const records = new Map<string, TraceRecord>()
-  const events = new Map<string, TraceEvent>()
-  const recordEvents = new Map<string, Set<string>>()
-  const linksByTransaction = new Map(
-    transactions.map(({ id, links }) => [id, links]),
-  )
-  for (const effect of effects) {
-    const { inventory, depth, transaction, action, businessTime } = effect
-    const event = events.get(transaction) ?? {
-      id: transaction,
-      action,
-      businessTime,
-      time: Date.parse(businessTime),
-      links: linksByTransaction.get(transaction) ?? [],
-    }
-    events.set(transaction, event)
-    const record = records.get(inventory) ?? {
-      id: inventory,
-      depth,
-      events: [],
-    }
-    records.set(inventory, record)
-    const ids = recordEvents.get(inventory) ?? new Set<string>()
-    recordEvents.set(inventory, ids)
-    if (!ids.has(transaction)) {
-      ids.add(transaction)
-      record.events.push(event)
+function traceModel(transactions: readonly TraceTransaction[]) {
+  const histories = new Map<string, TraceTransaction[]>()
+  for (const transaction of transactions) {
+    for (const { inventory } of transaction.effects) {
+      const history = histories.get(inventory) ?? []
+      history.push(transaction)
+      histories.set(inventory, history)
     }
   }
-  for (const record of records.values()) {
-    record.events.sort(
+  const connections: Connection[] = []
+  for (const [inventory, history] of histories) {
+    history.sort(
       (left, right) =>
-        left.time - right.time ||
-        left.id.localeCompare(right.id, undefined, { numeric: true }),
+        left.recordedTime.localeCompare(right.recordedTime) ||
+        left.id.localeCompare(right.id),
     )
-  }
-
-  const connections: TraceConnection[] = []
-  const references: TraceConnection[] = []
-  for (const [id, links] of linksByTransaction) {
-    const event = events.get(id)
-    if (!event) continue
-    for (const { from, to } of links) {
-      if (
-        recordEvents.get(from)?.has(event.id) &&
-        recordEvents.get(to)?.has(event.id)
-      )
-        connections.push({ from, to, event })
-      else if (!records.has(from) || !records.has(to))
-        references.push({ from, to, event })
+    for (let index = 1; index < history.length; index++) {
+      connections.push({
+        from: history[index - 1]!.id,
+        to: history[index]!.id,
+        inventory,
+      })
     }
   }
-  return { records, events: [...events.values()], connections, references }
+  return { transactions, connections }
 }
 
 type TraceModel = ReturnType<typeof traceModel>
-const eventLabel = (event: TraceEvent) => `${event.action} · ${event.id}`
+type TreeBranch = {
+  transaction: TraceTransaction
+  connection?: Connection
+  children: TreeBranch[]
+}
 
-function TraceTree(props: {
-  model: TraceModel
-  root: string
-  direction: Direction
+function traceTree(model: TraceModel) {
+  const byId = new Map(
+    model.transactions.map((transaction) => [transaction.id, transaction]),
+  )
+  const neighbors = new Map<string, Connection[]>()
+  for (const connection of model.connections) {
+    if (!byId.has(connection.to)) continue
+    for (const id of [connection.from, connection.to]) {
+      const links = neighbors.get(id) ?? []
+      links.push(connection)
+      neighbors.set(id, links)
+    }
+  }
+  const seen = new Set<string>()
+  function visit(
+    transaction: TraceTransaction,
+    connection?: Connection,
+  ): TreeBranch {
+    seen.add(transaction.id)
+    const children: TreeBranch[] = []
+    for (const link of neighbors.get(transaction.id) ?? []) {
+      const neighbor = link.from === transaction.id ? link.to : link.from
+      if (!seen.has(neighbor)) children.push(visit(byId.get(neighbor)!, link))
+    }
+    return { transaction, connection, children }
+  }
+  const root = model.transactions[0]
+  return root ? visit(root) : undefined
+}
+
+function TransactionLink(props: {
+  transaction: TraceTransaction
   navigate: Navigate
 }) {
-  const tree = createMemo(() => {
-    const { records, connections } = props.model
-    const direction = props.direction
-    const seen = new Set<string>()
-    const routes = new Map<string, string>()
-    const neighbors = new Map<string, string[]>()
-    for (const { from, to, event } of connections) {
-      const add = (record: string, related: string) => {
-        if (
-          direction === 'Between records' &&
-          records.get(related)!.depth <= records.get(record)!.depth
-        )
-          return
-        const key = `${record}/${event.id}`
-        const group = neighbors.get(key) ?? []
-        group.push(related)
-        neighbors.set(key, group)
-      }
-      if (direction !== 'Backward') add(from, to)
-      if (direction !== 'Forward') add(to, from)
-    }
-
-    function visit(record: TraceRecord, id: string): TreeNode {
-      routes.set(id, `/inventory/${record.id}`)
-      if (seen.has(record.id))
-        return { id, label: `${record.id} (shared record)` }
-      seen.add(record.id)
-      return {
-        id,
-        label: record.id,
-        children: record.events.map((event) => {
-          const branch = `${id}/${event.id}`
-          routes.set(branch, `/transaction/${event.id}`)
-          return {
-            id: branch,
-            label: eventLabel(event),
-            children: neighbors
-              .get(`${record.id}/${event.id}`)
-              ?.map((related) =>
-                visit(records.get(related)!, `${branch}/${related}`),
-              ),
-          }
-        }),
-      }
-    }
-
-    const root = records.get(props.root)
-    if (!root) return { nodes: [], expanded: [], routes }
-    const node = visit(root, root.id)
-    const expanded = [
-      node.id,
-      ...(node.children ?? [])
-        .filter((child) => child.children?.length)
-        .map((child) => child.id),
-    ]
-    return { nodes: [node], expanded, routes }
-  })
-  const [expanded, setExpanded] = createSignal<readonly string[]>()
   return (
-    <div class="inventory-trace-tree">
-      <Tree
-        label="Trace records and transactions"
-        nodes={tree().nodes}
-        selected={[]}
-        expanded={expanded() ?? tree().expanded}
-        onExpandedChange={setExpanded}
-        onSelectionChange={([id]) => {
-          const path = id && tree().routes.get(id)
-          if (path) props.navigate(path)
-        }}
-      />
-    </div>
+    <RecordLink
+      path="transaction"
+      id={props.transaction.id}
+      label={transactionLabel(props.transaction)}
+      text={transactionLabel(props.transaction)}
+      onOpen={(id) => props.navigate(`/transaction/${id}`)}
+    />
   )
 }
 
-type TimelineChange = { field: string; before?: string; after: string }
-type TimelineCard = {
-  event: TraceEvent
-  column: number
-  opening: boolean
-  changes: TimelineChange[]
-}
-
-function timelineHistory(effects: readonly TraceEffect[]) {
-  const histories = new Map<string, TraceEffect[]>()
-  for (const effect of effects) {
-    const history = histories.get(effect.inventory) ?? []
-    history.push(effect)
-    histories.set(effect.inventory, history)
-  }
-
-  const changes = new Map<string, Pick<TimelineCard, 'opening' | 'changes'>>()
-  const product = (effect: TraceEffect) => `${effect.item} · ${effect.itemName}`
-  for (const history of histories.values()) {
-    let previous: TraceEffect | undefined
-    // Trace effects for a record arrive in reverse posting order. A
-    // backdated transaction still follows its predecessor in the ledger.
-    for (const effect of history.reverse()) {
-      const opening = effect.actionCode === 'create'
-      const fields: TimelineChange[] = [
-        {
-          field: 'Product',
-          before: previous && product(previous),
-          after: product(effect),
-        },
-        {
-          field: 'Quantity',
-          before: effect.quantityBefore,
-          after: effect.quantityAfter,
-        },
-        {
-          field: 'Location',
-          before: effect.locationBefore,
-          after: effect.locationAfter,
-        },
-        {
-          field: 'Status',
-          before: effect.statusBefore,
-          after: effect.statusAfter,
-        },
-      ]
-      changes.set(`${effect.inventory}/${effect.transaction}`, {
-        opening,
-        changes: opening
-          ? fields
-          : fields.filter(({ before, after }) => before !== after),
-      })
-      previous = effect
-    }
-  }
-  return changes
-}
-
-function layoutTimeline(model: TraceModel, effects: readonly TraceEffect[]) {
-  const events = [...model.events].sort(
-    (a, b) =>
-      a.time - b.time || a.id.localeCompare(b.id, undefined, { numeric: true }),
-  )
-  const connections = model.connections.filter(({ from, to }) => from !== to)
-  const destinations = new Map<string, Set<string>>()
-  for (const { to, event } of connections) {
-    const records = destinations.get(event.id) ?? new Set<string>()
-    records.add(to)
-    destinations.set(event.id, records)
-  }
-
-  const columns = new Map<string, number>()
-  const ticks: { iso: string; time: number; start: number; end: number }[] = []
-  // Column one holds the inventory record labels.
-  let nextColumn = 2
-  for (const event of events) {
-    const start = nextColumn
-    columns.set(event.id, start)
-    // Split, merge, and build put inputs and outputs in adjacent columns of
-    // the same time slot. The space between those columns is clear on every row.
-    nextColumn += destinations.has(event.id) ? 2 : 1
-    const tick = ticks.at(-1)
-    if (tick?.time === event.time) tick.end = nextColumn
-    else
-      ticks.push({
-        iso: event.businessTime,
-        time: event.time,
-        start,
-        end: nextColumn,
-      })
-  }
-
-  const history = timelineHistory(effects)
-  const rows = [...model.records.values()]
-    .sort(
-      (a, b) =>
-        a.events[0]!.time - b.events[0]!.time ||
-        a.id.localeCompare(b.id, undefined, { numeric: true }),
-    )
-    .map((record) => ({
-      id: record.id,
-      cards: record.events.map((event): TimelineCard => ({
-        event,
-        column:
-          columns.get(event.id)! +
-          (destinations.get(event.id)?.has(record.id) ? 1 : 0),
-        ...history.get(`${record.id}/${event.id}`)!,
-      })),
-    }))
-
-  return { ticks, rows, columns: Math.max(1, nextColumn - 2), connections }
-}
-
-type TimelineGeometry = {
-  guides: number[]
-  transfers: (TraceConnection & { path: string })[]
-}
-
-function TimelineEventCard(props: {
-  card: TimelineCard
-  record: string
-  navigate: Navigate
-}) {
-  const path = () => `/transaction/${props.card.event.id}`
-  const label = () => {
-    const { event, changes, opening } = props.card
-    return [
-      `Open transaction ${eventLabel(event)} for inventory record ${props.record}`,
-      formatDate(event.businessTime),
-      ...changes.map(({ field, before, after }) =>
-        opening
-          ? `${field} ${after}`
-          : `${field} from ${before ?? 'no value'} to ${after}`,
-      ),
-      ...event.links
-        .filter(({ from, to }) => from === props.record || to === props.record)
-        .map(({ from, to }) => `Source ${from}, destination ${to}`),
-    ].join('. ')
-  }
-
+function TraceTreeBranch(props: { branch: TreeBranch; navigate: Navigate }) {
   return (
-    <ButtonLink
-      class="ui-card inventory-trace-event"
-      href={path()}
-      aria-label={label()}
-      data-transaction={props.card.event.id}
-      style={{ 'grid-column': String(props.card.column) }}
-      onClick={(event) => {
-        if (
-          event.button ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return
-        event.preventDefault()
-        props.navigate(path())
-      }}
-    >
-      <span class="inventory-trace-event-title">
-        {eventLabel(props.card.event)}
-      </span>
-      <For each={props.card.changes}>
-        {({ field, before, after }) => (
-          <span class="inventory-trace-event-change" data-field={field}>
-            {field} {props.card.opening ? after : `${before ?? '—'} → ${after}`}
-          </span>
+    <li>
+      <Collapsible
+        defaultOpen={
+          !props.branch.connection ||
+          props.branch.transaction.effects.length > 1
+        }
+        summary={
+          <>
+            <Show when={props.branch.connection}>
+              {(connection) => (
+                <span data-ui-text="value">
+                  {connection().inventory}{' '}
+                  {connection().to === props.branch.transaction.id
+                    ? '→'
+                    : '←'}{' '}
+                </span>
+              )}
+            </Show>
+            <TransactionLink
+              transaction={props.branch.transaction}
+              navigate={props.navigate}
+            />
+          </>
+        }
+      >
+        <TraceDetail transaction={props.branch.transaction} />
+      </Collapsible>
+      <Show when={props.branch.children.length}>
+        <ul class="inventory-trace-branches">
+          <For each={props.branch.children}>
+            {(branch) => (
+              <TraceTreeBranch branch={branch} navigate={props.navigate} />
+            )}
+          </For>
+        </ul>
+      </Show>
+    </li>
+  )
+}
+
+function TraceTree(props: { model: TraceModel; navigate: Navigate }) {
+  const tree = createMemo(() => traceTree(props.model))
+  return (
+    <ul class="inventory-trace-tree" aria-label="Trace transactions">
+      <Show when={tree()} keyed>
+        {(branch) => (
+          <TraceTreeBranch branch={branch} navigate={props.navigate} />
         )}
-      </For>
-    </ButtonLink>
+      </Show>
+    </ul>
   )
+}
+
+function timelineModel(
+  transactions: readonly TraceTransaction[],
+  sourceTransactions: readonly Transaction[],
+) {
+  const rows = new Map<string, GanttRow>()
+  const intervals: GanttInterval[] = []
+  const cards = new Map<
+    string,
+    { transaction: TraceTransaction; effect: Effect }
+  >()
+  const dependencies = new Map<string, GanttDependency>()
+  const links = new Map(
+    sourceTransactions.map((transaction) => [
+      transaction.id,
+      transaction.links,
+    ]),
+  )
+  const latest = new Map<string, string>()
+  const ordered = [...transactions].sort(
+    (left, right) =>
+      left.recordedTime.localeCompare(right.recordedTime) ||
+      left.id.localeCompare(right.id),
+  )
+  const connect = (from: string | undefined, to: string | undefined) => {
+    if (!from || !to) return
+    const id = `${from}/${to}`
+    dependencies.set(id, { id, from, to })
+  }
+  for (const transaction of ordered) {
+    const current = new Map<string, string>()
+    const date = new Date(transaction.businessTime)
+    for (const effect of transaction.effects) {
+      const id = `${transaction.id}/${effect.inventory}`
+      rows.set(effect.inventory, {
+        id: effect.inventory,
+        label: effect.inventory,
+      })
+      intervals.push({
+        id,
+        rowId: effect.inventory,
+        label: transactionLabel(transaction).toUpperCase(),
+        start: date,
+        end: date,
+      })
+      cards.set(id, { transaction, effect })
+      current.set(effect.inventory, id)
+      connect(latest.get(effect.inventory), id)
+    }
+    for (const { from, to } of links.get(transaction.id) ?? []) {
+      if (current.has(from)) connect(latest.get(from), current.get(to))
+    }
+    for (const [inventory, id] of current) latest.set(inventory, id)
+  }
+  const times = intervals.map((interval) => interval.start.getTime())
+  const start = Math.min(...times)
+  const end = Math.max(...times)
+  const range = {
+    start: new Date(start),
+    end: new Date(end + (start === end ? 60_000 : 1)),
+  }
+  return {
+    rows: [...rows.values()],
+    intervals,
+    cards,
+    dependencies: [...dependencies.values()],
+    range,
+  }
 }
 
 function TraceTimeline(props: {
-  model: TraceModel
-  effects: readonly TraceEffect[]
+  transactions: readonly TraceTransaction[]
+  sourceTransactions: readonly Transaction[]
+  scale: TraceTimelineScale
   navigate: Navigate
 }) {
-  const layout = createMemo(() => layoutTimeline(props.model, props.effects))
-  const [lanes, setLanes] = createSignal<HTMLDivElement>()
-  const [geometry, setGeometry] = createSignal<TimelineGeometry>({
-    guides: [],
-    transfers: [],
-  })
-  const arrow = createUniqueId()
-
-  createEffect(
-    () => ({ lanes: lanes(), connections: layout().connections }),
-    ({ lanes, connections }) => {
-      if (!lanes) return
-      const timeline = lanes.parentElement!
-      const cards = lanes.querySelectorAll<HTMLAnchorElement>(
-        '.inventory-trace-event',
-      )
-      const times = timeline.querySelectorAll('.inventory-trace-axis time')
-      const measure = () => {
-        const plot = lanes.getBoundingClientRect()
-        const gap = Number.parseFloat(getComputedStyle(timeline).columnGap)
-        const bounds = new Map<string, DOMRect>()
-        for (const card of cards) {
-          const record = card.closest<HTMLElement>('.inventory-trace-lane')!
-          bounds.set(
-            `${record.dataset.inventory}/${card.dataset.transaction}`,
-            card.getBoundingClientRect(),
-          )
-        }
-        const transfers = connections.flatMap((connection) => {
-          const { from, to, event } = connection
-          const source = bounds.get(`${from}/${event.id}`)
-          const target = bounds.get(`${to}/${event.id}`)
-          if (!source || !target) return []
-          const start = source.right - plot.left
-          const end = target.left - plot.left
-          const startY = source.top + source.height / 2 - plot.top
-          const endY = target.top + target.height / 2 - plot.top
-          const bend = end - gap / 2
-          return [
-            {
-              ...connection,
-              path: `M ${start} ${startY} H ${bend} V ${endY} H ${end}`,
-            },
-          ]
-        })
-        setGeometry({
-          guides: [...times].map(
-            (time) => time.getBoundingClientRect().left - plot.left,
-          ),
-          transfers,
-        })
-      }
-      const observer = new ResizeObserver(measure)
-      for (const element of [lanes, ...cards, ...times])
-        observer.observe(element, { box: 'border-box' })
-      measure()
-      return () => observer.disconnect()
-    },
+  const model = createMemo(() =>
+    timelineModel(props.transactions, props.sourceTransactions),
   )
-
+  const time = createTimelineRange(model, () => props.scale === 'actual')
   return (
-    <div
-      class="inventory-trace-timeline"
-      style={{ '--trace-event-columns': layout().columns }}
-    >
-      <div class="inventory-trace-axis">
-        <span class="inventory-trace-row-label">Inventory record</span>
-        <div class="inventory-trace-axis-title">Business time</div>
-        <For each={layout().ticks}>
-          {(tick) => (
-            <time
-              datetime={tick.iso}
-              style={{ 'grid-column': `${tick.start} / ${tick.end}` }}
-            >
-              {formatDate(tick.iso)}
-            </time>
-          )}
-        </For>
-      </div>
-      <div class="inventory-trace-lanes" ref={setLanes}>
-        <svg class="inventory-trace-connectors" aria-hidden="true">
-          <defs>
-            <marker
-              id={arrow}
-              viewBox="0 0 7 8"
-              refX="7"
-              refY="4"
-              markerWidth="7"
-              markerHeight="8"
-              markerUnits="userSpaceOnUse"
-              orient="auto"
-            >
-              <path d="M 0 0 L 7 4 L 0 8 Z" fill="context-stroke" />
-            </marker>
-          </defs>
-          <For each={geometry().guides}>
-            {(x) => (
-              <line
-                class="inventory-trace-time-guide"
-                x1={x}
-                x2={x}
-                y1="0"
-                y2="100%"
-              />
-            )}
-          </For>
-          <For each={geometry().transfers}>
-            {(transfer) => (
-              <path
-                class="inventory-trace-transfer"
-                data-from={transfer.from}
-                data-to={transfer.to}
-                data-transaction={transfer.event.id}
-                d={transfer.path}
-                marker-end={`url(#${arrow})`}
-              />
-            )}
-          </For>
-        </svg>
-        <For each={layout().rows}>
-          {(row) => (
-            <div class="inventory-trace-lane" data-inventory={row.id}>
-              <div class="inventory-trace-row-label">
-                <RecordLink
-                  path="inventory"
-                  id={row.id}
-                  label={row.id}
-                  text={row.id}
-                  onOpen={(id) => props.navigate(`/inventory/${id}`)}
-                />
-              </div>
-              <For each={row.cards}>
-                {(card) => (
-                  <TimelineEventCard
-                    card={card}
-                    record={row.id}
-                    navigate={props.navigate}
-                  />
-                )}
-              </For>
-            </div>
-          )}
-        </For>
-      </div>
-    </div>
+    <Gantt
+      label="Inventory trace timeline"
+      rowHeading="Inventory number"
+      rows={model().rows}
+      intervals={model().intervals}
+      dependencies={model().dependencies}
+      cardScale={props.scale}
+      range={time.range()}
+      onRangeChange={props.scale === 'actual' ? time.change : undefined}
+      toolbar={props.scale === 'actual' ? <time.Fit /> : undefined}
+      height="42rem"
+      timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
+      formatTime={(date: Date) => formatDate(date.toISOString())}
+      renderInterval={(interval) => (
+        <TraceTimelineRecordDetail
+          effect={model().cards.get(interval.id)!.effect}
+        />
+      )}
+      renderIntervalTooltip={(interval: GanttInterval) => (
+        <TraceDetail
+          transaction={model().cards.get(interval.id)!.transaction}
+        />
+      )}
+      onActivate={(interval) =>
+        props.navigate(
+          `/transaction/${model().cards.get(interval.id)!.transaction.id}`,
+        )
+      }
+    />
   )
 }
 
-const traceGraphLayout = { nodeGap: 44, rankGap: 80 }
+type GraphNode = { effect: Effect; root: boolean } | null
+
+function inventoryGraph(transactions: readonly TraceTransaction[]) {
+  const nodes: DiagramProps<GraphNode>['nodes'][number][] = []
+  const edges: DiagramEdge<TraceTransaction | null>[] = []
+  const latest = new Map<string, string>()
+  const ordered = [...transactions].sort(
+    (left, right) =>
+      left.recordedTime.localeCompare(right.recordedTime) ||
+      left.id.localeCompare(right.id),
+  )
+  for (const transaction of ordered) {
+    const sources = transaction.effects.flatMap(({ inventory }) => {
+      const previous = latest.get(inventory)
+      return previous ? [previous] : []
+    })
+    const targets = transaction.effects.map((effect) => {
+      const id = `${transaction.id}/${effect.inventory}`
+      const root = sources.length === 0
+      nodes.push({
+        id,
+        label: root
+          ? transactionLabel(transaction).toUpperCase()
+          : effect.inventory,
+        data: { effect, root },
+      })
+      latest.set(effect.inventory, id)
+      return id
+    })
+    if (!sources.length) continue
+    const connect = (source: string, target: string, labeled = false) => {
+      edges.push({
+        id: `${source}/${target}`,
+        source: { node: source },
+        target: { node: target },
+        label: labeled ? transactionLabel(transaction).toUpperCase() : '',
+        data: labeled ? transaction : null,
+      })
+    }
+    const junction = (kind: 'join' | 'split') => {
+      const id = `${transaction.id}/${kind}`
+      nodes.push({
+        id,
+        label: kind === 'join' ? 'Join' : 'Split point',
+        junction: true,
+        data: null,
+      })
+      return id
+    }
+    let source = sources[0]!
+    if (sources.length > 1) {
+      source = junction('join')
+      for (const previous of sources) connect(previous, source)
+    }
+    const mergeTarget =
+      transaction.action === 'Merge'
+        ? transaction.effects.findIndex(
+            (effect) =>
+              effect.quantityDelta !== '0' &&
+              !effect.quantityDelta.startsWith('-'),
+          )
+        : -1
+    if (mergeTarget >= 0 && sources.length > 1) {
+      // The merge continues to the receiving record. Its other branches show
+      // the resulting changes to the source records.
+      targets.forEach((target, index) =>
+        connect(source, target, index === mergeTarget),
+      )
+    } else if (targets.length > 1) {
+      const split = junction('split')
+      connect(source, split, true)
+      for (const target of targets) connect(split, target)
+    } else if (targets.length) {
+      connect(source, targets[0]!, true)
+    }
+  }
+  return {
+    nodes,
+    edges,
+    byNode: new Map(nodes.map((node) => [node.id, node])),
+    byEdge: new Map(edges.map((edge) => [edge.id, edge])),
+  }
+}
 
 function TraceGraph(props: { model: TraceModel; navigate: Navigate }) {
-  const graph = createMemo(() => {
-    const nodes = new Map<string, DiagramProps['nodes'][number]>()
-    const edges = new Map<string, DiagramEdge<string>>()
-    for (const record of props.model.records.keys()) {
-      const id = `/inventory/${record}`
-      nodes.set(id, { id, label: record, data: null })
-    }
-    for (const { from, to, event } of props.model.connections) {
-      const transaction = `/transaction/${event.id}`
-      if (!nodes.has(transaction))
-        nodes.set(transaction, {
-          id: transaction,
-          label: `${event.action} ${event.id}`,
-          data: null,
-        })
-
-      const addEdge = (source: string, target: string, label: string) => {
-        const id = `${source}:${target}`
-        edges.set(id, {
-          id,
-          source: { node: source },
-          target: { node: target },
-          label,
-          data: transaction,
-        })
-      }
-      addEdge(`/inventory/${from}`, transaction, 'Source record')
-      addEdge(transaction, `/inventory/${to}`, 'Destination record')
-    }
-    return {
-      nodes: [...nodes.values()],
-      edges: [...edges.values()],
-      byEdge: edges,
-    }
-  })
-  const unlinkedEvents = createMemo(() =>
-    props.model.events.filter(({ links }) => links.length === 0),
-  )
-  function recordReference(id: string) {
-    const label = () =>
-      props.model.records.has(id) ? id : `${id} (outside trace)`
-    return (
-      <RecordLink
-        path="inventory"
-        id={id}
-        label={label()}
-        text={label()}
-        onOpen={(id) => props.navigate(`/inventory/${id}`)}
-      />
-    )
-  }
+  const graph = createMemo(() => inventoryGraph(props.model.transactions))
   return (
-    <div class="inventory-trace-graph">
+    <FormGrid class="inventory-trace-graph" spacing="sections">
       <Diagram
-        label="Record connections"
+        label="Inventory trace"
+        controlsPosition="after"
         nodes={graph().nodes}
         edges={graph().edges}
-        layout={traceGraphLayout}
-        showEdgeLabels={false}
-        height={320}
-        onSelectionChange={(selection) => {
-          if (!selection) return
-          const path =
-            selection.kind === 'node'
-              ? selection.id
-              : graph().byEdge.get(selection.id)?.data
-          if (path) props.navigate(path)
-        }}
-      />
-      <Show when={props.model.references.length}>
-        <div
-          class="inventory-trace-other"
-          role="group"
-          aria-label="Record references outside this trace"
-        >
-          <span>Record references outside this trace</span>
-          <ul>
-            <For each={props.model.references}>
-              {({ from, to, event }) => (
-                <li>
-                  <RecordLink
-                    path="transaction"
-                    id={event.id}
-                    label={eventLabel(event)}
-                    text={eventLabel(event)}
-                    onOpen={(id) => props.navigate(`/transaction/${id}`)}
-                  />{' '}
-                  from {recordReference(from)} to {recordReference(to)}
-                </li>
-              )}
-            </For>
-          </ul>
-        </div>
-      </Show>
-      <Show when={unlinkedEvents().length}>
-        <div
-          class="inventory-trace-other"
-          role="group"
-          aria-label="Transactions without record links"
-        >
-          <span>Transactions without record links</span>
-          <For each={unlinkedEvents()}>
-            {(event) => (
-              <RecordLink
-                path="transaction"
-                id={event.id}
-                label={eventLabel(event)}
-                text={eventLabel(event)}
-                onOpen={(id) => props.navigate(`/transaction/${id}`)}
+        layout="auto"
+        fitKey={props.model.transactions}
+        nodeKind={(node) => (node.data ? 'inventory' : undefined)}
+        renderNodeTitle={(context: DiagramNodeContext<GraphNode>) => (
+          <Show
+            when={
+              context.node.data &&
+              !context.node.data.root &&
+              context.node.data.effect
+            }
+            fallback={context.node.label}
+          >
+            {(effect) => <TraceGraphRecordTitle effect={effect()} />}
+          </Show>
+        )}
+        renderNode={(context) => (
+          <Show when={context.node.data}>
+            {(data) => (
+              <TraceGraphRecordDetail
+                effect={data().effect}
+                root={data().root}
               />
             )}
-          </For>
-        </div>
-      </Show>
-    </div>
+          </Show>
+        )}
+        renderEdgeTooltip={(context: {
+          edge: DiagramEdge<TraceTransaction | null>
+        }) => (
+          <Show when={context.edge.data}>
+            {(transaction) => <TraceDetail transaction={transaction()} />}
+          </Show>
+        )}
+        onSelectionChange={(selection) => {
+          if (!selection) return
+          if (selection.kind === 'edge') {
+            const transaction = graph().byEdge.get(selection.id)?.data
+            if (transaction) props.navigate(`/transaction/${transaction.id}`)
+          } else {
+            const data = graph().byNode.get(selection.id)?.data
+            if (data) props.navigate(`/inventory/${data.effect.inventory}`)
+          }
+        }}
+      />
+    </FormGrid>
   )
 }
 
 export function TraceViews(props: {
   view: TraceView
-  root: string
-  direction: Direction
-  effects: readonly TraceEffect[]
-  transactions: readonly Transaction[]
+  transactions: readonly TraceTransaction[]
+  sourceTransactions: readonly Transaction[]
+  timelineScale: TraceTimelineScale
   navigate: Navigate
 }) {
-  const model = createMemo(() => traceModel(props.effects, props.transactions))
+  const model = createMemo(() => traceModel(props.transactions))
   return (
     <div
       class="table-scroll inventory-trace-scroll"
@@ -638,17 +437,13 @@ export function TraceViews(props: {
     >
       <Switch>
         <Match when={props.view === 'tree'}>
-          <TraceTree
-            model={model()}
-            root={props.root}
-            direction={props.direction}
-            navigate={props.navigate}
-          />
+          <TraceTree model={model()} navigate={props.navigate} />
         </Match>
         <Match when={props.view === 'timeline'}>
           <TraceTimeline
-            model={model()}
-            effects={props.effects}
+            transactions={props.transactions}
+            sourceTransactions={props.sourceTransactions}
+            scale={props.timelineScale}
             navigate={props.navigate}
           />
         </Match>

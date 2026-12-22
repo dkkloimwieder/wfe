@@ -130,8 +130,15 @@ Labels and help text do not define identity.
 Field labels are optional. An omitted label defaults to the field key.
 Action and submit labels are optional and default to the operation ID.
 Explicit labels and existing table header-alias precedence remain unchanged.
-The field list defines display order unless named groups provide that order.
+The field list defines display order unless named groups or field columns provide that order.
 Optional [form layout](forms.md#form-layout) metadata supplies named groups, columns, and field spans.
+Set `layout.fieldColumns` to two nonempty lists of scalar field keys to place those fields in side-by-side columns before the remaining fields.
+List each key once. The columns follow the listed order, including when they stack.
+They use `--ui-field-min-width` and `--ui-field-max-width` for sizing and stack when the available width cannot fit two minimum-width columns and the field gap.
+A textarea alone in its column fills the height alongside the other column.
+Inside a wide form panel (`data-form-panels="wide"`), the fields from both columns flow into one wrapping row. Multiline fields can grow wider than the other fields.
+Use `layout.columns` and field spans to lay out the remaining fields. Use `fieldColumns` on forms without named `layout.groups`.
+Remount the form to move an existing field between columns or into or out of the column layout.
 An optional description title names the form and appears as its heading.
 Without a title, the form uses the description ID as its accessible name.
 Pass `aria-labelledby` with the ID of an existing heading, such as a Sheet title, to name the form from that element.
@@ -167,8 +174,11 @@ Use nonempty record IDs. The form stores an empty string when the user clears th
 A required reference field must have a selection before FormView calls application validation.
 
 Set `bindings.references[field]` to a `FormReferenceSource` object or an accessor that returns one.
-Supply `options`, `onSearch(query)`, and `onLoadMore()`.
+Supply `options`, `onSearch(query, { limit })`, and `onLoadMore({ offset, limit })`.
+Replace `options` when a new search returns.
+Append the results when a request for the next page returns.
 Set `pending` during a request. Set `hasMore` when another page exists.
+Set `pageSize` on the source to change the default limit of 200 records.
 Set `minSearchLength` on the source to change the default of 3 characters.
 Set `searchDelay` on the source to change the default wait of 150 milliseconds.
 Supply the accepted option in `selected` even when it falls outside the current results.
@@ -424,11 +434,16 @@ Nested repeated groups are outside this contract.
 Set `layout: 'compact'` on the repeat description to put each row on one line in a wide container.
 FormView shows the field labels once as column headings. Each control keeps its own label for screen readers.
 Each row starts with its number and a Remove row icon button when removal is available.
+Set `layout: 'inline'` to put the Remove row button after the fields in a wide container.
+One outlined surface holds the headings, rows, and Add row button.
+The Remove row button stays visible and becomes disabled when removal is unavailable.
 Add row appears below the list when available.
 Field and row errors appear below the controls.
 
 Below a container width of `36rem`, FormView uses the stacked layout with each field's label visible.
 The stacked layout is the default. It uses `columns` and field spans.
+
+Set `scrollInline: true` on an inline repeat to keep its fields side by side. The headings and fields scroll together and stop at the panel's inner padding edge. The round add and remove buttons stay `--ui-form-repeat-action-edge` (by default `0.75em`) from the panel's inline-end outline. Reference fields use `--ui-form-repeat-reference-min-width`, and other fields use `--ui-form-repeat-field-min-width`. A group error appears below the group label. Field and row errors sit under their controls, above the horizontal scrollbar. The Add row button stays below the scrolling area on forms without an entry draft.
 
 Supply `bindings.repeated[field]` with `rowKey`.
 The key function supplies a nonempty unique string for each accepted row.
@@ -436,8 +451,28 @@ Use stable keys. Changing a row's key replaces its controls and drafts.
 
 Supply `createRow` to show Add row. FormView calls it when the user adds a row.
 Set `maxRows` to disable Add row when the accepted list reaches that length.
-Use `removeEnabled(row)` to choose which rows show Remove row.
-If it returns `false`, FormView hides the action for that row.
+Use `removeEnabled(row)` to control which rows the user can remove.
+If it returns `false`, FormView disables the action in the inline layout.
+The compact and stacked layouts hide the action for that row.
+
+Set `entryRow: true` with `layout: 'inline'` to show a draft above the accepted rows.
+FormView puts the group label above the first outline. This outline contains the column headings and the draft with its Add row icon.
+A second outline appears when the user adds rows. It contains only the accepted rows.
+The columns stay aligned, and both outlines scroll sideways together when space is limited.
+In Clean Alt and Clean UI, a generated form inside a `FormGrid` marked `data-form-panels` uses one panel for the whole inline repeated section. The draft and accepted rows keep their aligned layout inside that panel.
+Supply `entry` in the repeated field binding to manage the draft.
+Use `value` to supply the draft and `onValueChange` to accept edits.
+Use `errors` to supply field or row messages after an add attempt.
+
+FormView calls `onAdd` when the user activates the icon or presses Enter in a draft field.
+The callback receives `true` if a control has invalid text that it cannot accept.
+Validate the draft in `onAdd`.
+If validation fails, return `false`.
+If validation passes, append the row to the form and reset the draft.
+Return `true` so FormView focuses the first editable draft field.
+
+FormView submits only the accepted rows and skips entry draft errors during submission.
+Keep the draft in application state outside the form values.
 
 Use `readOnly(field, row)` and `disabled(field, row)` to set state for individual fields.
 FormView reads both functions with the current accepted row.
@@ -682,11 +717,11 @@ Other view guards keep their existing validation order. A configuration error pr
 
 #### Chart formatter bindings
 
-`ChartViewBindings<Row, D>` derives formatter keys from the literal description. It reads Cartesian axes and layer formatters, or the value formatter for pie charts. If those axes name `day` and `amount`, both functions are required. Fresh binding literals reject misspelled formatter keys. `ChartView<Row, D>` uses the same contract.
+`ChartView` renders line, area, bar, scatter, ordered Cartesian layers, and pie or donut descriptions through the shared chart entry. It uses shared mark defaults, the popup portal and palette. Multiple shapes of one field share a color and a legend item. Pie slices use the record key or row position. The shared legend highlights the rendered series. Set `tooltip: false` in a description to disable the popup.
 
-The second generic is optional. Existing `ChartViewBindings<Row>` annotations and explicit `ChartView<Row>` calls retain the broad formatter dictionary and runtime validation. Descriptions with widened formatter names also retain that dictionary. Descriptions without named formatters do not require a formatter map. Runtime checks continue to require each referenced formatter to be an own callable binding before chart creation.
+`ChartViewBindings<Row, D>` derives formatter keys from the literal description. Named Cartesian axis and layer formatters, or pie value formatters, require corresponding own callable bindings. The second generic is optional. `ChartViewBindings<Row>` and `ChartView<Row>` retain the broad formatter dictionary, as do descriptions with widened formatter names. Descriptions without named formatters use the shared chart formatting and do not require a formatter map.
 
-The [chart type fixtures](../tests/contracts/chart-contract.ts) cover literal keys, missing functions, misspellings, and the broad compatibility form. The existing form, table, layout, and grid contract fixtures continue to cover their own required bindings.
+Supply `renderTooltipDetails(context)` in the bindings to show application data below the shared rows while pinned. Selection, focus and pinned details expose the original records, including records transformed into pie slices. The application owns records, status, accepted changes and data requests. Keep the description ID stable for the lifetime of the view. See [generated chart views](charts.md#generated-views).
 
 #### Callback and root conventions
 

@@ -1,6 +1,44 @@
+import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { loadPage, withCleanup } from '../../shared/browser/runner.mjs'
 export async function iconCases({ page, url, record }) {
+  await record(
+    'gallery: text and icon buttons use their own sizes',
+    async () => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      for (const preset of [
+        'default',
+        'clean-alt',
+        'clean-ui',
+        'vanilla-alt',
+      ]) {
+        await loadPage(page, `${url}?gallery=buttons&preset=${preset}&scheme=0`)
+        const buttons = page.getByRole('group', {
+          name: 'neutral buttons',
+          exact: true,
+        })
+        const icon = buttons.getByRole('button', {
+          name: 'neutral refresh',
+          exact: true,
+        })
+        const text = buttons.getByRole('button', {
+          name: 'outline',
+          exact: true,
+        })
+        await expect(icon).toHaveAttribute('data-ui-button-kind', 'icon')
+        await expect(text).toHaveAttribute('data-ui-button-kind', 'text')
+        const iconBox = await icon.boundingBox()
+        assert.ok(iconBox && Math.abs(iconBox.width - iconBox.height) <= 1)
+        const textBox = await text.boundingBox()
+        const minimum = await text.evaluate((node) =>
+          parseFloat(getComputedStyle(node).minInlineSize),
+        )
+        assert.ok(
+          textBox && minimum > iconBox.width && textBox.width >= minimum,
+        )
+      }
+    },
+  )
   await record(
     'gallery: a cold icon import shows pending content within its boundary',
     async () => {

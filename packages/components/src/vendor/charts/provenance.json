@@ -32,9 +32,55 @@
     "transform-rolling-window",
     "transform-normalize",
     "transform-select",
-    "mark-decorative"
+    "mark-decorative",
+    "canvas",
+    "crosshair",
+    "area-x",
+    "band",
+    "link",
+    "arrow",
+    "tick",
+    "box",
+    "violin",
+    "ridgeline",
+    "regression",
+    "dodge",
+    "difference",
+    "waffle",
+    "facet",
+    "view",
+    "focus-mark",
+    "focus-guide",
+    "selection",
+    "interaction-signal",
+    "geo",
+    "hierarchy-treemap",
+    "hierarchy-sunburst",
+    "network-sankey",
+    "spatial-hexbin",
+    "spatial-density",
+    "spatial-contour",
+    "transform-mosaic",
+    "transform-waterfall",
+    "transform-cumulative",
+    "transform-bin-xy",
+    "transform-bin-time",
+    "transform-fold",
+    "transform-rank",
+    "stack",
+    "d3-shape",
+    "d3-area-x"
   ],
-  "externalImports": ["d3-array", "d3-scale", "d3-shape"],
+  "externalImports": [
+    "d3-array",
+    "d3-contour",
+    "d3-geo",
+    "d3-hexbin",
+    "d3-hierarchy",
+    "d3-sankey",
+    "d3-scale",
+    "d3-shape"
+  ],
   "files": {
     "charts-core/src/adapter-renderer.ts": {
       "source": "packages/charts-core/src/adapter-renderer.ts",
@@ -47,16 +93,48 @@
       "upstreamSha256": "2ec3592a3271ee15982d5b39cd84963ddf2b63eb9318295e82e668388482139d",
       "localSha256": "2ec3592a3271ee15982d5b39cd84963ddf2b63eb9318295e82e668388482139d"
     },
+    "charts-core/src/area-x.ts": {
+      "source": "packages/charts-core/src/area-x.ts",
+      "upstreamSha256": "aae388c98028d4c4358762abf74485647826ad9a467ec871dceabe0724350657",
+      "localSha256": "aae388c98028d4c4358762abf74485647826ad9a467ec871dceabe0724350657"
+    },
     "charts-core/src/area.ts": {
       "source": "packages/charts-core/src/area.ts",
       "upstreamSha256": "9d4dd6f7b93e980f4098f89bda78fb3b93a5f4e2f99e1f279c483a67543fc2cc",
       "localSha256": "9d4dd6f7b93e980f4098f89bda78fb3b93a5f4e2f99e1f279c483a67543fc2cc"
+    },
+    "charts-core/src/arrow-geometry.ts": {
+      "source": "packages/charts-core/src/arrow-geometry.ts",
+      "upstreamSha256": "29c13594bba1b1e88fbefe067fbad198ab8a440d2e44357e4b06bae75ab2123a",
+      "localSha256": "29c13594bba1b1e88fbefe067fbad198ab8a440d2e44357e4b06bae75ab2123a"
+    },
+    "charts-core/src/arrow.ts": {
+      "source": "packages/charts-core/src/arrow.ts",
+      "upstreamSha256": "114c935976a0b8dc6bca59dcd833fa83509a3c7129be39cd43847ae78efe8c4c",
+      "localSha256": "1daf7bb2ec9048d78c64f62b7be8ac3cb09904c697b8c8d94cc8e441f00d798e",
+      "repair": "strict-types"
+    },
+    "charts-core/src/band.ts": {
+      "source": "packages/charts-core/src/band.ts",
+      "upstreamSha256": "23522299d4a30a1c92c3bf863d99b80b2d75edd2ace71fd885c33d69ac08d2d2",
+      "localSha256": "23522299d4a30a1c92c3bf863d99b80b2d75edd2ace71fd885c33d69ac08d2d2"
     },
     "charts-core/src/bar.ts": {
       "source": "packages/charts-core/src/bar.ts",
       "upstreamSha256": "71017e5a75a9cadd44a79ab15b4d553734badd317f694691fce0c96662104ad0",
       "localSha256": "37de822f627e2f8fcebddd54ac177a37b8286560996732da71d1293a7e71521c",
       "repair": "strict-types"
+    },
+    "charts-core/src/box.ts": {
+      "source": "packages/charts-core/src/box.ts",
+      "upstreamSha256": "302d817958d52a7d1fd3c791644bdfa9c8990d901fea6ed7837ed274658eeb29",
+      "localSha256": "302d817958d52a7d1fd3c791644bdfa9c8990d901fea6ed7837ed274658eeb29"
+    },
+    "charts-core/src/canvas.ts": {
+      "source": "packages/charts-core/src/canvas.ts",
+      "upstreamSha256": "b4ab636133afd3518933857a1bc7b9ea103529ee7ade7f8d23fd0b0bd993d81e",
+      "localSha256": "288434089fbe1ef32cc069e430c5e5ac2a8228a582c92df2cca36d9ec92b3960",
+      "repair": "canvas-compositing"
     },
     "charts-core/src/composite-motion-internal.ts": {
       "source": "packages/charts-core/src/composite-motion-internal.ts",
@@ -69,15 +147,50 @@
       "localSha256": "7c8656505e22ba380779d47221c4d2e4ee4c6f52f6d95a2635162937ecbc5303",
       "repair": "locale-defaults"
     },
+    "charts-core/src/crosshair-resolver.ts": {
+      "source": "packages/charts-core/src/crosshair-resolver.ts",
+      "upstreamSha256": "7b178643448be2fbeb5270809646bcb7dfae032eb78b16c764121936ad61024f",
+      "localSha256": "7b178643448be2fbeb5270809646bcb7dfae032eb78b16c764121936ad61024f"
+    },
+    "charts-core/src/crosshair.ts": {
+      "source": "packages/charts-core/src/crosshair.ts",
+      "upstreamSha256": "6ac15343907ae96e0856e0edf95a7d300f0574f5582853ae3dad91910f5e0227",
+      "localSha256": "6ac15343907ae96e0856e0edf95a7d300f0574f5582853ae3dad91910f5e0227"
+    },
     "charts-core/src/cursor-host-contract.ts": {
       "source": "packages/charts-core/src/cursor-host-contract.ts",
       "upstreamSha256": "b62c67f8528401b02e3778573a72ac3792f00a7595ee8df03de82f7c891f6aa3",
       "localSha256": "b62c67f8528401b02e3778573a72ac3792f00a7595ee8df03de82f7c891f6aa3"
     },
+    "charts-core/src/d3-area-x.ts": {
+      "source": "packages/charts-core/src/d3-area-x.ts",
+      "upstreamSha256": "e52df83d4603434576f439d61926477b081b2e3e18c84e8124ec5c8c6e0ec293",
+      "localSha256": "e52df83d4603434576f439d61926477b081b2e3e18c84e8124ec5c8c6e0ec293"
+    },
+    "charts-core/src/d3-shape.ts": {
+      "source": "packages/charts-core/src/d3-shape.ts",
+      "upstreamSha256": "bb0056e326f097cc9fbb770c8b5b54c34603502b6af21e91f9b53ace9656cc4f",
+      "localSha256": "bb0056e326f097cc9fbb770c8b5b54c34603502b6af21e91f9b53ace9656cc4f"
+    },
     "charts-core/src/default-focus-internal.ts": {
       "source": "packages/charts-core/src/default-focus-internal.ts",
       "upstreamSha256": "6b9e8be3e9a20447caa95b0cc60e36ff6c089e00d8117e59f0f3ccecaa62dddb",
       "localSha256": "6b9e8be3e9a20447caa95b0cc60e36ff6c089e00d8117e59f0f3ccecaa62dddb"
+    },
+    "charts-core/src/difference.ts": {
+      "source": "packages/charts-core/src/difference.ts",
+      "upstreamSha256": "b9b0e1209ec5d5d4e86ccd28a9f49f91d89440b39797314fe30276d50a47b31f",
+      "localSha256": "b9b0e1209ec5d5d4e86ccd28a9f49f91d89440b39797314fe30276d50a47b31f"
+    },
+    "charts-core/src/dodge-internal.ts": {
+      "source": "packages/charts-core/src/dodge-internal.ts",
+      "upstreamSha256": "1ed498ed927a30cef931a43176e388f889c7f6693fb597bf901d206c54315f68",
+      "localSha256": "1ed498ed927a30cef931a43176e388f889c7f6693fb597bf901d206c54315f68"
+    },
+    "charts-core/src/dodge.ts": {
+      "source": "packages/charts-core/src/dodge.ts",
+      "upstreamSha256": "e8a233e3d1c6907a754787aa9419532f5e35073a9bbe0769c8cd8fb05afa5c2f",
+      "localSha256": "e8a233e3d1c6907a754787aa9419532f5e35073a9bbe0769c8cd8fb05afa5c2f"
     },
     "charts-core/src/dom-text.ts": {
       "source": "packages/charts-core/src/dom-text.ts",
@@ -101,6 +214,11 @@
       "upstreamSha256": "04125104e61d26354c98eb26a619b8883e2b1aeef038b342a4ee03ba52ce5f64",
       "localSha256": "04125104e61d26354c98eb26a619b8883e2b1aeef038b342a4ee03ba52ce5f64"
     },
+    "charts-core/src/facet.ts": {
+      "source": "packages/charts-core/src/facet.ts",
+      "upstreamSha256": "ace274c5c62e672ddeb9b09a840cde5d507c6743f7869dfbf12d0c1b9eec34fd",
+      "localSha256": "ace274c5c62e672ddeb9b09a840cde5d507c6743f7869dfbf12d0c1b9eec34fd"
+    },
     "charts-core/src/focus-coordinate-internal.ts": {
       "source": "packages/charts-core/src/focus-coordinate-internal.ts",
       "upstreamSha256": "8e44908cf8b535bf6dc9beadd26e80132ce4d68f516321818fa4e516442e6de0",
@@ -111,10 +229,20 @@
       "upstreamSha256": "122523c32128be3fb1b6fb7618baf1088f347e73725e461eaf9ec9412eb92a36",
       "localSha256": "122523c32128be3fb1b6fb7618baf1088f347e73725e461eaf9ec9412eb92a36"
     },
+    "charts-core/src/focus-guide.ts": {
+      "source": "packages/charts-core/src/focus-guide.ts",
+      "upstreamSha256": "4e5d9b6f2ed206af134b3da08a08a5fd06ffc5696fcd0e9795720f85b405c0f1",
+      "localSha256": "4e5d9b6f2ed206af134b3da08a08a5fd06ffc5696fcd0e9795720f85b405c0f1"
+    },
     "charts-core/src/focus-layer.ts": {
       "source": "packages/charts-core/src/focus-layer.ts",
       "upstreamSha256": "1aa959a2944d337be92980cbfac1a85a13144c17452512d36bb58bc254c5515b",
       "localSha256": "1aa959a2944d337be92980cbfac1a85a13144c17452512d36bb58bc254c5515b"
+    },
+    "charts-core/src/focus-mark.ts": {
+      "source": "packages/charts-core/src/focus-mark.ts",
+      "upstreamSha256": "f676c7ed5e79202d9aec04850c35d4b194e6801cd3dae96947a3b220f9285e41",
+      "localSha256": "f676c7ed5e79202d9aec04850c35d4b194e6801cd3dae96947a3b220f9285e41"
     },
     "charts-core/src/focus-presentation.ts": {
       "source": "packages/charts-core/src/focus-presentation.ts",
@@ -126,6 +254,11 @@
       "upstreamSha256": "a5159690f53f15ea1c83f9b33957920a8f22db95783b5dec914c6ad7992e7d52",
       "localSha256": "a5159690f53f15ea1c83f9b33957920a8f22db95783b5dec914c6ad7992e7d52"
     },
+    "charts-core/src/geo.ts": {
+      "source": "packages/charts-core/src/geo.ts",
+      "upstreamSha256": "ecd6f92ca31c1544e1832178ce43913cb91e80558f86539631a054319ad99d63",
+      "localSha256": "ecd6f92ca31c1544e1832178ce43913cb91e80558f86539631a054319ad99d63"
+    },
     "charts-core/src/group.ts": {
       "source": "packages/charts-core/src/group.ts",
       "upstreamSha256": "927fc802090f9f003fa56dd061ae73069331e9a1a6679b4c8a007458f282f230",
@@ -135,6 +268,31 @@
       "source": "packages/charts-core/src/guide-layout.ts",
       "upstreamSha256": "2bb5b358fbfb3ef00a75d7e1ff6a070de9ba970e66bc634f8c902e4bd93295fd",
       "localSha256": "2bb5b358fbfb3ef00a75d7e1ff6a070de9ba970e66bc634f8c902e4bd93295fd"
+    },
+    "charts-core/src/guide-nodes-internal.ts": {
+      "source": "packages/charts-core/src/guide-nodes-internal.ts",
+      "upstreamSha256": "c91d0a22997e69ccb7eb8dee7939bdb35fc3e6506f4053818ee99a0522362f5d",
+      "localSha256": "c91d0a22997e69ccb7eb8dee7939bdb35fc3e6506f4053818ee99a0522362f5d"
+    },
+    "charts-core/src/hexagon.ts": {
+      "source": "packages/charts-core/src/hexagon.ts",
+      "upstreamSha256": "26d2ad753e3a58f1d5148b0ac90a19fa1892616f078fe6acd02d391b79db9a65",
+      "localSha256": "26d2ad753e3a58f1d5148b0ac90a19fa1892616f078fe6acd02d391b79db9a65"
+    },
+    "charts-core/src/hierarchy-flat-internal.ts": {
+      "source": "packages/charts-core/src/hierarchy-flat-internal.ts",
+      "upstreamSha256": "42b6cf14549e26b7bd8b2041e766d634af610c5193cb4259d5f03e57c9cc7c08",
+      "localSha256": "42b6cf14549e26b7bd8b2041e766d634af610c5193cb4259d5f03e57c9cc7c08"
+    },
+    "charts-core/src/hierarchy-sunburst.ts": {
+      "source": "packages/charts-core/src/hierarchy-sunburst.ts",
+      "upstreamSha256": "79780eab605f47bae838a6e16863ba5654a21741303c1fdc6419ec642fb84e98",
+      "localSha256": "79780eab605f47bae838a6e16863ba5654a21741303c1fdc6419ec642fb84e98"
+    },
+    "charts-core/src/hierarchy-treemap.ts": {
+      "source": "packages/charts-core/src/hierarchy-treemap.ts",
+      "upstreamSha256": "d9fbfac7b9158428f575c15f736d39827431cef7a5f9736aa5453189c99192c8",
+      "localSha256": "d9fbfac7b9158428f575c15f736d39827431cef7a5f9736aa5453189c99192c8"
     },
     "charts-core/src/interaction-signal.ts": {
       "source": "packages/charts-core/src/interaction-signal.ts",
@@ -172,6 +330,23 @@
       "source": "packages/charts-core/src/line.ts",
       "upstreamSha256": "3fc3a537f82c9f2cb9b58a1284c650f91ad8f6dcc439cb30762ff76d0db7bbf7",
       "localSha256": "63319126cded4618c7cd2a1e9f3bb6f3c1dd6b5ad1296ed44fb205dcf52f9d74",
+      "repair": "strict-types"
+    },
+    "charts-core/src/link.ts": {
+      "source": "packages/charts-core/src/link.ts",
+      "upstreamSha256": "7543baf62f3bf3ebccb8b9036b96e956a91f1f9d92c33ca1474c035ccf2d1912",
+      "localSha256": "e0328d10192db2404afac07974d5f35acc8a1ebe324f79d355f029e2587378d0",
+      "repair": "strict-types"
+    },
+    "charts-core/src/mapped-spacing-internal.ts": {
+      "source": "packages/charts-core/src/mapped-spacing-internal.ts",
+      "upstreamSha256": "17cf898beeb2db941d22012e5361baa33f1d15bf802a47240a5a5586676ff4b8",
+      "localSha256": "17cf898beeb2db941d22012e5361baa33f1d15bf802a47240a5a5586676ff4b8"
+    },
+    "charts-core/src/mark-composite-internal.ts": {
+      "source": "packages/charts-core/src/mark-composite-internal.ts",
+      "upstreamSha256": "858af7200d7a40a1e44375df0cf93e0f380580b22eced146fb93bb9de7f6cbdf",
+      "localSha256": "84ec9ff23b6a072a6a9e2501fb8ab30c24153128edbf2b9ac546b726d1bb5985",
       "repair": "strict-types"
     },
     "charts-core/src/mark-decorative-internal.ts": {
@@ -227,6 +402,16 @@
       "localSha256": "f4641e880e2e7be7e0642c224107e5a5699c91b8ad10e8dba12cf8db61537292",
       "repair": "tooltip-placement"
     },
+    "charts-core/src/network-graph-internal.ts": {
+      "source": "packages/charts-core/src/network-graph-internal.ts",
+      "upstreamSha256": "56f72e3d17d1d2dfdd2625f17a9f8d053fcdcfc71e99e4747f6c4b3ecb9a7676",
+      "localSha256": "56f72e3d17d1d2dfdd2625f17a9f8d053fcdcfc71e99e4747f6c4b3ecb9a7676"
+    },
+    "charts-core/src/network-sankey.ts": {
+      "source": "packages/charts-core/src/network-sankey.ts",
+      "upstreamSha256": "26c2e721daa9671791734e7ed060d56c56e291f95dea8639a0af651aa9c115d4",
+      "localSha256": "26c2e721daa9671791734e7ed060d56c56e291f95dea8639a0af651aa9c115d4"
+    },
     "charts-core/src/polar-focus-internal.ts": {
       "source": "packages/charts-core/src/polar-focus-internal.ts",
       "upstreamSha256": "3554c8cb4d14360156e5ff89329118f3608efd3bf8a9aacb181afa7be8ce6e1c",
@@ -280,6 +465,11 @@
       "localSha256": "7ce7a1e1976447f8465bface146239a0a95fd29de0a641a782e46496ba156291",
       "repair": "strict-types"
     },
+    "charts-core/src/regression.ts": {
+      "source": "packages/charts-core/src/regression.ts",
+      "upstreamSha256": "123057a4d2b4453105ceb09e806c681e5655f02c069777ebf0aa0fc888fc91e2",
+      "localSha256": "123057a4d2b4453105ceb09e806c681e5655f02c069777ebf0aa0fc888fc91e2"
+    },
     "charts-core/src/renderer-rect.ts": {
       "source": "packages/charts-core/src/renderer-rect.ts",
       "upstreamSha256": "5999059b5560b8328b5ba941fdc6900c57eda8065f4a16bfc54d8e081a004b39",
@@ -288,13 +478,23 @@
     "charts-core/src/renderer.ts": {
       "source": "packages/charts-core/src/renderer.ts",
       "upstreamSha256": "88f82846122831e006b8d4b5cda50d9e7e3c4dde6725e3a1545094748cba4e33",
-      "localSha256": "a1145dd1cf66c375743537c5cb8ed0a835ccf027b82d3abf2eb6745b2692859b",
+      "localSha256": "5dddc9e28e2c0bede1bc696238a54f6c9ae574e5b43f4bc4acfdcf7f6ec3906e",
       "repair": "typography-cache"
+    },
+    "charts-core/src/resolved-layout-child.ts": {
+      "source": "packages/charts-core/src/resolved-layout-child.ts",
+      "upstreamSha256": "2fb54a1891ffdab8507b2ee0a655f168b8c4e4ce99b8f11aa36c9f587b9212fa",
+      "localSha256": "2fb54a1891ffdab8507b2ee0a655f168b8c4e4ce99b8f11aa36c9f587b9212fa"
     },
     "charts-core/src/resolved-layout-position.ts": {
       "source": "packages/charts-core/src/resolved-layout-position.ts",
       "upstreamSha256": "adf30f60ae2a15c2171b0939879972956a89254736c4b5c73815c6e777a886a7",
       "localSha256": "adf30f60ae2a15c2171b0939879972956a89254736c4b5c73815c6e777a886a7"
+    },
+    "charts-core/src/ridgeline.ts": {
+      "source": "packages/charts-core/src/ridgeline.ts",
+      "upstreamSha256": "36c7ba4cdd3c776085fbd0c2625d889753825d724df1730c78d5799fc1cc0c5a",
+      "localSha256": "36c7ba4cdd3c776085fbd0c2625d889753825d724df1730c78d5799fc1cc0c5a"
     },
     "charts-core/src/rule.ts": {
       "source": "packages/charts-core/src/rule.ts",
@@ -336,6 +536,16 @@
       "upstreamSha256": "d21d8eb7014c6deb78f1113d8dc9e5aa4d39206e54778185c45daa4ee2dba65a",
       "localSha256": "d21d8eb7014c6deb78f1113d8dc9e5aa4d39206e54778185c45daa4ee2dba65a"
     },
+    "charts-core/src/scene-child-id-internal.ts": {
+      "source": "packages/charts-core/src/scene-child-id-internal.ts",
+      "upstreamSha256": "9ac94ea460cc0ab172add2da4fd6ae5c47a9947d0ac0d913dc22f58a20e7aa26",
+      "localSha256": "9ac94ea460cc0ab172add2da4fd6ae5c47a9947d0ac0d913dc22f58a20e7aa26"
+    },
+    "charts-core/src/scene-embed-internal.ts": {
+      "source": "packages/charts-core/src/scene-embed-internal.ts",
+      "upstreamSha256": "f1255cc01afbfe742ba53761d0a6a794e2323de384f74e79e0ac23386006379b",
+      "localSha256": "f1255cc01afbfe742ba53761d0a6a794e2323de384f74e79e0ac23386006379b"
+    },
     "charts-core/src/scene-motion-internal.ts": {
       "source": "packages/charts-core/src/scene-motion-internal.ts",
       "upstreamSha256": "ddf2141bb8a7032936763214599cc690fdad5a5c389d7a943d2a8158e9f14553",
@@ -361,6 +571,38 @@
       "upstreamSha256": "1325b4edadb9bb5c0121f0fae481fc8c109090de4146d4d95d14eee47319ad22",
       "localSha256": "b5ff7104aca0595469d15f90667dd46ec6c4e314066602df50bdc8cbe853d0f9",
       "repair": "locale-defaults"
+    },
+    "charts-core/src/selection.ts": {
+      "source": "packages/charts-core/src/selection.ts",
+      "upstreamSha256": "73d76649afa2be16e9d140692ecb438d67fba729116ad302b4b4da0323137ff8",
+      "localSha256": "73d76649afa2be16e9d140692ecb438d67fba729116ad302b4b4da0323137ff8"
+    },
+    "charts-core/src/spatial-contour-internal.ts": {
+      "source": "packages/charts-core/src/spatial-contour-internal.ts",
+      "upstreamSha256": "0ff9258b57fbdbad84fa8dd628d5039597b168a9bdc727aacd3eac9133c264bb",
+      "localSha256": "94a3b22b7fd307592b7fccf5806a8199af66cd67a2d0229f53302b468ce7708b",
+      "repair": "strict-types"
+    },
+    "charts-core/src/spatial-contour.ts": {
+      "source": "packages/charts-core/src/spatial-contour.ts",
+      "upstreamSha256": "2c0eeee3a4227cba259ae183889d30278c54fa92d808edf727bc789bfc87c32a",
+      "localSha256": "2c0eeee3a4227cba259ae183889d30278c54fa92d808edf727bc789bfc87c32a"
+    },
+    "charts-core/src/spatial-density.ts": {
+      "source": "packages/charts-core/src/spatial-density.ts",
+      "upstreamSha256": "cbd9205db3174b6ec51139f21ee738c47f26335183ea4631a4d24498d8ad85f9",
+      "localSha256": "557f1e97e1aef70f29abc5fcbe51b722896bb777ec6eddc5b4d67dc1d33a3b83",
+      "repair": "strict-types"
+    },
+    "charts-core/src/spatial-group-internal.ts": {
+      "source": "packages/charts-core/src/spatial-group-internal.ts",
+      "upstreamSha256": "a5c0e73e9ce696d879cb5b6444052defab7e0caccf410ef8138d4df7c249fcd8",
+      "localSha256": "a5c0e73e9ce696d879cb5b6444052defab7e0caccf410ef8138d4df7c249fcd8"
+    },
+    "charts-core/src/spatial-hexbin.ts": {
+      "source": "packages/charts-core/src/spatial-hexbin.ts",
+      "upstreamSha256": "afdb257abeff29dd7f6d12470a67b736e9edd4dececc5eef1da563bc22d2237f",
+      "localSha256": "afdb257abeff29dd7f6d12470a67b736e9edd4dececc5eef1da563bc22d2237f"
     },
     "charts-core/src/stack-ends-internal.ts": {
       "source": "packages/charts-core/src/stack-ends-internal.ts",
@@ -417,10 +659,16 @@
       "upstreamSha256": "6f5a39a870ae224aacdfd67a9126b711366fa9b5b49923611543c58c0ae2d9c9",
       "localSha256": "6f5a39a870ae224aacdfd67a9126b711366fa9b5b49923611543c58c0ae2d9c9"
     },
+    "charts-core/src/tick.ts": {
+      "source": "packages/charts-core/src/tick.ts",
+      "upstreamSha256": "0e17030975f2831dc6314b8fabd07bb683337dcb790a77ed3008f4d6faf06bfb",
+      "localSha256": "6f5ad2a2e0e4f7e21bcd208895efd9e8c92485875517a06d90112c9ef5cc6a45",
+      "repair": "strict-types"
+    },
     "charts-core/src/tooltip-model.ts": {
       "source": "packages/charts-core/src/tooltip-model.ts",
       "upstreamSha256": "f03f78c105c83b757f824c6103a4d1af496610121404976edb09b1b64de300b8",
-      "localSha256": "5dd7c88b182ba07432a0775610c1f28cc772e1cdbea40f5eb8dce43d4a55c854",
+      "localSha256": "1b8d0079d35f3904cad3523a2a2b4bdb3ae25cce002f20e057866806838f64ce",
       "repair": "locale-defaults"
     },
     "charts-core/src/tooltip-placement.ts": {
@@ -447,10 +695,30 @@
       "localSha256": "9367b2aa3316449ba2a328faba96362963d59a24223a4fc5d9f48135fde1a523",
       "repair": "tooltip-placement"
     },
+    "charts-core/src/transform-bin-time.ts": {
+      "source": "packages/charts-core/src/transform-bin-time.ts",
+      "upstreamSha256": "ab69c116278a7666d3d16f761045097f6f1c14244e86e2f5ed7d433c863130c5",
+      "localSha256": "ab69c116278a7666d3d16f761045097f6f1c14244e86e2f5ed7d433c863130c5"
+    },
+    "charts-core/src/transform-bin-xy.ts": {
+      "source": "packages/charts-core/src/transform-bin-xy.ts",
+      "upstreamSha256": "d6bb0f57201e482d45e4d8263f725b6163dc5dccc1e95ea572303d6571bde884",
+      "localSha256": "d6bb0f57201e482d45e4d8263f725b6163dc5dccc1e95ea572303d6571bde884"
+    },
     "charts-core/src/transform-bin.ts": {
       "source": "packages/charts-core/src/transform-bin.ts",
       "upstreamSha256": "ad56f03c6b2829e37d1eba00816bb620b5d156bad3381556574943e3b57c7c39",
       "localSha256": "ad56f03c6b2829e37d1eba00816bb620b5d156bad3381556574943e3b57c7c39"
+    },
+    "charts-core/src/transform-cumulative.ts": {
+      "source": "packages/charts-core/src/transform-cumulative.ts",
+      "upstreamSha256": "fa5d0c6ea689ec533f4b6b4eb54cae7e94bd3dbad23e3a3b5bb6aabff6b98e19",
+      "localSha256": "fa5d0c6ea689ec533f4b6b4eb54cae7e94bd3dbad23e3a3b5bb6aabff6b98e19"
+    },
+    "charts-core/src/transform-fold.ts": {
+      "source": "packages/charts-core/src/transform-fold.ts",
+      "upstreamSha256": "053dfc79747511e5c7b6074aaa5582112b8c93823165efce88049438bb62485f",
+      "localSha256": "053dfc79747511e5c7b6074aaa5582112b8c93823165efce88049438bb62485f"
     },
     "charts-core/src/transform-group.ts": {
       "source": "packages/charts-core/src/transform-group.ts",
@@ -463,10 +731,20 @@
       "localSha256": "62986b7e49d934dce71422dc335d834da8e47c20226b89d186fab408585770e0",
       "repair": "strict-types"
     },
+    "charts-core/src/transform-mosaic.ts": {
+      "source": "packages/charts-core/src/transform-mosaic.ts",
+      "upstreamSha256": "e2229c597bc75a07b7779b367221dda0e50d35b75fc9141e2716e306c0c6d611",
+      "localSha256": "e2229c597bc75a07b7779b367221dda0e50d35b75fc9141e2716e306c0c6d611"
+    },
     "charts-core/src/transform-normalize.ts": {
       "source": "packages/charts-core/src/transform-normalize.ts",
       "upstreamSha256": "7a617e2b6f66e594a41e9bd2d4e87126b50adf9c68c7e548ec55856f1291053c",
       "localSha256": "7a617e2b6f66e594a41e9bd2d4e87126b50adf9c68c7e548ec55856f1291053c"
+    },
+    "charts-core/src/transform-rank.ts": {
+      "source": "packages/charts-core/src/transform-rank.ts",
+      "upstreamSha256": "853cddd3ba8f3ffe259d1a2fda087010a634e4fca602ee71c36c86fd6fe65d4d",
+      "localSha256": "853cddd3ba8f3ffe259d1a2fda087010a634e4fca602ee71c36c86fd6fe65d4d"
     },
     "charts-core/src/transform-reduce-internal.ts": {
       "source": "packages/charts-core/src/transform-reduce-internal.ts",
@@ -499,6 +777,11 @@
       "upstreamSha256": "5162d6ef60176341d50bba98870aefe0fcc9ae8f4aa48901227053f51ad39ff3",
       "localSha256": "5162d6ef60176341d50bba98870aefe0fcc9ae8f4aa48901227053f51ad39ff3"
     },
+    "charts-core/src/transform-waterfall.ts": {
+      "source": "packages/charts-core/src/transform-waterfall.ts",
+      "upstreamSha256": "26a919914e2aac4d4d45fcb6a6a9e27114f965b108a3d39dc81fad4bdf981f01",
+      "localSha256": "26a919914e2aac4d4d45fcb6a6a9e27114f965b108a3d39dc81fad4bdf981f01"
+    },
     "charts-core/src/transform.ts": {
       "source": "packages/charts-core/src/transform.ts",
       "upstreamSha256": "c5294da2b29aff2f94bccbec1334a97d7f8e6abfb4d230c5cdfa2248e1bc0de4",
@@ -507,8 +790,29 @@
     "charts-core/src/types.ts": {
       "source": "packages/charts-core/src/types.ts",
       "upstreamSha256": "3066a54864ee34b2ba4d4c070efb2accb18e0e1ba44de87814ae4d66243aab0e",
-      "localSha256": "529f51e56104278d65063900b5e4d55ddc0847ac4440608467df7e63fd1dd1c4",
+      "localSha256": "06ef86aa49dd4755aee1d81efd03ff607789c44081b048265e495abc6668f7ed",
       "repair": "portal-mount"
+    },
+    "charts-core/src/view-layout.ts": {
+      "source": "packages/charts-core/src/view-layout.ts",
+      "upstreamSha256": "f5e835a0abd961d1ee8768a1545759b00af171f0d9287083424b2ef239504ed0",
+      "localSha256": "f5e835a0abd961d1ee8768a1545759b00af171f0d9287083424b2ef239504ed0"
+    },
+    "charts-core/src/view.ts": {
+      "source": "packages/charts-core/src/view.ts",
+      "upstreamSha256": "d0137457148b41219849df9391b4cc2f29fbb152ce978d6f02ba409d78f7d530",
+      "localSha256": "2d7adc458bda56ddeae689d80e75df00d020dab9bc6b2040a4bfd3542e9d20a4",
+      "repair": "strict-types"
+    },
+    "charts-core/src/violin.ts": {
+      "source": "packages/charts-core/src/violin.ts",
+      "upstreamSha256": "113b14a2fd49954a56e406640e08b22bfbb071ef59ceb2c19e2892949ac8eb19",
+      "localSha256": "113b14a2fd49954a56e406640e08b22bfbb071ef59ceb2c19e2892949ac8eb19"
+    },
+    "charts-core/src/waffle.ts": {
+      "source": "packages/charts-core/src/waffle.ts",
+      "upstreamSha256": "6eee060669634e29aa36f8e61fb9d2b02b44b99baf3e982c1626fac6c63e4587",
+      "localSha256": "6eee060669634e29aa36f8e61fb9d2b02b44b99baf3e982c1626fac6c63e4587"
     },
     "charts-scales/src/band-kernel.ts": {
       "source": "packages/charts-scales/src/band-kernel.ts",
@@ -559,7 +863,7 @@
     "charts-core/src/reconcile.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Runtime behavior is unchanged.",
     "charts-core/src/tooltip-portal.ts": "Preserve the optional scoped fallback mount and native popover lifecycle from the earlier portal-mount repair. Convert both exclusion-bound corners from scene to viewport coordinates for native popovers and scoped fallback mounts. Propagate placement availability and retain overflow scrolling, existing scoped mounting, and lifecycle cleanup. Hide the portal when asynchronous resize or scroll placement finds no safe region while retaining positioning listeners for recovery.",
     "charts-core/src/tooltip.ts": "Strict TypeScript compatibility: preserve bounded array-index invariants, mark unused generic parameters, remove unused imports and unreachable duplicate tooltip helpers. Those existing type repairs are retained. The tooltip-placement repair additionally: Use the shared opaque tooltip card for default and custom bodies, with bounded dimensions and scrolling. Pass focused geometry bounds through both local and portal positioning, hide unavailable placements, and retain tooltip accessibility labels. Carry the chart direction and locale on the tooltip element, including when it moves to a portal.",
-    "charts-core/src/types.ts": "Strict unused generic parameter names are retained. Add a typed optional fallback portal mount so owned UI tokens and controls retain their scope. Carry optional formatting locale through chart layout, scale and tooltip contexts.",
+    "charts-core/src/types.ts": "Strict unused generic parameter names are retained. Add a typed optional fallback portal mount so owned UI tokens and controls retain their scope. Carry optional formatting locale through chart layout, scale and tooltip contexts. Accept an optional host tooltip value formatter so all record and axis values can share the application locale formatter.",
     "charts-core/src/polar.ts": "Strict TypeScript compatibility: preserve bounded source-index invariants and mark unused imports or generic names. This changes no runtime behavior.",
     "charts-core/src/rect.ts": "Strict TypeScript compatibility: preserve bounded source-index invariants and mark unused imports or generic names. This changes no runtime behavior.",
     "charts-core/src/transform-internal.ts": "Strict TypeScript compatibility: preserve bounded source-index invariants and mark unused imports or generic names. This changes no runtime behavior.",
@@ -568,10 +872,18 @@
     "charts-core/src/tooltip-position.ts": "Apply free-region size limits and remeasure flowing custom content before final placement. Keep tooltips bounded and scrollable without clamping them across referenced geometry.",
     "charts-core/src/dom-types.ts": "Carry optional referenced-mark exclusion bounds in scene coordinates through the tooltip portal position context without changing existing extension call requirements. Accept an optional locale and reading direction on the renderer host.",
     "charts-core/src/dom-text.ts": "Reuse font style and measured text on data-only updates. Read computed typography again after the host marks the styles dirty.",
-    "charts-core/src/renderer.ts": "Invalidate typography when fonts settle or inherited attributes, including direction and theme preset, change. Refresh responsive styles on resize and release listeners and observers on destroy. Use the host locale and direction when the live chart resolves its scene.",
+    "charts-core/src/renderer.ts": "Invalidate typography when fonts settle or inherited attributes, including direction and theme preset, change. Refresh responsive styles on resize and release listeners and observers on destroy. Use the host locale and direction when the live chart resolves its scene. Dismissing a pinned tooltip returns focus to the chart surface. Outside pointer dismissal preserves that focus through the pointer default action.",
     "charts-core/src/configured-scale.ts": "Use the host locale for Date labels when the scale and its author provide no formatter.",
     "charts-core/src/scene.ts": "Pass the configured locale to scale resolution and retain it for tooltip formatting.",
-    "charts-core/src/tooltip-model.ts": "Format default tooltip numbers in the scene locale. Keep custom format callbacks authoritative."
+    "charts-core/src/tooltip-model.ts": "Format default tooltip numbers in the scene locale. Keep custom format callbacks authoritative. Use the optional host formatter for default rows, including source-linked pie and hierarchy values, and supply compact category and series rows for single observations when the host opts in.",
+    "charts-core/src/arrow.ts": "Strict TypeScript compatibility: remove unused imports, mark unused generic names, and assert coordinates after existing finite-number validation.",
+    "charts-core/src/link.ts": "Strict TypeScript compatibility: remove unused imports, mark unused generic names, and assert coordinates after existing finite-number validation.",
+    "charts-core/src/mark-composite-internal.ts": "Strict TypeScript compatibility: remove unused imports, mark unused generic names, and assert coordinates after existing finite-number validation.",
+    "charts-core/src/spatial-contour-internal.ts": "Strict TypeScript compatibility: remove unused imports, mark unused generic names, and assert coordinates after existing finite-number validation.",
+    "charts-core/src/spatial-density.ts": "Strict TypeScript compatibility: remove unused imports, mark unused generic names, and assert coordinates after existing finite-number validation.",
+    "charts-core/src/tick.ts": "Strict TypeScript compatibility: remove unused imports, mark unused generic names, and assert coordinates after existing finite-number validation.",
+    "charts-core/src/view.ts": "Strict TypeScript compatibility: remove unused imports, mark unused generic names, and assert coordinates after existing finite-number validation.",
+    "charts-core/src/canvas.ts": "Composite each dot independently in scene order so overlapping translucent marks paint like SVG, including their antialiased edges."
   },
-  "repairSha256": "6f29bfc01d235f67611a57924174acd38a9fb6793776422b4a50685b22d7f2f1"
+  "repairSha256": "6e4c44eb88685ce5871e8dda220363b1990a85811fa11c752df0d4b270978377"
 }

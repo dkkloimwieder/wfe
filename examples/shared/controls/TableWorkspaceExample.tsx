@@ -8,9 +8,10 @@ import {
   IconButton,
   Label,
   SelectField,
+  createUndoStack,
 } from '@wfe/components'
+import { nativeEvents } from '@wfe/components/events'
 import { iconFlag } from '@wfe/components/icons'
-import { DashboardPanel } from '@wfe/components/layout'
 import {
   ReadOnlyTable,
   TableColumnResize,
@@ -123,7 +124,7 @@ function InventoryWorkspace(props: {
   const [savedView, setSavedView] = createSignal('all')
   const [warehouse, setWarehouse] = createSignal('all')
   const [page, setPage] = createSignal(0)
-  const [pageSize, setPageSize] = createSignal(20)
+  const [pageSize, setPageSize] = createSignal(100)
   const resetKey = createMemo(() => [savedView(), warehouse()])
   const [wrap, setWrap] = createSignal(false)
   const [fixedColumns, setFixedColumns] = createSignal(false)
@@ -132,6 +133,18 @@ function InventoryWorkspace(props: {
   })
   const [flagged, setFlagged] = createSignal<ReadonlySet<string>>(new Set())
   const [selected, setSelected] = createSignal<Record<string, boolean>>({})
+  const history = createUndoStack<ReadonlySet<string>>({
+    apply: (next) => {
+      setFlagged(next)
+    },
+  })
+  function acceptFlags(next: ReadonlySet<string>) {
+    const before = flagged()
+    if (next.size === before.size && [...next].every((id) => before.has(id)))
+      return
+    setFlagged(next)
+    history.record(before, next)
+  }
   const [message, setMessage] = createSignal('')
   const [inspected, setInspected] = createSignal<Item>()
   let menuTrigger: HTMLButtonElement | undefined
@@ -150,11 +163,13 @@ function InventoryWorkspace(props: {
     columns,
   })
   return (
-    <DashboardPanel fill title="Inventory workspace" role="group">
+    <div
+      class="gallery-example-fill"
+      ref={nativeEvents({ keydown: history.onKeyDown })}
+    >
       <ReadOnlyTable
         table={table}
         title="Inventory workspace"
-        titleVisible={false}
         fill
         toolbarLayout="wrap"
         minWidth="38rem"
@@ -245,7 +260,10 @@ function InventoryWorkspace(props: {
                 return (
                   <>
                     <DropdownMenu>
-                      <DropdownMenu.Trigger aria-label="Pin In stock">
+                      <DropdownMenu.Trigger
+                        kind="icon"
+                        aria-label="Pin In stock"
+                      >
                         <Icon name="controls" />
                       </DropdownMenu.Trigger>
                       <DropdownMenu.Portal>
@@ -318,21 +336,18 @@ function InventoryWorkspace(props: {
               aria-label={`Flag item ${row.id}`}
               aria-pressed={flagged().has(row.id) ? 'true' : 'false'}
               variant={flagged().has(row.id) ? 'filled' : 'ghost'}
-              onClick={() =>
-                setFlagged((old) => {
-                  const next = new Set(old)
-                  if (next.has(row.id)) next.delete(row.id)
-                  else next.add(row.id)
-                  return next
-                })
-              }
+              onClick={() => {
+                const next = new Set(flagged())
+                if (next.has(row.id)) next.delete(row.id)
+                else next.add(row.id)
+                acceptFlags(next)
+              }}
             >
               <Icon glyph={iconFlag} />
             </IconButton>
           ),
         }}
         clientPagination={{
-          pageSizes: [20, 10, 30],
           page: page(),
           onPageChange: setPage,
           pageSize: pageSize(),
@@ -364,19 +379,39 @@ function InventoryWorkspace(props: {
           },
         ]}
         bulkActions={
-          <Button
-            onClick={() =>
-              setMessage(`${Object.keys(selected()).length} items selected`)
-            }
-          >
-            Review selected
-          </Button>
+          <>
+            <Button
+              onClick={() =>
+                setMessage(`${Object.keys(selected()).length} items selected`)
+              }
+            >
+              Review selected
+            </Button>
+            <Button
+              onClick={() =>
+                acceptFlags(
+                  new Set([
+                    ...flagged(),
+                    ...Object.keys(selected()).filter((id) => selected()[id]),
+                  ]),
+                )
+              }
+            >
+              Flag selected
+            </Button>
+          </>
         }
         toolbarActions={
           <>
             <Button onClick={props.onBack}>Basic table</Button>
             <Button onClick={props.onSwitch}>
               {props.viewsDemo ? 'Workspace example' : 'Saved views example'}
+            </Button>
+            <Button disabled={!history.canUndo()} onClick={history.undo}>
+              Undo
+            </Button>
+            <Button disabled={!history.canRedo()} onClick={history.redo}>
+              Redo
             </Button>
             <Button
               aria-pressed={wrap() ? 'true' : 'false'}
@@ -423,6 +458,6 @@ function InventoryWorkspace(props: {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog>
-    </DashboardPanel>
+    </div>
   )
 }

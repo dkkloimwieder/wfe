@@ -178,6 +178,7 @@ function TimeColumn(props: {
             <For each={props.options}>
               {(value) => (
                 <Button
+                  kind="embedded"
                   type="button"
                   variant="ghost"
                   class="ui-time-option"

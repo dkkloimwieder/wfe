@@ -4,7 +4,8 @@ import {
   CheckboxField,
   Field,
   FieldError,
-  FieldGroup,
+  FormSection,
+  FormFieldColumns,
   FormGrid,
   HelpText,
   InlineAlert,
@@ -68,7 +69,7 @@ export function BlocksCreateTenant(props: {
   const invalid = (field: SetupField) => error()?.field === field
   const message = (field: SetupField) =>
     invalid(field) ? error()?.message : undefined
-  let group: HTMLFieldSetElement | undefined
+  let group: HTMLElement | undefined
 
   function go(next: number) {
     setError(undefined)
@@ -157,123 +158,131 @@ export function BlocksCreateTenant(props: {
           />
         }
       >
-        <DashboardPanel>
-          <StepList
-            steps={steps}
-            current={stepName()}
-            onStepChange={(name) => go(tenantSetupSteps.indexOf(name))}
-          />
-        </DashboardPanel>
         <FormGrid
           as="form"
+          data-form-panels=""
+          fieldWidth={2}
+          spacing="sections"
           novalidate
           ref={nativeEvents<HTMLFormElement>({ submit })}
+          primary={{
+            type: 'submit',
+            children: step() === lastStep ? 'Finish' : 'Next',
+          }}
           footer={
-            <>
-              <Button disabled={step() === 0} onClick={() => go(step() - 1)}>
-                Back
-              </Button>
-              <Button type="submit" tone="primary">
-                {step() === lastStep ? 'Finish' : 'Next'}
-              </Button>
-            </>
+            <Button disabled={step() === 0} onClick={() => go(step() - 1)}>
+              Back
+            </Button>
           }
         >
-          <FieldGroup
+          <DashboardPanel>
+            <StepList
+              steps={steps}
+              current={stepName()}
+              onStepChange={(name) => go(tenantSetupSteps.indexOf(name))}
+            />
+          </DashboardPanel>
+          <FormSection
+            framed
+            as="fieldset"
             tabindex={-1}
-            ref={(node) => {
+            ref={(node: HTMLElement) => {
               group = node
             }}
-            title={`Step ${step() + 1} of ${tenantSetupSteps.length} · ${stepName()}`}
+            label={`Step ${step() + 1} of ${tenantSetupSteps.length} · ${stepName()}`}
           >
-            <Switch>
-              <Match when={stepName() === 'Details'}>
-                <Field required invalid={invalid('name')}>
-                  <Label>Tenant name</Label>
-                  <Input
-                    value={name()}
-                    onValueChange={(value) => {
-                      setName(value)
-                      setError(undefined)
-                    }}
-                  />
-                  <FieldError>{message('name')}</FieldError>
-                </Field>
-                <Field required invalid={invalid('slug')}>
-                  <Label>Tenant ID</Label>
-                  <Input
-                    value={slug()}
-                    onValueChange={(value) => {
-                      setSlug(value)
-                      setError(undefined)
-                    }}
-                  />
-                  <FieldError>{message('slug')}</FieldError>
-                </Field>
-              </Match>
-              <Match when={stepName() === 'Plan'}>
-                <SelectField
-                  label="Billing plan"
-                  choices={plans}
-                  value={plan()}
-                  onValueChange={setPlan}
-                />
-              </Match>
-              <Match when={stepName() === 'Applications'}>
-                <For each={applications}>
-                  {({ name }) => (
-                    <CheckboxField
-                      label={name}
-                      checked={apps().includes(name)}
-                      onCheckedChange={(checked) => {
-                        setApps((items) =>
-                          checked
-                            ? [...items, name]
-                            : items.filter((item) => item !== name),
-                        )
-                        setError(undefined)
-                      }}
+            <FormFieldColumns columns={[stepName()]}>
+              {(current: () => string) => (
+                <Switch>
+                  <Match when={current() === 'Details'}>
+                    <Field required invalid={invalid('name')}>
+                      <Label>Tenant name</Label>
+                      <Input
+                        value={name()}
+                        onValueChange={(value) => {
+                          setName(value)
+                          setError(undefined)
+                        }}
+                      />
+                      <FieldError>{message('name')}</FieldError>
+                    </Field>
+                    <Field required invalid={invalid('slug')}>
+                      <Label>Tenant ID</Label>
+                      <Input
+                        value={slug()}
+                        onValueChange={(value) => {
+                          setSlug(value)
+                          setError(undefined)
+                        }}
+                      />
+                      <FieldError>{message('slug')}</FieldError>
+                    </Field>
+                  </Match>
+                  <Match when={current() === 'Plan'}>
+                    <SelectField
+                      label="Billing plan"
+                      choices={plans}
+                      value={plan()}
+                      onValueChange={setPlan}
                     />
-                  )}
-                </For>
-                <Show when={message('applications')}>
-                  <InlineAlert tone="error" announce="polite">
-                    {message('applications')}
-                  </InlineAlert>
-                </Show>
-              </Match>
-              <Match when={stepName() === 'Invite admins'}>
-                <Field required invalid={invalid('invites')}>
-                  <Label>Administrator emails</Label>
-                  <Textarea
-                    value={invites()}
-                    placeholder="alex.morgan@example.com"
-                    onValueChange={(value) => {
-                      setInvites(value)
-                      setError(undefined)
-                    }}
-                  />
-                  <HelpText>
-                    Separate addresses with commas or line breaks.
-                  </HelpText>
-                  <FieldError>{message('invites')}</FieldError>
-                </Field>
-              </Match>
-              <Match when={stepName() === 'Review'}>
-                <SummaryList
-                  items={[
-                    {
-                      label: 'Tenant',
-                      value: `${name().trim()} (${slug().trim()})`,
-                    },
-                    { label: 'Plan', value: plan() },
-                    { label: 'Applications', value: apps().join(', ') },
-                    { label: 'Admins', value: emailList().join(', ') },
-                  ]}
-                />
-              </Match>
-            </Switch>
-          </FieldGroup>
+                  </Match>
+                  <Match when={current() === 'Applications'}>
+                    <For each={applications}>
+                      {({ name }) => (
+                        <CheckboxField
+                          label={name}
+                          checked={apps().includes(name)}
+                          onCheckedChange={(checked) => {
+                            setApps((items) =>
+                              checked
+                                ? [...items, name]
+                                : items.filter((item) => item !== name),
+                            )
+                            setError(undefined)
+                          }}
+                        />
+                      )}
+                    </For>
+                    <Show when={message('applications')}>
+                      <InlineAlert tone="error" announce="polite">
+                        {message('applications')}
+                      </InlineAlert>
+                    </Show>
+                  </Match>
+                  <Match when={current() === 'Invite admins'}>
+                    <Field required invalid={invalid('invites')}>
+                      <Label>Administrator emails</Label>
+                      <Textarea
+                        value={invites()}
+                        placeholder="alex.morgan@example.com"
+                        onValueChange={(value) => {
+                          setInvites(value)
+                          setError(undefined)
+                        }}
+                      />
+                      <HelpText>
+                        Separate addresses with commas or line breaks.
+                      </HelpText>
+                      <FieldError>{message('invites')}</FieldError>
+                    </Field>
+                  </Match>
+                  <Match when={current() === 'Review'}>
+                    <SummaryList
+                      items={[
+                        {
+                          label: 'Tenant',
+                          value: `${name().trim()} (${slug().trim()})`,
+                        },
+                        { label: 'Plan', value: plan() },
+                        { label: 'Applications', value: apps().join(', ') },
+                        { label: 'Admins', value: emailList().join(', ') },
+                      ]}
+                    />
+                  </Match>
+                </Switch>
+              )}
+            </FormFieldColumns>
+          </FormSection>
         </FormGrid>
       </Show>
     </BlockShell>

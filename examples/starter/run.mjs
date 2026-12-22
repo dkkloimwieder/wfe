@@ -79,6 +79,7 @@ await withArtifactRun({ suite: 'starter' }, async (artifacts) => {
           for (const [preset, label] of [
             ['default', 'Sketchy'],
             ['vanilla', 'Vanilla'],
+            ['vanilla-alt', 'Vanilla Alt'],
             ['laser', 'Laser'],
           ]) {
             for (const mode of ['dark', 'light']) {

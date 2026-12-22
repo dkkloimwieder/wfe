@@ -1,0 +1,78 @@
+.scheduling-shell
+  .ui-gantt-bar[data-interval$='/setup'][aria-pressed='false']:not(
+    [data-ui-active],
+    :hover,
+    :focus-visible
+  ) {
+  background-color: var(--planning-setup-fill);
+}
+.scheduling-shell
+  .planning-timeline
+  .ui-gantt-bar[data-interval$='/setup'][aria-pressed='false']:is(
+    [data-ui-active],
+    :hover,
+    :focus-visible
+  ) {
+  background-color: color-mix(
+    in srgb,
+    var(--planning-setup-fill),
+    var(--planning-active-step)
+  );
+}
+.scheduling-shell .ui-gantt-bar[data-interval$='/setup'],
+.scheduling-shell
+  .planning-legend
+  .ui-chart-legend-item:first-child
+  .ui-chart-legend-swatch {
+  background-image: var(--_ui-action-face-image, none), var(--ui-hatch-pattern);
+}
+.scheduling-shell .ui-gantt-toolbar[data-narrow] {
+  grid-template-columns: minmax(0, 1fr);
+  block-size: auto;
+}
+.scheduling-shell .ui-gantt-toolbar[data-narrow] .ui-gantt-actions {
+  inline-size: 100%;
+  flex-wrap: wrap;
+}
+.scheduling-shell .ui-gantt-toolbar[data-narrow] .table-workspace-title {
+  grid-area: 2 / 1;
+}
+.scheduling-shell .scheduling-load {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-gap);
+  min-block-size: 0;
+  block-size: 100%;
+  box-sizing: border-box;
+  background: var(--ui-pane-surface);
+  padding: var(--ui-layout-inset);
+}
+.planning-shifts .ui-event-calendar-event[data-tone]:not([data-appearance]) {
+  border: 0;
+  color: var(--ui-text);
+  background-color: var(--_ui-schedule-fill);
+}
+.scheduling-shell .ui-gantt-bar[data-interval$='/setup'] {
+  border-color: var(--planning-setup-fill);
+}
+.scheduling-shell .ui-gantt-toolbar:not([data-narrow]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.scheduling-shell .ui-gantt-toolbar .ui-gantt-actions {
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+.scheduling-shell .schedule-option {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap);
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+.scheduling-shell .ui-gantt-row-label [data-slot='tooltip-trigger'] {
+  justify-content: start;
+  padding-inline: 0;
+  text-transform: none;
+}

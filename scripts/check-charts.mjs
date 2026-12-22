@@ -56,6 +56,7 @@ export async function checkCharts(root) {
           'tooltip-placement',
           'typography-cache',
           'locale-defaults',
+          'canvas-compositing',
         ].includes(item.repair),
       )
       assert.ok(
@@ -86,7 +87,16 @@ export async function checkCharts(root) {
     }
     imports.set(name, targets)
   }
-  assert.deepEqual([...external].sort(), ['d3-array', 'd3-scale', 'd3-shape'])
+  assert.deepEqual([...external].sort(), [
+    'd3-array',
+    'd3-contour',
+    'd3-geo',
+    'd3-hexbin',
+    'd3-hierarchy',
+    'd3-sankey',
+    'd3-scale',
+    'd3-shape',
+  ])
   assert.deepEqual(manifest.externalImports, [...external].sort())
   const reached = new Set()
   function reach(name) {

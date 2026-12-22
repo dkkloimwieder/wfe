@@ -13,6 +13,8 @@ import type {
 import { Show } from 'solid-js'
 import { ValueDisplay, valueDisplayMessages } from './ValueDisplay'
 import { PopupCaret } from './PopupCaret'
+import { IconGraphic } from '../internal/IconGraphic'
+import { iconSearch } from '../icons'
 import type { ValueFormat, ValueFormatOptions } from '../utils/valueFormat'
 import { styledClasses } from '../internal/classes'
 import { restoreTextValue } from '../internal/controlledText'
@@ -26,7 +28,11 @@ export {
   isButtonTone,
   isButtonVariant,
 } from '../internal/buttonPresentation'
-export type { ButtonTone, ButtonVariant } from '../internal/buttonPresentation'
+export type {
+  ButtonKind,
+  ButtonTone,
+  ButtonVariant,
+} from '../internal/buttonPresentation'
 import { FieldContext } from '../internal/fieldContext'
 import type { FieldState } from '../internal/fieldContext'
 import { renderAfterRegistration } from '../internal/fieldRendering'
@@ -352,6 +358,9 @@ export function Input(props: InputProps) {
         props.type === 'hidden'
       }
     >
+      <Show when={props.type === 'search' && !props.hidden}>
+        <IconGraphic class="ui-search-icon" glyph={iconSearch} />
+      </Show>
       <input
         data-slot="input-root"
         {...state.attributes}
@@ -531,7 +540,7 @@ export function NativeSelect(props: NativeSelectProps) {
         class={styledClasses('ui-native-select', props.class)}
         ref={[props.ref, events]}
       />
-      <PopupCaret automatic class="ui-popup-caret-native" />
+      <PopupCaret automatic choice class="ui-popup-caret-native" />
     </ControlFrame>
   ))
 }
@@ -542,10 +551,14 @@ export type FieldValueProps = Omit<
 > &
   ValueFormatOptions & {
     value: unknown
+    /** Custom content for an unformatted value, such as a record link. */
+    renderValue?: () => JSX.Element
     format?: ValueFormat
     messages?: Partial<ValueDisplayMessages>
     /** The text alignment. Numbers and number formats align at the end. */
     align?: 'start' | 'end'
+    /** Preserve line breaks and wrap long values. */
+    multiline?: boolean
   }
 
 /** A named read-only value that shares the surrounding Field associations. */
@@ -558,6 +571,7 @@ export function FieldValue(props: FieldValueProps) {
   const rest = omit(
     props,
     'messages',
+    'renderValue',
     'value',
     'format',
     'locale',
@@ -566,6 +580,7 @@ export function FieldValue(props: FieldValueProps) {
     'timeFormat',
     'timeZone',
     'align',
+    'multiline',
     'ref',
     ...nativeEventProps,
   )
@@ -582,6 +597,7 @@ export function FieldValue(props: FieldValueProps) {
     <output
       {...rest}
       data-ui-align={align()}
+      data-multiline={props.multiline ? '' : undefined}
       id={id()}
       aria-live={props['aria-live'] ?? 'off'}
       aria-invalid={
@@ -599,10 +615,12 @@ export function FieldValue(props: FieldValueProps) {
         when={props.format}
         keyed
         fallback={
-          props.value == null || props.value === ''
-            ? messages.emptyValue
-            : // oxlint-disable-next-line typescript/no-base-to-string -- Unformatted values use the caller value's JavaScript string conversion.
-              String(props.value)
+          props.renderValue
+            ? props.renderValue()
+            : props.value == null || props.value === ''
+              ? messages.emptyValue
+              : // oxlint-disable-next-line typescript/no-base-to-string -- Unformatted values use the caller value's JavaScript string conversion.
+                String(props.value)
         }
       >
         {(format) => (

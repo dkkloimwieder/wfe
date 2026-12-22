@@ -148,6 +148,7 @@ export function CommandPalette(props: CommandPaletteProps) {
             <div class="ui-command-palette-heading">
               <Dialog.Title>{props.title}</Dialog.Title>
               <Dialog.CloseButton
+                kind="icon"
                 class="ui-icon-button"
                 aria-label={props.closeLabel ?? 'Close command palette'}
               >

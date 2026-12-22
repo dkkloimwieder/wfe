@@ -1,11 +1,13 @@
 import { createMemo, createSignal, onCleanup, untrack } from 'solid-js'
 import type { Accessor } from 'solid-js'
+import { createSpanEdit, snapSpanValue } from '../createSpanEdit'
 import { createDragDrop, createDraggable, createDroppable } from '../dnd'
 import type {
   DragDropScope,
   DragOperation,
   DraggableRegistration,
 } from '../dnd'
+import type { GanttTimeScale } from './timeScale'
 import { shiftGanttInterval } from './date'
 import type { GanttChange, GanttInterval, GanttRange } from './types'
 
@@ -21,10 +23,15 @@ type Pickup = {
   x: number
   millisecondsPerPixel: number
 }
+type Destination = {
+  operation: DragOperation<GestureData>
+  keyboard: number
+}
 
 export interface GanttInteractionOptions {
   intervals: readonly GanttInterval[]
   range: GanttRange
+  scale?: GanttTimeScale
   width: number
   /** Additional accepted row/layout state that invalidates an active gesture. */
   revision?: unknown
@@ -35,6 +42,7 @@ export interface GanttInteractionOptions {
     { left: number; right: number; top: number; bottom: number } | undefined
   /** ArrowLeft/ArrowRight movement in milliseconds. */
   keyboardStep: number
+  snapStep?: number
   onChange(change: GanttChange): void
 }
 export interface GanttInteraction {
@@ -56,10 +64,8 @@ export function createGanttInteraction(
   let alive = true
   onCleanup(() => {
     alive = false
-    pickup = undefined
     timeline = undefined
   })
-  let pickup: Pickup | undefined
   let timeline: HTMLElement | undefined
   let keyboardOffset = 0
   const [keyboardDelta, setKeyboardDelta] = createSignal(0)
@@ -82,7 +88,9 @@ export function createGanttInteraction(
     start: options.range.start.getTime(),
     end: options.range.end.getTime(),
     width: options.width,
+    scale: options.scale,
     step: options.keyboardStep,
+    snapStep: options.snapStep,
     timeZone: options.timeZone,
     layout: options.revision,
   }))
@@ -92,16 +100,16 @@ export function createGanttInteraction(
     Number.isFinite(options.range.start.getTime()) &&
     Number.isFinite(options.range.end.getTime()) &&
     options.range.end > options.range.start &&
+    (!options.scale || options.scale.duration(options.range) > 0) &&
     Number.isFinite(options.keyboardStep) &&
     options.keyboardStep > 0
 
   function proposal(
-    operation: DragOperation<GestureData>,
-    keyboard: number,
-  ): GanttChange | null {
-    const original = pickup
-    if (!original || !operation.source.data || operation.input === 'menu')
-      return null
+    original: Pickup,
+    { operation, keyboard }: Destination,
+    step: number,
+  ): GanttChange | undefined {
+    if (!operation.source.data || operation.input === 'menu') return
     const delta =
       operation.input === 'keyboard'
         ? keyboard
@@ -112,16 +120,27 @@ export function createGanttInteraction(
       shifted = shiftGanttInterval(
         original.interval,
         original.kind,
-        Math.round(delta),
+        snapSpanValue(
+          delta,
+          operation.input === 'pointer' && !original.interval.dateOnly
+            ? step
+            : 1,
+        ),
         original.timeZone,
         operation.input === 'keyboard' && original.interval.dateOnly
           ? keyboard
           : undefined,
+        options.scale,
       )
     } catch (error) {
-      if (error instanceof RangeError) return null
+      if (error instanceof RangeError) return
       throw error
     }
+    if (
+      shifted.start.getTime() === original.start &&
+      shifted.end.getTime() === original.end
+    )
+      return
     return {
       intervalId: original.intervalId,
       kind: original.kind,
@@ -147,7 +166,9 @@ export function createGanttInteraction(
           scope.cancel()
           return
         }
-        pickup = {
+        keyboardOffset = 0
+        setKeyboardDelta(0)
+        spanEdit.begin({
           intervalId: interval.id,
           interval: {
             ...interval,
@@ -160,14 +181,13 @@ export function createGanttInteraction(
           end: interval.end.getTime(),
           x: operation.point?.x ?? 0,
           millisecondsPerPixel:
-            (options.range.end.getTime() - options.range.start.getTime()) /
-            options.width,
-        }
-        keyboardOffset = 0
-        setKeyboardDelta(0)
+            (options.scale?.duration(options.range) ??
+              +options.range.end - +options.range.start) / options.width,
+        })
       })
     },
     navigate(request) {
+      const pickup = spanEdit.session()
       if (
         !pickup ||
         (request.direction !== 'left' && request.direction !== 'right')
@@ -180,7 +200,6 @@ export function createGanttInteraction(
       return timelineId
     },
     onDrop(operation) {
-      const change = proposal(operation, keyboardOffset)
       const bounds = untrack(() =>
         options.getDropBounds
           ? options.getDropBounds()
@@ -197,19 +216,11 @@ export function createGanttInteraction(
           point.y >= bounds.top &&
           point.y <= bounds.bottom
         )
-      const original = pickup
-      pickup = undefined
-      if (
-        inside &&
-        change &&
-        original &&
-        (change.start.getTime() !== original.start ||
-          change.end.getTime() !== original.end)
-      )
-        untrack(() => options.onChange(change))
+      if (inside) spanEdit.commit({ operation, keyboard: keyboardOffset })
+      else spanEdit.cancel()
     },
     onCancel() {
-      pickup = undefined
+      spanEdit.cancel()
     },
   })
   const target = createDroppable(scope, {
@@ -217,13 +228,21 @@ export function createGanttInteraction(
     label: 'Timeline',
     data: null,
   })
-  const preview = createMemo(() => {
-    const operation = scope.operation()
-    return operation ? proposal(operation, keyboardDelta()) : null
+  const spanEdit = createSpanEdit<Pickup, Destination, GanttChange>({
+    revision,
+    get snapStep() {
+      return options.snapStep
+    },
+    destination: () => {
+      const operation = scope.operation()
+      return operation ? { operation, keyboard: keyboardDelta() } : undefined
+    },
+    propose: proposal,
+    onChange: (change) => options.onChange(change),
   })
   return {
     scope,
-    preview: () => (alive ? preview() : null),
+    preview: () => (alive ? (spanEdit.preview() ?? null) : null),
     timelineRef(element) {
       if (!alive) return
       timeline = element

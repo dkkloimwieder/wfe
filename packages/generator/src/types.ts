@@ -26,7 +26,13 @@ import type {
   ReadOnlyTable,
   TableWorkspaceProps,
 } from '@wfe/components/table'
-import type { FormContract, FormErrors, FormScalar, FormShape } from '@wfe/form'
+import type {
+  FormContract,
+  FormErrors,
+  FormRowErrors,
+  FormScalar,
+  FormShape,
+} from '@wfe/form'
 import type { GeneratorControlMessageProps } from './controlMessages'
 import type { GeneratorMessageProps } from './messages'
 
@@ -79,6 +85,7 @@ export type DateTimeControlDescription = Omit<
   timeView?: DateTimePickerProps['timeView']
   timeFormat?: TimeInputFormat
   timeZone?: string
+  compact?: boolean
   disambiguation?: DateTimeDisambiguation
 }
 export type NumberControlDescription = {
@@ -150,8 +157,12 @@ export type RepeatedFieldDescription<Row extends object> = Readonly<{
   label?: string
   help?: string
   secret?: boolean
-  /** Show one line per row in wide containers. The default is stacked. */
-  layout?: 'stacked' | 'compact'
+  /** Use inline to place the removal action after the fields in wide containers. */
+  layout?: 'stacked' | 'compact' | 'inline'
+  /** Keep inline fields at their minimum column width and scroll the rows together. */
+  scrollInline?: boolean
+  /** Show an entry draft above the accepted rows. Defaults to false. Requires inline layout and an entry binding. */
+  entryRow?: boolean
   columns?: FormColumns
   span?: FormSpan
   fields: readonly ScalarFieldDescription<Row>[]
@@ -175,6 +186,8 @@ export type FormGroupDescription<Key extends string = string> = Readonly<{
 export type FormLayoutDescription<Key extends string = string> = Readonly<{
   columns?: FormColumns
   groups?: readonly FormGroupDescription<Key>[]
+  /** Two columns of keys to show before the remaining fields. */
+  fieldColumns?: readonly [readonly Key[], readonly Key[]]
 }>
 
 export type FormDescription<T extends object & FormShape<T>> = Readonly<{
@@ -199,6 +212,7 @@ export type FormReferenceSource = Readonly<
     | 'options'
     | 'pending'
     | 'hasMore'
+    | 'pageSize'
     | 'minSearchLength'
     | 'searchDelay'
   > & {
@@ -267,8 +281,18 @@ type RepeatedRow<
 export type RepeatedFieldBinding<Row extends object, D> = Readonly<{
   rowKey: (row: Readonly<Row>) => string
   createRow?: () => Row
+  /** Supply the draft, validation feedback, and actions for an opted-in entry row. */
+  entry?: Readonly<{
+    value: Accessor<Readonly<Row>>
+    errors?: Accessor<FormRowErrors<Row> | undefined>
+    onValueChange: (row: Row) => void
+    /** Return true after accepting the row and resetting the draft. */
+    onAdd: (hasInvalidInput: boolean) => boolean
+  }>
   removeEnabled?: (row: Readonly<Row>) => boolean
   maxRows?: number
+  /** Scroll the first control of a new row into view when it receives focus. */
+  scrollOnAdd?: boolean
   readOnly?: (field: FieldKey<Row>, row: Readonly<Row>) => boolean
   disabled?: (field: FieldKey<Row>, row: Readonly<Row>) => boolean
 }> &
@@ -317,6 +341,13 @@ export type FormViewProps<
   GeneratorControlMessageProps & {
     description: D
     bindings: FormViewBindings<T, D>
+    /** Associate an external submit button with this form. */
+    id?: string
+    /** Use shared section spacing for the generated fields. */
+    spacing?: 'fields' | 'sections'
+    /** Replace the generated actions with a footer inside the form. */
+    footer?: JSX.Element
+    'aria-label'?: string
     /**
      * ID of an existing element that names the form, such as a dialog title.
      * When set, the form omits its own title heading and `aria-label`.

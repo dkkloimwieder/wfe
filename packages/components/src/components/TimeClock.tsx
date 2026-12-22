@@ -152,8 +152,6 @@ export function TimeClock(props: TimeClockProps) {
       </div>
       <div
         class="ui-time-clock-face"
-        // The face is an action surface, so decorated themes ring it on hover and focus.
-        data-ui-action="clock"
         role="slider"
         tabindex={props.disabled ? -1 : 0}
         aria-label={label()}
@@ -264,6 +262,7 @@ export function TimeClock(props: TimeClockProps) {
           <For each={[0, 1]}>
             {(period) => (
               <Button
+                kind="embedded"
                 type="button"
                 aria-pressed={
                   (props.value.hour < 12 ? 0 : 1) === period ? 'true' : 'false'

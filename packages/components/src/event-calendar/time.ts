@@ -8,10 +8,17 @@ import {
 import type { CalendarPlacement, RecordInterval } from './month'
 import type { CalendarDay } from './period'
 import type { EventCalendarSpan } from './types'
+import { spanEditStep } from '../createSpanEdit'
 
 const minute = 60_000
-export const slotDuration = 30 * minute
-const dayDuration = 48 * slotDuration
+const minutesPerDay = 24 * 60
+const defaultStep = 30
+export const slotDuration = defaultStep * minute
+const dayDuration = minutesPerDay * minute
+
+export function calendarSnapStep(step?: number) {
+  return Math.min(minutesPerDay, spanEditStep(step, defaultStep))
+}
 
 export interface TimeSlot {
   start: number
@@ -22,13 +29,18 @@ export interface TimeSlot {
   showLabel: boolean
 }
 
-export function calendarSlots(day: CalendarDay, zone: string): TimeSlot[] {
+export function calendarSlots(
+  day: CalendarDay,
+  zone: string,
+  snapStep = defaultStep,
+): TimeSlot[] {
   if (day.start === day.end) return []
   const date = toCalendarDate(fromDate(day.date, 'UTC'))
   const instants = new Set([day.start])
-  for (let slot = 0; slot < 48; slot++) {
-    const hour = Math.floor(slot / 2)
-    const minutes = (slot % 2) * 30
+  const step = calendarSnapStep(snapStep)
+  for (let wallTime = 0; wallTime < minutesPerDay; wallTime += step) {
+    const hour = Math.floor(wallTime / 60)
+    const minutes = wallTime % 60
     const wall = toCalendarDateTime(date, new Time(hour, minutes))
     for (const disambiguation of ['earlier', 'later'] as const) {
       const zoned = toZoned(wall, zone, disambiguation)
@@ -47,7 +59,7 @@ export function calendarSlots(day: CalendarDay, zone: string): TimeSlot[] {
   const candidates = [...instants, day.end].sort((a, b) => a - b)
   const transitions = new Set<number>()
   let previousOffset = offsetAt(day.start)
-  // Include a transition even when its local time falls between half hours.
+  // Include a transition even when its local time falls between snap points.
   for (let index = 1; index < candidates.length; index++) {
     const next = Math.min(candidates[index]!, day.end - 1)
     const offset = offsetAt(next)
@@ -65,6 +77,7 @@ export function calendarSlots(day: CalendarDay, zone: string): TimeSlot[] {
   }
   const starts = [...instants].sort((a, b) => a - b)
   const firstByTime = new Map<number, TimeSlot>()
+  let previousHour = -1
   return starts.map((start, index) => {
     const local = fromDate(new Date(start), zone)
     const wallTime =
@@ -81,6 +94,7 @@ export function calendarSlots(day: CalendarDay, zone: string): TimeSlot[] {
       showLabel:
         index === 0 ||
         local.minute === 0 ||
+        (step !== defaultStep && local.hour !== previousHour) ||
         transitions.has(start) ||
         Boolean(first),
     }
@@ -89,6 +103,7 @@ export function calendarSlots(day: CalendarDay, zone: string): TimeSlot[] {
       first.showLabel = true
       slot.occurrence = 'second'
     } else firstByTime.set(wallTime, slot)
+    previousHour = local.hour
     return slot
   })
 }

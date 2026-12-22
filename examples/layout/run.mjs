@@ -564,16 +564,17 @@ await withArtifactRun(
             }
           }
           return {
-            header: box('header'),
-            footer: box('footer'),
+            header: box('.ui-dashboard-header'),
+            footer: box('.ui-dashboard-footer'),
             menu: box('.ui-dashboard-navigation'),
             context: box('.ui-dashboard-context'),
             main: box('main'),
           }
         })
-        assert.equal(geometry.header.left, 0)
+        assert.equal(geometry.header.left, geometry.menu.right)
         assert.equal(geometry.header.right, 1280)
-        assert.equal(geometry.footer.left, 0)
+        assert.equal(geometry.footer.left, geometry.menu.left)
+        assert.equal(geometry.footer.top, geometry.menu.bottom)
         assert.equal(geometry.footer.right, 1280)
         assert.equal(geometry.menu.right, geometry.context.left)
         assert.equal(geometry.context.right, geometry.main.left)
@@ -587,7 +588,10 @@ await withArtifactRun(
         await page.evaluate(() =>
           window.layoutFixture.configure({ scroll: 'content' }),
         )
-        assert.equal(await page.locator('footer').textContent(), '')
+        assert.equal(
+          await page.locator('.ui-dashboard-footer').textContent(),
+          '',
+        )
       })
       await test('Context drafts survive responsive drawers and only one menu opens at a time', async () => {
         const context = page.getByRole('navigation', {

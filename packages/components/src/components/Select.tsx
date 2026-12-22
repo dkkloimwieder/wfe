@@ -5,7 +5,11 @@ import {
   inspectComposition,
   warnMixedControlProps,
 } from '../internal/controlDiagnostics'
-import { choiceContentHandlers, choiceContentSlots } from './choiceContent'
+import {
+  choiceContentHandlers,
+  choiceContentSlots,
+  virtualChoiceLabels,
+} from './choiceContent'
 import { renderCompoundFieldRoot } from '../internal/fieldRendering'
 import { HiddenChoiceSelect } from '../internal/HiddenChoiceSelect'
 import {
@@ -22,13 +26,17 @@ import {
 } from '../internal/controlDecoration'
 import type { IconDefinition } from '../icons/types'
 import { Icon } from './Icon'
-import { DisclosureGlyph } from './DisclosureIndicator'
 import { PopupCaret } from './PopupCaret'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { FieldContext } from '../internal/fieldContext'
 import * as Core from '../internal/controls/select'
 import { Show, createUniqueId, omit, untrack, useContext } from 'solid-js'
-import { ChoiceScope, createChoiceScope, useChoiceScope } from './choiceScope'
+import {
+  ChoiceScope,
+  createChoiceScope,
+  defaultChoicePlacement,
+  useChoiceScope,
+} from './choiceScope'
 import type { Component } from 'solid-js'
 import type { JSX, ValidComponent } from '@solidjs/web'
 import type {
@@ -76,6 +84,9 @@ export function SelectRoot<
     get defaultOpen() {
       return props.defaultOpen
     },
+    get sameWidth() {
+      return props.sameWidth
+    },
     get disabled() {
       return state.disabled() || state.readonly()
     },
@@ -93,6 +104,8 @@ export function SelectRoot<
             'invalid',
             'onValueChange',
           ) as typeof props)}
+          placement={props.placement ?? defaultChoicePlacement}
+          sameWidth={false}
           disabled={state.disabled()}
           required={state.required()}
           optionDisabled={state.readonly() ? () => true : props.optionDisabled}
@@ -174,6 +187,7 @@ export function SelectContent<T extends ValidComponent = 'div'>(
     <Primitive
       data-slot="select-content"
       {...rest}
+      data-choice-same-width={scope.sameWidth() ? '' : undefined}
       dir={props.dir ?? scope.reading.dir()}
       lang={props.lang ?? scope.reading.locale()}
       class={styledClasses('popup-content', props.class)}
@@ -241,10 +255,12 @@ export function SelectListbox<
   T extends ValidComponent = 'ul',
 >(props: PolymorphicProps<T, SelectListboxProps<Option, OptGroup, T>>) {
   const Primitive = Core.Listbox as Component<typeof props>
+  const context = Core.useSelectContext()
   return (
     <Primitive
       data-slot="select-listbox"
       {...props}
+      data-virtual-choice-labels={virtualChoiceLabels(context)}
       class={styledClasses('popup-listbox', props.class)}
     />
   )
@@ -268,7 +284,7 @@ function SelectChoiceLabel(props: { choice: SelectChoice | undefined }) {
     <Show when={props.choice?.icon} fallback={props.choice?.label} keyed>
       {(icon) => (
         <span class="ui-select-choice-label">
-          {props.choice?.label}
+          <span class="ui-select-choice-text">{props.choice?.label}</span>
           <span
             class="ui-select-choice-icon"
             role="img"
@@ -405,7 +421,7 @@ export function SelectIcon<T extends ValidComponent = 'span'>(
       {...props}
       class={styledClasses('ui-choice-icon', props.class)}
     >
-      <PopupCaret>{props.children ?? <DisclosureGlyph />}</PopupCaret>
+      <PopupCaret choice>{props.children}</PopupCaret>
     </Primitive>
   )
 }

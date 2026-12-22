@@ -48,7 +48,6 @@ import { ActivityTable } from '../../shared/issue-workflow/Activity'
 import type { ActivityRow } from '../../shared/issue-workflow/Activity'
 import {
   ActionPalette,
-  ChoiceMenu,
   CurrentPerson,
   CreateDialog,
   PropertyPicker,
@@ -645,16 +644,7 @@ export function BlocksIssueTracker(props: {
       visible={props.visible}
       navigationLabel="Support navigation"
       header={
-        <Show
-          when={pageId()}
-          fallback={
-            <Show when={activeSection() === ticketsSection}>
-              <Button tone="primary" onClick={() => setCreating(true)}>
-                New issue
-              </Button>
-            </Show>
-          }
-        >
+        <Show when={pageId()}>
           <Button onClick={closeTicket}>Back to {activeSection()}</Button>
         </Show>
       }
@@ -710,6 +700,12 @@ export function BlocksIssueTracker(props: {
             <BlockTable
               table={table}
               title="Ticket queue"
+              cellWrap="normal"
+              toolbarActions={
+                <Button tone="primary" onClick={() => setCreating(true)}>
+                  New issue
+                </Button>
+              }
               minWidth="94rem"
               columnWidths={ticketColumnWidths}
               controls={{ filtering: false, grouping: true }}
@@ -802,22 +798,13 @@ export function BlocksIssueTracker(props: {
               }}
               bulkActions={
                 <>
-                  <For each={bulkGroups()}>
-                    {(group) => (
-                      <ChoiceMenu
-                        label={group.label}
-                        choices={group.choices}
-                        onChange={group.run}
-                      >
-                        {group.label}
-                      </ChoiceMenu>
-                    )}
-                  </For>
                   <ActionPalette
                     label="Selected issue commands"
                     groups={bulkGroups()}
+                    menuItems={[
+                      { label: 'Clear selection', run: clearSelection },
+                    ]}
                   />
-                  <Button onClick={clearSelection}>Clear selection</Button>
                 </>
               }
               messages={{
@@ -958,7 +945,11 @@ export function BlocksIssueTracker(props: {
         </Show>
       </div>
       <Show when={pageId()} keyed>
-        {(id) => <TicketDetailView {...detailProps(id)} />}
+        {(id) => (
+          <DashboardPanel flush>
+            <TicketDetailView {...detailProps(id)} />
+          </DashboardPanel>
+        )}
       </Show>
       <Show when={!ticketLocation().page && activeTicket()?.id} keyed>
         {(id) => (

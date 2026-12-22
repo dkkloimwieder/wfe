@@ -3,13 +3,7 @@
    layer below names the surface that it paints. */
 :where([data-ui-tokens]),
 :where([data-ui])
-  :where(
-    .ui-collapsible,
-    .ui-field-set.ui-field-group,
-    .table-scroll,
-    .column-filters,
-    .grouping-controls
-  ) {
+  :where(.ui-collapsible, .ui-field-set.ui-field-group, .table-scroll) {
   --_ui-field-layer-fill: color-mix(
     in srgb,
     var(--ui-field-rest-tint),
@@ -105,16 +99,33 @@
     var(--ui-main-surface, var(--ui-surface))
   );
 }
-:where([data-ui]) .ui-dialog-content.ui-sheet {
+:where([data-ui])
+  :is(
+    .ui-form-section[data-framed],
+    .ui-form-section-surface,
+    .ui-form-repeat-surface
+  ) {
   --_ui-field-layer-fill: color-mix(
     in srgb,
     var(--ui-field-rest-tint),
-    var(--ui-main-surface, var(--ui-popup-surface))
+    var(--_ui-form-repeat-fill)
   );
   --_ui-field-layer-hover: color-mix(
     in srgb,
     var(--ui-field-hover-tint),
-    var(--ui-main-surface, var(--ui-popup-surface))
+    var(--_ui-form-repeat-fill)
+  );
+}
+:where([data-ui]) .ui-dialog-content.ui-sheet {
+  --_ui-field-layer-fill: color-mix(
+    in srgb,
+    var(--ui-field-rest-tint),
+    var(--ui-popup-surface)
+  );
+  --_ui-field-layer-hover: color-mix(
+    in srgb,
+    var(--ui-field-hover-tint),
+    var(--ui-popup-surface)
   );
 }
 :where([data-ui]) input,
@@ -163,7 +174,10 @@
     solid var(--ui-control-border, #e5e5e5);
   background-color: var(
     --_ui-table-header-action-surface,
-    var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    var(
+      --ui-field-rest-fill,
+      var(--ui-control-surface, var(--ui-surface, #fcfcfd))
+    )
   );
 }
 :where([data-ui]) input,
@@ -190,7 +204,12 @@
     )
   );
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
+  box-shadow: var(--ui-state-readonly-shadow);
   overflow-wrap: anywhere;
+}
+
+:where([data-ui]) .ui-field-value[data-multiline] {
+  white-space: pre-wrap;
 }
 
 :where([data-ui])
@@ -277,7 +296,14 @@
   ),
 :where([data-ui]) .choice-control > button.choice-toggle {
   flex: none;
-  min-inline-size: var(--ui-control-height, 32px);
+  inline-size: var(
+    --ui-adornment-size,
+    calc(var(--ui-control-height) - 2 * var(--ui-control-border-width))
+  );
+  min-inline-size: var(
+    --ui-adornment-size,
+    calc(var(--ui-control-height) - 2 * var(--ui-control-border-width))
+  );
 
   &:where(:not([data-ui-control-surface] > *)) {
     border: var(
@@ -316,8 +342,11 @@
     color: var(--ui-muted-text, #999999);
 
     &:is(:hover, :focus-visible) {
-      color: var(--ui-accent, var(--ui-primary, #1971c2));
-      --ui-popup-caret-fill: currentColor;
+      color: var(
+        --ui-field-adornment-hover-text,
+        var(--ui-accent, var(--ui-primary, #1971c2))
+      );
+      --_ui-field-adornment-caret-fill: currentColor;
     }
   }
 
@@ -379,8 +408,13 @@
   inline-size: 100%;
   max-inline-size: var(--ui-field-max-width, 30rem);
 }
+:where([data-ui]) .ui-inline-edit {
+  flex: 1 1 auto;
+  max-inline-size: 100%;
+}
 /* A native select can change between a dropdown and an inline list box. */
-:where([data-ui]) .ui-control-frame:not([data-ui-control-surface]) {
+:where([data-ui])
+  .ui-control-frame:not([data-ui-control-surface], :has(> .ui-native-select)) {
   display: contents;
 }
 :where([data-ui]) .ui-control-frame[hidden] {
@@ -565,4 +599,32 @@
 /* Numbers align at the end in inputs and value displays, as in table cells. */
 :where([data-ui]) :is(input, .ui-field-value)[data-ui-align='end'] {
   text-align: end;
+}
+
+:where([data-ui]) .ui-icon.ui-search-icon {
+  display: none;
+}
+
+@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+  [data-ui-control-surface]:has(> .ui-search-icon) {
+    position: relative;
+  }
+
+  [data-ui-control-surface] > .ui-icon.ui-search-icon {
+    display: block;
+    position: absolute;
+    inset-inline-start: var(--ui-input-padding-x);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    inline-size: var(--ui-icon-size);
+    block-size: var(--ui-icon-size);
+    color: var(--ui-muted-text);
+    z-index: 1;
+  }
+
+  .ui-search-icon + input.ui-input {
+    padding-inline-start: calc(
+      var(--ui-input-padding-x) + var(--ui-icon-size) + var(--ui-gap)
+    );
+  }
 }

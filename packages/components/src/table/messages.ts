@@ -28,6 +28,8 @@ export interface TableMessages {
   workspace: string
   controls: string
   closeControls: string
+  showControls?: string
+  hideControls?: string
   readOnlyTable: string
   readOnlyRecords: string
   clearFilters?: string
@@ -72,6 +74,7 @@ export interface TableMessages {
   selection: string
   selectionHelp: string
   selectionKeyboardHelp: string
+  rangeEditHelp?: string
   selectRows: string
   selectColumns: string
   selectAll: string
@@ -204,6 +207,8 @@ export const tableMessages: Readonly<Required<TableMessages>> = {
   workspace: controlsPaneMessages.workspace,
   controls: controlsPaneMessages.controls,
   closeControls: controlsPaneMessages.closeControls,
+  showControls: controlsPaneMessages.showControls,
+  hideControls: controlsPaneMessages.hideControls,
   readOnlyTable: displayMessages.readOnlyTable,
   readOnlyRecords: displayMessages.readOnlyRecords,
   clearFilters: columnFiltersMessages.clearFilters,
@@ -248,6 +253,7 @@ export const tableMessages: Readonly<Required<TableMessages>> = {
   selection: cellSelectionMessages.selection,
   selectionHelp: cellSelectionMessages.selectionHelp,
   selectionKeyboardHelp: cellSelectionMessages.selectionKeyboardHelp,
+  rangeEditHelp: cellSelectionMessages.rangeEditHelp,
   selectRows: cellSelectionMessages.selectRows,
   selectColumns: cellSelectionMessages.selectColumns,
   selectAll: cellSelectionMessages.selectAll,

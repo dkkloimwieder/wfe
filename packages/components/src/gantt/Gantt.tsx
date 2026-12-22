@@ -1,4 +1,5 @@
 import { useLocale } from '../internal/locale'
+import { popupSpacing } from '../internal/popupPlacement'
 import { useThemeDecoration } from '../internal/themePreset'
 import {
   createEffect,
@@ -7,17 +8,22 @@ import {
   createUniqueId,
   untrack,
   For,
+  onCleanup,
+  onSettled,
   Show,
 } from 'solid-js'
 import type { Accessor } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { Button, IconButton } from '../components/NativeFields'
 import { Icon } from '../components/Icon'
+import { HoverPreview, type PreviewGroup } from '../components/HoverCard'
 import { Tooltip } from '../components/Tooltip'
 import { GanttBarTrigger } from './GanttBarTrigger'
 import { iconLock, iconZoomIn, iconZoomOut } from '../icons'
 import { DragDropFeedback } from '../dnd/DragDropFeedback'
+import { ganttTimeScale } from './timeScale'
 import { createGanttInteraction } from './interaction'
+import { spanEditStep } from '../createSpanEdit'
 import { DisclosureIndicator } from '../components/DisclosureIndicator'
 import { styledClasses, type ClassValue } from '../internal/classes'
 import { createTableVirtualizer } from '../virtual/createVirtualizer'
@@ -27,6 +33,10 @@ import {
   createGanttDependencyIndex,
   flattenGanttRows,
   ganttIntervalGeometry,
+  ganttCardScale,
+  ganttDateToX,
+  ganttTimeTicks,
+  visibleTimeTicks,
   ganttDependencyPath,
   packGanttIntervals,
 } from './geometry'
@@ -42,6 +52,10 @@ export interface GanttProps {
   rows: readonly GanttRow[]
   intervals: readonly GanttInterval[]
   dependencies?: readonly GanttDependency[]
+  highlightedDependencyIds?: ReadonlySet<string>
+  highlightedIntervalIds?: ReadonlySet<string>
+  /** Intervals omitted from the timed axis. */
+  hiddenPeriods?: readonly GanttRange[]
   range: GanttRange
   expandedIds?: readonly string[]
   onExpandedChange?: (ids: string[]) => void
@@ -49,6 +63,8 @@ export interface GanttProps {
   onSelectionChange?: (ids: string[]) => void
   onActivate?: (interval: GanttInterval) => void
   onChange?: (change: GanttChange) => void
+  /** Timed pointer edits snap to this many milliseconds. */
+  snapStep?: number
   keyboardStep?: number
   onRangeChange?: (range: GanttRange) => void
   timeZone?: string
@@ -61,9 +77,24 @@ export interface GanttProps {
   class?: ClassValue
   style?: JSX.CSSProperties
   toolbar?: JSX.Element
+  resultsHeaderAction?: JSX.Element
+  /** Draw timed bars at their scaled width and omit labels that do not fit. */
+  compactBars?: boolean
+  /** Show arrowheads on timed dependencies. Cards show them by default. */
+  dependencyArrows?: boolean
   renderRow?: (row: GanttRow) => JSX.Element
   renderInterval?: (interval: GanttInterval) => JSX.Element
+  /** Show read-only instant cards on equal columns or an elapsed-time scale. */
+  cardScale?: 'sequential' | 'actual'
+  /** Allow pointer and keyboard interaction inside custom read-only details. */
+  interactiveDetails?: boolean
+  onPreviewChange?: (intervalId: string | undefined) => void
+  renderIntervalTooltip?: (interval: GanttInterval) => JSX.Element
+  formatTime?: (date: Date, dayStart?: boolean) => string
+  rowHeading?: string
 }
+
+const defaultRowHeight = 40
 
 function describeInterval(
   interval: GanttInterval,
@@ -129,6 +160,58 @@ function MilestoneMarker() {
   )
 }
 
+function BarLabel(props: { children: JSX.Element; spaceAfter: number }) {
+  const [outsideWidth, setOutsideWidth] = createSignal(0)
+  let slot!: HTMLSpanElement
+  let label!: HTMLSpanElement
+  onSettled(() => {
+    // Measure the space left after padding and the optional lock. Neither
+    // width depends on placement, so moving the label cannot change the fit.
+    let available = 0
+    let needed = 0
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === slot) available = entry.contentRect.width
+        else needed = entry.contentRect.width
+      }
+      setOutsideWidth(
+        needed > available
+          ? needed + parseFloat(getComputedStyle(slot).columnGap)
+          : 0,
+      )
+    })
+    observer.observe(slot)
+    observer.observe(label)
+    return () => observer.disconnect()
+  })
+  return (
+    <span
+      class="ui-gantt-label-slot"
+      ref={(element) => {
+        slot = element
+      }}
+    >
+      <span
+        ref={(element) => {
+          label = element
+        }}
+        class="ui-gantt-bar-label"
+        data-value
+        data-outside={
+          outsideWidth() > 0 && outsideWidth() <= props.spaceAfter
+            ? ''
+            : undefined
+        }
+        style={{
+          visibility: outsideWidth() > props.spaceAfter ? 'hidden' : undefined,
+        }}
+      >
+        {props.children}
+      </span>
+    </span>
+  )
+}
+
 /** Controlled schedule view. Applications own accepted dates and scheduling policy. */
 export function Gantt(props: GanttProps) {
   const scope = useLocale()
@@ -137,6 +220,31 @@ export function Gantt(props: GanttProps) {
   let freshViewport: HTMLDivElement | undefined
   const [width, setWidth] = createSignal(800)
   const headingId = createUniqueId()
+  const arrowId = createUniqueId()
+  const [cardProbe, setCardProbe] = createSignal<HTMLElement>()
+  const [cardMetrics, setCardMetrics] = createSignal(
+    { width: 200, inset: 0 },
+    {
+      equals: (a, b) => a.width === b.width && a.inset === b.inset,
+    },
+  )
+  const [cardHeights, setCardHeights] = createSignal<
+    ReadonlyMap<string, number>
+  >(new Map())
+  createEffect(cardProbe, (element) => {
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      const box = entry?.borderBoxSize[0]
+      if (box) setCardMetrics({ width: box.inlineSize, inset: box.blockSize })
+    })
+    observer.observe(element, { box: 'border-box' })
+    return () => observer.disconnect()
+  })
+  const editable = () => !props.cardScale && !!props.onChange
+  const rtl = untrack(scope.dir) === 'rtl'
+  const tooltipPlacement = untrack(() =>
+    props.cardScale ? 'right-start' : rtl ? 'bottom-start' : 'bottom-end',
+  )
   const instructionsId = createUniqueId()
   const [scrollTop, setScrollTop] = createSignal(0)
   const [viewportHeight, setViewportHeight] = createSignal(480)
@@ -144,6 +252,19 @@ export function Gantt(props: GanttProps) {
     top: scrollTop(),
     height: viewportHeight(),
   }))
+  const timeScale = createMemo(() =>
+    !props.cardScale && props.hiddenPeriods?.length
+      ? ganttTimeScale(props.hiddenPeriods)
+      : undefined,
+  )
+  const breaks = createMemo(() => {
+    const scale = timeScale()
+    if (!scale) return []
+    return scale
+      .visible(props.range)
+      .slice(1)
+      .map((span) => ganttDateToX(span.start, props.range, 1, scale))
+  })
   const expanded = createMemo(() => new Set(props.expandedIds ?? []))
   const selected = createMemo(() => new Set(props.selectedIds ?? []))
   const acceptedRows = createMemo(() => props.rows)
@@ -174,14 +295,33 @@ export function Gantt(props: GanttProps) {
   const indexIntervals = createGanttIntervalIndexer()
   const intervalIndex = createMemo(() => indexIntervals(props.intervals))
   const rowHeight = createMemo(() => {
-    const value = props.rowHeight ?? 40
+    const value = props.rowHeight ?? defaultRowHeight
     if (!Number.isFinite(value) || value <= 0)
       throw new RangeError('Gantt row height must be positive and finite')
+    if (props.cardScale) {
+      let tallest = value
+      for (const interval of props.intervals)
+        tallest = Math.max(tallest, cardHeights().get(interval.id) ?? 0)
+      return tallest + 2 * cardMetrics().inset
+    }
     return Math.max(28, value)
   })
   const labelWidth = () =>
     Math.min(props.labelWidth ?? 200, Math.max(80, width() * 0.4))
-  const timelineWidth = () => Math.max(1, width() - labelWidth())
+  const viewportWidth = () => Math.max(1, width() - labelWidth())
+  const cards = createMemo(() =>
+    props.cardScale
+      ? ganttCardScale(
+          props.intervals,
+          props.range,
+          viewportWidth(),
+          cardMetrics().width,
+          cardMetrics().inset,
+          props.cardScale,
+        )
+      : undefined,
+  )
+  const timelineWidth = () => cards()?.width ?? viewportWidth()
   const emptyIntervals: readonly GanttInterval[] = []
   type PackedRow = {
     intervals: readonly GanttInterval[]
@@ -191,11 +331,14 @@ export function Gantt(props: GanttProps) {
   const layout = createMemo(() => {
     const acceptedIntervals = intervalIndex()
     const unitHeight = rowHeight()
+    const cardLayout = cards()
     const nextPackedRows = new Map<string, PackedRow>()
     const heights = new Map<string, number>()
     const lanes = new Map<string, number>()
     const offsets = new Map<string, number>()
     const centers = new Map<string, number>()
+    const nextStart = new Map<string, Date>()
+    const allowOutside = !cardLayout && !props.compactBars
     let offset = 0
     for (const entry of rows()) {
       offsets.set(entry.row.id, offset)
@@ -203,13 +346,32 @@ export function Gantt(props: GanttProps) {
         acceptedIntervals.byRow.get(entry.row.id) ?? emptyIntervals
       const previous = packedRows.get(entry.row.id)
       const cached =
-        previous?.intervals === intervals
+        !cardLayout && previous?.intervals === intervals
           ? previous
-          : { intervals, packed: packGanttIntervals(intervals) }
+          : {
+              intervals,
+              packed: packGanttIntervals(
+                intervals,
+                cardLayout
+                  ? (interval) => {
+                      const x = cardLayout.x(interval.start)
+                      return [x, x + cardLayout.cardWidth + cardLayout.inset]
+                    }
+                  : undefined,
+              ),
+            }
       nextPackedRows.set(entry.row.id, cached)
       const packed = cached.packed
       let count = 1
+      const last: string[] | undefined =
+        allowOutside && packed.length > 1 ? [] : undefined
       for (const item of packed) {
+        if (last) {
+          const previousId = last[item.lane]
+          if (previousId !== undefined)
+            nextStart.set(previousId, item.interval.start)
+          last[item.lane] = item.interval.id
+        }
         lanes.set(item.interval.id, item.lane)
         centers.set(item.interval.id, offset + (item.lane + 0.5) * unitHeight)
         count = Math.max(count, item.lane + 1)
@@ -218,7 +380,7 @@ export function Gantt(props: GanttProps) {
       offset += count * unitHeight
     }
     packedRows = nextPackedRows
-    return { heights, lanes, centers, offsets }
+    return { heights, lanes, centers, offsets, nextStart }
   })
   // Moving an interval need not invalidate virtual measurements when lane counts
   // stay unchanged. Row ordering is tracked separately through keys().
@@ -327,13 +489,25 @@ export function Gantt(props: GanttProps) {
             height: viewport().height,
           },
           layout().centers,
+          cards(),
+          timeScale(),
         )
         return path ? [{ id: edge.id, path }] : []
       })
   })
+  // Paint emphasized paths last where several connectors share a route.
+  const orderedPaths = createMemo(() => {
+    const active = props.highlightedDependencyIds
+    if (!active?.size) return paths()
+    return [...paths()].sort(
+      (a, b) => Number(active.has(a.id)) - Number(active.has(b.id)),
+    )
+  })
   const showTime = createMemo(
     () =>
-      props.range.end.getTime() - props.range.start.getTime() < 3 * 86400000,
+      (timeScale()?.duration(props.range) ??
+        +props.range.end - +props.range.start) <
+      3 * 86400000,
   )
   const connectorTop = createMemo(() =>
     Math.min(scrollTop(), virtual.getTotalSize()),
@@ -355,38 +529,73 @@ export function Gantt(props: GanttProps) {
           : {}),
       }),
   )
-  const tickCount = createMemo(() =>
-    Math.max(2, Math.floor(timelineWidth() / 110)),
-  )
-  const tickFractions = createMemo(() => {
-    const count = tickCount()
-    return Array.from({ length: count }, (_, index) => index / count)
+  const tickCount = createMemo(() => {
+    const cardLayout = cards()
+    const timeWidth = cardLayout
+      ? cardLayout.width - cardLayout.cardWidth - 2 * cardLayout.inset
+      : timelineWidth()
+    // Full instant labels need more room than the compact schedule labels.
+    const labelWidth = Math.max(
+      110,
+      props.formatTime && cardLayout ? cardLayout.cardWidth / 2 : 0,
+    )
+    return Math.max(2, Math.floor(timeWidth / labelWidth))
   })
-  const tickRange = createMemo(() => {
-    const start = props.range.start.getTime()
-    const span = props.range.end.getTime() - start
-    if (!Number.isFinite(span) || span <= 0)
-      throw new Error('Gantt range must have a finite start before its end')
-    return { start, span }
+  const formatTime = (date: Date, dayStart = false) =>
+    dayStart
+      ? (props.formatTime?.(date, true) ?? detailFormatters().date.format(date))
+      : (props.formatTime?.(date) ?? formatter().format(date))
+  const axisTicks = createMemo(() => {
+    const cardLayout = cards()
+    if (props.cardScale === 'sequential') return cardLayout!.ticks
+    const scale = timeScale()
+    if (scale)
+      return visibleTimeTicks(
+        props.range,
+        tickCount(),
+        props.timeZone ?? 'UTC',
+        scale,
+      )
+    const width = timelineWidth()
+    return ganttTimeTicks(
+      props.range,
+      tickCount(),
+      props.timeZone ?? 'UTC',
+    ).map((date) => {
+      const x = cardLayout
+        ? cardLayout.x(date) + cardLayout.cardWidth / 2
+        : ganttDateToX(date, props.range, width)
+      const fraction = x / width
+      return { date, fraction, grid: fraction }
+    })
   })
-  function tickLabel(index: number) {
-    const { start, span } = tickRange()
-    return formatter().format(new Date(start + (span * index) / tickCount()))
+  function Separators() {
+    return (
+      <For each={breaks()}>
+        {(fraction) => (
+          <div
+            class="ui-gantt-break"
+            aria-hidden="true"
+            style={{ left: `${fraction * 100}%` }}
+          />
+        )}
+      </For>
+    )
   }
+  const tickFractions = createMemo(() => axisTicks().map((tick) => tick.grid))
   function navigate(shift: number, scale = 1) {
-    const start = props.range.start.getTime()
-    const duration = props.range.end.getTime() - start
+    const axis = timeScale()
+    const start = axis ? axis.project(+props.range.start) : +props.range.start
+    const duration =
+      axis?.duration(props.range) || +props.range.end - +props.range.start
     const nextDuration = Math.max(60000, duration * scale)
     const nextStart = start + duration * shift + (duration - nextDuration) / 2
-    if (
-      !Number.isFinite(new Date(nextStart).getTime()) ||
-      !Number.isFinite(new Date(nextStart + nextDuration).getTime())
-    )
-      return
-    props.onRangeChange?.({
-      start: new Date(nextStart),
-      end: new Date(nextStart + nextDuration),
-    })
+    const nextEnd = nextStart + nextDuration
+    const range = {
+      start: new Date(axis ? axis.restore(nextStart) : nextStart),
+      end: new Date(axis ? axis.restore(nextEnd, true) : nextEnd),
+    }
+    if (range.start < range.end) props.onRangeChange?.(range)
   }
   function toggleRow(id: string) {
     const next = new Set(expanded())
@@ -415,6 +624,9 @@ export function Gantt(props: GanttProps) {
     get intervals() {
       return props.intervals
     },
+    get scale() {
+      return timeScale()
+    },
     get range() {
       return props.range
     },
@@ -425,13 +637,16 @@ export function Gantt(props: GanttProps) {
       return layout()
     },
     get disabled() {
-      return !props.onChange
+      return !editable()
     },
     get timeZone() {
       return props.timeZone ?? 'UTC'
     },
     get keyboardStep() {
-      return props.keyboardStep ?? 3600000
+      return props.keyboardStep ?? spanEditStep(props.snapStep, 3600000)
+    },
+    get snapStep() {
+      return props.snapStep
     },
     onChange: (change) => props.onChange?.(change),
   })
@@ -447,8 +662,30 @@ export function Gantt(props: GanttProps) {
       timeStyle: 'short',
     }),
   }))
+  const [previewId, setPreviewId] = createSignal<string>()
+  const previewGroup: PreviewGroup = {}
+  createEffect(previewId, (id) => {
+    props.onPreviewChange?.(id)
+  })
   function renderBar(interval: Accessor<GanttInterval>) {
-    const readOnly = () => !props.onChange || !!interval().readOnly
+    const readOnly = () => !editable() || !!interval().readOnly
+    const locked = () => editable() && !!interval().readOnly
+    const [cardElement, setCardElement] = createSignal<HTMLElement>()
+    createEffect(cardElement, (element) => {
+      if (!element) return
+      const observer = new ResizeObserver(([entry]) => {
+        const height = entry?.borderBoxSize[0]?.blockSize
+        if (!height) return
+        const id = interval().id
+        setCardHeights((previous) =>
+          previous.get(id) === height
+            ? previous
+            : new Map(previous).set(id, height),
+        )
+      })
+      observer.observe(element, { box: 'border-box' })
+      return () => observer.disconnect()
+    })
     const [detailsOpen, setDetailsOpen] = createSignal<boolean>((previous) =>
       editing() ? false : (previous ?? false),
     )
@@ -464,13 +701,174 @@ export function Gantt(props: GanttProps) {
       const current = interaction.preview()
       return current?.intervalId === interval().id ? current : null
     })
-    const geometry = createMemo(() =>
-      ganttIntervalGeometry(
+    const geometry = createMemo(() => {
+      const cardLayout = cards()
+      if (cardLayout)
+        return {
+          x: cardLayout.x(interval().start),
+          width: cardLayout.cardWidth,
+          milestone: false,
+        }
+      return ganttIntervalGeometry(
         preview() ?? interval(),
         props.range,
         timelineWidth(),
-      ),
-    )
+        timeScale(),
+      )
+    })
+    function spaceAfter(box: { x: number; width: number }) {
+      if (props.compactBars) return 0
+      const next = layout().nextStart.get(interval().id)
+      if (!next || next >= props.range.end) return Infinity
+      return Math.max(
+        0,
+        ganttDateToX(next, props.range, timelineWidth(), timeScale()) -
+          box.x -
+          Math.max(box.width, 12),
+      )
+    }
+    let trigger: HTMLButtonElement | undefined
+    function visibleBar(anchor?: HTMLElement) {
+      if (!anchor) return
+      const rect = anchor.getBoundingClientRect()
+      const scroll = untrack(scrollElement)
+      if (!scroll) return rect
+      // Geometry clips to the time range. The scrollport can clip it further.
+      const left = scroll.getBoundingClientRect().left + scroll.clientLeft
+      const x = Math.max(rect.left, left, 0)
+      const right = Math.min(
+        rect.right,
+        left + scroll.clientWidth,
+        anchor.ownerDocument.documentElement.clientWidth,
+      )
+      return {
+        x,
+        y: rect.top,
+        width: Math.max(0, right - x),
+        height: rect.height,
+      }
+    }
+    // Shifting by the visible width aligns opposite corners for both placements.
+    const corner = untrack(() => props.cardScale)
+      ? undefined
+      : {
+          gutter: 0,
+          getAnchorRect: visibleBar,
+          get shift() {
+            return visibleBar(trigger)?.width ?? 0
+          },
+          get overflowPadding() {
+            return trigger && popupSpacing(trigger).inset
+          },
+          flip: rtl
+            ? 'bottom-end top-start top-end'
+            : 'bottom-start top-end top-start',
+        }
+    function Bar(button: JSX.ButtonHTMLAttributes<HTMLButtonElement>) {
+      if (
+        untrack(
+          () =>
+            props.interactiveDetails &&
+            props.renderIntervalTooltip &&
+            !editable(),
+        )
+      ) {
+        const id = untrack(interval).id
+        function changePreview(open: boolean) {
+          setPreviewId((previous) =>
+            open ? id : previous === id ? undefined : previous,
+          )
+        }
+        onCleanup(() => {
+          if (untrack(previewId) === id) changePreview(false)
+        })
+        return (
+          <HoverPreview
+            locale={props.locale}
+            placement={tooltipPlacement}
+            corner={corner}
+            group={previewGroup}
+            button={button}
+            label={interval().label}
+            openDelay={150}
+            open={previewId() === id}
+            onOpenChange={changePreview}
+            content={props.renderIntervalTooltip?.(interval())}
+          />
+        )
+      }
+      return (
+        <Tooltip.Root
+          locale={props.locale}
+          placement={tooltipPlacement}
+          {...corner}
+          openDelay={150}
+          open={detailsOpen()}
+          disabled={editing()}
+          onOpenChange={(open) => setDetailsOpen(open && !untrack(editing))}
+        >
+          <GanttBarTrigger {...button} hideDetails={editing()} />
+          <Tooltip.Portal>
+            <Tooltip.Content
+              class={
+                props.renderIntervalTooltip ? undefined : 'ui-gantt-details'
+              }
+            >
+              <Show
+                when={props.renderIntervalTooltip}
+                fallback={
+                  <>
+                    <strong>{interval().label}</strong>
+                    <dl>
+                      <dt>START</dt>
+                      <dd>{detailDate(interval().start)}</dd>
+                      <dt>END</dt>
+                      <dd>{detailDate(interval().end)}</dd>
+                      <dt>TIME ZONE</dt>
+                      <dd>{props.timeZone ?? 'UTC'}</dd>
+                      <Show when={interval().progress !== undefined}>
+                        <dt>PROGRESS</dt>
+                        <dd>
+                          {Math.round(
+                            Math.max(0, Math.min(1, interval().progress!)) *
+                              100,
+                          )}
+                          %
+                        </dd>
+                      </Show>
+                      <Show when={interval().baseline}>
+                        {(baseline) => (
+                          <>
+                            <dt>BASELINE START</dt>
+                            <dd>{detailDate(baseline().start)}</dd>
+                            <dt>BASELINE END</dt>
+                            <dd>{detailDate(baseline().end)}</dd>
+                          </>
+                        )}
+                      </Show>
+                      <dt>EDITING</dt>
+                      <dd>
+                        {readOnly()
+                          ? 'READ ONLY'
+                          : geometry()?.milestone
+                            ? 'MOVABLE'
+                            : 'MOVABLE AND RESIZABLE'}
+                      </dd>
+                      <Show when={interval().critical}>
+                        <dt>CRITICAL</dt>
+                        <dd>YES</dd>
+                      </Show>
+                    </dl>
+                  </>
+                }
+              >
+                {props.renderIntervalTooltip?.(interval())}
+              </Show>
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+      )
+    }
     return (
       <Show when={geometry()}>
         {(box) => (
@@ -478,131 +876,121 @@ export function Gantt(props: GanttProps) {
             class="ui-gantt-item"
             style={{
               left: `${box().x}px`,
-              width: `${box().milestone ? 18 : Math.max(box().width, 12)}px`,
-              top: `${(layout().lanes.get(interval().id) ?? 0) * rowHeight() + 4}px`,
-              height: `${rowHeight() - 8}px`,
+              width: `${box().milestone ? 18 : props.compactBars ? box().width : Math.max(box().width, 12)}px`,
+              top: `${((layout().lanes.get(interval().id) ?? 0) + (props.cardScale ? 0.5 : 0)) * rowHeight() + (props.cardScale ? 0 : 4)}px`,
+              height: props.cardScale ? undefined : `${rowHeight() - 8}px`,
             }}
           >
-            <Tooltip.Root
-              locale={props.locale}
-              openDelay={150}
-              open={detailsOpen()}
-              disabled={editing()}
-              onOpenChange={(open) => setDetailsOpen(open && !untrack(editing))}
+            <Bar
+              type="button"
+              class="ui-gantt-bar"
+              data-readonly={locked() ? '' : undefined}
+              data-interval={interval().id}
+              data-ui-active={
+                props.highlightedIntervalIds?.has(interval().id)
+                  ? 'true'
+                  : undefined
+              }
+              data-compact={
+                props.compactBars && !props.cardScale && !box().milestone
+                  ? ''
+                  : undefined
+              }
+              ref={(element) => {
+                trigger = element
+                move.ref(element)
+                if (props.cardScale) setCardElement(element)
+              }}
+              aria-describedby={
+                editable() && !interval().readOnly ? instructionsId : undefined
+              }
+              data-milestone={box().milestone ? '' : undefined}
+              data-critical={interval().critical ? '' : undefined}
+              aria-keyshortcuts={
+                props.onSelectionChange ? 'S Shift+S F2' : 'F2'
+              }
+              aria-pressed={selected().has(interval().id) ? 'true' : 'false'}
+              aria-label={
+                props.cardScale
+                  ? `${interval().rowId}, ${interval().label}, ${formatTime(interval().start)}`
+                  : `${describeInterval(interval(), formatter())}${readOnly() ? ', read only' : ''}`
+              }
+              onClick={(event) =>
+                select(interval(), event.ctrlKey || event.metaKey)
+              }
+              onDblClick={() => props.onActivate?.(interval())}
+              onKeyDown={(event) => {
+                if (
+                  event.key.toLowerCase() === 's' &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.altKey
+                ) {
+                  event.preventDefault()
+                  select(interval(), event.shiftKey)
+                  return
+                }
+                if (
+                  event.key === 'F2' ||
+                  (event.key === 'Enter' && readOnly())
+                ) {
+                  event.preventDefault()
+                  props.onActivate?.(interval())
+                }
+              }}
             >
-              <GanttBarTrigger
-                hideDetails={editing()}
-                type="button"
-                class="ui-gantt-bar"
-                data-readonly={readOnly() ? '' : undefined}
-                data-interval={interval().id}
-                ref={move.ref.bind(move)}
-                aria-describedby={
-                  props.onChange && !interval().readOnly
-                    ? instructionsId
-                    : undefined
-                }
-                data-milestone={box().milestone ? '' : undefined}
-                data-critical={interval().critical ? '' : undefined}
-                aria-keyshortcuts={
-                  props.onSelectionChange ? 'S Shift+S F2' : 'F2'
-                }
-                aria-pressed={selected().has(interval().id) ? 'true' : 'false'}
-                aria-label={`${describeInterval(interval(), formatter())}${readOnly() ? ', read only' : ''}`}
-                onClick={(event) =>
-                  select(interval(), event.ctrlKey || event.metaKey)
-                }
-                onDblClick={() => props.onActivate?.(interval())}
-                onKeyDown={(event) => {
-                  if (
-                    event.key.toLowerCase() === 's' &&
-                    !event.ctrlKey &&
-                    !event.metaKey &&
-                    !event.altKey
-                  ) {
-                    event.preventDefault()
-                    select(interval(), event.shiftKey)
-                    return
-                  }
-                  if (
-                    event.key === 'F2' ||
-                    (event.key === 'Enter' &&
-                      (!props.onChange || interval().readOnly))
-                  ) {
-                    event.preventDefault()
-                    props.onActivate?.(interval())
-                  }
-                }}
+              <Show when={box().milestone}>
+                <MilestoneMarker />
+              </Show>
+              <Show
+                when={interval().progress !== undefined && !box().milestone}
               >
-                <Show when={box().milestone}>
-                  <MilestoneMarker />
-                </Show>
-                <Show
-                  when={interval().progress !== undefined && !box().milestone}
-                >
-                  <span
-                    class="ui-gantt-progress"
-                    aria-hidden="true"
-                    style={{
-                      width: `${Math.max(0, Math.min(1, interval().progress ?? 0)) * 100}%`,
-                    }}
-                  />
-                </Show>
-                <Show when={readOnly() && !box().milestone}>
-                  <Icon glyph={iconLock} class="ui-gantt-lock" />
-                </Show>
-                <span class="ui-gantt-bar-label" data-value>
-                  {props.renderInterval?.(interval()) ?? interval().label}
+                <span
+                  class="ui-gantt-progress"
+                  aria-hidden="true"
+                  style={{
+                    width: `${Math.max(0, Math.min(1, interval().progress ?? 0)) * 100}%`,
+                  }}
+                />
+              </Show>
+              <Show when={locked() && !box().milestone}>
+                <Icon glyph={iconLock} class="ui-gantt-lock" />
+              </Show>
+              <Show
+                when={props.cardScale}
+                fallback={
+                  <Show when={!box().milestone}>
+                    <BarLabel spaceAfter={spaceAfter(box())}>
+                      {props.renderInterval?.(interval()) ?? interval().label}
+                      <Show
+                        when={
+                          !props.renderInterval &&
+                          rowHeight() >= defaultRowHeight
+                        }
+                      >
+                        <small
+                          class="ui-event-calendar-event-time"
+                          aria-hidden="true"
+                        >
+                          {formatter().formatRange(
+                            interval().start,
+                            interval().end,
+                          )}
+                        </small>
+                      </Show>
+                    </BarLabel>
+                  </Show>
+                }
+              >
+                <span class="ui-gantt-card-content" data-value>
+                  <strong class="ui-gantt-card-title">
+                    {interval().label}
+                  </strong>
+                  {props.renderInterval?.(interval())}
                 </span>
-              </GanttBarTrigger>
-              <Tooltip.Portal>
-                <Tooltip.Content class="ui-gantt-details">
-                  <strong>{interval().label}</strong>
-                  <dl>
-                    <dt>START</dt>
-                    <dd>{detailDate(interval().start)}</dd>
-                    <dt>END</dt>
-                    <dd>{detailDate(interval().end)}</dd>
-                    <dt>TIME ZONE</dt>
-                    <dd>{props.timeZone ?? 'UTC'}</dd>
-                    <Show when={interval().progress !== undefined}>
-                      <dt>PROGRESS</dt>
-                      <dd>
-                        {Math.round(
-                          Math.max(0, Math.min(1, interval().progress!)) * 100,
-                        )}
-                        %
-                      </dd>
-                    </Show>
-                    <Show when={interval().baseline}>
-                      {(baseline) => (
-                        <>
-                          <dt>BASELINE START</dt>
-                          <dd>{detailDate(baseline().start)}</dd>
-                          <dt>BASELINE END</dt>
-                          <dd>{detailDate(baseline().end)}</dd>
-                        </>
-                      )}
-                    </Show>
-                    <dt>EDITING</dt>
-                    <dd>
-                      {readOnly()
-                        ? 'READ ONLY'
-                        : box().milestone
-                          ? 'MOVABLE'
-                          : 'MOVABLE AND RESIZABLE'}
-                    </dd>
-                    <Show when={interval().critical}>
-                      <dt>CRITICAL</dt>
-                      <dd>YES</dd>
-                    </Show>
-                  </dl>
-                </Tooltip.Content>
-              </Tooltip.Portal>
-            </Tooltip.Root>
-            <Show
-              when={props.onChange && !interval().readOnly && !box().milestone}
-            >
+              </Show>
+            </Bar>
+            <Show when={editable() && !interval().readOnly && !box().milestone}>
               <button
                 type="button"
                 class="ui-gantt-resize ui-gantt-resize-start"
@@ -686,6 +1074,7 @@ export function Gantt(props: GanttProps) {
             >
               <Show when={current().hasChildren}>
                 <Button
+                  kind="embedded"
                   class="sub-table-toggle ui-disclosure-trigger"
                   aria-label={`${expanded().has(key) ? 'Collapse' : 'Expand'} ${current().row.label}`}
                   aria-expanded={expanded().has(key) ? 'true' : 'false'}
@@ -700,6 +1089,31 @@ export function Gantt(props: GanttProps) {
               </span>
             </div>
             <div role="cell" class="ui-gantt-track">
+              <For
+                each={props.cardScale ? undefined : current().row.shadedRanges}
+              >
+                {(span) => (
+                  <Show
+                    when={ganttIntervalGeometry(
+                      span,
+                      props.range,
+                      timelineWidth(),
+                      timeScale(),
+                    )}
+                  >
+                    {(box) => (
+                      <span
+                        class="ui-gantt-shading"
+                        aria-hidden="true"
+                        style={{
+                          left: `${box().x}px`,
+                          width: `${box().width}px`,
+                        }}
+                      />
+                    )}
+                  </Show>
+                )}
+              </For>
               <For each={tickFractions()}>
                 {(fraction) => (
                   <span
@@ -709,6 +1123,30 @@ export function Gantt(props: GanttProps) {
                   />
                 )}
               </For>
+              <Separators />
+              <Show when={!props.cardScale && current().row.summary}>
+                {(summary) => (
+                  <Show
+                    when={ganttIntervalGeometry(
+                      summary(),
+                      props.range,
+                      timelineWidth(),
+                      timeScale(),
+                    )}
+                  >
+                    {(box) => (
+                      <span
+                        class="ui-gantt-summary"
+                        aria-hidden="true"
+                        style={{
+                          left: `${box().x}px`,
+                          width: `${box().width}px`,
+                        }}
+                      />
+                    )}
+                  </Show>
+                )}
+              </Show>
               <For each={baselines()}>
                 {(interval) => (
                   <Show
@@ -716,6 +1154,7 @@ export function Gantt(props: GanttProps) {
                       interval.baseline!,
                       props.range,
                       timelineWidth(),
+                      timeScale(),
                     )}
                   >
                     {(box) => (
@@ -747,6 +1186,7 @@ export function Gantt(props: GanttProps) {
       data-ui=""
       class={styledClasses('ui-gantt', props.class)}
       aria-labelledby={headingId}
+      data-card-scale={props.cardScale}
       aria-busy={props.loading ? 'true' : undefined}
       style={{
         height:
@@ -757,7 +1197,14 @@ export function Gantt(props: GanttProps) {
         ...props.style,
       }}
     >
-      <Show when={props.onChange}>
+      <Show when={props.cardScale}>
+        <span
+          class="ui-gantt-card-probe"
+          aria-hidden="true"
+          ref={setCardProbe}
+        />
+      </Show>
+      <Show when={editable()}>
         <DragDropFeedback
           scope={interaction.scope}
           instructionsId={instructionsId}
@@ -798,6 +1245,7 @@ export function Gantt(props: GanttProps) {
               <h2 id={headingId}>{props.label ?? 'Schedule'}</h2>
             </div>
           </div>
+          {props.resultsHeaderAction}
         </div>
       </header>
       <div
@@ -814,24 +1262,51 @@ export function Gantt(props: GanttProps) {
           aria-label={props.label ?? 'Schedule'}
           aria-rowcount={rows().length + 1}
           aria-colcount={2}
+          style={{
+            width: props.cardScale
+              ? `${timelineWidth() + labelWidth()}px`
+              : undefined,
+          }}
         >
-          <div role="row" class="ui-gantt-axis" style={{ height: '32px' }}>
+          <div
+            role="row"
+            class="ui-gantt-axis"
+            style={{
+              height:
+                'var(--ui-event-calendar-time-header-height, var(--ui-header-height))',
+            }}
+          >
             <div
               role="columnheader"
               class="ui-gantt-row-label"
               data-ui-text="system"
             >
-              Item
+              {props.rowHeading ?? 'Item'}
             </div>
             <div
               role="columnheader"
               class="ui-gantt-axis-track"
               aria-label={`Timeline, ${props.timeZone ?? 'UTC'}`}
             >
-              <For each={tickFractions()}>
-                {(fraction, index) => (
-                  <span style={{ left: `${fraction * 100}%` }}>
-                    {tickLabel(index())}
+              <Show when={props.cardScale === 'sequential'}>
+                <For each={tickFractions()}>
+                  {(fraction) => (
+                    <div
+                      class="ui-gantt-gridline"
+                      aria-hidden="true"
+                      style={{ left: `${fraction * 100}%` }}
+                    />
+                  )}
+                </For>
+              </Show>
+              <Separators />
+              <For each={axisTicks()}>
+                {(tick) => (
+                  <span style={{ left: `${tick.fraction * 100}%` }}>
+                    {formatTime(
+                      tick.date,
+                      'dayStart' in tick && tick.dayStart === true,
+                    )}
                   </span>
                 )}
               </For>
@@ -864,8 +1339,35 @@ export function Gantt(props: GanttProps) {
                 height: `${connectorHeight()}px`,
               }}
             >
-              <For each={paths()} keyed={(edge) => edge.id}>
-                {(edge) => <path d={edge().path} />}
+              <Show when={props.dependencyArrows ?? props.cardScale}>
+                <defs>
+                  <marker
+                    id={arrowId}
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="5"
+                    markerHeight="5"
+                    orient="auto"
+                  >
+                    <polygon points="0,0 10,5 0,10" fill="context-stroke" />
+                  </marker>
+                </defs>
+              </Show>
+              <For each={orderedPaths()} keyed={(edge) => edge.id}>
+                {(edge) => (
+                  <path
+                    d={edge().path}
+                    data-highlighted={props.highlightedDependencyIds
+                      ?.has(edge().id)
+                      .toString()}
+                    marker-end={
+                      (props.dependencyArrows ?? props.cardScale)
+                        ? `url(#${arrowId})`
+                        : undefined
+                    }
+                  />
+                )}
               </For>
             </svg>
           </div>

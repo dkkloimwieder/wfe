@@ -3,6 +3,8 @@ import type { TableMessages } from './messages'
 import { type ClassValue } from '../internal/classes'
 import { Button } from '../components/NativeFields'
 import { nativeEvents } from '../utils/nativeEvents'
+import { Show, useContext } from 'solid-js'
+import { ColumnMoveContext } from './displayColumns'
 
 export function TableSort(props: {
   messages?: Partial<TableMessages>
@@ -15,8 +17,10 @@ export function TableSort(props: {
   unsortedMark?: string
 }) {
   const messages = resolveTableMessageGroup(sortMessages, () => props.messages)
+  const iconOnly = useContext(ColumnMoveContext)
   return (
     <Button
+      kind={iconOnly() ? 'icon' : 'embedded'}
       tone="neutral"
       type="button"
       class={props.class ?? 'column-sort'}
@@ -27,7 +31,9 @@ export function TableSort(props: {
         click: (event) => props.onSort(event.shiftKey),
       })}
     >
-      <span class="column-sort-label">{props.label}</span>
+      <Show when={!iconOnly()}>
+        <span class="column-sort-label">{props.label}</span>
+      </Show>
       <span
         class="column-sort-icon"
         aria-hidden="true"

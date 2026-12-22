@@ -1,9 +1,8 @@
-import { vendorTransforms } from './scripts/vendor-transforms.mjs'
 import { defineConfig } from 'vitest/config'
 import solid from '@solidjs/vite-plugin'
 
 export default defineConfig({
-  plugins: [vendorTransforms(), solid({ performanceTracks: false })],
+  plugins: [solid({ performanceTracks: false })],
   resolve: {
     conditions: [
       ...(process.env.BENCH_DISTRIBUTION ? [] : ['wfe-source']),

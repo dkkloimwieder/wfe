@@ -7,6 +7,7 @@ import {
   Popover,
   SelectField,
 } from '@wfe/components'
+import { DashboardPanel } from '@wfe/components/layout'
 import { Theme } from '@wfe/components/theme'
 import type { ThemeMode } from '@wfe/components/theme'
 import './theme-review.css'
@@ -19,8 +20,12 @@ function ThemeControls(props: {
   onAction: () => void
 }) {
   return (
-    <section class="theme-review-controls" aria-label={props.name}>
-      <h3>{props.name}</h3>
+    <DashboardPanel
+      role="region"
+      title={props.name}
+      titleAs="h3"
+      class="theme-review-controls"
+    >
       <Field>
         <Label>{props.name} draft</Label>
         <Input value={props.draft} onValueChange={props.onDraftChange} />
@@ -47,7 +52,7 @@ function ThemeControls(props: {
           </Popover.Portal>
         </Popover>
       </div>
-    </section>
+    </DashboardPanel>
   )
 }
 
@@ -74,20 +79,22 @@ export function ThemeReview(props: { showClean: boolean }) {
         and action count. The review mode below applies to these boundaries
         independently of the gallery frame.
       </p>
-      <Field>
-        <Label>Review mode</Label>
-        <SelectField
-          label="Review mode"
-          value={mode()}
-          onValueChange={(value) =>
-            setMode(value === 'dark' ? 'dark' : 'light')
-          }
-          choices={[
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
-          ]}
-        />
-      </Field>
+      <DashboardPanel>
+        <Field>
+          <Label>Review mode</Label>
+          <SelectField
+            label="Review mode"
+            value={mode()}
+            onValueChange={(value) =>
+              setMode(value === 'dark' ? 'dark' : 'light')
+            }
+            choices={[
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+            ]}
+          />
+        </Field>
+      </DashboardPanel>
       <div class="theme-review-grid">
         <Theme
           id="theme-review-default"
@@ -137,6 +144,21 @@ export function ThemeReview(props: { showClean: boolean }) {
         </Theme>
       </div>
       <Theme
+        id="theme-review-vanilla-alt"
+        preset="vanilla-alt"
+        mode={mode()}
+        class="theme-review-boundary"
+      >
+        <ThemeControls name="Vanilla Alt outer" {...controls} />
+        <Theme
+          id="theme-review-vanilla-alt-inner"
+          mode={mode()}
+          class="theme-review-boundary"
+        >
+          <ThemeControls name="Sketchy within Vanilla Alt" {...controls} />
+        </Theme>
+      </Theme>
+      <Theme
         id="theme-review-custom"
         preset="vanilla"
         mode={mode()}
@@ -173,6 +195,32 @@ export function ThemeReview(props: { showClean: boolean }) {
           </Theme>
         </Theme>
       </Show>
+      <Theme
+        id="theme-review-clean-alt-dark"
+        preset="clean-alt"
+        mode="dark"
+        class="theme-review-boundary"
+      >
+        <ThemeControls name="Dark Clean Alt" {...controls} />
+        <Theme
+          id="theme-review-clean-alt-light"
+          preset="clean-alt"
+          mode="light"
+          class="theme-review-boundary"
+        >
+          <ThemeControls
+            name="Light Clean Alt within dark Clean Alt"
+            {...controls}
+          />
+        </Theme>
+        <Theme
+          id="theme-review-sketchy-in-clean-alt"
+          mode="light"
+          class="theme-review-boundary"
+        >
+          <ThemeControls name="Sketchy within dark Clean Alt" {...controls} />
+        </Theme>
+      </Theme>
     </section>
   )
 }

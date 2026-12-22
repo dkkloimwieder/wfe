@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Record accepted changes and replay them with undo and redo.",
+  "members": ["createUndoStack"],
+  "example": "import { createSignal } from 'solid-js'\nimport { Button, createUndoStack } from '@wfe/components'\nimport { nativeEvents } from '@wfe/components/events'\n\nexport function Example() {\n  const [value, setValue] = createSignal(0)\n  const history = createUndoStack<number>({\n    apply(next) {\n      setValue(next)\n    },\n  })\n  return (\n    <section ref={nativeEvents({ keydown: history.onKeyDown })}>\n      <output>{value()}</output>\n      <Button\n        onClick={() => {\n          const before = value()\n          const after = before + 1\n          setValue(after)\n          history.record(before, after)\n        }}\n      >\n        Increase\n      </Button>\n      <Button disabled={!history.canUndo()} onClick={history.undo}>\n        Undo\n      </Button>\n      <Button disabled={!history.canRedo()} onClick={history.redo}>\n        Redo\n      </Button>\n    </section>\n  )\n}",
+  "gallery": "task-board",
+  "notes": "Record once after the application accepts a change or batch. [Undo and redo](drag-and-drop.md#undo-and-redo)"
+}

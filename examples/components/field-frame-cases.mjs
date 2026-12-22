@@ -80,7 +80,7 @@ async function expectFieldFrame(frame, order) {
 }
 
 export async function fieldFrameCases({ page, url, record }) {
-  for (const preset of ['clean-alt', 'default']) {
+  for (const preset of ['clean-alt', 'clean-ui', 'default', 'vanilla-alt']) {
     for (const scheme of [1, 2]) {
       const mode = scheme === 1 ? 'light' : 'dark'
       await record(
@@ -95,6 +95,14 @@ export async function fieldFrameCases({ page, url, record }) {
           const combo = (name) =>
             page.getByRole('combobox', { name, exact: true })
 
+          const expectFrameFocus = async (frame) => {
+            if (preset === 'vanilla-alt') {
+              await expect(frame).toHaveCSS('outline-width', '0px')
+            } else {
+              await expect(frame).toHaveCSS('outline-style', 'solid')
+            }
+          }
+
           await loadPage(page, route('dates'))
           for (const name of ['Date', 'Time (24-hour)', 'Datetime (clock)']) {
             const input = textbox(name)
@@ -104,15 +112,16 @@ export async function fieldFrameCases({ page, url, record }) {
             await expectFieldFrame(frame, [clear, caret])
             await input.press('Tab')
             await expect(clear).toBeFocused()
-            await expect(frame).toHaveCSS('outline-style', 'solid')
-            assert.ok(
-              await frame.evaluate(
-                (node) => parseFloat(getComputedStyle(node).outlineWidth) > 0,
-              ),
-            )
+            await expectFrameFocus(frame)
+            if (preset !== 'vanilla-alt')
+              assert.ok(
+                await frame.evaluate(
+                  (node) => parseFloat(getComputedStyle(node).outlineWidth) > 0,
+                ),
+              )
             await page.keyboard.press('Tab')
             await expect(caret).toBeFocused()
-            await expect(frame).toHaveCSS('outline-style', 'solid')
+            await expectFrameFocus(frame)
           }
 
           await loadPage(page, route('choices'))
@@ -129,7 +138,7 @@ export async function fieldFrameCases({ page, url, record }) {
           await expectFieldFrame(select)
           await page.keyboard.press('Shift')
           await select.focus()
-          await expect(select).toHaveCSS('outline-style', 'solid')
+          await expectFrameFocus(select)
 
           await loadPage(page, route('reference-select'))
           for (const name of ['Record', 'Records']) {

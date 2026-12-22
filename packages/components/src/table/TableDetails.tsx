@@ -38,6 +38,7 @@ export function TableDetailToggle(props: {
   )
   return (
     <Button
+      kind="embedded"
       class="sub-table-toggle ui-disclosure-trigger"
       data-subtable-toggle={props.rowId}
       aria-label={

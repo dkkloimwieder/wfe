@@ -1,6 +1,14 @@
+import {
+  choices,
+  quantityLabel,
+  traceDirections,
+} from '../shared/workspace/values.ts'
+export { choices, quantityLabel, traceDirections }
 import { createEffect, createSignal, untrack } from 'solid-js'
 import type { FormErrors } from '@wfe/form'
+import { fixtureId, inventoryAccounts } from './fixtures'
 import { commandTitle } from './routes'
+import { postingCommand } from './postingFields'
 import type { Command } from './routes'
 
 export { commands, commandLabel, commandTitle } from './routes'
@@ -30,15 +38,10 @@ export const items = [
   { value: 'RSN-300', name: 'Nylon resin', unit: 'kg' },
   { value: 'RSN-340', name: 'Epoxy resin', unit: 'kg' },
 ]
-function fixtureId(group: number, number: number) {
-  return `019af000-0000-7000-8${String(group).padStart(3, '0')}-${String(number).padStart(12, '0')}`
-}
-
 const warehouses = [
   { number: 'WH01', name: 'North warehouse' },
   { number: 'WH02', name: 'South warehouse' },
 ]
-export const facilities = warehouses.map(({ number }) => number)
 export const facilityChoices = warehouses.map(({ number, name }, index) => ({
   value: fixtureId(3, index + 1),
   label: `${number} · ${name}`,
@@ -89,8 +92,6 @@ export const reasons = [
   { id: 4, code: 'damage', name: 'Damage' },
 ]
 
-export const choices = (values: readonly string[]) =>
-  values.map((value) => ({ value, label: value }))
 export const itemChoices = items.map((item) => ({
   value: item.value,
   label: `${item.value} · ${item.name}`,
@@ -163,8 +164,6 @@ function inventoryRow({ location, ...row }: InventoryRowInput) {
 }
 
 export type InventoryRow = ReturnType<typeof inventoryRow>
-export const quantityLabel = (row: InventoryRow) =>
-  `${row.quantity} ${row.unit}`
 
 type Change = { before?: InventoryRow; after: InventoryRow; memo?: string }
 type Link = { from: string; to: string }
@@ -178,12 +177,7 @@ const actions = {
   Split: { actionId: 5, actionCode: 'split' },
   Merge: { actionId: 6, actionCode: 'merge' },
 } satisfies Record<Command, { actionId: number; actionCode: string }>
-const operator = { userId: fixtureId(6, 1), user: 'Morgan Lee' }
-const supervisor = { userId: fixtureId(6, 2), user: 'Alex Rivera' }
-export const users = [operator, supervisor].map(({ userId, user }) => ({
-  value: userId,
-  label: user,
-}))
+const [operator, supervisor] = inventoryAccounts
 
 type TransactionFields = {
   id: string
@@ -269,6 +263,8 @@ export type PostingLine = {
   status: string
   now: string
   quantity: string
+  lot: string
+  note: string
 }
 export type PostingDraft = {
   reason: string
@@ -279,49 +275,110 @@ export type PostingDraft = {
 }
 
 type LineErrors = Partial<Record<keyof PostingLine, string>>
+type PostingPolicy = 'review' | 'operator'
 
-/** Each message belongs to the field that the user must change. */
-export function postingErrors(
+export function inventoryLine(row: InventoryRow, quantity = ''): PostingLine {
+  return {
+    id: row.id,
+    item: row.item,
+    revision: row.revision,
+    location: row.locationId,
+    type: row.type,
+    status: row.status,
+    now: quantityLabel(row),
+    quantity,
+    lot: '',
+    note: '',
+  }
+}
+
+export function postingLocations(row: InventoryRow | undefined) {
+  return locations.filter(({ facilityId }) => facilityId === row?.facilityId)
+}
+
+export function defaultDestination(command: Command, row?: InventoryRow) {
+  return command === 'Split' ? (row?.locationId ?? '') : ''
+}
+
+function openLineErrors(line: PostingLine, quantity: bigint | undefined) {
+  const errors: LineErrors = {}
+  if (!items.some(({ value }) => value === line.item))
+    errors.item = 'Select an item.'
+  if (!locations.some(({ value }) => value === line.location))
+    errors.location = 'Select a location.'
+  if (!inventoryTypes.includes(line.type)) errors.type = 'Select a type.'
+  if (!statuses.includes(line.status)) errors.status = 'Select a status.'
+  if (line.revision && !['A', 'B', 'C'].includes(line.revision))
+    errors.revision = 'Select a revision.'
+  if (!line.quantity) errors.quantity = 'Enter a quantity.'
+  else if (quantity === undefined || quantity <= 0n)
+    errors.quantity = 'Enter a quantity greater than zero.'
+  return errors
+}
+
+export function postingEntryErrors(line: PostingLine) {
+  const fields = openLineErrors(line, decimal(line.quantity))
+  return Object.keys(fields).length ? { fields } : undefined
+}
+
+function validatePosting(
   command: Command,
   rows: readonly InventoryRow[],
   draft: PostingDraft,
-): FormErrors<PostingDraft> {
+  policy: PostingPolicy,
+) {
+  const config = postingCommand(command)
   const fields: Partial<Record<keyof PostingDraft, string>> = {}
-  if (!draft.reason) fields.reason = 'Select a reason.'
-  if (!draft.businessTime) fields.businessTime = 'Enter a transaction date.'
-  const first = rows[0]
-  const sameFacility = locations.some(
-    ({ value, facilityId }) =>
-      value === draft.destination && facilityId === first?.facilityId,
+  if (
+    (policy === 'review' || config.operatorReasonRequired || draft.reason) &&
+    !reasons.some(({ name }) => name === draft.reason)
   )
-  if (command === 'Move' && !sameFacility)
+    fields.reason = 'Select a reason.'
+  if (policy === 'review' && !Number.isFinite(Date.parse(draft.businessTime)))
+    fields.businessTime = 'Enter a transaction date.'
+  const first = rows[0]
+  const location =
+    config.destination === 'location'
+      ? postingLocations(first).find(({ value }) => value === draft.destination)
+      : undefined
+  const destinationRow =
+    config.destination === 'inventory'
+      ? rows.find(({ id }) => id === draft.destination)
+      : undefined
+  if (config.destination === 'location' && !location) {
+    const label =
+      command === 'Split' ? 'target location' : 'destination location'
     fields.destination = draft.destination
-      ? 'Select a destination location in the same facility.'
-      : 'Select a destination location.'
-  if (command === 'Split' && !sameFacility)
-    fields.destination = draft.destination
-      ? 'Select a target location in the same facility.'
-      : 'Select a target location.'
-  if (command === 'Status' && !statuses.includes(draft.destination))
+      ? `Select a ${label} in the same facility.`
+      : `Select a ${label}.`
+  }
+  if (config.destination === 'status' && !statuses.includes(draft.destination))
     fields.destination = 'Select a destination status.'
-  if (command === 'Merge' && !rows.some(({ id }) => id === draft.destination))
+  if (config.destination === 'inventory' && !destinationRow)
     fields.destination = 'Select destination inventory.'
-  const lines: Record<string, { fields: LineErrors }> = {}
-  for (const line of draft.lines) {
-    const errors: LineErrors = {}
+
+  const lines = new Map<string, { fields: LineErrors }>()
+  const linesById = new Map(draft.lines.map((line) => [line.id, line]))
+  const quantities = new Map<string, bigint>()
+  const available = first ? decimal(first.quantity) : undefined
+  if (command === 'inventory.open' && !draft.lines.length)
+    fields.lines = 'Add at least one line.'
+  const quantityLines =
+    command === 'inventory.open'
+      ? draft.lines
+      : config.quantity
+        ? rows.map(({ id }) => ({
+            id,
+            quantity: linesById.get(id)?.quantity ?? '',
+          }))
+        : []
+  for (const line of quantityLines) {
     const quantity = decimal(line.quantity)
-    if (command === 'inventory.open') {
-      if (!items.some(({ value }) => value === line.item))
-        errors.item = 'Select an item.'
-      if (!locations.some(({ value }) => value === line.location))
-        errors.location = 'Select a location.'
-      if (!line.quantity) errors.quantity = 'Enter a quantity.'
-      else if (quantity === undefined || quantity <= 0n)
-        errors.quantity = 'Enter a quantity greater than zero.'
-    } else if (command === 'Adjust') {
-      if (quantity === undefined) errors.quantity = 'Enter a target quantity.'
-    } else if (command === 'Split') {
-      const available = first ? decimal(first.quantity) : undefined
+    let errors: LineErrors = {}
+    if ('item' in line) errors = openLineErrors(line, quantity)
+    else if (command === 'Adjust' && quantity === undefined)
+      errors.quantity = 'Enter a target quantity.'
+    else if (command === 'Split') {
       if (!line.quantity) errors.quantity = 'Enter a split quantity.'
       else if (
         quantity === undefined ||
@@ -332,37 +389,57 @@ export function postingErrors(
         errors.quantity =
           'Enter a quantity greater than zero and less than the quantity now.'
     }
-    if (Object.keys(errors).length) lines[line.id] = { fields: errors }
+    if (Object.keys(errors).length) lines.set(line.id, { fields: errors })
+    if (quantity !== undefined) quantities.set(line.id, quantity)
   }
-  return { fields, rows: { lines } }
+  const refusal = commandRefusal(command, rows)
+  const selectionError =
+    refusal ??
+    (linesById.size !== draft.lines.length ||
+    new Set(rows.map(({ id }) => id)).size !== rows.length
+      ? 'Remove duplicate lines.'
+      : undefined)
+  const firstError =
+    selectionError ??
+    Object.values(fields)[0] ??
+    Object.values(lines.values().next().value?.fields ?? {})[0]
+  const errors: FormErrors<PostingDraft> = {
+    fields,
+    rows: { lines: Object.fromEntries(lines) },
+    form:
+      !Object.keys(fields).length && !lines.size ? selectionError : undefined,
+  }
+  return { errors, firstError, quantities, available, location, destinationRow }
 }
 
-export function planPosting(
+export function postingErrors(
+  command: Command,
+  rows: readonly InventoryRow[],
+  draft: PostingDraft,
+) {
+  return validatePosting(command, rows, draft, 'review').errors
+}
+
+function planPosting(
   command: Command,
   rows: readonly InventoryRow[],
   draft: PostingDraft,
   newId: () => string,
+  policy: PostingPolicy,
 ): Plan | string {
-  const refusal = commandRefusal(command, rows)
-  if (refusal) return refusal
+  const { firstError, quantities, available, location, destinationRow } =
+    validatePosting(command, rows, draft, policy)
+  if (firstError) return firstError
   if (command === 'inventory.open') {
     const changes: Change[] = []
     for (const line of draft.lines) {
-      if (
-        !items.some(({ value }) => value === line.item) ||
-        !locations.some(({ value }) => value === line.location)
-      )
-        return 'Select an item and a location for every line.'
-      const quantity = decimal(line.quantity)
-      if (quantity === undefined || quantity <= 0n)
-        return 'Enter a quantity greater than zero for every line.'
       changes.push({
         after: inventoryRow({
           id: newId(),
           item: line.item,
           revision: line.revision,
           location: line.location,
-          quantity: decimalText(quantity),
+          quantity: decimalText(quantities.get(line.id)!),
           type: line.type,
           status: line.status,
         }),
@@ -372,16 +449,7 @@ export function planPosting(
   }
   const first = rows[0]!
   if (command === 'Split') {
-    const quantity = decimal(draft.lines[0]!.quantity)
-    const available = decimal(first.quantity)!
-    if (quantity === undefined || quantity <= 0n || quantity >= available)
-      return 'Enter a split quantity greater than zero and less than the quantity now.'
-    const targetId = draft.destination || first.locationId
-    const target = locations.find(
-      ({ value, facilityId }) =>
-        value === targetId && facilityId === first.facilityId,
-    )
-    if (!target) return 'Select a target location in the same facility.'
+    const quantity = quantities.get(first.id)!
     const id = newId()
     return {
       changes: [
@@ -389,14 +457,14 @@ export function planPosting(
           before: first,
           after: {
             ...first,
-            quantity: decimalText(available - quantity),
+            quantity: decimalText(available! - quantity),
             rowVersion: first.rowVersion + 1,
           },
         },
         {
           after: {
             ...first,
-            ...inventoryLocation(target),
+            ...inventoryLocation(location!),
             id,
             quantity: decimalText(quantity),
             rowVersion: 1,
@@ -408,8 +476,6 @@ export function planPosting(
     }
   }
   if (command === 'Merge') {
-    const destination = rows.find((row) => row.id === draft.destination)
-    if (!destination) return 'Select destination inventory.'
     const quantity = rows.reduce(
       (total, row) => total + decimal(row.quantity)!,
       0n,
@@ -419,37 +485,23 @@ export function planPosting(
         before,
         after: {
           ...before,
-          quantity: before === destination ? decimalText(quantity) : '0',
+          quantity: before === destinationRow ? decimalText(quantity) : '0',
           rowVersion: before.rowVersion + 1,
         },
       })),
       links: rows
-        .filter((row) => row !== destination)
-        .map(({ id }) => ({ from: id, to: destination.id })),
+        .filter((row) => row !== destinationRow)
+        .map(({ id }) => ({ from: id, to: destinationRow!.id })),
     }
   }
   const changes: Change[] = []
   for (const before of rows) {
     const after = { ...before, rowVersion: before.rowVersion + 1 }
-    if (command === 'Adjust') {
-      const value = draft.lines.find((line) => line.id === before.id)
-      const quantity = decimal(value?.quantity ?? '')
-      if (quantity === undefined)
-        return 'Enter a target quantity for every line.'
-      after.quantity = decimalText(quantity)
-    } else if (command === 'Move') {
-      const destination = locations.find(
-        ({ value, facilityId }) =>
-          value === draft.destination && facilityId === before.facilityId,
-      )
-      if (!destination)
-        return 'Select a destination location in the same facility.'
-      Object.assign(after, inventoryLocation(destination))
-    } else {
-      if (!statuses.includes(draft.destination))
-        return 'Select a destination status.'
-      Object.assign(after, inventoryStatus(draft.destination))
-    }
+    if (command === 'Adjust')
+      after.quantity = decimalText(quantities.get(before.id)!)
+    else if (command === 'Move')
+      Object.assign(after, inventoryLocation(location!))
+    else Object.assign(after, inventoryStatus(draft.destination))
     changes.push({ before, after })
   }
   return { changes, links: [] }
@@ -466,6 +518,7 @@ function transaction(
   },
   plan: Plan,
   author = operator,
+  effectId = (line: number) => fixtureId(8, number * 1000 + line),
 ): Transaction {
   const reason = reasons.find(({ name }) => name === draft.reason)
   const header: TransactionFields = {
@@ -479,12 +532,19 @@ function transaction(
     memo: draft.memo,
     businessTime: draft.businessTime || draft.recordedTime,
     recordedTime: draft.recordedTime,
-    ...author,
+    userId: author.userId,
+    user: author.name,
   }
   return {
     ...header,
     effects: plan.changes.map((change, index) =>
-      ledgerEffect(header, change, number, index + 1, plan.links.length > 0),
+      ledgerEffect(
+        header,
+        change,
+        effectId(index + 1),
+        index + 1,
+        plan.links.length > 0,
+      ),
     ),
     links: plan.links,
   }
@@ -493,7 +553,7 @@ function transaction(
 function ledgerEffect(
   { id: transaction, ...header }: TransactionFields,
   change: Change,
-  transactionNumber: number,
+  effectId: string,
   line: number,
   linked: boolean,
 ) {
@@ -502,7 +562,7 @@ function ledgerEffect(
   const delta = decimal(after.quantity)! - decimal(quantityBefore)!
   return {
     ...header,
-    id: fixtureId(8, transactionNumber * 1000 + line),
+    id: effectId,
     transaction,
     inventory: after.id,
     line,
@@ -546,7 +606,7 @@ function ledgerEffect(
 
 export type Effect = ReturnType<typeof ledgerEffect>
 export type HistoryEffect = Effect & { cursor: string }
-export type TraceEffect = Effect & { direction: Direction; depth: number }
+export type TraceTransaction = RegisterRow & { effects: readonly Effect[] }
 
 const initialRecords = Array.from({ length: 28 }, (_, index): InventoryRow => {
   const item = items[index % items.length]!
@@ -690,13 +750,672 @@ const initialTransactions = [
   ),
 ]
 
+// Additional ledger histories for exploring every Trace view. The INV-TR
+// prefix identifies the samples without changing the normal inventory sequence.
+function complexTraceSamples() {
+  const records = new Map<string, InventoryRow>()
+  const transactions: Transaction[] = []
+  // Reserve fixture transaction numbers below the original sample (TX-0901).
+  let nextNumber = 700
+  const recordingDelay = 5 * 60_000
+  const northA01 = locations[0]!.value
+  const northA02 = locations[1]!.value
+  const northB01 = locations[2]!.value
+  const northB02 = locations[3]!.value
+  const southA01 = locations[4]!.value
+  const southA02 = locations[5]!.value
+  const southB01 = locations[6]!.value
+  const southB02 = locations[7]!.value
+
+  function add(
+    command: Command,
+    businessTime: string,
+    reason: string,
+    memo: string,
+    plan: Plan,
+    author = operator,
+  ) {
+    const posted = transaction(
+      nextNumber++,
+      command,
+      {
+        reason,
+        memo,
+        businessTime,
+        recordedTime: new Date(
+          Date.parse(businessTime) + recordingDelay,
+        ).toISOString(),
+      },
+      plan,
+      author,
+    )
+    for (const { after } of plan.changes) records.set(after.id, after)
+    transactions.push(posted)
+    return posted
+  }
+
+  function lot(
+    id: string,
+    item: string,
+    quantity: string,
+    location: string,
+    status = 'Available',
+  ) {
+    return inventoryRow({
+      id,
+      item,
+      revision: 'A',
+      location,
+      quantity,
+      type: 'Owned',
+      status,
+    })
+  }
+
+  function receive(time: string, memo: string, ...lots: InventoryRow[]) {
+    add(
+      'inventory.open',
+      time,
+      'Opening balance',
+      memo,
+      { changes: lots.map((after) => ({ after })), links: [] },
+      supervisor,
+    )
+  }
+
+  // Historical split and merge transactions can have multiple outputs or
+  // create a new destination, as in the original INV-0901 trace sample.
+  function split(
+    time: string,
+    sourceId: string,
+    parts: readonly [id: string, quantity: string][],
+    memo: string,
+  ) {
+    const before = records.get(sourceId)!
+    const allocated = parts.reduce(
+      (total, [, quantity]) => total + decimal(quantity)!,
+      0n,
+    )
+    add('Split', time, 'Repack', memo, {
+      changes: [
+        {
+          before,
+          after: {
+            ...before,
+            quantity: decimalText(decimal(before.quantity)! - allocated),
+            rowVersion: before.rowVersion + 1,
+          },
+        },
+        ...parts.map(([id, quantity]) => ({
+          after: { ...before, id, cursor: id, quantity, rowVersion: 1 },
+        })),
+      ],
+      links: parts.map(([to]) => ({ from: sourceId, to })),
+    })
+  }
+
+  function merge(
+    time: string,
+    sourceIds: readonly string[],
+    id: string,
+    memo: string,
+  ) {
+    const sources = sourceIds.map((sourceId) => records.get(sourceId)!)
+    const quantity = sources.reduce(
+      (total, row) => total + decimal(row.quantity)!,
+      0n,
+    )
+    add('Merge', time, 'Repack', memo, {
+      changes: [
+        ...sources.map((before) => ({
+          before,
+          after: {
+            ...before,
+            quantity: '0',
+            rowVersion: before.rowVersion + 1,
+          },
+        })),
+        {
+          after: {
+            ...sources[0]!,
+            id,
+            cursor: id,
+            quantity: decimalText(quantity),
+            rowVersion: 1,
+          },
+        },
+      ],
+      links: sourceIds.map((from) => ({ from, to: id })),
+    })
+  }
+
+  function post(
+    command: 'Move' | 'Status' | 'Adjust',
+    time: string,
+    ids: readonly string[],
+    reason: string,
+    memo: string,
+    destination = '',
+    quantities: readonly string[] = [],
+  ) {
+    const rows = ids.map((id) => records.get(id)!)
+    const plan = planPosting(
+      command,
+      rows,
+      {
+        reason,
+        memo,
+        businessTime: time,
+        destination,
+        lines: rows.map((row, index) => inventoryLine(row, quantities[index])),
+      },
+      () => {
+        throw new Error('Unexpected inventory creation in trace fixture.')
+      },
+      'review',
+    )
+    if (typeof plan === 'string') throw new Error(plan)
+    return add(command, time, reason, memo, plan)
+  }
+
+  // A four-way receipt split, two further repacks and a branch reunion.
+  receive(
+    '2026-07-06T13:25:00Z',
+    'Receive PO 46218, six pallets of M8 hex bolts, at North warehouse.',
+    lot('INV-TR-B0', 'FST-100', '1200', northA01),
+  )
+  split(
+    '2026-07-07T14:10:00Z',
+    'INV-TR-B0',
+    [
+      ['INV-TR-B1', '360'],
+      ['INV-TR-B2', '300'],
+      ['INV-TR-B3', '240'],
+      ['INV-TR-B4', '300'],
+    ],
+    'Separate the receipt into four production allocations.',
+  )
+  split(
+    '2026-07-14T15:30:00Z',
+    'INV-TR-B1',
+    [
+      ['INV-TR-B11', '180'],
+      ['INV-TR-B12', '120'],
+    ],
+    'Repack the first allocation for two assembly orders.',
+  )
+  split(
+    '2026-07-17T13:40:00Z',
+    'INV-TR-B2',
+    [
+      ['INV-TR-B21', '200'],
+      ['INV-TR-B22', '80'],
+    ],
+    'Prepare service stock and an engineering sample carton.',
+  )
+  const branchMoves = [
+    ['2026-07-20T14:15:00Z', 'INV-TR-B11', northA02, 'Stage for inspection.'],
+    ['2026-07-21T15:05:00Z', 'INV-TR-B21', northA02, 'Stage service carton.'],
+    [
+      '2026-08-04T12:50:00Z',
+      'INV-TR-B11',
+      northB01,
+      'Replenish assembly picking.',
+    ],
+    [
+      '2026-08-06T15:20:00Z',
+      'INV-TR-B21',
+      northB01,
+      'Release service stock to picking.',
+    ],
+    [
+      '2026-08-24T16:10:00Z',
+      'INV-TR-B11',
+      northB02,
+      'Return unused bolts for consolidation.',
+    ],
+    [
+      '2026-08-26T14:45:00Z',
+      'INV-TR-B21',
+      northB02,
+      'Stage unused service stock for consolidation.',
+    ],
+    [
+      '2026-09-01T13:25:00Z',
+      'INV-TR-B4',
+      northB01,
+      'Replenish the second assembly line.',
+    ],
+  ] as const
+  for (const [time, id, destination, memo] of branchMoves)
+    post('Move', time, [id], 'Replenishment', memo, destination)
+  post(
+    'Status',
+    '2026-08-13T15:00:00Z',
+    ['INV-TR-B3'],
+    'Damage',
+    'Hold pallet pending packaging inspection.',
+    'On hold',
+  )
+  merge(
+    '2026-09-03T14:00:00Z',
+    ['INV-TR-B11', 'INV-TR-B21'],
+    'INV-TR-BM',
+    'Consolidate unused assembly and service stock at picking rack 2.',
+  )
+  post(
+    'Adjust',
+    '2026-11-10T15:35:00Z',
+    ['INV-TR-BM'],
+    'Cycle count',
+    'Recount finds two fewer bolts in the consolidated carton.',
+    '',
+    ['378'],
+  )
+
+  // A long individual history followed by eleven linked repacks.
+  const longRoot = 'INV-TR-L0'
+  receive(
+    '2026-05-05T13:15:00Z',
+    'Receive PO 45192, angle brackets awaiting incoming inspection.',
+    lot(longRoot, 'BRK-200', '480', northA01, 'On hold'),
+  )
+  const longHistory = [
+    [
+      'Status',
+      '2026-05-06T14:20:00Z',
+      'Available',
+      'Repack',
+      'Incoming dimensional inspection passed.',
+    ],
+    [
+      'Move',
+      '2026-05-07T15:15:00Z',
+      northA02,
+      'Replenishment',
+      'Put inspected brackets into receiving reserve.',
+    ],
+    [
+      'Move',
+      '2026-05-20T13:30:00Z',
+      northB01,
+      'Replenishment',
+      'Pick brackets for work order 8124.',
+    ],
+    [
+      'Status',
+      '2026-06-02T14:10:00Z',
+      'On hold',
+      'Damage',
+      'Quarantine after a coating defect is reported.',
+    ],
+    [
+      'Move',
+      '2026-06-03T16:05:00Z',
+      northA01,
+      'Repack',
+      'Return the quarantine pallet to inspection.',
+    ],
+    [
+      'Status',
+      '2026-06-10T14:35:00Z',
+      'Available',
+      'Repack',
+      'Quality releases the inspected pallet.',
+    ],
+    [
+      'Move',
+      '2026-06-15T13:25:00Z',
+      northB02,
+      'Replenishment',
+      'Pick for work order 8236.',
+    ],
+    [
+      'Move',
+      '2026-06-23T18:15:00Z',
+      northB01,
+      'Replenishment',
+      'Return unused brackets from the shop floor.',
+    ],
+    [
+      'Status',
+      '2026-06-24T14:40:00Z',
+      'Damaged',
+      'Damage',
+      'Identify distortion during returned-stock inspection.',
+    ],
+    [
+      'Move',
+      '2026-06-26T15:00:00Z',
+      northA02,
+      'Repack',
+      'Stage the carton for rework.',
+    ],
+    [
+      'Status',
+      '2026-07-10T13:10:00Z',
+      'On hold',
+      'Repack',
+      'Rework complete; awaiting final inspection.',
+    ],
+    [
+      'Adjust',
+      '2026-07-15T16:20:00Z',
+      '',
+      'Damage',
+      'Scrap four brackets rejected during rework.',
+    ],
+    [
+      'Status',
+      '2026-07-17T14:45:00Z',
+      'Available',
+      'Repack',
+      'Release reworked stock after final inspection.',
+    ],
+    [
+      'Move',
+      '2026-07-24T12:55:00Z',
+      northB01,
+      'Replenishment',
+      'Return released stock to picking.',
+    ],
+    [
+      'Status',
+      '2026-08-19T15:30:00Z',
+      'On hold',
+      'Cycle count',
+      'Freeze the carton for the quarterly stocktake.',
+    ],
+    [
+      'Status',
+      '2026-08-20T14:05:00Z',
+      'Available',
+      'Cycle count',
+      'Stocktake complete; count confirmed.',
+    ],
+    [
+      'Move',
+      '2026-08-27T16:15:00Z',
+      northB02,
+      'Replenishment',
+      'Stage the carton for scheduled allocations.',
+    ],
+  ] as const
+  for (const [command, time, destination, reason, memo] of longHistory)
+    post(
+      command,
+      time,
+      [longRoot],
+      reason,
+      memo,
+      destination,
+      command === 'Adjust' ? ['476'] : [],
+    )
+  const repackTimes = [
+    '2026-09-02T13:15:00Z',
+    '2026-09-09T14:20:00Z',
+    '2026-09-16T15:10:00Z',
+    '2026-09-23T13:30:00Z',
+    '2026-09-30T16:05:00Z',
+    '2026-10-07T14:15:00Z',
+    '2026-10-14T13:40:00Z',
+    '2026-10-21T15:20:00Z',
+    '2026-10-28T13:50:00Z',
+    '2026-11-04T14:30:00Z',
+    '2026-11-11T15:15:00Z',
+  ]
+  const weeklyAllocation = decimal('12')!
+  let previous = longRoot
+  for (const [index, time] of repackTimes.entries()) {
+    const id = `INV-TR-L${String(index + 1).padStart(2, '0')}`
+    const remaining =
+      decimal(records.get(previous)!.quantity)! - weeklyAllocation
+    split(
+      time,
+      previous,
+      [[id, decimalText(remaining)]],
+      'Retain twelve brackets in the source record for the weekly work order and relabel the remaining carton.',
+    )
+    previous = id
+  }
+
+  // One split with eight outputs, each receiving subsequent activity.
+  receive(
+    '2026-08-03T13:20:00Z',
+    'Receive PO 46820, flange nuts for assembly replenishment at South warehouse.',
+    lot('INV-TR-W0', 'FST-120', '800', southA01),
+  )
+  const wideParts: [string, string][] = Array.from(
+    { length: 8 },
+    (_, index) => [`INV-TR-W${index + 1}`, '100'],
+  )
+  split(
+    '2026-08-04T14:30:00Z',
+    'INV-TR-W0',
+    wideParts,
+    'Repack one pallet into eight cartons for separate work orders.',
+  )
+  const wideActivity = [
+    [
+      'Move',
+      '2026-08-05T15:20:00Z',
+      'INV-TR-W1',
+      'Replenishment',
+      'Put away in reserve.',
+      southA02,
+    ],
+    [
+      'Move',
+      '2026-08-05T15:20:00Z',
+      'INV-TR-W2',
+      'Replenishment',
+      'Replenish line 1 picking.',
+      southB01,
+    ],
+    [
+      'Status',
+      '2026-08-13T13:05:00Z',
+      'INV-TR-W3',
+      'Damage',
+      'Hold carton with torn packaging.',
+      'On hold',
+    ],
+    [
+      'Move',
+      '2026-08-19T14:40:00Z',
+      'INV-TR-W5',
+      'Replenishment',
+      'Replenish line 2 picking.',
+      southB02,
+    ],
+    [
+      'Status',
+      '2026-09-04T15:10:00Z',
+      'INV-TR-W6',
+      'Damage',
+      'Report corroded nuts.',
+      'Damaged',
+    ],
+    [
+      'Move',
+      '2026-09-24T13:50:00Z',
+      'INV-TR-W8',
+      'Replenishment',
+      'Stage for final assembly.',
+      southB01,
+    ],
+    [
+      'Status',
+      '2026-10-02T14:20:00Z',
+      'INV-TR-W3',
+      'Repack',
+      'Replace torn packaging and release stock.',
+      'Available',
+    ],
+  ] as const
+  for (const [command, time, id, reason, memo, destination] of wideActivity)
+    post(command, time, [id], reason, memo, destination)
+  post(
+    'Adjust',
+    '2026-10-13T14:10:00Z',
+    ['INV-TR-W4'],
+    'Cycle count',
+    'Count two missing nuts.',
+    '',
+    ['98'],
+  )
+  post(
+    'Adjust',
+    '2026-11-02T15:25:00Z',
+    ['INV-TR-W7'],
+    'Cycle count',
+    'Find one extra nut in the carton.',
+    '',
+    ['101'],
+  )
+
+  // A complete diamond with three inputs into a fresh merged lot and two
+  // outputs downstream. All quantities use the same item and kilogram unit.
+  receive(
+    '2026-06-08T13:40:00Z',
+    'Receive PO 45773, nylon resin from one supplier batch.',
+    lot('INV-TR-D0', 'RSN-300', '80.5', northA01),
+  )
+  split(
+    '2026-06-09T14:20:00Z',
+    'INV-TR-D0',
+    [
+      ['INV-TR-D1', '24.125'],
+      ['INV-TR-D2', '26.375'],
+      ['INV-TR-D3', '30'],
+    ],
+    'Divide resin into three sealed drums for moulding allocations.',
+  )
+  const drums = ['INV-TR-D1', 'INV-TR-D2', 'INV-TR-D3']
+  post(
+    'Move',
+    '2026-07-22T15:30:00Z',
+    drums,
+    'Repack',
+    'Return unused drums to the same receiving rack.',
+    northA02,
+  )
+  merge(
+    '2026-08-11T14:15:00Z',
+    drums,
+    'INV-TR-DM',
+    'Consolidate the three drums after verifying supplier batch identity.',
+  )
+  split(
+    '2026-09-15T15:45:00Z',
+    'INV-TR-DM',
+    [
+      ['INV-TR-D4', '40.25'],
+      ['INV-TR-D5', '40.25'],
+    ],
+    'Dispense two equal allocations for moulding work orders.',
+  )
+  post(
+    'Adjust',
+    '2026-11-06T14:20:00Z',
+    ['INV-TR-D4'],
+    'Cycle count',
+    'Reweigh the drum after dispensing samples.',
+    '',
+    ['39.875'],
+  )
+  post(
+    'Status',
+    '2026-11-20T15:50:00Z',
+    ['INV-TR-D5'],
+    'Damage',
+    'Hold the second drum after a seal integrity issue.',
+    'On hold',
+  )
+
+  // Mixed-unit receipt and stocktake, isolated scrap, and an offsetting
+  // adjustment that voids an erroneous posting while preserving its history.
+  const mixedEach = 'INV-TR-ME'
+  const mixedKg = 'INV-TR-MK'
+  receive(
+    '2026-09-08T13:45:00Z',
+    'Receive PO 47412, mounting brackets and epoxy resin for joining operations.',
+    lot(mixedEach, 'BRK-240', '240', southA01),
+    lot(mixedKg, 'RSN-340', '36.625', southA01),
+  )
+  post(
+    'Adjust',
+    '2026-10-01T15:30:00Z',
+    [mixedEach, mixedKg],
+    'Cycle count',
+    'Quarterly count and reweigh of joining materials.',
+    '',
+    ['238', '36.125'],
+  )
+  split(
+    '2026-10-12T14:10:00Z',
+    mixedEach,
+    [['INV-TR-MS', '5']],
+    'Isolate five bent mounting brackets for disposal.',
+  )
+  post(
+    'Status',
+    '2026-10-12T14:25:00Z',
+    ['INV-TR-MS'],
+    'Damage',
+    'Confirm the isolated brackets are unsalvageable.',
+    'Damaged',
+  )
+  post(
+    'Adjust',
+    '2026-10-14T16:00:00Z',
+    ['INV-TR-MS'],
+    'Damage',
+    'Scrap all five damaged mounting brackets.',
+    '',
+    ['0'],
+  )
+  const erroneous = post(
+    'Adjust',
+    '2026-11-18T14:05:00Z',
+    [mixedKg],
+    'Cycle count',
+    'Enter a four-kilogram count correction.',
+    '',
+    ['32.125'],
+  )
+  post(
+    'Adjust',
+    '2026-11-18T14:20:00Z',
+    [mixedKg],
+    'Cycle count',
+    `Void ${erroneous.id}: duplicate count correction. Restore original stock.`,
+    '',
+    ['36.125'],
+  )
+
+  return {
+    records: [...records.values()],
+    transactions: transactions.sort((a, b) =>
+      b.recordedTime.localeCompare(a.recordedTime),
+    ),
+  }
+}
+
+const complexTrace = complexTraceSamples()
+
 export function createInventory() {
   const [state, setState] = createSignal({
-    records: [...initialRecords, ...traceSampleRecords],
-    transactions: initialTransactions,
+    records: [
+      ...initialRecords,
+      ...traceSampleRecords,
+      ...complexTrace.records,
+    ],
+    transactions: [...initialTransactions, ...complexTrace.transactions],
   })
   let nextRecord = 1001 + initialRecords.length
   let nextTransaction = 1003
+  let nextEffect = 1
   return {
     records: () => state().records,
     transactions: () => state().transactions,
@@ -711,6 +1430,7 @@ export function createInventory() {
       rows: readonly InventoryRow[],
       draft: PostingDraft,
       signal: AbortSignal,
+      policy: PostingPolicy = 'review',
     ) {
       await new Promise<void>((resolve) => setTimeout(resolve, responseTime))
       if (signal.aborted) return undefined
@@ -718,16 +1438,25 @@ export function createInventory() {
       if (rows.some((row) => !current.records.includes(row)))
         return 'Inventory records changed. Close the posting drawer and select the records again.'
       let nextId = nextRecord
-      const plan = planPosting(command, rows, draft, () => `INV-${nextId++}`)
+      const plan = planPosting(
+        command,
+        rows,
+        draft,
+        () => `INV-${nextId++}`,
+        policy,
+      )
       if (typeof plan === 'string') return plan
       const posted = transaction(
         nextTransaction++,
         command,
         {
           ...draft,
+          businessTime: policy === 'review' ? draft.businessTime : undefined,
           recordedTime: new Date().toISOString(),
         },
         plan,
+        operator,
+        () => fixtureId(9, nextEffect++),
       )
       nextRecord = nextId
       const updates = new Map(
@@ -750,7 +1479,7 @@ export function createInventory() {
 }
 
 export type Inventory = ReturnType<typeof createInventory>
-export const directions = ['Backward', 'Forward', 'Between records'] as const
+export const directions = [...traceDirections, 'Between records'] as const
 export type Direction = (typeof directions)[number]
 
 export function historyEffects(
@@ -764,26 +1493,42 @@ export function historyEffects(
   )
 }
 
-export function traceEffects(
+export function traceTransactions(
   transactions: readonly Transaction[],
   id: string,
   direction: Direction,
   other: string,
   depth: number,
-): TraceEffect[] {
-  const links = transactions.flatMap((entry) => entry.links)
+): { transactions: TraceTransaction[]; limited: boolean } {
+  // Only explicit quantity changes on both ends establish lineage.
+  const links = transactions.flatMap(({ effects, links }) => {
+    const changes = new Map(
+      effects.map(({ inventory, quantityDelta }) => [inventory, quantityDelta]),
+    )
+    return links.filter(({ from, to }) => {
+      const source = changes.get(from)
+      const target = changes.get(to)
+      return (
+        source?.startsWith('-') &&
+        target &&
+        target !== '0' &&
+        !target.startsWith('-')
+      )
+    })
+  })
   const paths = new Map([[id, [id]]])
-  for (let step = 0, frontier = [id]; step < depth && frontier.length; step++) {
+  const neighbors = (record: string) =>
+    links.flatMap(({ from, to }) => {
+      if (from === record && direction !== 'Backward') return [to]
+      if (to === record && direction !== 'Forward') return [from]
+      return []
+    })
+  let frontier = [id]
+  for (let step = 0; step < depth && frontier.length; step++) {
     const next: string[] = []
     for (const record of frontier) {
-      for (const { from, to } of links) {
-        const neighbor =
-          from === record && direction !== 'Backward'
-            ? to
-            : to === record && direction !== 'Forward'
-              ? from
-              : undefined
-        if (!neighbor || paths.has(neighbor)) continue
+      for (const neighbor of neighbors(record)) {
+        if (paths.has(neighbor)) continue
         paths.set(neighbor, [...paths.get(record)!, neighbor])
         next.push(neighbor)
       }
@@ -793,16 +1538,23 @@ export function traceEffects(
   const matched = new Set(
     direction === 'Between records' ? paths.get(other) : paths.keys(),
   )
-  // The traced record comes first, then records in order of distance.
-  return transactions
-    .flatMap(({ effects }) =>
-      effects
-        .filter((effect) => matched.has(effect.inventory))
-        .map((effect) => ({
-          ...effect,
-          direction,
-          depth: paths.get(effect.inventory)!.length - 1,
-        })),
+  const limited =
+    frontier.some((record) =>
+      neighbors(record).some((neighbor) => !paths.has(neighbor)),
+    ) &&
+    (direction !== 'Between records' || !matched.size)
+  const reached = transactions
+    .flatMap(({ effects, links: _links, ...header }) => {
+      const selected = effects.filter(({ inventory }) => matched.has(inventory))
+      return selected.length
+        ? [{ ...header, count: effects.length, effects: selected }]
+        : []
+    })
+    .sort(
+      (left, right) =>
+        left.businessTime.localeCompare(right.businessTime) ||
+        left.recordedTime.localeCompare(right.recordedTime) ||
+        left.id.localeCompare(right.id),
     )
-    .sort((left, right) => left.depth - right.depth)
+  return { transactions: reached, limited }
 }

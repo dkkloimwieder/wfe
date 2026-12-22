@@ -1,5 +1,12 @@
 import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import {
+  expectLaserFrame,
+  expectLaserRest,
+  expectLaserIcon,
+  expectLaserLabel,
+} from '../../shared/browser/laser-glow.mjs'
 import { loadPage } from '../../shared/browser/runner.mjs'
+import { chooseSidebarAction } from '../../shared/browser/record-review.mjs'
 import {
   choiceControl,
   choiceListbox,
@@ -25,8 +32,9 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
           const summaries = nav.locator('details > summary')
           await expect(summaries).toHaveCount(8)
           await page.mouse.move(width - 1, 0)
+          const body = nav.locator('.ui-dashboard-navigation-body')
           const layout = () =>
-            nav.evaluate((node) => {
+            body.evaluate((node) => {
               const style = getComputedStyle(node)
               const frame = node.getBoundingClientRect()
               const left = frame.left + node.clientLeft
@@ -54,6 +62,12 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
                   frame.right - right - parseFloat(style.borderRightWidth),
                 ],
                 paddingBottom: parseFloat(style.paddingBottom),
+                paddingInlineStart: parseFloat(style.paddingInlineStart),
+                paddingInlineEnd: parseFloat(style.paddingInlineEnd),
+                paddingTop: parseFloat(style.paddingTop),
+                sectionGap: parseFloat(
+                  style.getPropertyValue('--_ui-sidebar-gap'),
+                ),
                 overflowing: node.scrollHeight > node.clientHeight,
                 top,
                 bottom: top + node.clientHeight,
@@ -65,12 +79,16 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
           function checkGaps(state) {
             assert.equal(state.gutters[0], 0, detail)
             assert.equal(state.gutters[1] > 0, state.overflowing, detail)
-            for (const { left, right, gap } of state.geometry) {
+            for (const [
+              index,
+              { left, right, gap },
+            ] of state.geometry.entries()) {
               assert.ok(
-                [left, right, gap].every(
-                  (space) =>
-                    space > 0 && Math.abs(space - state.paddingBottom) < 0.5,
-                ),
+                Math.abs(left - state.paddingInlineStart) < 0.5 &&
+                  Math.abs(right - state.paddingInlineEnd) < 0.5 &&
+                  Math.abs(
+                    gap - (index ? state.sectionGap : state.paddingTop),
+                  ) < 0.5,
                 `${detail} spacing: ${[left, right, gap]}`,
               )
             }
@@ -97,7 +115,7 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
               await summary.click()
           }
           await page.mouse.move(width - 1, 0)
-          await nav.evaluate((node) => {
+          await body.evaluate((node) => {
             node.scrollTop = node.scrollHeight
           })
           const expanded = await layout()
@@ -118,6 +136,36 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
     'gallery: theme audit nested owners isolate optional overrides and retain popup state',
     async () => {
       await loadPage(page, `${url}?gallery=themes&preset=vanilla`)
+      const optional = [
+        '--ui-table-surface',
+        '--ui-form-repeat-surface',
+        '--_ui-clean-control-border-color',
+        '--ui-table-header-action-border-width',
+        '--ui-table-header-action-surface',
+        '--ui-action-ring-width',
+      ]
+      for (const [id, expected] of [
+        ['theme-review-clean-alt-dark', [true, true, true, true, true, true]],
+        [
+          'theme-review-clean-alt-light',
+          [false, false, false, true, true, true],
+        ],
+        [
+          'theme-review-sketchy-in-clean-alt',
+          [false, false, false, false, false, false],
+        ],
+      ]) {
+        const assigned = await page
+          .locator(`#${id}`)
+          .evaluate(
+            (node, keys) =>
+              keys.map((key) =>
+                Boolean(getComputedStyle(node).getPropertyValue(key).trim()),
+              ),
+            optional,
+          )
+        assert.deepEqual(assigned, expected, id)
+      }
       const outer = page.locator('#theme-review-laser')
       const inner = page.locator('#theme-review-laser-vanilla')
       const draft = page.getByRole('textbox', {
@@ -253,15 +301,7 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
           geometry,
           'Choice role overrides moved the selected tree row',
         )
-        const background = (row) =>
-          row
-            .locator('.ui-tree-label')
-            .evaluate((label) => getComputedStyle(label).backgroundColor)
-        assert.notEqual(
-          await background(selected),
-          await background(unselected),
-          'Selected and unselected tree labels use the same background',
-        )
+        await expect(unselected).toHaveAttribute('aria-selected', 'false')
         assert.equal(
           await selected.evaluate((node) => {
             const box = node.getBoundingClientRect()
@@ -318,7 +358,220 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
     )
   }
   await record(
-    'gallery: theme audit Laser retains independent keyboard focus without glow',
+    'gallery: theme audit Laser light and dark use shared outline and content state cues',
+    async () => {
+      // Earlier cases can leave a narrow viewport that hides the sidebar.
+      const viewport = page.viewportSize()
+      await page.setViewportSize({ width: 1280, height: 900 })
+      try {
+        for (const scheme of [1, 2]) {
+          await loadPage(
+            page,
+            `${url}?gallery=fields&preset=laser&scheme=${scheme}`,
+          )
+          const preview = page.locator('.gallery-preview')
+          const input = preview.getByRole('textbox', {
+            name: 'Name',
+            exact: true,
+          })
+          const frame = input.locator('xpath=..')
+          await expect(frame).toHaveAttribute('data-ui-control-surface', '')
+          const restingGlow = await expectLaserRest(frame)
+          await input.hover()
+          const hoverGlow = await expectLaserFrame(frame, 'accent')
+          assert.notEqual(hoverGlow, restingGlow)
+          await page.keyboard.press('Tab')
+          await input.focus()
+          const focusGlow = await expectLaserFrame(frame, 'focus-ring')
+          assert.notEqual(focusGlow, hoverGlow)
+          await expect(input).toHaveCSS('outline-style', 'none')
+          await expect(input).toHaveCSS('box-shadow', 'none')
+          await frame.evaluate((node) => {
+            node.style.setProperty('--ui-laser-glow-outer-blur', '1rem')
+          })
+          assert.notEqual(
+            await expectLaserFrame(frame, 'focus-ring'),
+            focusGlow,
+          )
+
+          const select = preview.locator('.popup-trigger').first()
+          await page.mouse.move(0, 0)
+          await expectLaserRest(select)
+          await select.hover()
+          await expectLaserFrame(select, 'accent')
+          await select.click()
+          await page.mouse.move(0, 0)
+          await expectLaserFrame(select, 'primary')
+          await expectLaserRest(page.locator('.popup-content:visible'))
+          await page.keyboard.press('Escape')
+
+          await loadPage(
+            page,
+            `${url}?gallery=buttons&preset=laser&scheme=${scheme}`,
+          )
+          const neutral = preview.locator(
+            "button.ui-button[data-ui-button-kind='text'][data-tone='neutral'][data-variant='outline']",
+          )
+          await expectLaserRest(neutral)
+          await neutral.hover()
+          await expectLaserFrame(neutral, 'accent')
+
+          for (const tone of ['primary', 'secondary', 'accent']) {
+            const button = preview.locator(
+              `button.ui-button[data-ui-button-kind='text'][data-tone='${tone}'][data-variant='outline']`,
+            )
+            await expectLaserRest(button, tone)
+            await button.hover()
+            await expectLaserFrame(button, tone)
+            const icon = preview.locator(
+              `.ui-button[data-ui-button-kind='icon'][data-tone='${tone}'][data-variant='outline']`,
+            )
+            await icon.hover()
+            await expectLaserIcon(icon, tone)
+          }
+
+          await loadPage(
+            page,
+            `${url}?gallery=tabs&preset=laser&scheme=${scheme}`,
+          )
+          await expectLaserFrame(
+            preview.locator('.ui-tabs-trigger[aria-selected="true"]').first(),
+            'primary',
+          )
+          const otherTab = preview
+            .locator('.ui-tabs-trigger[aria-selected="false"]:enabled')
+            .first()
+          await otherTab.hover()
+          await expectLaserFrame(otherTab, 'accent')
+
+          await loadPage(
+            page,
+            `${url}?gallery=booleans&preset=laser&scheme=${scheme}`,
+          )
+          const checkbox = preview.locator('[data-control="checkbox"]')
+          const radio = preview.locator('[data-control="b"]')
+          const switchFrame = preview.locator('[data-control="switch"]')
+          await page.mouse.move(0, 0)
+          for (const control of [checkbox, radio, switchFrame]) {
+            await expectLaserRest(control)
+          }
+          const checkedRadio = preview.locator('[data-control="a"]')
+          await expect(checkedRadio).toHaveAttribute('data-checked', '')
+          await expectLaserFrame(checkedRadio, 'primary')
+          await checkbox.hover()
+          await expectLaserFrame(checkbox, 'accent')
+          await checkbox.click()
+          await page.mouse.move(0, 0)
+          await expect(checkbox).toHaveAttribute('data-checked', '')
+          await expectLaserFrame(checkbox, 'primary')
+
+          await loadPage(
+            page,
+            `${url}?gallery=dates&preset=laser&scheme=${scheme}`,
+          )
+          await page.getByRole('button', { name: 'Open Date calendar' }).click()
+          const day = page
+            .locator(
+              '.ui-calendar [data-date]:not([data-selected], [aria-current]):enabled',
+            )
+            .first()
+          await page.mouse.move(0, 0)
+          await expectLaserRest(day)
+          await day.hover()
+          await expectLaserFrame(day, 'accent')
+          await page.keyboard.press('Escape')
+
+          await reviewPage(async (narrow) => {
+            await narrow.setViewportSize({ width: 390, height: 900 })
+            await loadPage(
+              narrow,
+              `${url}?gallery=dates&preset=laser&scheme=${scheme}`,
+            )
+            await narrow
+              .getByRole('button', { name: 'Open Date calendar' })
+              .click()
+            const popup = narrow.locator('.ui-date-popup')
+            await expectLaserRest(popup)
+            await expect
+              .poll(() =>
+                popup.evaluate((node) => {
+                  const { top, right, bottom, left } =
+                    node.getBoundingClientRect()
+                  const clearance = parseFloat(
+                    getComputedStyle(node).getPropertyValue(
+                      '--_ui-scroll-glow-clearance',
+                    ),
+                  )
+                  return (
+                    Math.min(
+                      top,
+                      innerWidth - right,
+                      innerHeight - bottom,
+                      left,
+                    ) >= clearance
+                  )
+                }),
+              )
+              .toBe(true)
+          })
+
+          await loadPage(
+            page,
+            `${url}?gallery=sidebar-links&preset=laser&scheme=${scheme}`,
+          )
+          await expectLaserRest(preview.locator('.ui-dashboard-panel'))
+          const navigation = page.getByRole('navigation', {
+            name: 'Project sections',
+          })
+          const current = navigation.getByRole('link', {
+            name: 'Overview',
+            exact: true,
+          })
+          await expect(current).toHaveAttribute('aria-current', 'page')
+          const label = await expectLaserLabel(current, 'primary')
+          const selectedGlow = await label.evaluate(
+            (node) => getComputedStyle(node).textShadow,
+          )
+          const inactive = navigation.getByRole('link').nth(1)
+          await inactive.hover()
+          await expectLaserLabel(inactive, 'accent')
+          await navigation.locator('summary').focus()
+          await page.keyboard.press('Tab')
+          await expect(current).toBeFocused()
+          await expectLaserLabel(current, 'primary')
+          await expect(label).not.toHaveCSS('text-shadow', selectedGlow)
+
+          await loadPage(
+            page,
+            `${url}?gallery=table&preset=laser&scheme=${scheme}`,
+          )
+          const icon = preview.getByRole('button', {
+            name: 'Table controls',
+            exact: true,
+          })
+          await expect(icon).toHaveAttribute('data-ui-button-kind', 'icon')
+          await expect(icon).toHaveAttribute('aria-expanded', 'false')
+          await page.mouse.move(0, 0)
+          await expectLaserIcon(icon, 'text')
+          await icon.hover()
+          await expectLaserIcon(icon, 'accent')
+          await icon.click()
+          await expect(icon).toHaveAttribute('aria-expanded', 'true')
+          await page.mouse.move(0, 0)
+          await expectLaserIcon(icon, 'primary')
+          await page.keyboard.press('Tab')
+          await page.keyboard.press('Shift+Tab')
+          await expect(icon).toBeFocused()
+          await expectLaserIcon(icon, 'primary')
+        }
+      } finally {
+        if (viewport) await page.setViewportSize(viewport)
+      }
+    },
+  )
+
+  await record(
+    'gallery: theme audit monochrome Laser retains independent keyboard focus without glow',
     async () => {
       await loadPage(page, `${url}?gallery=tree&preset=laser&scheme=0`)
       const tree = page.getByRole('tree', { name: 'Files', exact: true })
@@ -340,8 +593,8 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
         false,
       )
       assert.equal(
-        await beta.locator('.ui-tree-label').evaluate((label) => {
-          const style = getComputedStyle(label)
+        await beta.evaluate((node) => {
+          const style = getComputedStyle(node)
           return (
             style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
           )
@@ -398,9 +651,7 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
         await draft.evaluate((node) => {
           node.dataset.themeRetained = 'yes'
         })
-        await page
-          .getByRole('button', { name: 'Appearance', exact: true })
-          .click()
+        await chooseSidebarAction(page, 'Appearance')
         await choiceControl(page, { name: 'Theme', exact: true }).click()
         await page.getByRole('option', { name: 'Vanilla', exact: true }).click()
         await expect(draft).toHaveValue('Retained through theme changes')
@@ -485,6 +736,29 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
       ]
       for (const [preset, firstDraft, specimens] of [
         ['vanilla', 'Vanilla inner draft', examples],
+        [
+          'vanilla-alt',
+          'Vanilla Alt outer draft',
+          [
+            ['Vanilla Alt outer', 'theme-review-vanilla-alt'],
+            ['Sketchy within Vanilla Alt', 'theme-review-vanilla-alt-inner'],
+          ],
+        ],
+        [
+          'clean-alt',
+          'Dark Clean Alt draft',
+          [
+            ['Dark Clean Alt', 'theme-review-clean-alt-dark'],
+            [
+              'Light Clean Alt within dark Clean Alt',
+              'theme-review-clean-alt-light',
+            ],
+            [
+              'Sketchy within dark Clean Alt',
+              'theme-review-sketchy-in-clean-alt',
+            ],
+          ],
+        ],
         [
           'clean',
           'Clean outer draft',

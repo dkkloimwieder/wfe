@@ -19,6 +19,9 @@ import {
 import { createSortableContainer, createSortableItem } from '../sortable'
 import { createSortableItemRegistration } from '../sortable/registrations'
 import type { SortableScope, SortableId } from '../sortable'
+import { createSpatialFocus } from '../createSpatialFocus'
+import { createInlineEdit } from '../createInlineEdit'
+import { InlineEditInput } from '../internal/InlineEditInput'
 
 export type KanbanBoardProps = JSX.HTMLAttributes<HTMLDivElement>
 /** A scroll-contained board. The caller supplies columns and accepted item order. */
@@ -194,6 +197,8 @@ export type KanbanItemProps = Omit<
   description?: JSX.Element
   meta?: JSX.Element
   onOpen?: (card: HTMLDivElement) => void
+  /** Request a new title. The accepted label remains application-controlled. */
+  onRename?: (title: string) => void
   sortable: SortableScope
   disabled?: boolean
   dragSurface?: 'handle' | 'card'
@@ -233,15 +238,20 @@ function hasSlotContent(value: JSX.Element) {
 function itemInstructions(
   surface: KanbanItemProps['dragSurface'],
   openable: boolean,
+  editable: boolean,
 ) {
-  const open = openable ? 'With the card focused, press Enter to open. ' : ''
+  const open = editable
+    ? `With the card focused, press Enter or type to edit the title. Press Enter to save or Escape to cancel. ${openable ? 'Press F2 to open the card. ' : ''}`
+    : openable
+      ? 'With the card focused, press Enter to open. '
+      : ''
   const pickup =
     surface === 'card'
-      ? openable
+      ? openable || editable
         ? 'Press Space to pick up.'
         : 'Press Space or Enter to pick up.'
       : 'With the move handle focused, press Space or Enter to pick up.'
-  return `${open}${pickup} Use the arrow keys to move. Press Space, Enter, or Tab to drop. Press Escape to cancel.`
+  return `Use the arrow keys to focus a nearby card. ${open}${pickup} Use the arrow keys to move. Press Space, Enter, or Tab to drop. Press Escape to cancel.`
 }
 
 /** Shared Card with an optional keyboard-focusable, whole-card drag surface. */
@@ -275,6 +285,43 @@ export function KanbanItem(props: KanbanItemProps) {
     },
   )
   let card: HTMLDivElement | undefined
+  const edit = createInlineEdit<void>({
+    getText: () => props.label,
+    canEdit: () =>
+      !!props.onRename &&
+      !props.disabled &&
+      !props.sortable.dragDrop.operation(),
+    onSave: (_, value) => props.onRename?.(value),
+    restoreFocus: () => card?.focus({ preventScroll: true }),
+  })
+  const spatial = createSpatialFocus({
+    get disabled() {
+      return !!props.sortable.dragDrop.operation() || !!edit.session()
+    },
+    items() {
+      const board = card?.closest('.ui-kanban-board')
+      if (!board) return []
+      const fromHandle = card?.ownerDocument.activeElement?.matches(
+        '[data-kanban-move-handle]',
+      )
+      return [...board.querySelectorAll<HTMLDivElement>('.ui-kanban-item')]
+        .filter(
+          (item) =>
+            item.closest('.ui-kanban-board') === board &&
+            item.getAttribute('aria-disabled') !== 'true',
+        )
+        .flatMap((item) => {
+          const handle = item.querySelector<HTMLButtonElement>(
+            '[data-kanban-move-handle]:not(:disabled)',
+          )
+          const focusable = item.tabIndex >= 0 ? item : undefined
+          const target = fromHandle
+            ? (handle ?? focusable)
+            : (focusable ?? handle)
+          return target ? [target] : []
+        })
+    },
+  })
   let pointerDragged = false
   createEffect(
     () => (props.onOpen ? props.sortable.dragDrop : undefined),
@@ -296,18 +343,26 @@ export function KanbanItem(props: KanbanItemProps) {
     }
     // Run the card's handler before the drag sensor receives keys on the card.
     const keydown = (event: KeyboardEvent) => {
-      if (event.target !== node) return
+      if (event.target !== node) {
+        if (
+          event.target instanceof Element &&
+          event.target.matches('[data-kanban-move-handle]')
+        )
+          spatial.onKeyDown(event)
+        return
+      }
       callHandler(
         event as Parameters<
           typeof callHandler<HTMLDivElement, KeyboardEvent>
         >[0],
         props.onKeyDown,
       )
+      if (spatial.onKeyDown(event) || edit.onKeyDown(event, undefined)) return
       const open = props.onOpen
       if (
         !open ||
         props.disabled ||
-        event.key !== 'Enter' ||
+        (event.key !== 'Enter' && !(props.onRename && event.key === 'F2')) ||
         event.isComposing ||
         event.defaultPrevented ||
         props.sortable.dragDrop.operation()
@@ -329,6 +384,7 @@ export function KanbanItem(props: KanbanItemProps) {
     const { currentTarget, target } = event
     if (
       !open ||
+      edit.session() ||
       props.disabled ||
       event.defaultPrevented ||
       (event.detail > 0 && pointerDragged) ||
@@ -339,7 +395,8 @@ export function KanbanItem(props: KanbanItemProps) {
       return
     open(currentTarget)
   }
-  const focusable = () => props.dragSurface === 'card' || !!props.onOpen
+  const focusable = () =>
+    props.dragSurface === 'card' || !!props.onOpen || !!props.onRename
   const attributes = omit(
     props,
     'id',
@@ -348,6 +405,7 @@ export function KanbanItem(props: KanbanItemProps) {
     'description',
     'meta',
     'onOpen',
+    'onRename',
     'onClick',
     'onKeyDown',
     'dragSurface',
@@ -386,6 +444,7 @@ export function KanbanItem(props: KanbanItemProps) {
         data-dragging={registration.dragging() || undefined}
         data-drag-surface={props.dragSurface ?? 'handle'}
         data-openable={(props.onOpen && !props.disabled) || undefined}
+        data-title-editable={(props.onRename && !props.disabled) || undefined}
         role={props.role ?? (focusable() ? 'group' : undefined)}
         tabindex={
           props.tabindex ?? (focusable() && !props.disabled ? 0 : undefined)
@@ -403,7 +462,7 @@ export function KanbanItem(props: KanbanItemProps) {
             props['aria-describedby'],
             props.dragSurface === 'card'
               ? instructionsId()
-              : props.onOpen && !props.disabled
+              : (props.onOpen || props.onRename) && !props.disabled
                 ? defaultInstructionsId
                 : undefined,
           ]
@@ -423,15 +482,30 @@ export function KanbanItem(props: KanbanItemProps) {
         <Show
           when={
             hasSlotContent(title()) ||
+            props.onRename ||
             props.dragSurface !== 'card' ||
             hasSlotContent(actions())
           }
         >
           <div class="ui-kanban-item-header">
-            <Show when={hasSlotContent(title())}>
-              <h3 class="ui-kanban-item-title" data-ui-text="system">
-                {title()}
-              </h3>
+            <Show
+              when={edit.session()}
+              keyed
+              fallback={
+                <Show when={hasSlotContent(title()) || props.onRename}>
+                  <h3 class="ui-kanban-item-title" data-ui-text="system">
+                    {hasSlotContent(title()) ? title() : props.label}
+                  </h3>
+                </Show>
+              }
+            >
+              {(session) => (
+                <InlineEditInput
+                  edit={edit}
+                  session={session}
+                  label="Edit card title"
+                />
+              )}
             </Show>
             <Show
               when={props.dragSurface !== 'card' || hasSlotContent(actions())}
@@ -440,6 +514,7 @@ export function KanbanItem(props: KanbanItemProps) {
                 <Show when={props.dragSurface !== 'card'}>
                   <DragHandle
                     drag={registration}
+                    data-kanban-move-handle=""
                     label={`Move ${props.label}`}
                     aria-describedby={instructionsId()}
                     disabled={props.disabled}
@@ -462,13 +537,19 @@ export function KanbanItem(props: KanbanItemProps) {
         when={
           !props.disabled &&
           (!props.instructionsId ||
-            (props.dragSurface !== 'card' && props.onOpen))
+            (props.dragSurface !== 'card' && (props.onOpen || props.onRename)))
         }
       >
         <span hidden id={defaultInstructionsId}>
-          {props.dragSurface !== 'card' && props.instructionsId
+          {props.dragSurface !== 'card' &&
+          props.instructionsId &&
+          !props.onRename
             ? 'With the card focused, press Enter to open. Focus the move handle to drag.'
-            : itemInstructions(props.dragSurface, !!props.onOpen)}
+            : itemInstructions(
+                props.dragSurface,
+                !!props.onOpen,
+                !!props.onRename,
+              )}
         </span>
       </Show>
     </>

@@ -13,8 +13,7 @@ import {
 import { isThemePreset } from '../../shared/settings/settingsRecord'
 import {
   defaultPrimaryChoice,
-  defaults,
-  layersForPreset,
+  defaultsForPreset,
   schemeForPreset,
   states,
 } from '../../shared/appearance/galleryConfig'
@@ -175,50 +174,62 @@ export const entries = [
     states: ['normal'],
   },
   {
-    id: 'chart-financial',
-    label: 'Financial and comparison charts',
+    id: 'chart-bars',
+    label: 'Bar charts',
     group: 'Charts',
     states: ['normal'],
   },
   {
-    id: 'chart-statistics',
-    label: 'Statistical charts',
+    id: 'chart-lines',
+    label: 'Line and area charts',
+    group: 'Charts',
+    states: ['normal'],
+  },
+  {
+    id: 'chart-parts',
+    label: 'Parts of a whole',
+    group: 'Charts',
+    states: ['normal'],
+  },
+  {
+    id: 'chart-distribution',
+    label: 'Distributions',
+    group: 'Charts',
+    states: ['normal'],
+  },
+  {
+    id: 'chart-relation',
+    label: 'Scatter and relation',
+    group: 'Charts',
+    states: ['normal'],
+  },
+  {
+    id: 'chart-radial',
+    label: 'Polar coordinates',
+    group: 'Charts',
+    states: ['normal'],
+  },
+  {
+    id: 'chart-flow',
+    label: 'Flow',
+    group: 'Charts',
+    states: ['normal'],
+  },
+  {
+    id: 'chart-maps',
+    label: 'Maps and floor plans',
+    group: 'Charts',
+    states: ['normal'],
+  },
+  {
+    id: 'chart-large-data',
+    label: 'Large data and zoom',
     group: 'Charts',
     states: ['normal'],
   },
   {
     id: 'chart-descriptions',
     label: 'Chart descriptions',
-    group: 'Charts',
-    states: ['normal'],
-  },
-  {
-    id: 'chart-focus-context',
-    label: 'Time-series navigation',
-    group: 'Charts',
-    states: ['normal'],
-  },
-  {
-    id: 'chart-time-series',
-    label: 'Time-series charts',
-    group: 'Charts',
-    states: ['normal'],
-  },
-  {
-    id: 'chart-layers',
-    label: 'Layered charts',
-    group: 'Charts',
-    states: ['normal'],
-  },
-  {
-    id: 'chart-data',
-    label: 'Chart transforms',
-    group: 'Charts',
-    states: ['normal'],
-  },
-  {
-    id: 'chart-polar',
-    label: 'Polar charts',
     group: 'Charts',
     states: ['normal'],
   },
@@ -270,6 +281,12 @@ export const entries = [
     group: 'Components',
     states: ['normal'],
   },
+  {
+    id: 'week-scheduler',
+    label: 'Week scheduler',
+    group: 'Components',
+    states: ['normal'],
+  },
   { id: 'gantt', label: 'Gantt', group: 'Components', states: ['normal'] },
   {
     id: 'drag-and-drop',
@@ -280,6 +297,12 @@ export const entries = [
   {
     id: 'kanban',
     label: 'Issue board',
+    group: 'Components',
+    states: ['normal'],
+  },
+  {
+    id: 'task-board',
+    label: 'Task board',
     group: 'Components',
     states: ['normal'],
   },
@@ -321,6 +344,12 @@ export const entries = [
     states: ['normal'],
   },
   { id: 'entry', label: 'Entry panel', group: 'Layout', states: ['normal'] },
+  {
+    id: 'page-background',
+    label: 'Page background',
+    group: 'Layout',
+    states: ['normal'],
+  },
   {
     id: 'dashboard-layout',
     label: 'Dashboard layout',
@@ -498,6 +527,12 @@ export const entries = [
   },
   { id: 'table', label: 'Table', group: 'Tables', states: ['normal'] },
   {
+    id: 'spreadsheet',
+    label: 'Spreadsheet',
+    group: 'Tables',
+    states: ['normal'],
+  },
+  {
     id: 'table-many-columns',
     label: 'Table with many columns',
     group: 'Tables',
@@ -559,7 +594,8 @@ export function readRoute(
     choice(key, max) ?? fallback
   const override = galleryOverrides(url)
   const preset = override.preset ?? fallback?.preset ?? 'default'
-  const layers = layersForPreset(preset)
+  const presetConfig = defaultsForPreset(preset)
+  const layers = presetConfig.layers
   const state = url.searchParams.get('state') as GalleryState
   const viewport = url.searchParams.get('viewport')
   return {
@@ -568,7 +604,7 @@ export function readRoute(
     decorations: {
       secondary: number(
         'secondary',
-        defaults.decorations.secondary,
+        presetConfig.decorations.secondary,
         secondaryColors.length - 1,
       ),
       dots: number('dots', defaultDecorations.dots, 100),
@@ -589,7 +625,7 @@ export function readRoute(
     primary:
       choice('primary', primaryColors.length - 1) ??
       defaultPrimaryChoice(preset),
-    accent: number('accent', defaults.accent, accentColors.length - 1),
+    accent: number('accent', presetConfig.accent, accentColors.length - 1),
     layers: {
       canvas: number('canvas', layers.canvas, 2) as 0 | 1 | 2,
       pane: number('pane', layers.pane, 2) as 0 | 1 | 2,
@@ -624,14 +660,15 @@ export function setGalleryRouteOptions(
   if (appearance.preset) params.set('preset', appearance.preset)
   if (appearance.scheme !== undefined)
     params.set('scheme', String(appearance.scheme))
-  const layers = layersForPreset(route.preset)
+  const presetConfig = defaultsForPreset(route.preset)
+  const layers = presetConfig.layers
   for (const [key, value, fallback] of [
-    ...Object.entries(defaults.decorations).map(
+    ...Object.entries(presetConfig.decorations).map(
       ([key, fallback]) =>
         [key, route.decorations[key as keyof Decorations], fallback] as const,
     ),
     ['primary', route.primary, defaultPrimaryChoice(route.preset)],
-    ['accent', route.accent, defaults.accent],
+    ['accent', route.accent, presetConfig.accent],
     ['canvas', route.layers.canvas, layers.canvas],
     ['pane', route.layers.pane, layers.pane],
     ['content', route.layers.content, layers.content],

@@ -7,7 +7,11 @@
       var(--ui-border-width, 1px)
     )
     solid var(--ui-border, #e5e5e5);
-  background: var(--ui-surface, #fcfcfd);
+  background: var(--ui-panel-surface, var(--ui-surface, #fcfcfd));
+}
+/* A framed panel already ends its last disclosure. */
+[data-panel] > .ui-collapsible:last-child {
+  border-block-end: 0;
 }
 :where(.ui-collapsible[data-ui]) > summary {
   display: flex;

@@ -1,5 +1,5 @@
 import { useLocaleScope } from '../internal/locale'
-import { localeTimeFormat } from '../internal/dateLocale'
+import { formatCalendarDay, localeTimeFormat } from '../internal/dateLocale'
 import {
   createEditableDraft,
   createDraftValidity,
@@ -23,7 +23,7 @@ import {
   Show,
 } from 'solid-js'
 import { createPickerFormEvents } from '../internal/pickerFormEvents'
-import { Calendar } from './Calendar'
+import { CalendarView } from './Calendar'
 import {
   TimeSelection,
   type ClockValue,
@@ -53,6 +53,7 @@ import {
   parseDateInput,
   type DateInputFormat,
 } from '../utils/dateFormat'
+import { parseDate } from '../utils/date'
 import type { TimeInputFormat, DateTimeDisambiguation } from '../utils/dateTime'
 
 export type DateTimePickerProps = ControlDecorationProps & {
@@ -74,6 +75,8 @@ export type DateTimePickerProps = ControlDecorationProps & {
   locale?: string
   direction?: 'ltr' | 'rtl'
   timeZone?: 'browser' | (string & {})
+  /** Hide the time zone captions and the clear button beside the text input. */
+  compact?: boolean
   disambiguation?: DateTimeDisambiguation
   min?: string
   max?: string
@@ -160,6 +163,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
   const [step, setStep] = createSignal<'date' | 'time'>('date')
   const [stagePlacement, setStagePlacement] = createSignal<'top' | 'bottom'>()
   const [popupDate, setPopupDate] = createSignal('1970-01-01')
+  const popupDateLabel = () =>
+    formatCalendarDay(parseDate(popupDate())!, locale())
   const [clock, setClock] = createSignal<ClockValue>({
     hour: 0,
     minute: 0,
@@ -395,13 +400,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
           !popup?.contains(active)
         )
           return
-        root
-          .querySelector<HTMLElement>(
-            activeStep === 'date'
-              ? '[tabindex="0"]'
-              : '[role="slider"], [role="option"][tabindex="0"]',
-          )
-          ?.focus({ preventScroll: !columns() })
+        const target =
+          activeStep === 'date'
+            ? (root.querySelector<HTMLElement>(
+                `button[data-date="${popupDate()}"]:not(:disabled)`,
+              ) ?? root.querySelector<HTMLElement>('[tabindex="0"]'))
+            : root.querySelector<HTMLElement>(
+                '[role="slider"], [role="option"][tabindex="0"]',
+              )
+        target?.focus({ preventScroll: !columns() })
       })
     },
   )
@@ -477,7 +484,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 aria-describedby={
                   [
                     props['aria-describedby'],
-                    zoneId,
+                    props.compact ? undefined : zoneId,
                     invalid() ? errorId : undefined,
                   ]
                     .filter(Boolean)
@@ -503,25 +510,33 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   }
                 }}
               />
-              <bdi id={zoneId} class="ui-input-affix-text" title={zoneLabel()}>
-                {zoneLabel()}
-              </bdi>
-              <Button
-                type="button"
-                class="ui-input-clear"
-                data-ui-action="adornment"
-                aria-label={messages.clearDate(props.label)}
-                disabled={locked() || (!draft() && !accepted())}
-                onClick={() => {
-                  if (!locked()) {
-                    input?.focus({ preventScroll: true })
-                    formEvents.commit(() => change(''))
-                  }
-                }}
-              >
-                <Icon name="cross" />
-              </Button>
+              <Show when={!props.compact}>
+                <bdi
+                  id={zoneId}
+                  class="ui-input-affix-text"
+                  title={zoneLabel()}
+                >
+                  {zoneLabel()}
+                </bdi>
+                <Button
+                  kind="icon"
+                  type="button"
+                  class="ui-input-clear"
+                  data-ui-action="adornment"
+                  aria-label={messages.clearDate(props.label)}
+                  disabled={locked() || (!draft() && !accepted())}
+                  onClick={() => {
+                    if (!locked()) {
+                      input?.focus({ preventScroll: true })
+                      formEvents.commit(() => change(''))
+                    }
+                  }}
+                >
+                  <Icon name="cross" />
+                </Button>
+              </Show>
               <Popover.Trigger
+                kind="icon"
                 type="button"
                 class="ui-date-trigger"
                 data-ui-action="adornment"
@@ -539,6 +554,8 @@ export function DateTimePicker(props: DateTimePickerProps) {
           }
         >
           <Popover.Trigger
+            kind="embedded"
+            class="ui-date-trigger"
             id={id()}
             variant="ghost"
             data-ui-text="value"
@@ -550,7 +567,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
               trigger = node
             }}
           >
-            {props.triggerText}
+            <span class="ui-truncate">{props.triggerText}</span>
             <PopupCaret automatic />
           </Popover.Trigger>
         </Show>
@@ -578,7 +595,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                 data-time-view={props.timeView ?? 'clock'}
               >
                 <div hidden={!columns() && step() === 'time'}>
-                  <Calendar
+                  <CalendarView
                     messages={props.messages}
                     value={popupDate()}
                     initialMonth={popupDate()}
@@ -586,6 +603,7 @@ export function DateTimePicker(props: DateTimePickerProps) {
                     max={boundDate('max')}
                     disabled={locked()}
                     locale={locale()}
+                    timeZone={zone()}
                     startOfWeek={props.startOfWeek}
                     direction={direction()}
                     ref={setCalendarRoot}
@@ -606,23 +624,15 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   />
                 </div>
                 <div class="ui-datetime-time-stage" hidden={!showingTime()}>
-                  <Show when={!columns()}>
-                    <div>
-                      <Button
-                        type="button"
-                        class="ui-icon-button ui-datetime-back"
-                        aria-label={messages.backToDate}
-                        onClick={() => setStep('date')}
-                      >
-                        <Icon
-                          name={
-                            direction() === 'rtl'
-                              ? 'chevron-right'
-                              : 'chevron-left'
-                          }
-                        />
-                      </Button>
-                    </div>
+                  <Show when={!columns() && step() === 'time'}>
+                    <Button
+                      type="button"
+                      class="ui-datetime-date"
+                      aria-label={`${messages.backToDate}, ${popupDateLabel()}`}
+                      onClick={() => setStep('date')}
+                    >
+                      {popupDateLabel()}
+                    </Button>
                   </Show>
                   <Show when={columns() ? 'columns' : step()} keyed>
                     {(stage) => (
@@ -643,7 +653,9 @@ export function DateTimePicker(props: DateTimePickerProps) {
                   </Show>
                 </div>
               </div>
-              <span class="ui-help ui-datetime-zone">{zoneLabel()}</span>
+              <Show when={!props.compact}>
+                <span class="ui-help ui-datetime-zone">{zoneLabel()}</span>
+              </Show>
               <span
                 id={popupErrorId}
                 class="ui-field-error"

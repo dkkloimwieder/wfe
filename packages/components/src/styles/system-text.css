@@ -69,6 +69,17 @@
 }
 
 :where([data-ui]) :where([data-ui-text='value']),
-:where([data-ui]) :where([data-ui-text='prose']) {
+:where([data-ui]) :where([data-ui-text='prose']),
+:where([data-ui]) :where(.ui-menu[data-ui-text='value'] .ui-menu-item) {
   text-transform: none;
+}
+
+/* Compact system labels are shared by command bars, grids and status readouts. */
+:where([data-ui]) .ui-system-label {
+  font-family: var(--ui-mono-font-family, monospace);
+  font-size: var(--ui-compact-label-size, var(--ui-small-font-size));
+  font-weight: 400;
+  letter-spacing: var(--ui-compact-label-tracking, normal);
+  text-transform: var(--ui-system-label-transform, uppercase);
+  color: var(--ui-muted-text);
 }

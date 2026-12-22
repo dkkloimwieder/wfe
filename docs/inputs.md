@@ -4,6 +4,7 @@ These controls accept numbers, dates, colors, files, and choices. Each section e
 
 Contents
 
+- [Inline editing](#inline-editing)
 - [Numeric inputs](#numeric-inputs)
 - [Locale and direction](#locale-and-direction)
 - [Date and time inputs](#date-and-time-inputs)
@@ -16,6 +17,28 @@ Contents
 - [Combobox matching](#combobox-matching)
 - [Reference select](#reference-select)
 - [One-time codes](#one-time-codes)
+
+## Inline editing
+
+Import `createInlineEdit` from `@wfe/components`. Supply `getText(item)`,
+`onSave(item, text)` and `restoreFocus(item)`, with an optional
+`canEdit(item)` predicate. The controller exposes its current `session`,
+`start(item, text?)`, `onKeyDown(event, item)` and `cancel()`.
+Use the accepted text as the initial draft or pass replacement text to
+`start`. The key handler starts editing on Enter or a typed character.
+Space remains available for drag and selection gestures by default.
+Set `startOnSpace: true` to let a plain Space start a replacement draft.
+
+Render an `Input` while a session is present, keyed by the session.
+Set its `defaultValue` to `session.text` and create its input ref with
+`edit.bindInput(session)` inside the editor's owner. The ref focuses the
+input, selects existing text or places the caret after replacement text,
+and handles Enter to save, Escape to cancel, and blur to save.
+Enter and Escape return focus through `restoreFocus`. The application
+accepts changes by updating its records.
+
+Table header names, Table cells, Kanban card titles and EventCalendar event
+titles share this controller. See [range edits](tables.md#range-edits).
 
 ## Numeric inputs
 
@@ -268,6 +291,7 @@ Changing format or locale updates the display without requesting a value change.
 
 Users can type a time or open the popup to choose hours and minutes.
 The popup shows an analog clock by default.
+The popup keeps its frame. Keyboard focus thickens the clock hand and applies the focus color to the hand and center dot.
 `timeView="columns"` still selects scrollable time columns in both pickers and generated forms, but this setting is deprecated.
 Formats with seconds also show a seconds choice.
 The 12-hour formats add an AM or PM choice.
@@ -303,6 +327,7 @@ The server never guesses the user's zone from its own host.
 An explicit IANA zone, such as `America/New_York` or `UTC`, renders on the server and client.
 The application supplies its system timezone through this prop.
 Changing the timezone or display format does not request a value change.
+`compact` hides the time zone captions and the clear button beside the text input. Users can still clear the date by deleting the text.
 
 `dateFormat` and `locale` follow the date-only input rules.
 The input joins the formatted date and time with one space.
@@ -333,7 +358,8 @@ The popup keeps the same width and anchor edge. Its height fits the current stag
 To edit only the time, click the selected day or press Enter on it.
 Calendar and time choices remain local until the user selects Apply date and time.
 Apply requests one complete instant and closes the popup.
-The clock's back button returns to the calendar and keeps the pending selection.
+Select the date above the time fields to return to the calendar.
+The selected day keeps focus.
 The hour, minute, and optional second fields above the clock also accept typed values.
 Blur or Escape in these fields restores invalid or rejected text to the current staged value.
 Cancel closes the popup and discards the pending selection.
@@ -353,7 +379,7 @@ The application maps other storage types through its adapter or a custom field b
 Date descriptions accept `dateFormat`, `locale`, `min`, `max`, and `startOfWeek`.
 `TimeControlDescription` accepts `timeFormat`, `timeView`, `locale`, `min`, and `max`.
 Standalone time descriptions have no timezone.
-Datetime descriptions also accept `timeFormat`, `timeView`, `timeZone`, and `disambiguation`.
+Datetime descriptions also accept `timeFormat`, `timeView`, `timeZone`, `disambiguation`, and `compact`.
 These descriptions contain data, not application callbacks.
 
 The generated view blocks its DOM submit action while an editable date or time control contains an invalid draft.
@@ -467,6 +493,7 @@ Messages cover navigation, keyboard help, calendar titles, clear actions, invali
 Date pickers forward their messages to the nested calendar.
 Time picker messages also cover the hour, minute, second, period, and apply controls.
 The combined datetime picker uses `openDateTimePicker`, `dateTimePickerTitle`, `backToDate`, `cancelDateTime`, and `applyDateTime` for its popup.
+The `backToDate` message supplies the action text before the date in the button's accessible name. It defaults to “Change date”.
 Use `openDateTimePicker` for the datetime trigger. Use `openCalendar` for the date-only trigger.
 Changing messages updates visible errors and native validation text without requesting a new value or repeating an unchanged validity callback.
 Invalid drafts, focused controls, selected dates, and open calendars remain in place.
@@ -552,11 +579,7 @@ Open `?gallery=calendar-ranges` for inline and popup selection, rejection, local
 
 ## Color picker
 
-ColorPicker edits an opaque sRGB color through hex text and three color channels.
-
-### Import
-
-Import `ColorPicker` from `@wfe/components`.
+`ColorPicker` shows a text field and a swatch that opens the picker. `ColorPickerPanel` shows the same picker inline. Import either from `@wfe/components`.
 
 ### Example
 
@@ -566,25 +589,60 @@ import { createSignal } from 'solid-js'
 
 export function ColorExample() {
   const [color, setColor] = createSignal('#3569c8')
-  return <ColorPicker label="Color" value={color()} onValueChange={setColor} />
+  return (
+    <ColorPicker
+      label="Color"
+      value={color()}
+      onValueChange={setColor}
+      presets={['tomato', { value: '#3569c8', label: 'Brand blue' }]}
+    />
+  )
 }
 ```
 
 ### Behavior and options
 
-The current value must use six hex digits after `#`. Valid edits request a lowercase value through `onValueChange`. Incomplete text stays visible. The default validity message blocks native form submission until the text is valid. Escape restores the accepted color, and blur restores it after a rejected valid edit.
+| Prop                              | Behavior                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`                           | Names the field or inline panel. It also supplies the default popup title.                                                                                                                                                                                                                                                                                                            |
+| `value`                           | The color the application accepts. Use 3, 4, 6, or 8 hex digits after `#`, `rgb()`, `hsl()`, `oklch()`, `color(display-p3 …)`, or a CSS color name. An invalid application value throws a RangeError.                                                                                                                                                                                 |
+| `onValueChange(value, details)`   | Receives an edit. Set `value` to accept it. Keeping the old value restores the accepted color.                                                                                                                                                                                                                                                                                        |
+| `onValueCommit(value, details)`   | Runs once when an accepted drag, key press, text edit, format change, preset choice, or screen pick ends. Both callbacks give a reason and the event when available. Reasons are `drag`, `key`, `input`, `format`, `preset`, and `eyedropper`.                                                                                                                                        |
+| `format`                          | Controls the output format. Choose `hex`, `rgb`, `hsl`, or `oklch`. Without this prop the picker remembers your choice. It starts with the input format, using hex for names and OKLCH for Display P3.                                                                                                                                                                                |
+| `formats`                         | Limits the format choices. The first allowed format is used if the current format is unavailable. A single choice hides the format buttons.                                                                                                                                                                                                                                           |
+| `onFormatChange(format)`          | Reports the chosen format. Changing format also requests the same color in that notation.                                                                                                                                                                                                                                                                                             |
+| `alpha`                           | Defaults to true. Set false to hide opacity controls and write opaque colors. Hex output uses lowercase digits and adds an alpha byte for a translucent color.                                                                                                                                                                                                                        |
+| `gamut`                           | Defaults to `srgb`. Choose `p3` for Display P3, or false to turn off gamut limits. During a drag past the boundary, the picker reduces chroma at the chosen lightness and hue. It writes the mapped color immediately, marks the parts with `data-out-of-gamut`, and moves the thumb to the boundary on release. Hex, RGB, and HSL output use sRGB. Choose OKLCH to keep wide colors. |
+| `channelInputs`                   | Defaults to true. RGB uses 0–255. HSL uses degrees and percentages. OKLCH uses lightness from 0 to 1, chroma from 0 to 0.4, and hue in degrees. Opacity is a percentage. Hex uses the text input. Set false to hide the numeric row.                                                                                                                                                  |
+| `presets`                         | An optional list of color strings or objects with `value` and `label`. The selected swatch matches the color across notations.                                                                                                                                                                                                                                                        |
+| `id`, `aria-describedby`          | Identify the field or inline group and connect it to help text.                                                                                                                                                                                                                                                                                                                       |
+| `name`, `form`                    | Submit the accepted color through a hidden input. Use `form` to identify a form elsewhere on the page.                                                                                                                                                                                                                                                                                |
+| `disabled`, `readonly`, `invalid` | A surrounding Field can supply these states. Disabled controls and controls inside a disabled fieldset skip submission. Read-only controls keep their value and block edits. Read-only and disabled fields keep the popup closed. Invalid marks the control for assistive technology.                                                                                                 |
+| `decoration`                      | Chooses the shared control decoration.                                                                                                                                                                                                                                                                                                                                                |
+| `messages`                        | Overrides the opener, title, invalid text, part and format labels, channel names, and eyedropper feedback. `colorName(value)` names a swatch or area color. `areaValueText(horizontal, vertical, name)` describes the area. `numberInput` supplies numeric validation messages.                                                                                                       |
 
-The swatch opens a popup with red, green, and blue sliders. `disabled` and `readonly` block edits. A surrounding Field can supply control state and label associations. A named hidden input submits the accepted color unless the control is disabled.
+### Editing
 
-Use `decoration` for shared input decoration. Use `messages` for the popup title, opener, channel labels, and invalid-value text.
+Press or drag in the area to change saturation across and brightness up. In OKLCH, move across for chroma and up for lightness. The clear part of the OKLCH area is outside the selected gamut. The hue stays available at gray, and black remembers saturation. A different color from the application starts a new selection.
 
-### Application ownership
+The hue and opacity bars take pointer and keyboard input. The checkerboard shows transparency. The eyedropper appears in browsers that support screen picks. Canceling it keeps the color.
 
-Supply the accepted color and decide whether to accept each request. The application owns storage and color rules.
+The popup text accepts any supported notation. Enter or blur applies the edit. Invalid text returns to the accepted value. In the outer field, a valid edit requests a change as you type. Incomplete text stays visible and blocks native form submission. Blur restores a rejected valid edit. Escape restores the accepted value.
+
+### Keyboard
+
+| Part                 | Keys                                                                                                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area                 | Left and Right move across by 1% of the range. Up and Down move brightness or lightness by 1%. Hold Shift for 10%. Page Up and Page Down move vertically by 10%. Home and End go to the horizontal ends. Horizontal arrows follow the reading direction. |
+| Hue and opacity bars | Arrows change hue by one degree or opacity by one percentage point. Page Up and Page Down change ten steps. Home and End go to the limits.                                                                                                               |
+| Format buttons       | Left and Right move focus. Home and End go to the first or last format. Enter or Space chooses it.                                                                                                                                                       |
+| Text and channels    | Enter or blur applies the text. In numeric inputs, Up and Down change one step. Shift+Up/Down and Page Up/Down change ten. Home and End choose the limits.                                                                                               |
+| Presets              | Tab enters the row once. Arrows move between swatches. Home and End move to the first or last. Enter or Space selects the focused color.                                                                                                                 |
+| Popup                | Escape closes the popup and returns focus to its trigger.                                                                                                                                                                                                |
 
 ### Gallery
 
-Open `?gallery=colors` for text entry and the channel popup.
+Open `?gallery=colors` for the field, inline panel, Display P3, opaque hex, and field states.
 
 ## File selection
 
@@ -940,11 +998,13 @@ Supply the initial options for users to browse before they type. The control cou
 
 If the text is too short, the control skips the search, cancels any queued search, and shows a hint in place of the options. Set `searchHintLabel` or `messages.searchHint` to customize the hint. Both functions receive the minimum. If you supply both, the control uses `searchHintLabel`.
 
-When the text meets the minimum, the control waits 150 milliseconds after the last edit before it passes the typed text to `onSearch`. Set `searchDelay` to change the wait in milliseconds. If the user closes the list during the wait, the control cancels the search. Replace the results when a new search returns.
+The default `pageSize` is 200 records. Set `pageSize` to a positive integer to change the limit. When the text meets the minimum, the control waits 150 milliseconds after the last edit. It then calls `onSearch(query, { limit })`. Set `searchDelay` to change the wait in milliseconds. If the user closes the list during the wait, the control cancels the search.
 
-When the user reopens the list, the control shows the supplied options. With `minSearchLength` set to `0`, the control also requests results for an empty query when the user reopens the list after a search.
+A click in the text or on the picker button opens the list and shows the supplied options. If there are no supplied options and the minimum is above `0`, the list shows the hint `Type 3 or more characters to search` with that minimum. The click also selects the current text, so typing replaces it. Keyboard focus does not open the list. The down and up arrow keys open it. If `minSearchLength` is `0`, it also requests results for an empty query. Replace the results when a new search returns.
 
-Set `hasMore` when another page is available. When the list scrolls to within one row of its end, the control calls `onLoadMore`. Append the next page to the current results. Set `pending` during either request to pause paging. While the hint shows, the control hides the loading row and pauses paging. Your application handles request failures and decides which responses to accept.
+Set `hasMore` when another page is available. Within one row of the end of the list, the control calls `onLoadMore({ offset, limit })`. The offset is the current number of options. Append the next page to the current results. Both callbacks can ignore the request argument.
+
+Set `pending` during either request to pause paging. The control keeps the options visible during a refresh. It shows `Loading…` if the request is still pending after 180 milliseconds. While the search hint shows, paging pauses and the control hides the loading row. Your application handles request failures and decides which responses to accept. A completed search with no matches shows `No results.`. Set `messages.emptyResults` to localize it.
 
 The same keyboard controls work as in `Combobox`. Use `Field`, `Label`, `HelpText`, and `FieldError` to provide a label and feedback. Set `name` to submit the selected string in a hidden input. The browser requires a selected option when the field is required.
 

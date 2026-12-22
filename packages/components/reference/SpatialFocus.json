@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Navigate nearby focus stops with arrow keys.",
+  "members": ["createSpatialFocus"],
+  "example": "import { Button, createSpatialFocus } from '@wfe/components'\n\nexport function Example() {\n  let region: HTMLDivElement | undefined\n  const focus = createSpatialFocus({\n    items: () =>\n      region\n        ? [...region.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]\n        : [],\n  })\n  return (\n    <div\n      ref={(element) => {\n        region = element\n      }}\n      onKeyDown={focus.onKeyDown}\n    >\n      <Button>First</Button>\n      <Button>Second</Button>\n    </div>\n  )\n}",
+  "gallery": "kanban",
+  "notes": "Arrow keys focus nearby enabled items before pickup. [Spatial focus](drag-and-drop.md#spatial-focus)"
+}

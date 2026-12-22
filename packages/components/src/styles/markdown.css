@@ -75,10 +75,27 @@
   block-size: auto;
 }
 
+:where([data-ui]).ui-markdown-view .ui-table:has(.ui-markdown-table-label) {
+  inline-size: 100%;
+  table-layout: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Let two-column tables fit the longest label and wrap longer text. */
+:where([data-ui]).ui-markdown-view .ui-markdown-table-label {
+  display: inline-block;
+  inline-size: max-content;
+  max-inline-size: min(18rem, 32cqi);
+}
+
+:where([data-ui]).ui-markdown-view :is(th, td):has(> .ui-markdown-table-label) {
+  inline-size: 1%;
+}
+
 /* Shared command width, scroll field, and focus rules. */
 :where([data-ui]).ui-markdown-editor {
   --ui-field-max-width: 100%;
-  padding: var(--ui-gap, 8px);
+  padding: 0;
 }
 
 :where([data-ui]) .md-editor-frame[data-scroll-field] {

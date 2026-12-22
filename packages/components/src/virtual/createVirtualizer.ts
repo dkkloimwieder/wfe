@@ -21,18 +21,26 @@ const observeViewportRect: typeof observeElementRect = (instance, changed) => {
   const view = instance.targetWindow
   if (!element || !view) return
   if (!view.ResizeObserver) return observeElementRect(instance, changed)
+  let frame = 0
   const observer = new view.ResizeObserver((entries) => {
     const entry = entries[0]
     if (!entry) return
     const box = entry.borderBoxSize?.[0]
     const node = element as unknown as HTMLElement
-    changed({
+    const rect = {
       width: Math.round(box ? box.inlineSize : node.offsetWidth),
       height: Math.round(box ? box.blockSize : node.offsetHeight),
-    })
+    }
+    if (instance.options.useAnimationFrameWithResizeObserver) {
+      view.cancelAnimationFrame(frame)
+      frame = view.requestAnimationFrame(() => changed(rect))
+    } else changed(rect)
   })
   observer.observe(element, { box: 'border-box' })
-  return () => observer.disconnect()
+  return () => {
+    observer.disconnect()
+    view.cancelAnimationFrame(frame)
+  }
 }
 
 type CommonOptions = {
@@ -44,6 +52,8 @@ type CommonOptions = {
   scrollPaddingEnd?: number
   initialRect?: { width: number; height: number }
   observeElements?: () => ReadonlyArray<Element>
+  /** Defer resize updates when the virtual rows can resize the viewport. */
+  useAnimationFrameWithResizeObserver?: boolean
 }
 
 export type TableVirtualizerOptions<Key extends string | number> =
@@ -127,6 +137,8 @@ export function createTableVirtualizer<Key extends string | number>(
       scrollPaddingStart: options.scrollMargin ?? 0,
       scrollPaddingEnd: options.scrollPaddingEnd ?? 0,
       initialRect: options.initialRect,
+      useAnimationFrameWithResizeObserver:
+        options.useAnimationFrameWithResizeObserver ?? false,
       observeElementRect: observeViewportRect,
       observeElementOffset,
       scrollToFn: ((offset, settings, current) => {

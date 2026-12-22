@@ -1,4 +1,5 @@
-import { omit, untrack } from 'solid-js'
+import { createSignal, omit, untrack } from 'solid-js'
+import { createPopupSpacing } from '../internal/popupSpacing'
 import type { LocalePreferences } from '../internal/locale'
 import { withSlot } from '../internal/withSlot'
 import { warnMixedControlProps } from '../internal/controlDiagnostics'
@@ -20,8 +21,26 @@ export function DropdownMenuRoot(props: DropdownMenuRootProps) {
   warnMixedControlProps('DropdownMenu', props, ['open', 'defaultOpen'])
   const attributes = omit(props, 'dir', 'locale')
   const Primitive = Core.Root
+  const [expanded, setExpanded] = createSignal(
+    untrack(() => props.defaultOpen ?? false),
+  )
   return popupRoot(
-    () => <Primitive {...attributes} />,
+    (scope) => {
+      const spacing = createPopupSpacing(() =>
+        (props.open ?? expanded()) ? scope.reading.anchor() : undefined,
+      )
+      return (
+        <Primitive
+          {...attributes}
+          gutter={props.gutter ?? spacing()?.gap}
+          overflowPadding={props.overflowPadding ?? spacing()?.inset}
+          onOpenChange={(open) => {
+            setExpanded(open)
+            props.onOpenChange?.(open)
+          }}
+        />
+      )
+    },
     'dropdown-menu',
     undefined,
     props,

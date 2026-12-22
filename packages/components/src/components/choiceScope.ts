@@ -11,12 +11,15 @@ import {
 import { getFocusableTreeWalker } from '@solid-primitives/focus'
 import type { ComboboxTriggerMode } from '../internal/controls/combobox'
 
+export const defaultChoicePlacement = 'bottom-start'
+
 export function createChoiceScope(props: {
   locale?: string
   dir?: 'ltr' | 'rtl' | 'auto' | false | null
   open?: boolean
   defaultOpen?: boolean
   disabled?: boolean
+  sameWidth?: boolean
   onOpenChange?: (open: boolean, mode?: ComboboxTriggerMode) => void
 }) {
   const reading = createAnchorLocale(props)
@@ -48,6 +51,7 @@ export function createChoiceScope(props: {
   return {
     reading,
     open,
+    sameWidth: () => props.sameWidth === true,
     changeOpen,
     setControl: (node: HTMLElement) => {
       control = node

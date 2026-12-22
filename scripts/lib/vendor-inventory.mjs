@@ -9,7 +9,6 @@ const families = {
   matching: 'match-sorter',
   charts: 'charts',
   icons: 'icons',
-  dnd: 'dnd-kit',
   markdown: 'markdown',
 }
 const componentSource = 'packages/components/src/'
@@ -74,7 +73,7 @@ export async function vendorInventory(root) {
       origins.virtual.localSha256[path],
     )
   }
-  for (const family of ['calendar', 'matching', 'dnd', 'markdown']) {
+  for (const family of ['calendar', 'matching', 'markdown']) {
     for (const [path, item] of Object.entries(origins[family].sources)) {
       add(
         family,

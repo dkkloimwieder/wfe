@@ -1,154 +1,17 @@
 .inventory-trace-criteria,
-.inventory-trace-tree,
-.inventory-trace-graph {
+.inventory-trace-tree {
   padding: var(--ui-layout-inset);
 }
 
-.inventory-trace-graph,
-.inventory-trace-other {
-  display: flex;
-  gap: var(--ui-gap);
-}
-
-.inventory-trace-graph {
-  flex-direction: column;
-}
-
-.inventory-trace-graph [data-diagram-node^='/transaction/'] {
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-muted-surface, var(--ui-surface));
-}
-
-.inventory-trace-other {
-  align-items: center;
-  flex-wrap: wrap;
-  border-block-start: var(--ui-border-width) solid var(--ui-border);
-  padding-block-start: var(--ui-cell-padding-y);
-}
-
-.inventory-trace-other > span {
-  color: var(--ui-muted-text);
-}
-
-.inventory-trace-timeline {
-  --trace-label-width: 9rem;
-  --trace-column-gap: 2rem;
-  --trace-surface: var(--ui-main-surface, var(--ui-surface));
-  --trace-rule: color-mix(in srgb, var(--ui-border) 55%, var(--trace-surface));
+.inventory-trace-tree,
+.inventory-trace-branches {
   display: grid;
-  grid-template-columns:
-    var(--trace-label-width) repeat(var(--trace-event-columns), max-content)
-    minmax(0, 1fr);
-  column-gap: var(--trace-column-gap);
-  inline-size: max-content;
-  min-inline-size: 100%;
-  background: var(--trace-surface);
+  list-style: none;
+  gap: var(--ui-section-gap);
+  margin: 0;
 }
 
-.inventory-trace-scroll[data-trace-view='timeline'] {
-  scroll-padding-inline-start: 9rem;
-  scroll-padding-block-start: 5rem;
-}
-
-.inventory-trace-axis,
-.inventory-trace-lanes,
-.inventory-trace-lane {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-
-.inventory-trace-axis {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 3;
-  background: var(--ui-pane-surface);
-  box-shadow: inset 0 -1px var(--ui-border);
-  font-weight: var(--ui-heading-weight);
-}
-
-.inventory-trace-row-label {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 2;
-  grid-column: 1;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  padding-inline: var(--ui-cell-padding-x);
-  border-inline-end: var(--ui-border-width) solid var(--ui-border);
-  background: var(--ui-pane-surface);
-  box-shadow: inset 0 -1px var(--ui-border);
-}
-
-.inventory-trace-axis .inventory-trace-row-label {
-  grid-row: 1 / span 2;
-}
-
-.inventory-trace-axis-title {
-  grid-column: 2 / -1;
-  grid-row: 1;
-  padding-block: var(--ui-cell-padding-y);
-  text-align: center;
-}
-
-.inventory-trace-axis time {
-  grid-row: 2;
-  justify-self: start;
-  padding-block-end: var(--ui-cell-padding-y);
-  color: var(--ui-muted-text);
-  font-weight: normal;
-  white-space: nowrap;
-}
-
-.inventory-trace-lanes {
-  position: relative;
-}
-
-.inventory-trace-lane {
-  box-shadow: inset 0 -1px var(--trace-rule);
-}
-
-.inventory-trace-connectors {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  pointer-events: none;
-}
-
-.inventory-trace-time-guide {
-  stroke: var(--trace-rule);
-  stroke-dasharray: 2 5;
-}
-
-.inventory-trace-transfer {
-  fill: none;
-  stroke: var(--ui-primary);
-  stroke-width: 1.5px;
-}
-
-.inventory-trace-event.ui-card {
-  position: relative;
-  grid-row: 1;
-  justify-self: start;
-  align-self: center;
-  display: grid;
-  justify-content: start;
-  gap: 0.2em;
-  max-inline-size: 28rem;
-  margin-block: var(--ui-layout-inset);
-  border-width: var(--ui-border-width, 1px);
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.inventory-trace-event-title {
-  color: var(--ui-primary);
-  font-weight: var(--ui-heading-weight);
-}
-
-.inventory-trace-event-change {
-  font-weight: normal;
+.inventory-trace-branches {
+  padding: var(--ui-gap) var(--ui-layout-inset);
+  border-inline-start: var(--ui-border-width) solid var(--ui-border);
 }

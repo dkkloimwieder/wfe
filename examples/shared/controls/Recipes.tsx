@@ -105,6 +105,15 @@ export function Buttons(props: RecipeProps) {
           </div>
         )}
       </For>
+      <div class="example-actions">
+        <IconButton
+          quiet
+          aria-label="Remove"
+          disabled={props.state === 'disabled'}
+        >
+          <Icon name="cross" />
+        </IconButton>
+      </div>
       <div class="example-actions" role="group" aria-label="Navigation links">
         <For each={['outline', 'filled', 'inverted', 'ghost'] as const}>
           {(variant) => (
@@ -196,7 +205,8 @@ export function Dates(props: RecipeProps) {
           dateFormat="yyyy-MM-dd"
         />
         <HelpText>
-          Choose a date, then use the clock. This example uses UTC.
+          Choose a date, then set the time. Select the date above the clock to
+          change it. This example uses UTC.
         </HelpText>
         <FieldError>Review the datetime.</FieldError>
       </Field>

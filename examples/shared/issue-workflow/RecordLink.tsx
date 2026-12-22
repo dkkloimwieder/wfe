@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import { ButtonLink } from '@wfe/components/fields'
 
 export type RecordAction = (id: string, origin?: HTMLElement) => void
@@ -7,14 +8,24 @@ export function RecordLink(props: {
   href?: string
   id: string
   label: string
-  text: string
+  text?: string
+  children?: JSX.Element
+  accessibleLabel?: string
+  variant?: 'ghost' | 'outline'
+  class?: string
+  style?: JSX.CSSProperties
+  ref?: (node: HTMLAnchorElement) => void
   onOpen: RecordAction
 }) {
   return (
     <ButtonLink
       href={props.href ?? `/${props.path}/${props.id}`}
-      variant="ghost"
-      aria-label={`Open ${props.label}`}
+      variant={props.variant ?? 'ghost'}
+      aria-label={props.accessibleLabel ?? `Open ${props.label}`}
+      title={props.text ?? props.label}
+      class={props.class}
+      style={props.style}
+      ref={props.ref}
       onClick={(event) => {
         if (
           event.button ||
@@ -28,7 +39,7 @@ export function RecordLink(props: {
         props.onOpen(props.id, event.currentTarget)
       }}
     >
-      {props.text}
+      {props.children ?? <span class="ui-truncate">{props.text}</span>}
     </ButtonLink>
   )
 }

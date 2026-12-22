@@ -50,11 +50,13 @@ export async function iconCases({ page, url, record, settle }) {
           await settle()
 
           assert.equal(
-            await slot.locator('.ui-choice-icon svg:visible').count(),
+            await slot.locator('.ui-popup-caret:visible').count(),
             content === 'default' ? 1 : 0,
           )
           assert.equal(
-            await page.locator('.choice-toggle .ui-choice-icon svg').count(),
+            await page
+              .locator('.choice-toggle .ui-popup-caret:visible')
+              .count(),
             content === 'default' ? 1 : 0,
           )
           if (content === 'custom')

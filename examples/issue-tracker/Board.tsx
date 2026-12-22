@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import {
   Badge,
@@ -32,7 +33,11 @@ const dueDateFormat = new Intl.DateTimeFormat(undefined, {
 })
 
 export function IssueBoard(
-  props: ListProps & { message: string; onRefusal: (message: string) => void },
+  props: ListProps & {
+    toolbarActions: JSX.Element
+    message: string
+    onRefusal: (message: string) => void
+  },
 ) {
   const [limits, setLimits] = createSignal<Partial<Record<Status, number>>>({})
   const rows = createMemo(() =>
@@ -97,7 +102,7 @@ export function IssueBoard(
       groups={groups}
       onOpen={props.onIssue}
     >
-      <section class="board-example table-scroll">
+      <section class="board-example ui-stack table-scroll">
         <Refusal message={props.message} />
         <KanbanBoard class="tracker-board" aria-label="Issues by status">
           <For each={openStatuses}>
@@ -107,7 +112,6 @@ export function IssueBoard(
                 <KanbanColumn
                   id={status}
                   sortable={sorter}
-                  frameless
                   title={statuses[status].label}
                   count={lane().total}
                   style={{ '--ui-primary': badgeColor('status', status) }}
@@ -231,8 +235,9 @@ export function IssueBoard(
     <TableWorkspace
       label="Issue board"
       resultsHeader="Board"
+      controlsHeader={props.toolbarActions}
       fill
-      toolbarLayout="wrap"
+      toolbarLayout="nowrap"
       controlsPlacement="left"
       footerEnabled={false}
       controls={

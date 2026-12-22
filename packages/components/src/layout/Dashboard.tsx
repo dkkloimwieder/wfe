@@ -15,7 +15,8 @@ import {
   untrack,
   useContext,
 } from 'solid-js'
-import { DisclosureIndicator } from '../components/DisclosureIndicator'
+import { Icon } from '../components/Icon'
+import { iconPanelLeftClose, iconPanelLeftOpen } from '../icons'
 import { Button } from '../components/NativeFields'
 import { Card } from '../components/Display'
 import { nativeEventProps, ownedElementEvents } from '../internal/events'
@@ -47,6 +48,9 @@ export type DashboardShellProps = {
   titleAs?: HeadingTag
   headerActions?: JSX.Element
   navigation?: (controls: DashboardNavigation) => JSX.Element
+  navigationHeader?: (controls: DashboardNavigation) => JSX.Element
+  /** Small muted label in the main area of the app footer. */
+  navigationFooter?: JSX.Element
   context?: (controls: DashboardNavigation) => JSX.Element
   contextLabel?: string
   contextToggleLabel?: string
@@ -60,6 +64,7 @@ export type DashboardShellProps = {
   toggleLabel?: string
   closeLabel?: string
   mainLabel?: string
+  mainRef?: (element: HTMLElement) => void
   mainAs?: 'main' | 'section'
   scroll?: 'main' | 'content'
   /** Removes the main inset while retaining the chosen scroll mode. */
@@ -100,6 +105,8 @@ type RailOptions = {
   toggleLabel: () => string | undefined
   closeLabel: () => string | undefined
   content: () => DashboardShellProps['navigation']
+  header?: () => DashboardShellProps['navigationHeader']
+  closeInFooter?: () => boolean
   open: () => boolean
   onToggle: () => void
   onClose: () => void
@@ -112,14 +119,15 @@ function createRail(options: RailOptions) {
   const navigationId = `dashboard-${options.kind}-${createUniqueId()}`
   let toggle: HTMLButtonElement | undefined
   let navigation: HTMLElement | undefined
+  let closeButton: HTMLButtonElement | undefined
   let alive = true
   let navigationFocused = false
   let toggleFocused = false
   const narrow = () =>
     toggle !== undefined && getComputedStyle(toggle).display !== 'none'
-  const close = () => {
+  const close = (returnFocus = false) => {
     if (!alive) return
-    if (narrow() && ownsFocus(navigation))
+    if (narrow() && (returnFocus || ownsFocus(navigation)))
       toggle?.focus({ preventScroll: true })
     options.onClose()
   }
@@ -128,7 +136,7 @@ function createRail(options: RailOptions) {
       const target = event.target
       const region = navigation
       navigationFocused = target instanceof Node && ownsFocus(region, target)
-      toggleFocused = target === toggle
+      toggleFocused = target === toggle || target === closeButton
       if (!region || navigationFocused || toggleFocused) return
       // A popup option can receive focus before its trigger links to it.
       queueMicrotask(() => {
@@ -155,12 +163,16 @@ function createRail(options: RailOptions) {
         !narrow() ||
         !untrack(options.open) ||
         !(event.target instanceof Node) ||
-        !(navigation?.contains(event.target) || event.target === toggle)
+        !(
+          navigation?.contains(event.target) ||
+          event.target === toggle ||
+          event.target === closeButton
+        )
       )
         return
       event.preventDefault()
       event.stopPropagation()
-      close()
+      close(event.target === closeButton)
     },
   })
   const setResponsive = (value: boolean) => {
@@ -176,6 +188,7 @@ function createRail(options: RailOptions) {
     else if (
       !value &&
       (document.activeElement === toggle ||
+        document.activeElement === closeButton ||
         (toggleFocused && document.activeElement === document.body))
     )
       navigation?.focus({ preventScroll: true })
@@ -184,6 +197,7 @@ function createRail(options: RailOptions) {
     alive = false
     toggle = undefined
     navigation = undefined
+    closeButton = undefined
   })
   function NavigationToggle() {
     let element: HTMLButtonElement | undefined
@@ -221,6 +235,29 @@ function createRail(options: RailOptions) {
       >
         {options.toggleLabel() ??
           (options.kind === 'navigation' ? 'Navigation' : 'Context')}
+      </Button>
+    )
+  }
+  function NavigationClose() {
+    let element: HTMLButtonElement | undefined
+    onCleanup(() => {
+      if (closeButton === element) closeButton = undefined
+    })
+    return (
+      <Button
+        kind="icon"
+        variant="ghost"
+        class="ui-dashboard-close"
+        aria-label={options.closeLabel() ?? 'Close navigation'}
+        title={options.closeLabel() ?? 'Close navigation'}
+        aria-controls={navigationId}
+        ref={(node) => {
+          element = node
+          closeButton = node
+        }}
+        onClick={() => close(true)}
+      >
+        <Icon glyph={iconPanelLeftClose} />
       </Button>
     )
   }
@@ -263,25 +300,44 @@ function createRail(options: RailOptions) {
           navigation = node
         }}
       >
-        <Button
-          class={
-            options.kind === 'navigation'
-              ? 'ui-dashboard-close'
-              : 'ui-dashboard-context-close'
-          }
-          onClick={close}
-        >
-          {options.closeLabel() ??
-            (options.kind === 'navigation'
-              ? 'Close navigation'
-              : 'Close context')}
-        </Button>
-        {options.content()?.({ close, compact, mobile })}
+        {options.kind === 'navigation' ? (
+          <>
+            <Show when={options.header?.()}>
+              {(header) => (
+                <header class="ui-dashboard-navigation-header">
+                  {header()({ close, compact, mobile })}
+                </header>
+              )}
+            </Show>
+            <div class="ui-dashboard-navigation-content">
+              <div class="ui-dashboard-navigation-body">
+                {options.content()?.({ close, compact, mobile })}
+              </div>
+              <Show when={!options.closeInFooter?.()}>
+                <div class="ui-dashboard-navigation-close">
+                  <NavigationClose />
+                </div>
+              </Show>
+            </div>
+          </>
+        ) : (
+          <>
+            <Button
+              kind="text"
+              class="ui-dashboard-context-close"
+              onClick={() => close()}
+            >
+              {options.closeLabel() ?? 'Close context'}
+            </Button>
+            {options.content()?.({ close, compact, mobile })}
+          </>
+        )}
       </nav>
     )
   }
   return {
     Toggle: NavigationToggle,
+    Close: NavigationClose,
     Region: NavigationRegion,
     events,
     compact,
@@ -299,6 +355,12 @@ export function DashboardShell(props: DashboardShellProps) {
     HTMLDivElement | undefined
   >(undefined, { ownedWrite: true })
   const title = children(() => props.title)
+  const footer = createMemo(() => props.footer)
+  const navigationFooter = createMemo(() => props.navigationFooter)
+  const hasFooter = () =>
+    footer() !== undefined ||
+    navigationFooter() !== undefined ||
+    Boolean(props.navigation && props.onNavigationCollapsedChange)
   let main: HTMLElement | undefined
   const rail = (kind: 'navigation' | 'context') =>
     createRail({
@@ -312,6 +374,12 @@ export function DashboardShell(props: DashboardShellProps) {
       closeLabel: () =>
         kind === 'navigation' ? props.closeLabel : props.contextCloseLabel,
       content: () => (kind === 'navigation' ? props.navigation : props.context),
+      ...(kind === 'navigation'
+        ? {
+            header: () => props.navigationHeader,
+            closeInFooter: hasFooter,
+          }
+        : {}),
       open: () => active() === kind,
       onToggle: () =>
         setActive((current) => (current === kind ? undefined : kind)),
@@ -319,7 +387,6 @@ export function DashboardShell(props: DashboardShellProps) {
         setActive((current) => (current === kind ? undefined : current)),
       fallback: () => main,
     })
-  const footer = createMemo(() => props.footer)
   const navigation = rail('navigation')
   const context = rail('context')
   let root: HTMLDivElement | undefined
@@ -346,7 +413,7 @@ export function DashboardShell(props: DashboardShellProps) {
       layout.dispose()
     }
   })
-  function NavigationDivider() {
+  function NavigationCollapse() {
     let button: HTMLButtonElement | undefined
     let focused = false
     const events = ownedElementEvents({
@@ -383,28 +450,31 @@ export function DashboardShell(props: DashboardShellProps) {
       button = undefined
     })
     return (
-      <div class="ui-dashboard-navigation-divider">
-        <button
-          type="button"
-          class="ui-dashboard-divider-toggle ui-disclosure-trigger"
-          aria-label={
-            props.navigationCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
+      <Button
+        kind="icon"
+        variant="ghost"
+        class="ui-dashboard-divider-toggle"
+        aria-label={
+          props.navigationCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
+        }
+        title={
+          props.navigationCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
+        }
+        aria-expanded={props.navigationCollapsed ? 'false' : 'true'}
+        aria-controls={navigation.id}
+        ref={[
+          (node) => {
+            button = node
+          },
+          events,
+        ]}
+      >
+        <Icon
+          glyph={
+            props.navigationCollapsed ? iconPanelLeftOpen : iconPanelLeftClose
           }
-          title={
-            props.navigationCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
-          }
-          aria-expanded={props.navigationCollapsed ? 'false' : 'true'}
-          aria-controls={navigation.id}
-          ref={[
-            (node) => {
-              button = node
-            },
-            events,
-          ]}
-        >
-          <DisclosureIndicator />
-        </button>
-      </div>
+        />
+      </Button>
     )
   }
 
@@ -430,7 +500,7 @@ export function DashboardShell(props: DashboardShellProps) {
         props.context && active() === 'context' ? '' : undefined
       }
       data-has-context={props.context ? '' : undefined}
-      data-has-footer={footer() !== undefined ? '' : undefined}
+      data-has-footer={hasFooter() ? '' : undefined}
       data-has-navigation={props.navigation ? '' : undefined}
       data-main-padding={props.mainPadding}
       data-scroll={props.scroll ?? 'main'}
@@ -470,9 +540,6 @@ export function DashboardShell(props: DashboardShellProps) {
         </header>
         <Show when={props.navigation}>
           <navigation.Region />
-          <Show when={props.onNavigationCollapsedChange}>
-            <NavigationDivider />
-          </Show>
         </Show>
         <Show when={props.context}>
           <context.Region />
@@ -481,6 +548,7 @@ export function DashboardShell(props: DashboardShellProps) {
           component={props.mainAs ?? 'main'}
           ref={(node) => {
             main = node
+            props.mainRef?.(node)
           }}
           tabindex={-1}
           class="ui-dashboard-main"
@@ -488,9 +556,24 @@ export function DashboardShell(props: DashboardShellProps) {
         >
           {props.children}
         </Dynamic>
-        <Show when={footer() !== undefined}>
+        <Show when={hasFooter()}>
           <footer class="ui-dashboard-footer" aria-label={props.footerLabel}>
-            {footer()}
+            <Show when={props.navigation}>
+              <div class="ui-dashboard-navigation-footer">
+                <Show when={props.onNavigationCollapsedChange}>
+                  <NavigationCollapse />
+                </Show>
+                <navigation.Close />
+              </div>
+            </Show>
+            <div class="ui-dashboard-footer-content">
+              <Show when={navigationFooter() !== undefined}>
+                <span class="ui-dashboard-footer-label">
+                  {navigationFooter()}
+                </span>
+              </Show>
+              {footer()}
+            </div>
           </footer>
         </Show>
       </HeaderActionsTarget>
@@ -500,6 +583,8 @@ export function DashboardShell(props: DashboardShellProps) {
 
 export type DashboardPanelProps = Omit<CardProps, 'title'> & {
   fill?: boolean
+  /** Extends to the dashboard main edges and keeps a padded surface. */
+  flush?: boolean
   title?: JSX.Element
   /** Defaults to h2. */
   titleAs?: HeadingTag
@@ -512,6 +597,7 @@ export function DashboardPanel(props: DashboardPanelProps) {
   const rest = omit(
     props,
     'fill',
+    'flush',
     'title',
     'titleAs',
     'description',
@@ -533,6 +619,7 @@ export function DashboardPanel(props: DashboardPanelProps) {
       {...rest}
       class={styledClasses('ui-dashboard-panel', props.class)}
       data-fill={props.fill ? '' : undefined}
+      data-flush={props.flush ? '' : undefined}
       aria-labelledby={
         props['aria-labelledby'] ??
         (props.role && !props['aria-label'] && hasTitle() ? titleId : undefined)

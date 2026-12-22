@@ -6,6 +6,10 @@ export function render(url = '/') {
     renderToString(() => (
       <App
         hidden={new URL(url, 'http://chart.example').searchParams.has('hidden')}
+        example={
+          new URL(url, 'http://chart.example').searchParams.get('example') ??
+          undefined
+        }
         standalone={new URL(url, 'http://chart.example').searchParams.has(
           'standalone',
         )}

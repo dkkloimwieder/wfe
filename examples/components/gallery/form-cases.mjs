@@ -25,7 +25,6 @@ export async function galleryFormCases({ page, url, record }) {
         0,
       )
       await expect(lines.locator('.ui-form-repeat-header')).toBeVisible()
-      await expect(lines).toHaveCSS('border-top-width', '0px')
       await expect(
         plan.getByRole('button', { name: 'Remove Invoice lines row 1' }),
       ).toHaveCount(0)
@@ -80,7 +79,7 @@ export async function galleryFormCases({ page, url, record }) {
       const results = page.getByRole('listbox')
       await customer.fill('No')
       await expect(
-        page.getByText('Type 3 or more characters', { exact: true }),
+        page.getByText('Type 3 or more characters to search', { exact: true }),
       ).toBeVisible()
       await expect(results.getByRole('option')).toHaveCount(0)
       await customer.fill('North')

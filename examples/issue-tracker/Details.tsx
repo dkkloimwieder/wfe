@@ -52,6 +52,8 @@ import {
   ActionPalette,
   InlineText,
   IssueRecordLayout,
+  RecordSection,
+  RecordPropertyColumns,
   PropertyPicker,
   RecordAdd,
   RecordEdit,
@@ -109,6 +111,7 @@ function MilestoneProperty(props: IssueProps) {
     <>
       <DropdownMenu>
         <DropdownMenu.Trigger
+          kind="embedded"
           class="record-value-trigger"
           variant="ghost"
           data-ui-text="value"
@@ -117,7 +120,9 @@ function MilestoneProperty(props: IssueProps) {
             selected().map(issueLabel).join(', ') || 'No milestone'
           }
         >
-          {selected().map(issueLabel).join(', ') || 'No milestone'}
+          <span class="ui-truncate">
+            {selected().map(issueLabel).join(', ') || 'No milestone'}
+          </span>
         </DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content>
@@ -162,7 +167,7 @@ function IssueProperties(props: IssueProps) {
   const edit = (patch: Parameters<Tracker['editIssue']>[2]) =>
     props.store.editIssue(props.issue.id, props.issue.revision, patch)
   return (
-    <SummaryList
+    <RecordPropertyColumns
       items={[
         {
           label: 'Status',
@@ -319,14 +324,15 @@ export function IssueDetail(
         }}
         save={(acceptance) => edit({ acceptance })}
       />
-      <section aria-label="Sub-issues">
-        <div class="record-section-heading">
-          <h3>Sub-issues</h3>
+      <RecordSection
+        label="Sub-issues"
+        action={
           <RecordAdd
             label="Add sub-issue"
             onClick={() => props.onChild(id())}
           />
-        </div>
+        }
+      >
         <Show
           when={
             statuses[props.issue.status].closed &&
@@ -374,7 +380,7 @@ export function IssueDetail(
             </For>
           </RecordList>
         </Show>
-      </section>
+      </RecordSection>
       <Dependencies {...props} />
       <IssueAttachments
         store={props.store}
@@ -412,9 +418,9 @@ function Dependencies(
     setCandidate('')
   }
   return (
-    <section aria-label="Dependencies">
-      <div class="record-section-heading">
-        <h3>Dependencies</h3>
+    <RecordSection
+      label="Dependencies"
+      action={
         <RecordMenu
           label="Add dependency"
           icon="add"
@@ -423,13 +429,15 @@ function Dependencies(
             { label: 'Add blocked issue', run: () => setDirection('outgoing') },
           ]}
         />
-      </div>
+      }
+    >
       <For each={groups}>
         {({ label, filter, entries }) => (
           <Show when={entries().length}>
-            <section aria-label={label}>
-              <div class="record-section-heading">
-                <h4>{label}</h4>
+            <RecordSection
+              label={label}
+              level={4}
+              action={
                 <RecordMenu
                   label={`${label} options`}
                   items={[
@@ -443,7 +451,8 @@ function Dependencies(
                     },
                   ]}
                 />
-              </div>
+              }
+            >
               <RecordList label={label}>
                 <For each={entries()}>
                   {(record) => (
@@ -486,7 +495,7 @@ function Dependencies(
                   )}
                 </For>
               </RecordList>
-            </section>
+            </RecordSection>
           </Show>
         )}
       </For>
@@ -527,7 +536,7 @@ function Dependencies(
           </FormGrid>
         )}
       </Show>
-    </section>
+    </RecordSection>
   )
 }
 
@@ -544,9 +553,9 @@ function IssueAttachments(props: {
   const files = () => props.store.filesFor(props.id)
   const documents = () => props.store.documentsFor(props.id)
   return (
-    <section aria-label="Attachments">
-      <div class="record-section-heading">
-        <h3>Attachments</h3>
+    <RecordSection
+      label="Attachments"
+      action={
         <RecordMenu
           label="Add attachment"
           icon="add"
@@ -567,7 +576,8 @@ function IssueAttachments(props: {
             },
           ]}
         />
-      </div>
+      }
+    >
       <Show when={documents().length || files().length}>
         <RecordList label="Issue attachments">
           <For each={documents()}>
@@ -606,7 +616,7 @@ function IssueAttachments(props: {
                     variant="ghost"
                     aria-label={`Download ${entry.file.name}`}
                   >
-                    {entry.file.name}
+                    <span class="ui-truncate">{entry.file.name}</span>
                   </ButtonLink>
                 }
                 remove={
@@ -700,7 +710,7 @@ function IssueAttachments(props: {
           />
         </FormGrid>
       </Show>
-    </section>
+    </RecordSection>
   )
 }
 
@@ -710,11 +720,12 @@ function Comments(props: { store: Tracker; id: string }) {
   const imageSource = (path: string) =>
     props.store.imageSource(path, [props.id])
   return (
-    <section aria-label="Comments">
-      <div class="record-section-heading">
-        <h3>Comments</h3>
+    <RecordSection
+      label="Comments"
+      action={
         <RecordAdd label="Add comment" onClick={() => setTarget('new')} />
-      </div>
+      }
+    >
       <Show when={entries().length}>
         <ActivityList
           items={entries().map((entry) => ({
@@ -788,7 +799,7 @@ function Comments(props: { store: Tracker; id: string }) {
           )
         }}
       </Show>
-    </section>
+    </RecordSection>
   )
 }
 
@@ -828,6 +839,7 @@ export function DocumentDetail(props: {
       </RecordHeader>
       <RecordProperties>
         <SummaryList
+          framedValues
           items={[
             {
               label: 'State',
@@ -859,8 +871,7 @@ export function DocumentDetail(props: {
         save={(body) => save({ body })}
       />
       <Show when={linked().length}>
-        <section aria-label="Linked issues">
-          <h3>Linked issues</h3>
+        <RecordSection label="Linked issues">
           <For each={linked()}>
             {(issue) => (
               <RecordLink
@@ -872,7 +883,7 @@ export function DocumentDetail(props: {
               />
             )}
           </For>
-        </section>
+        </RecordSection>
       </Show>
     </RecordLayout>
   )

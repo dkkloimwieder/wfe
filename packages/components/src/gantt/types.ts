@@ -1,3 +1,5 @@
+import type { SpanEditKind } from '../createSpanEdit'
+
 /** Stable application-owned identifiers. */
 export type GanttId = string
 
@@ -5,6 +7,10 @@ export interface GanttRow {
   id: GanttId
   label: string
   parentId?: GanttId
+  /** Non-interactive background spans on the time axis. */
+  shadedRanges?: readonly GanttRange[]
+  /** Thin, non-interactive overview supplied by the caller. */
+  summary?: GanttRange
 }
 
 /** Dates are instants. End is exclusive; equal endpoints describe a milestone. */
@@ -37,6 +43,6 @@ export interface GanttDependency {
 /** A proposal only. The caller decides whether to adopt the new dates. */
 export interface GanttChange extends GanttRange {
   intervalId: GanttId
-  kind: 'move' | 'resize-start' | 'resize-end'
+  kind: SpanEditKind
   input: 'pointer' | 'keyboard'
 }

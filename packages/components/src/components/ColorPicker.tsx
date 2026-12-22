@@ -1,128 +1,103 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Show,
-  useContext,
-} from 'solid-js'
+import { createEffect, createSignal, Show } from 'solid-js'
 import { FieldContext } from '../internal/fieldContext'
-import type { ControlDecorationProps } from '../internal/controlDecoration'
+import { parseColor } from '../internal/color'
 import { Input, InputGroup } from './NativeFields'
 import { Popover } from './Popover'
+import { ColorPickerPanel, ColorSwatch } from './ColorPickerPanel'
+import {
+  createColorPickerState,
+  PopupColorState,
+  type ColorPickerProps,
+} from './colorPickerState'
+export type { ColorPickerProps } from './colorPickerState'
 
-export type ColorPickerProps = ControlDecorationProps & {
-  label: string
-  value: string
-  onValueChange: (value: string) => void
-  id?: string
-  name?: string
-  form?: string
-  disabled?: boolean
-  readonly?: boolean
-  invalid?: boolean
-  'aria-describedby'?: string
-  messages?: Partial<{
-    open: string
-    title: string
-    red: string
-    green: string
-    blue: string
-    invalid: string
-  }>
-}
-
-/** Opaque sRGB colors, with a local hex draft and application-owned value. */
+/** A controlled color field with a local text draft and a shared picker panel. */
 export function ColorPicker(props: ColorPickerProps) {
-  const field = useContext(FieldContext)
-  const canonical = createMemo(() => {
-    const text = props.value
-    if (!/^#[\da-f]{6}$/i.test(text))
-      throw new RangeError('ColorPicker value requires #RRGGBB')
-    return text.toLowerCase()
-  })
-  const [draft, setDraft] = createSignal(canonical)
-  const disabled = () => props.disabled ?? field?.disabled()
-  const readonly = () => props.readonly ?? field?.readonly()
-  const locked = () => Boolean(disabled() || readonly())
+  const state = createColorPickerState(props)
+  const [edit, setEdit] = createSignal<{ text: string; request?: string }>(
+    (previous) => {
+      const text = state.text()
+      return previous?.request === text ? previous : { text }
+    },
+  )
+  const draft = () => edit().text
+  const restore = () => setEdit({ text: state.text() })
   const [open, setOpen] = createSignal<boolean>((previous) =>
-    locked() ? false : (previous ?? false),
+    state.locked() ? false : (previous ?? false),
   )
-  const invalid = () => !/^#[\da-f]{6}$/i.test(draft())
-  const channels = createMemo(() =>
-    [1, 3, 5].map((offset) =>
-      parseInt(canonical().slice(offset, offset + 2), 16),
-    ),
-  )
+  const invalid = () => !parseColor(draft())
   let input: HTMLInputElement | undefined
+  let pending: ReturnType<typeof state.change>
   createEffect(
-    () =>
-      disabled() || readonly() || !invalid()
-        ? ''
-        : (props.messages?.invalid ?? 'Enter a color as #RRGGBB.'),
+    () => (state.locked() || !invalid() ? '' : state.label('invalid')),
     (text) => input?.setCustomValidity(text),
   )
-  function change(text: string) {
-    if (disabled() || readonly()) return
-    setDraft(text)
-    if (/^#[\da-f]{6}$/i.test(text)) props.onValueChange(text.toLowerCase())
+  function finish(event: Event) {
+    if (!invalid()) {
+      state.commit(pending, event)
+      restore()
+    }
+    pending = undefined
   }
-  function channel(index: number, value: number) {
-    if (disabled() || readonly()) return
-    const next = channels().map((old, position) =>
-      position === index ? value : old,
-    )
-    props.onValueChange(
-      '#' + next.map((value) => value.toString(16).padStart(2, '0')).join(''),
-    )
-  }
-  const names = () => [
-    props.messages?.red ?? 'Red',
-    props.messages?.green ?? 'Green',
-    props.messages?.blue ?? 'Blue',
-  ]
   return (
     <Popover open={open()} onOpenChange={setOpen}>
       <InputGroup
         class="ui-input-affix ui-color-picker"
         decoration={props.decoration}
+        data-out-of-gamut={state.out()}
       >
         <Input
           id={props.id}
           form={props.form}
           aria-label={props.label}
           aria-describedby={props['aria-describedby']}
+          data-out-of-gamut={state.out()}
           value={draft()}
-          disabled={disabled()}
-          readonly={readonly()}
-          invalid={invalid() || (props.invalid ?? field?.invalid())}
+          disabled={state.disabled()}
+          readonly={state.readonly()}
+          invalid={invalid() || state.invalid()}
           spellcheck={false}
           autocomplete="off"
           ref={(node) => {
             input = node
+            state.bindHost(node)
           }}
-          onValueChange={change}
-          onBlur={() => {
-            if (!invalid()) setDraft(canonical())
+          onValueChange={(text, event) => {
+            if (state.locked()) return
+            const color = parseColor(text)
+            pending = color
+              ? state.change(color, { reason: 'input', event })
+              : undefined
+            setEdit({ text, request: pending?.value })
           }}
+          onBlur={finish}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && !event.isComposing) {
+            if (event.isComposing) return
+            if (event.key === 'Enter' && pending) {
+              event.preventDefault()
+              finish(event)
+            }
+            if (event.key === 'Escape') {
               event.preventDefault()
               event.stopPropagation()
-              setDraft(canonical())
+              pending = undefined
+              restore()
               setOpen(false)
             }
           }}
         />
         <Popover.Trigger
           type="button"
+          kind="icon"
           class="ui-color-trigger"
-          disabled={disabled() || readonly()}
+          data-out-of-gamut={state.out()}
+          disabled={state.locked()}
           aria-label={props.messages?.open ?? `Choose ${props.label} color`}
         >
-          <span
-            class="ui-color-swatch"
-            style={{ 'background-color': canonical() }}
+          <ColorSwatch
+            color={state.color()}
+            name={state.name(state.color())}
+            outside={state.out()}
           />
         </Popover.Trigger>
       </InputGroup>
@@ -131,34 +106,20 @@ export function ColorPicker(props: ColorPickerProps) {
           type="hidden"
           name={props.name}
           form={props.form}
-          value={canonical()}
-          disabled={disabled()}
+          value={state.text()}
+          disabled={state.disabled()}
         />
       </Show>
       <Popover.Portal>
-        <Popover.Content class="ui-color-popup">
-          <Popover.Title>{props.messages?.title ?? props.label}</Popover.Title>
-          <For each={[0, 1, 2]}>
-            {(index) => (
-              <label class="ui-color-channel">
-                <span>{names()[index]}</span>
-                <input
-                  type="range"
-                  aria-label={names()[index]}
-                  min="0"
-                  max="255"
-                  step="1"
-                  value={channels()[index]}
-                  disabled={disabled() || readonly()}
-                  onInput={(event) => {
-                    channel(index, Number(event.currentTarget.value))
-                    event.currentTarget.value = String(channels()[index])
-                  }}
-                />
-                <output>{channels()[index]}</output>
-              </label>
-            )}
-          </For>
+        <Popover.Content class="ui-color-popup" data-out-of-gamut={state.out()}>
+          <Popover.Title class="sr-only">
+            {props.messages?.title ?? props.label}
+          </Popover.Title>
+          <FieldContext value={null}>
+            <PopupColorState value={state}>
+              <ColorPickerPanel {...props} name={undefined} id={undefined} />
+            </PopupColorState>
+          </FieldContext>
         </Popover.Content>
       </Popover.Portal>
     </Popover>

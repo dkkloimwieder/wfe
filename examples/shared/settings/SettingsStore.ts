@@ -20,6 +20,7 @@ export type ProfileSettings = {
 }
 
 export type Settings<Role extends string> = {
+  showHelp: boolean
   theme: ThemePreset
   scheme: SchemeSetting
   density: ThemeDensity

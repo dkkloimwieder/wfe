@@ -6,6 +6,7 @@ import { columnLabel } from './columnLabel'
 import type { TableMessages } from './messages'
 import { For, Show, createMemo, createEffect, untrack } from 'solid-js'
 import type { TableSelection } from './createTableSelection'
+import type { TableRangeEdits } from './createRangeEdits'
 import { displayRowIds } from './tableData'
 import type { JSX } from '@solidjs/web'
 import type { NativeCell, NativeColumn, NativeTable } from './engine'
@@ -35,6 +36,8 @@ export function Table<T, M>(props: {
   features?: readonly TableFeatureSlots<NativeColumn<T, M>, NativeCell<T, M>>[]
   /** Cell selection is enabled by default. Pass false to disable it. */
   selection?: TableSelection | false
+  /** Enable inline editing and clipboard changes using this controller's selection. */
+  rangeEdits?: TableRangeEdits
   columnAlignment?: TableColumnAlignments
   caption?: string
   accessibleLabel?: string
@@ -165,6 +168,9 @@ export function Table<T, M>(props: {
       },
       get selection() {
         return props.selection
+      },
+      get rangeEdits() {
+        return props.rangeEdits
       },
       rows: () => (grouped() ? displayRowIds(table, displayKeys()) : rowIds()),
     }),

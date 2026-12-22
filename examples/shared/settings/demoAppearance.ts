@@ -8,9 +8,11 @@ import { demoSettings } from './demoSettings'
 const themeLabels = {
   default: 'Sketchy',
   vanilla: 'Vanilla',
+  'vanilla-alt': 'Vanilla Alt',
   laser: 'Laser',
   clean: 'Clean',
   'clean-alt': 'Clean Alt',
+  'clean-ui': 'Clean UI',
 } satisfies Record<ThemePreset, string>
 
 export const demoThemeChoices = themePresets.map((value) => ({
@@ -28,7 +30,7 @@ export function previewScheme(
   return (['monochrome', 'light', 'dark'] as const)[Number(value)]
 }
 
-export function useDemoAppearance(defaultPreset: ThemePreset = 'default') {
+export function useDemoAppearance(defaultPreset: ThemePreset = 'clean-alt') {
   const preset = useDemoSetting('theme', defaultPreset)
   const savedScheme = useDemoSetting('scheme', undefined)
   const [systemDark, setSystemDark] = createSignal(false)

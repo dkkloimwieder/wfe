@@ -28,6 +28,7 @@ const icons: Record<IconName, true> = {
   view: true,
   people: true,
   key: true,
+  plus: true,
   minus: true,
   cross: true,
   'chevron-down': true,

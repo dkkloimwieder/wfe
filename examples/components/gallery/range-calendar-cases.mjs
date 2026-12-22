@@ -1,4 +1,5 @@
 import { reviewPresetSchemes } from '../../shared/appearance/theme-preset-cases.ts'
+import { expectOutsideDayRing } from '../../shared/browser/calendar-rings.mjs'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 export async function rangeCalendarCases({ url, record, reviewPage }) {
@@ -12,6 +13,7 @@ export async function rangeCalendarCases({ url, record, reviewPage }) {
             height: 1000,
           })
           const route = `${url}?gallery=calendar-ranges&preset=${preset}&scheme=${scheme}`
+          await page.clock.setFixedTime(new Date('2026-11-11T12:00:00Z'))
           await loadPage(page, route)
           const inline = page.locator('[data-range-inline]')
           const cell = (value) => inline.locator(`[data-date="${value}"]`)
@@ -35,6 +37,12 @@ export async function rangeCalendarCases({ url, record, reviewPage }) {
             '2026-11-06 to 2026-11-10',
           )
           await expect(inline.locator('[aria-selected="true"]')).toHaveCount(5)
+          if (preset === 'default') {
+            const today = cell('2026-11-11')
+            await expect(today).toHaveAttribute('aria-current', 'date')
+            await expectOutsideDayRing(cell('2026-11-10'), 'The range endpoint')
+            await expectOutsideDayRing(today, 'Today in the range calendar')
+          }
           for (const [date, edge] of [
             ['2026-11-11', 'left'],
             ['2026-11-17', 'top'],

@@ -1,4 +1,3 @@
-import { vendorTransforms } from '../scripts/vendor-transforms.mjs'
 import { fileURLToPath } from 'node:url'
 import componentPackage from '../packages/components/package.json' with { type: 'json' }
 import { isAbsolute, resolve, sep } from 'node:path'
@@ -32,7 +31,6 @@ export function exampleConfig(
     plugins: [
       ...extra,
       provenance,
-      vendorTransforms(),
       solid({
         performanceTracks: process.env.BENCH_TRACE
           ? { minMs: 1, rich: false }

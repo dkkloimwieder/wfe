@@ -140,7 +140,7 @@ export function TimeGrid(props: {
   const days = createMemo(() =>
     props.days.map((day) => ({
       ...day,
-      slots: calendarSlots(day, zone()),
+      slots: calendarSlots(day, zone(), calendar.snapStep()),
     })),
   )
   const anchorDay = () =>
@@ -697,6 +697,7 @@ export function TimeGrid(props: {
             data-slot="event-calendar-time-slot"
             data-calendar-day={props.day.key}
             data-slot-instant={current().start}
+            data-hour-start={current().showLabel ? '' : undefined}
             data-calendar-edit-cell={calendar.interaction() ? '' : undefined}
             data-calendar-slot-end={
               calendar.interaction() ? current().end : undefined
@@ -806,6 +807,7 @@ export function TimeGrid(props: {
       <Show when={narrowWeek()}>
         <div
           class="ui-event-calendar-week-strip"
+          style={{ '--_ui-time-days': days().length }}
           role="group"
           aria-label={messages.weekDays}
         >
@@ -818,10 +820,10 @@ export function TimeGrid(props: {
                 aria-current={
                   calendar.todayDate() === day.key ? 'date' : undefined
                 }
-                data-selected={day.key === calendar.date() ? '' : undefined}
-                aria-pressed={day.key === calendar.date() ? 'true' : 'false'}
+                data-selected={day.key === anchorDay().key ? '' : undefined}
+                aria-pressed={day.key === anchorDay().key ? 'true' : 'false'}
                 disabled={
-                  !calendar.canNavigate() && day.key !== calendar.date()
+                  !calendar.canNavigate() && day.key !== anchorDay().key
                 }
                 onClick={() => calendar.goToDate(day.key)}
               >
@@ -873,11 +875,16 @@ export function TimeGrid(props: {
             <div
               role="row"
               class="ui-event-calendar-time-row ui-event-calendar-time-dates"
+              data-weekday-header={
+                calendar.weekdayHeader() === 'weekday' ? '' : undefined
+              }
             >
               <span
                 role="columnheader"
                 class={
-                  divergent() ? 'sr-only' : 'ui-event-calendar-time-gutter'
+                  divergent() || calendar.weekdayHeader() === 'weekday'
+                    ? 'sr-only'
+                    : 'ui-event-calendar-time-gutter'
                 }
               >
                 {messages.time}
@@ -895,7 +902,12 @@ export function TimeGrid(props: {
                       calendar.todayDate() === day.key ? 'date' : undefined
                     }
                   >
-                    {shortDayLabel(day.date, calendar.locale())}
+                    {calendar.weekdayHeader() === 'weekday'
+                      ? dateFormatter(calendar.locale(), {
+                          weekday: 'short',
+                          timeZone: 'UTC',
+                        }).format(day.date)
+                      : shortDayLabel(day.date, calendar.locale())}
                   </span>
                 )}
               </For>
@@ -905,6 +917,7 @@ export function TimeGrid(props: {
               aria-label={messages.allDay}
               class="ui-event-calendar-time-row ui-event-calendar-all-day"
               data-slot="event-calendar-all-day"
+              hidden={!calendar.showAllDay() && allDayRecords().length === 0}
               style={{ '--_ui-all-day-lines': stripHeight() }}
             >
               <span role="rowheader" class="ui-event-calendar-time-gutter">

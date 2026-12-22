@@ -12,11 +12,19 @@ export type SummaryListProps = Omit<
   'children'
 > & {
   items: readonly SummaryListItem[]
+  /** Use the shared field face for record property values. */
+  framedValues?: boolean
 }
 
 /** A native description list with responsive term and value pairs. */
 export function SummaryList(props: SummaryListProps) {
-  const attributes = omit(props, 'items', 'ref', ...nativeEventProps)
+  const attributes = omit(
+    props,
+    'items',
+    'framedValues',
+    'ref',
+    ...nativeEventProps,
+  )
   const events = ownedElementEvents(props)
   return (
     <dl
@@ -29,7 +37,12 @@ export function SummaryList(props: SummaryListProps) {
         {(item) => (
           <div>
             <dt data-ui-text="system">{item.label}</dt>
-            <dd data-ui-text="value">{item.value}</dd>
+            <dd
+              data-ui-text="value"
+              class={props.framedValues ? 'ui-field-value' : undefined}
+            >
+              {item.value}
+            </dd>
           </div>
         )}
       </For>

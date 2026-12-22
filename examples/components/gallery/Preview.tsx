@@ -7,8 +7,14 @@ import { useGalleryAppearance } from './galleryAppearance'
 import type { GalleryAppearance } from './galleryAppearance'
 import type { GalleryId, GalleryState } from './catalog'
 import { blockViews } from './BlocksPreviews'
+import type { ComponentPreviewId } from './ComponentPreviews'
 import { preloadComponentView } from './LazyComponentPreviews'
 import { UserBlockAppearance, UserViewSettings } from './BlocksUserState'
+import {
+  defaultPageBackground,
+  PageBackgroundExample,
+} from './PageBackgroundExample'
+import type { PageBackgroundSettings } from './PageBackgroundExample'
 
 const ComponentPreview = lazy(() =>
   import('./ComponentPreviews').then(({ ComponentPreview }) => ({
@@ -17,15 +23,17 @@ const ComponentPreview = lazy(() =>
 )
 
 const fillExamples = new Set<GalleryId>([
-  'calendar-ranges',
   'column-controls',
   'dashboard-layout',
   'event-calendar',
+  'week-scheduler',
   'gantt',
   'kanban',
+  'task-board',
   'pagination',
   'subtables',
   'table',
+  'spreadsheet',
   'table-load-more',
   'table-many-columns',
 ])
@@ -34,11 +42,27 @@ export function GalleryExample(props: {
   id: GalleryId
   state: GalleryState
   appearance: GalleryAppearance
+  pageBackground?: PageBackgroundSettings
   onNavigate?: (id: GalleryId) => void
 }) {
   // Gallery remounts this owner when its example ID changes.
   const entry = entryFor(untrack(() => props.id))
   const id = entry.id
+  const unframed =
+    entry.group === 'Blocks' ||
+    fillExamples.has(id) ||
+    id === 'entry' ||
+    id === 'decoration-geometry' ||
+    id === 'everything'
+  if (id === 'page-background')
+    return (
+      <div class="gallery-preview" data-gallery-fill="">
+        <PageBackgroundExample
+          mode={props.appearance.mode()}
+          settings={props.pageBackground ?? defaultPageBackground}
+        />
+      </div>
+    )
   // Start the entry chunk before the shared preview loads its imports.
   preloadComponentView(id)
   const example = () => {
@@ -59,9 +83,16 @@ export function GalleryExample(props: {
       />
     ) : (
       <ComponentPreview
-        id={id as Exclude<GalleryId, keyof typeof blockViews>}
+        id={id as ComponentPreviewId}
         state={props.state}
-        showCleanReview={props.appearance.route().preset === 'clean'}
+        preset={props.appearance.route().preset}
+        mode={props.appearance.mode()}
+        showCleanReview={['clean', 'clean-alt', 'clean-ui'].includes(
+          props.appearance.route().preset,
+        )}
+        outlinedClean={['clean-alt', 'clean-ui'].includes(
+          props.appearance.route().preset,
+        )}
         onNavigate={props.onNavigate}
       />
     )
@@ -77,22 +108,13 @@ export function GalleryExample(props: {
     >
       <div
         class={
-          entry.group === 'Blocks' ||
-          entry.id === 'event-calendar' ||
-          entry.id === 'gantt' ||
-          entry.id === 'kanban' ||
-          entry.id === 'entry' ||
-          entry.id === 'dashboard-layout' ||
-          entry.id === 'everything' ||
-          entry.id === 'repeated-fields' ||
-          entry.id === 'table' ||
-          entry.id === 'table-many-columns' ||
-          entry.id === 'column-controls' ||
-          entry.id === 'pagination' ||
-          entry.id === 'table-load-more' ||
-          entry.id === 'subtables'
+          unframed
             ? 'gallery-example-unframed'
-            : 'gallery-example-panel'
+            : ['vanilla-alt', 'clean-alt', 'clean-ui'].includes(
+                  props.appearance.route().preset,
+                )
+              ? 'gallery-example-panel ui-card'
+              : 'gallery-example-panel'
         }
         data-gallery-group={entry.group}
       >

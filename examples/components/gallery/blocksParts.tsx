@@ -344,12 +344,6 @@ export function BlockTable<T>(
   const [alignment, setAlignment] = createSignal(
     untrack(() => props.columnAlignment ?? {}),
   )
-  const hasPagination = () =>
-    props.footerEnabled !== false &&
-    (props.pagination ||
-      (!props.renderBody &&
-        (props.clientPagination || props.pageSizes !== false)))
-  const short = () => props.layout === 'short'
   const clientPagination = {
     get pageSizes() {
       return props.pageSizes || defaultPageSizes
@@ -361,16 +355,11 @@ export function BlockTable<T>(
   return (
     <ReadOnlyTable
       {...omit(props, 'class', 'layout', 'pageSizes', 'pageScope')}
-      class={[
-        'blocks-table',
-        short() ? 'blocks-table-short' : 'blocks-table-main',
-        short() && hasPagination() && 'blocks-table-short-paged',
-        props.class,
-      ]}
-      fill={!short()}
-      toolbarLayout="wrap"
+      class={['blocks-table', props.class]}
+      fill={props.layout !== 'short'}
+      toolbarLayout="nowrap"
       minWidth={props.minWidth ?? '42rem'}
-      cellWrap={props.cellWrap ?? 'normal'}
+      cellWrap={props.cellWrap ?? 'ellipsis'}
       defaultControlsCollapsed
       controls={{ grouping: false, ...props.controls }}
       sortable={(column) => Boolean(column.columnDef?.sortFn)}

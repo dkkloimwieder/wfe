@@ -1,0 +1,57 @@
+/* Use the schedule tint in presets that leave this optional token unset. */
+.planning-timeline,
+.planning-shifts {
+  --planning-tint: var(--ui-schedule-control-tint, 16%);
+}
+.planning-timeline .ui-gantt,
+.planning-shifts .ui-event-calendar-event {
+  --ui-schedule-control-tint: var(--planning-tint);
+}
+.planning-timeline {
+  /* A full accent fill keeps the bars clear of dark surfaces and closed time. */
+  --planning-run-fill: var(--ui-primary);
+  --planning-setup-fill: color-mix(
+    in srgb,
+    var(--ui-primary) 45%,
+    var(--ui-surface)
+  );
+  /* Text darkens the fill in light themes and lightens it in dark themes. */
+  --planning-active-step: var(--ui-text) 30%;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+.planning-timeline
+  .ui-gantt-bar[aria-pressed='false']:not(
+    [data-milestone],
+    [data-ui-active],
+    :hover,
+    :focus-visible
+  ) {
+  background-color: var(--planning-run-fill);
+  color: var(--ui-on-primary);
+}
+.planning-timeline
+  .ui-gantt-bar[aria-pressed='false']:not([data-milestone]):is(
+    [data-ui-active],
+    :hover,
+    :focus-visible
+  ) {
+  --_ui-action-face-image: none;
+  background-color: color-mix(
+    in srgb,
+    var(--planning-run-fill),
+    var(--planning-active-step)
+  );
+  color: var(--ui-on-primary);
+}
+.planning-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-gap);
+  background: var(--ui-pane-surface);
+  padding: var(--ui-gap);
+}

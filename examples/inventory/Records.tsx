@@ -1,116 +1,114 @@
-import { createSignal, createUniqueId, For, onSettled, Show } from 'solid-js'
+import { createTraceToolbar } from '../shared/workspace/TraceToolbar'
+import { createSignal, createUniqueId, Show } from 'solid-js'
 import { EmptyState, Spinner } from '@wfe/components/display'
-import { Button, Field, FieldValue, Input, Label } from '@wfe/components/fields'
-import { FieldGroup, FormActions, FormGrid } from '@wfe/components/form-layout'
+import { Button, Field, Input, Label } from '@wfe/components/fields'
+import { FormGrid } from '@wfe/components/form-layout'
 import { NumberInput } from '@wfe/components/number-input'
 import { SelectField } from '@wfe/components/select'
 import { Tabs } from '@wfe/components/tabs'
-import { ControlsPane } from '@wfe/components/table/controls-pane'
 import { ToggleGroup } from '@wfe/components/toggle'
-import { formatDate } from '../shared/issue-workflow/formatDate'
-import { EffectTable, PostingActions } from './Tables'
-import type { Navigate, OpenPosting } from './Tables'
+import { ControlsPane } from '@wfe/components/table/controls-pane'
+import {
+  fieldValues,
+  ledgerFields,
+  recordFields,
+  registerFields,
+} from './tableFields'
+import { RecordFields } from './RecordFields'
+import { EffectTable, PostingActions, TraceTable } from './Tables'
+import type { OpenPosting } from './Tables'
+import type { Navigate } from './routes'
 import { TraceViews } from './TraceViews'
-import type { TraceView } from './TraceViews'
+import type { TraceTimelineScale, TraceView } from './TraceViews'
 import {
   choices,
   delayedRead,
   directions,
   historyEffects,
-  traceEffects,
+  traceTransactions,
 } from './store'
 import type {
   Direction,
   Inventory,
   InventoryRow,
-  TraceEffect,
+  TraceTransaction,
   Transaction,
 } from './store'
 
-function RecordFields(props: {
-  title: string
-  fields: readonly (readonly [string, string | number | undefined])[]
-}) {
+function InventoryDetails(props: { row: InventoryRow }) {
+  const {
+    id,
+    item,
+    itemName,
+    revision,
+    unit,
+    unitName,
+    facility,
+    facilityName,
+    location,
+    locationName,
+    quantity,
+    status,
+    statusCode,
+    available,
+    type,
+    typeCode,
+    itemId,
+    revisionId,
+    facilityId,
+    locationId,
+    unitId,
+    statusId,
+    typeId,
+    rowVersion,
+    cursor,
+  } = recordFields
   return (
-    <FieldGroup title={props.title} columns={3}>
-      <For each={props.fields} keyed={false}>
-        {(field) => (
-          <Field readonly>
-            <Label>{field()[0]}</Label>
-            <FieldValue
-              value={field()[1]}
-              // Quantities and other number text align at the end.
-              align={
-                /^[-+]?\d[\d,.]*$/.test(String(field()[1] ?? ''))
-                  ? 'end'
-                  : undefined
-              }
-            />
-          </Field>
-        )}
-      </For>
-    </FieldGroup>
-  )
-}
-
-function InventoryDetails(props: {
-  row: InventoryRow
-  openPosting: OpenPosting
-}) {
-  return (
-    <FormGrid>
-      {/* Record actions act on this record, above its details. */}
-      <FormActions role="group" aria-label="Record actions">
-        <PostingActions
-          recordPage
-          rows={[props.row]}
-          openPosting={props.openPosting}
-        />
-      </FormActions>
+    <FormGrid spacing="sections">
       <RecordFields
         title="Identity"
-        fields={[
-          ['Inventory number', props.row.id],
-          ['Item number', props.row.item],
-          ['Item name', props.row.itemName],
-          ['Revision', props.row.revision],
-          ['Unit', props.row.unit],
-          ['Unit name', props.row.unitName],
-        ]}
+        fields={fieldValues(props.row, [
+          id,
+          item,
+          itemName,
+          revision,
+          unit,
+          unitName,
+        ])}
       />
       <RecordFields
         title="Location"
-        fields={[
-          ['Facility', props.row.facility],
-          ['Facility name', props.row.facilityName],
-          ['Location', props.row.location],
-          ['Location name', props.row.locationName],
-        ]}
+        fields={fieldValues(props.row, [
+          facility,
+          facilityName,
+          location,
+          locationName,
+        ])}
       />
       <RecordFields
         title="State"
-        fields={[
-          ['Quantity', props.row.quantity],
-          ['Status', props.row.status],
-          ['Status code', props.row.statusCode],
-          ['Available', props.row.available ? 'Yes' : 'No'],
-          ['Type', props.row.type],
-          ['Type code', props.row.typeCode],
-        ]}
+        fields={fieldValues(props.row, [
+          quantity,
+          status,
+          statusCode,
+          available,
+          type,
+          typeCode,
+        ])}
       />
       <RecordFields
         title="Record"
-        fields={[
-          ['Item ID', props.row.itemId],
-          ['Revision ID', props.row.revisionId],
-          ['Facility ID', props.row.facilityId],
-          ['Location ID', props.row.locationId],
-          ['Unit ID', props.row.unitId],
-          ['Status ID', props.row.statusId],
-          ['Type ID', props.row.typeId],
-          ['Row version', props.row.rowVersion],
-          ['Cursor', props.row.cursor],
-        ]}
+        fields={fieldValues(props.row, [
+          itemId,
+          revisionId,
+          facilityId,
+          locationId,
+          unitId,
+          statusId,
+          typeId,
+          rowVersion,
+          cursor,
+        ])}
       />
     </FormGrid>
   )
@@ -123,31 +121,27 @@ const traceViews = [
   { value: 'graph', label: 'Graph' },
   { value: 'table', label: 'Flat table' },
 ] as const
-const emptyTrace = 'No related inventory effects found.'
-
-function plural(count: number, word: string) {
-  return `${count} ${word}${count === 1 ? '' : 's'}`
-}
+const emptyTrace = 'No trace transactions found.'
 
 function traceSummary(
   id: string,
   request: TraceRequest,
-  effects: readonly TraceEffect[],
+  transactions: readonly TraceTransaction[],
+  limited: boolean,
 ) {
-  const steps = plural(request.depth, 'step')
+  if (limited) return `Trace stopped at the ${request.depth}-step limit.`
   if (request.direction === 'Between records') {
-    if (!effects.length)
-      return `${id} and ${request.other} are not linked within ${steps}.`
-    const distance = Math.max(...effects.map(({ depth }) => depth))
-    return `${id} links to ${request.other} in ${plural(distance, 'step')}.`
+    if (!transactions.length)
+      return `${id} and ${request.other} are not linked.`
+    return undefined
   }
-  const related = new Set(
-    effects.flatMap(({ inventory }) => (inventory === id ? [] : [inventory])),
-  ).size
-  const direction = request.direction.toLowerCase()
-  return related
-    ? `Found ${plural(related, 'related record')} ${direction} within ${steps}.`
-    : `No related records ${direction} within ${steps}. Showing ${id} only.`
+  if (
+    !transactions.some(({ effects }) =>
+      effects.some(({ inventory }) => inventory !== id),
+    )
+  )
+    return 'No additional records found.'
+  return undefined
 }
 
 function Trace(props: {
@@ -155,15 +149,16 @@ function Trace(props: {
   row: InventoryRow
   navigate: Navigate
 }) {
-  const [direction, setDirection] = createSignal<Direction>('Backward')
+  const [direction, setDirection] = createSignal<Direction>('All')
   const [other, setOther] = createSignal('')
   const [depth, setDepth] = createSignal<number | undefined>(12)
   const [invalid, setInvalid] = createSignal<string>()
   const [view, setView] = createSignal<TraceView | 'table'>('table')
-  let restoreViewFocus = false
+  const [timelineScale, setTimelineScale] =
+    createSignal<TraceTimelineScale>('sequential')
   const formId = createUniqueId()
   const [request, setRequest] = createSignal<TraceRequest>({
-    direction: 'Backward',
+    direction: 'All',
     other: '',
     depth: 12,
   })
@@ -176,20 +171,19 @@ function Trace(props: {
       return {
         error: 'The other inventory number was not found.',
       }
-    const transactions = props.store.transactions()
-    const effects = traceEffects(
-      transactions,
+    const { transactions, limited } = traceTransactions(
+      props.store.transactions(),
       props.row.id,
       criteria.direction,
       criteria.other,
       criteria.depth,
     )
     return {
-      trace: { effects, transactions, direction: criteria.direction },
-      summary: traceSummary(props.row.id, criteria, effects),
+      transactions,
+      summary: traceSummary(props.row.id, criteria, transactions, limited),
     }
   })
-  // The criteria live in the deferred controls pane, so the toolbar button
+  // The criteria live in the deferred controls pane, so the action button
   // reads the signals instead of relying on the form element.
   const trace = () => {
     if (result.pending()) return
@@ -210,53 +204,58 @@ function Trace(props: {
     }
   }
 
+  const ViewControls = createTraceToolbar({
+    direction: () => request().direction,
+    onDirection(next) {
+      setDirection(next)
+      setInvalid(undefined)
+      setRequest((previous) => ({ ...previous, direction: next }))
+    },
+    views: traceViews,
+    view,
+    onView: setView,
+  })
+
   function TraceToolbar() {
-    let group: HTMLDivElement | undefined
-    onSettled(() => {
-      // The table and visual results use separate workspace instances.
-      if (!restoreViewFocus || !group?.isConnected) return
-      restoreViewFocus = false
-      group.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
-    })
     return (
       <>
-        {/* Pending runs are ignored, so the button keeps focus. */}
-        <Button
-          type="submit"
-          form={formId}
-          onClick={(event) => {
-            event.preventDefault()
-            trace()
-          }}
-        >
-          Trace inventory
-        </Button>
-        <ToggleGroup
-          aria-label="Trace view"
-          items={traceViews}
-          value={view()}
-          allowEmpty={false}
-          ref={(element) => {
-            group = element
-          }}
-          onValueChange={(value) => {
-            const next = traceViews.find((item) => item.value === value)?.value
-            if (!next) return
-            restoreViewFocus = (next === 'table') !== (view() === 'table')
-            setView(next)
-          }}
-        />
-        <span class="inventory-trace-status" role="status">
-          {invalid() ??
-            (result.pending() ? 'Tracing inventory…' : result.value()?.summary)}
-        </span>
+        <ViewControls />
+        <Show when={view() === 'timeline'}>
+          <ToggleGroup
+            aria-label="Timeline scale"
+            items={[
+              { value: 'sequential', label: 'Sequential' },
+              { value: 'actual', label: 'Actual' },
+            ]}
+            value={timelineScale()}
+            allowEmpty={false}
+            onValueChange={(value) => {
+              if (value === 'sequential' || value === 'actual')
+                setTimelineScale(value)
+            }}
+          />
+        </Show>
       </>
+    )
+  }
+
+  function TraceStatus() {
+    const message = () =>
+      invalid() ??
+      (result.pending() ? 'Tracing inventory…' : result.value()?.summary)
+    return (
+      <Show when={message()}>
+        <p role="status" class="table-results-empty">
+          {message()}
+        </p>
+      </Show>
     )
   }
 
   function TraceCriteria() {
     return (
-      <form
+      <FormGrid
+        as="form"
         id={formId}
         aria-label="Trace inventory"
         onSubmit={(event) => {
@@ -264,35 +263,36 @@ function Trace(props: {
           trace()
         }}
       >
-        <FormGrid columns={1}>
-          <SelectField
-            label="Direction"
-            value={direction()}
-            choices={choices(directions)}
-            onValueChange={(value) => {
-              const choice = directions.find((entry) => entry === value)
-              if (choice) setDirection(choice)
-            }}
-          />
-          <Show when={direction() === 'Between records'}>
-            <Field>
-              <Label>Other inventory number</Label>
-              <Input required value={other()} onValueChange={setOther} />
-            </Field>
-          </Show>
+        <SelectField
+          label="Direction"
+          value={direction()}
+          choices={choices(directions)}
+          onValueChange={(value) => {
+            const choice = directions.find((entry) => entry === value)
+            if (choice) setDirection(choice)
+          }}
+        />
+        <Show when={direction() === 'Between records'}>
           <Field>
-            <Label>Depth</Label>
-            <NumberInput
-              required
-              min={0}
-              max={32}
-              step={1}
-              value={depth()}
-              onValueChange={setDepth}
-            />
+            <Label>Other inventory number</Label>
+            <Input required value={other()} onValueChange={setOther} />
           </Field>
-        </FormGrid>
-      </form>
+        </Show>
+        <Field>
+          <Label>Depth</Label>
+          <NumberInput
+            required
+            min={0}
+            max={32}
+            step={1}
+            value={depth()}
+            onValueChange={setDepth}
+          />
+        </Field>
+        <Button type="submit" tone="primary" variant="filled">
+          Trace inventory
+        </Button>
+      </FormGrid>
     )
   }
 
@@ -301,24 +301,24 @@ function Trace(props: {
     return current === 'table' ? undefined : current
   }
   const visualResult = () => {
-    const trace = result.value()?.trace
-    return !result.pending() && trace?.effects.length ? trace : undefined
+    const transactions = result.value()?.transactions
+    return !result.pending() && transactions?.length ? transactions : undefined
   }
 
   return (
     <Show
       when={visualView()}
       fallback={
-        <EffectTable
-          view="Trace"
-          effects={
-            result.pending() ? [] : (result.value()?.trace?.effects ?? [])
+        <TraceTable
+          transactions={
+            result.pending() ? [] : (result.value()?.transactions ?? [])
           }
           pending={result.pending()}
           empty={emptyTrace}
           error={result.value()?.error}
           navigate={props.navigate}
           toolbar={<TraceToolbar />}
+          resultsStatus={<TraceStatus />}
           extraFilters={<TraceCriteria />}
         />
       }
@@ -326,10 +326,10 @@ function Trace(props: {
       {(mode) => (
         <ControlsPane
           class="table-component"
-          label="Related inventory effects"
-          resultsHeader="Related inventory effects"
-          toolbarLayout="wrap"
-          fill
+          label="Trace transactions"
+          resultsHeader="Trace transactions"
+          toolbarLayout="nowrap"
+          fill={mode() === 'graph'}
           deferControls
           controlsHeader={<TraceToolbar />}
           controls={
@@ -338,6 +338,7 @@ function Trace(props: {
             </div>
           }
         >
+          <TraceStatus />
           <Show
             when={visualResult()}
             fallback={
@@ -358,10 +359,9 @@ function Trace(props: {
             {(entry) => (
               <TraceViews
                 view={mode()}
-                root={props.row.id}
-                direction={entry().direction}
-                effects={entry().effects}
-                transactions={entry().transactions}
+                transactions={entry()}
+                sourceTransactions={props.store.transactions()}
+                timelineScale={timelineScale()}
                 navigate={props.navigate}
               />
             )}
@@ -382,14 +382,23 @@ export function InventoryRecord(props: {
     historyEffects(props.store.transactions(), props.row.id),
   )
   return (
-    <Tabs class="blocks-tabs" defaultValue="history" panelMount="active">
-      <Tabs.List aria-label="Inventory record sections">
+    <Tabs fill data-form-panels="" defaultValue="details" panelMount="active">
+      <Tabs.List
+        aria-label="Inventory record sections"
+        end={
+          <PostingActions
+            recordPage
+            rows={[props.row]}
+            openPosting={props.openPosting}
+          />
+        }
+      >
         <Tabs.Trigger value="details">Details</Tabs.Trigger>
         <Tabs.Trigger value="history">History</Tabs.Trigger>
         <Tabs.Trigger value="trace">Trace</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="details">
-        <InventoryDetails row={props.row} openPosting={props.openPosting} />
+        <InventoryDetails row={props.row} />
       </Tabs.Content>
       <Tabs.Content value="history" padding="none">
         <EffectTable
@@ -410,53 +419,59 @@ export function TransactionRecord(props: {
   transaction: Transaction
   navigate: Navigate
 }) {
+  const {
+    action,
+    actionCode,
+    reason,
+    reasonCode,
+    memo,
+    businessTime,
+    recordedTime,
+    user,
+    userId,
+    transactionId,
+    actionId,
+    reasonId,
+  } = ledgerFields
+  const row = () => ({
+    ...props.transaction,
+    count: props.transaction.effects.length,
+  })
   return (
-    <Tabs class="blocks-tabs" defaultValue="effects" panelMount="active">
+    <Tabs fill data-form-panels="" defaultValue="details" panelMount="active">
       <Tabs.List aria-label="Transaction sections">
         <Tabs.Trigger value="details">Details</Tabs.Trigger>
         <Tabs.Trigger value="effects">Effects</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="details">
-        <FormGrid>
+        <FormGrid spacing="sections">
           <RecordFields
             title="Transaction"
-            fields={[
-              ['Transaction number', props.transaction.id],
-              ['Action', props.transaction.action],
-              ['Action code', props.transaction.actionCode],
-              ['Reason', props.transaction.reason],
-              ['Reason code', props.transaction.reasonCode],
-              ['Memo', props.transaction.memo],
-            ]}
+            fields={fieldValues(row(), [
+              registerFields.id,
+              action,
+              actionCode,
+              reason,
+              reasonCode,
+              memo,
+            ])}
           />
           <RecordFields
             title="Time"
-            fields={[
-              ['Business time', formatDate(props.transaction.businessTime)],
-              ['Recorded time', formatDate(props.transaction.recordedTime)],
-            ]}
+            fields={fieldValues(row(), [businessTime, recordedTime])}
           />
           <RecordFields
             title="User"
-            fields={[
-              ['User', props.transaction.user],
-              ['User ID', props.transaction.userId],
-            ]}
+            fields={fieldValues(row(), [user, userId])}
           />
           <RecordFields
             title="Record"
-            fields={[
-              ['Transaction ID', props.transaction.transactionId],
-              ['Action ID', props.transaction.actionId],
-              ['Reason ID', props.transaction.reasonId],
-              ['Effects', props.transaction.effects.length],
-              [
-                'Inventory links',
-                props.transaction.links
-                  .map(({ from, to }) => `${from} → ${to}`)
-                  .join(', '),
-              ],
-            ]}
+            fields={fieldValues(row(), [
+              transactionId,
+              actionId,
+              reasonId,
+              registerFields.count,
+            ])}
           />
         </FormGrid>
       </Tabs.Content>

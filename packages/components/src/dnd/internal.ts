@@ -1,26 +1,37 @@
-import type { Accessor } from 'solid-js'
-import type {
-  DragDropManager,
-  Draggable,
-  Droppable,
-} from '../vendor/dnd-kit/dom/src/core/index'
 import type { DragDropId, DragDropItem, DragDropScope } from './types'
+import type { DraggableOptions } from './types'
+
+// The activation threshold shared by pointer handles that also support clicks.
+export const dragActivationDistance = 5
+
+export type CollisionPolicy = 'default' | 'pointer' | 'item' | 'container'
 
 export interface Registration<D> {
   item: DragDropItem<D>
-  element: HTMLElement | undefined
+  element: HTMLElement
   disabled: boolean
   accepts?: (source: DragDropItem<D>) => boolean
-  entity?: Draggable | Droppable
+  priority?: number
+  collision?: CollisionPolicy
 }
+
+export interface SourceRegistration<D> extends Registration<D> {
+  handle: HTMLElement
+  explicitHandle: boolean
+  keyboard: boolean
+  spaceOnly?: boolean
+  activation?: DraggableOptions<D>['activation']
+}
+
 export interface DragDropInternal<D> {
-  manager: Accessor<DragDropManager | undefined>
-  sources: Map<DragDropId, Registration<D>>
+  sources: Map<DragDropId, SourceRegistration<D>>
   targets: Map<DragDropId, Registration<D>>
   alive(): boolean
-  disabled(): boolean
+  ready(): boolean
   validate(source: DragDropId, target?: DragDropId): boolean
   invalidate(): void
+  startPointer(source: SourceRegistration<D>, event: PointerEvent): void
+  startKeyboard(source: SourceRegistration<D>, event: KeyboardEvent): void
 }
 const internals = new WeakMap<object, unknown>()
 export function setDragDropInternal<D>(

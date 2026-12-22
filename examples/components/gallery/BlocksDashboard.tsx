@@ -24,8 +24,9 @@ import {
   scaleBand,
   scaleLinear,
   scaleUtc,
-  tooltip,
-  tooltipPortal,
+  createSeriesVisibility,
+  recordTooltip,
+  seriesLegendItems,
 } from '@wfe/components/chart'
 import {
   blockCellText,
@@ -60,20 +61,7 @@ const applicationChoices = choicesFor([
   'All applications',
   ...applications.map(({ name }) => name),
 ])
-const seriesColors = [
-  'var(--ui-primary)',
-  'var(--ui-accent)',
-  'var(--ui-chart-series-2, var(--ui-text))',
-]
-const lineStyles = ['solid', 'dashed', 'dotted'] as const
-const dashPatterns = [undefined, '5 3', '2 3']
-const chartTooltip = { use: tooltip, portal: tooltipPortal }
-const shortDate = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact' })
+const applicationDomain = applications.map(({ name }) => name)
 const percent = new Intl.NumberFormat('en-US', {
   style: 'percent',
   maximumFractionDigits: 2,
@@ -115,7 +103,11 @@ export function DashboardContent(props: {
   }
   const [range, setRange] = createSignal<CalendarRange | undefined>(fullRange)
   const [revision, setRevision] = createSignal(0)
-  const [hidden, setHidden] = createSignal<string[]>([])
+  const visibility = createSeriesVisibility<string>(applicationDomain)
+  function resetVisibility() {
+    for (const name of applicationDomain) visibility.setVisible(name, true)
+    visibility.setHighlighted(null)
+  }
   const [review, setReview] = createSignal<AttentionItem>()
   let reviewTrigger: HTMLButtonElement | undefined
   let resolveButton: HTMLButtonElement | undefined
@@ -157,20 +149,12 @@ export function DashboardContent(props: {
   )
   const hasUsage = createMemo(() => usage().length > 0)
   const series = createMemo(() =>
-    applications.flatMap(({ name }, index) =>
-      application() === 'All applications' || application() === name
-        ? [
-            {
-              id: name,
-              label: name,
-              color: seriesColors[index]!,
-              lineStyle: lineStyles[index]!,
-              dash: dashPatterns[index],
-              visible: !hidden().includes(name),
-            },
-          ]
-        : [],
-    ),
+    seriesLegendItems(applicationDomain, 'line')
+      .filter(
+        (item) =>
+          application() === 'All applications' || application() === item.id,
+      )
+      .map((item) => ({ ...item, visible: visibility.isVisible(item.id) })),
   )
   const dailyRequests = createMemo(() =>
     groupBy(refreshedUsage(), {
@@ -190,32 +174,28 @@ export function DashboardContent(props: {
               key: 'day',
               x: 'date',
               y: 'requests',
-              stroke: item.color,
-              strokeDasharray: item.dash,
-              points: true,
+              z: 'application',
             },
           ),
         ),
+      color: { domain: applicationDomain },
       scales: {
         x: {
           scale: scaleUtc,
-          axis: {
-            ticks: { count: 4, format: (date: Date) => shortDate.format(date) },
-            tickLabels: { thin: true },
-          },
+          axis: { ticks: { count: 4 }, tickLabels: { thin: true } },
         },
-        y: {
-          scale: scaleLinear,
-          axis: {
-            ticks: {
-              count: 4,
-              format: (value: number) => compact.format(value),
-            },
-          },
-          grid: true,
-        },
+        y: { scale: scaleLinear },
       },
-      tooltip: chartTooltip,
+      tooltip: recordTooltip(
+        (row: ReturnType<typeof dailyRequests>[number]) => row.date,
+        [
+          {
+            label: (row) => row.application,
+            value: (row) => row.requests,
+            unit: 'requests',
+          },
+        ],
+      ),
     }),
   )
   const totalsByTenant = createMemo(() =>
@@ -232,23 +212,16 @@ export function DashboardContent(props: {
           key: 'tenant',
           x: 'tenant',
           y: 'requests',
-          fill: 'var(--ui-primary)',
         }),
       ],
       scales: {
-        x: { scale: () => scaleBand().padding(0.22) },
-        y: {
-          scale: scaleLinear,
-          axis: {
-            ticks: {
-              count: 4,
-              format: (value: number) => compact.format(value),
-            },
-          },
-          grid: true,
-        },
+        x: { scale: scaleBand },
+        y: { scale: scaleLinear },
       },
-      tooltip: chartTooltip,
+      tooltip: recordTooltip(
+        (row: ReturnType<typeof totalsByTenant>[number]) => row.tenant,
+        [{ label: 'Requests', value: (row) => row.requests }],
+      ),
     }),
   )
 
@@ -270,7 +243,7 @@ export function DashboardContent(props: {
     setTenant(undefined)
     setApplication('All applications')
     setRange(fullRange)
-    setHidden([])
+    resetVisibility()
   }
 
   const filtersActive = () =>
@@ -302,7 +275,7 @@ export function DashboardContent(props: {
           value={application()}
           onValueChange={(value) => {
             setApplication(value)
-            setHidden([])
+            resetVisibility()
           }}
         />
         <BlockDateRange
@@ -409,6 +382,7 @@ export function DashboardContent(props: {
             <Chart
               definition={trend()}
               ariaLabel="Daily requests per application"
+              highlightSeries={visibility.highlighted()}
               height={220}
               initialWidth={280}
             />
@@ -416,11 +390,8 @@ export function DashboardContent(props: {
           <ChartLegend
             label="Request series"
             items={series()}
-            onVisibilityChange={(id, visible) =>
-              setHidden((items) =>
-                visible ? items.filter((item) => item !== id) : [...items, id],
-              )
-            }
+            onVisibilityChange={visibility.setVisible}
+            onHighlightChange={visibility.setHighlighted}
           />
         </DashboardPanel>
         <DashboardPanel title="Usage by tenant" titleAs="h3">

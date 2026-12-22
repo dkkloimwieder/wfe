@@ -1,18 +1,58 @@
 :where(.ui-tabs) {
   min-width: 0;
 }
+:where(
+  .ui-tabs[data-fill],
+  .ui-tabs[data-fill] > .ui-tabs-content:not([hidden])
+) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+}
 :where(.ui-tabs-list) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ui-gap, 8px);
-  padding: 4px;
+  /* No space above the tabs: the panel padding is the top edge.
+     Below the divider a label shows its half-leading above the capitals,
+     so the space above the divider adds the same amount to look equal. */
+  padding-block: 0 var(--ui-section-gap);
+  padding-inline: 0;
+  flex: none;
   border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+}
+/* With end actions, the row owns the divider and the list fills the start. */
+:where(.ui-tabs-header) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-gap, 8px);
+  /* No space above the tabs: the panel padding is the top edge.
+     Below the divider a label shows its half-leading above the capitals,
+     so the space above the divider adds the same amount to look equal. */
+  padding-block: 0 var(--ui-section-gap);
+  flex: none;
+  border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+}
+:where(.ui-tabs-header > .ui-tabs-list) {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-block: 0;
+  border-bottom: 0;
+}
+:where(.ui-tabs-end) {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap, 8px);
+  margin-inline-start: auto;
 }
 :where(.ui-tabs-list[data-orientation='vertical']) {
   flex-direction: column;
   align-items: stretch;
 }
 :where(.ui-tabs-trigger) {
+  min-inline-size: var(--ui-button-min-width);
   --_ui-action-selected-surface: var(--ui-tab-selected-surface);
   --_ui-action-selected-text: var(--ui-tab-selected-text);
   --_ui-action-selected-image: var(--ui-tab-selected-image);
@@ -27,6 +67,9 @@
     var(--ui-layout-inset, var(--ui-cell-padding-x, 8px)),
     var(--_ui-scroll-decoration-clearance, 0px)
   );
+}
+.ui-tabs[data-fill] > :where(.ui-tabs-content:not([data-padding='none'])) {
+  padding-block-start: var(--ui-section-gap);
 }
 :where(.ui-tabs-content[hidden]) {
   display: none;

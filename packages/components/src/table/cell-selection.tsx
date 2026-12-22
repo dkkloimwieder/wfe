@@ -13,8 +13,18 @@ import {
   type TableSelection,
 } from './createTableSelection'
 import type { TableMessages } from './messages'
+import { createInlineEdit } from '../createInlineEdit'
+import type { TableSelectionCell } from './createTableSelection'
+import type { TableRangeEdits } from './createRangeEdits'
 
 export { createTableSelection } from './createTableSelection'
+export { createRangeEdits } from './createRangeEdits'
+export type {
+  TableCellEdit,
+  TableRangeEditRequest,
+  TableRangeEdits,
+  TableRangeEditsOptions,
+} from './createRangeEdits'
 export type {
   TableSelection,
   TableSelectionOptions,
@@ -30,6 +40,7 @@ export function cellSelection<
   configuration: {
     messages?: Partial<TableMessages>
     selection?: TableSelection | boolean
+    rangeEdits?: TableRangeEdits
     rows?: () => readonly string[]
     controls?: boolean
   } = {},
@@ -53,6 +64,7 @@ export function createCellSelection<C extends DisplayColumn>(
   configuration: {
     messages?: Partial<TableMessages>
     selection?: TableSelection | boolean
+    rangeEdits?: TableRangeEdits
     rows?: () => readonly string[]
   },
 ) {
@@ -63,19 +75,32 @@ export function createCellSelection<C extends DisplayColumn>(
   const selection = createTableViewSelection(
     table,
     configuration.rows ?? table.getRowIds,
-    () => configuration.selection,
+    () => configuration.rangeEdits?.selection ?? configuration.selection,
   )
   const [element, setElement] = createSignal<HTMLTableElement>()
+  const inlineEdit = untrack(() => configuration.rangeEdits)
+    ? createInlineEdit<TableSelectionCell>({
+        startOnSpace: true,
+        getText: (cell) => configuration.rangeEdits!.selection.getText(cell),
+        canEdit: (cell) => configuration.rangeEdits?.canEdit(cell) === true,
+        onSave: (cell, text) => configuration.rangeEdits?.edit(cell, text),
+        restoreFocus: () => element()?.focus({ preventScroll: true }),
+      })
+    : undefined
   let binding: ReturnType<typeof tableSelectionEvents> | undefined
   createEffect(
     () => {
       const node = element()
-      return node ? { node, selection: selection() } : undefined
+      return node
+        ? { node, selection: selection(), rangeEdits: configuration.rangeEdits }
+        : undefined
     },
     (state) => {
       if (!state?.selection) return
       const { node, selection } = state
-      binding = untrack(() => tableSelectionEvents(node, selection))
+      binding = untrack(() =>
+        tableSelectionEvents(node, selection, state.rangeEdits, inlineEdit),
+      )
       return () => {
         binding?.dispose()
         binding = undefined
@@ -88,6 +113,7 @@ export function createCellSelection<C extends DisplayColumn>(
   )
   return {
     selection,
+    inlineEdit,
     element,
     elementRef: setElement,
     display: {
@@ -95,7 +121,10 @@ export function createCellSelection<C extends DisplayColumn>(
         return selection() ? 0 : -1
       },
       get description() {
-        return selection() ? messages.selectionKeyboardHelp : undefined
+        if (!selection()) return
+        return configuration.rangeEdits
+          ? `${messages.selectionKeyboardHelp} ${messages.rangeEditHelp}`
+          : messages.selectionKeyboardHelp
       },
     },
     beforeTable: () => (

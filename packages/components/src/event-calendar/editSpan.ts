@@ -5,6 +5,7 @@ import {
   toZoned,
 } from '@internationalized/date'
 import { dateValue, isSupportedDateYear, parseDate } from '../utils/date'
+import { editSpanEndpoints } from '../createSpanEdit'
 import { civilDate } from './month'
 import { usesAllDayStrip } from './time'
 import type { TimeSlot } from './time'
@@ -156,9 +157,7 @@ export function proposeCalendarSpan(
       return { allDay: true, start, end }
     return
   }
-  let start = +event.start
-  let end = +event.end
-  const duration = end - start
+  let target: number
   const stripDate = !destination.slot && isTimedStrip(event, view)
   if (view === 'month' || stripDate) {
     if (destination.slot) return
@@ -167,22 +166,23 @@ export function proposeCalendarSpan(
     const endpoint = kind === 'resize-end' ? event.end : event.start
     const moved = moveLocalStart(endpoint, delta, zone)
     if (moved === undefined) return
-    if (kind === 'resize-end') end = moved
-    else {
-      start = moved
-      if (kind === 'move') end = start + duration
-    }
+    target = moved
   } else {
     const slot = destination.slot
     if (!slot) return
-    if (kind === 'resize-start') start = slot.start
-    else if (kind === 'resize-end') end = slot.end
+    if (kind === 'resize-start') target = slot.start
+    else if (kind === 'resize-end') target = slot.end
     else {
       if (!anchor.slot || startSlot === undefined) return
-      start = slot.start - (anchor.slot.start - startSlot)
-      end = start + duration
+      target = slot.start - (anchor.slot.start - startSlot)
     }
   }
+  const { start, end } = editSpanEndpoints(
+    +event.start,
+    +event.end,
+    kind,
+    target - (kind === 'resize-end' ? +event.end : +event.start),
+  )
   const first = new Date(start)
   const last = new Date(end)
   if (

@@ -207,6 +207,7 @@ export function DatePicker(props: DatePickerProps) {
             }}
           />
           <Button
+            kind="icon"
             data-slot="date-picker-clear-button"
             type="button"
             class="ui-input-clear"
@@ -222,6 +223,7 @@ export function DatePicker(props: DatePickerProps) {
             <Icon name="cross" />
           </Button>
           <Popover.Trigger
+            kind="icon"
             data-slot="date-picker-trigger"
             ref={(node) => {
               trigger = node

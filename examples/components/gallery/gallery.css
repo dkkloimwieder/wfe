@@ -16,6 +16,17 @@
   min-height: 0;
 }
 
+.page-background-controls {
+  align-items: center;
+}
+.page-background-controls .ui-field {
+  inline-size: calc(var(--ui-field-min-width) / 2);
+}
+.page-background-entry[data-dialog-style] > .ui-entry-panel-surface {
+  --ui-panel-surface: var(--ui-popup-surface);
+  --ui-panel-shadow: var(--ui-popup-shadow);
+}
+
 .gallery-icons {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
@@ -34,6 +45,7 @@
   display: grid;
   gap: var(--ui-layout-inset);
   min-width: 0;
+  background: transparent;
 }
 .geometry-stage {
   padding: 48px;
@@ -44,8 +56,8 @@
   max-width: 100%;
   margin-inline: auto;
 }
-.geometry-preview .geometry-sample::before,
-.ui-theme.geometry-preview[data-ui-theme-owner]
+.geometry-preview[data-ui-decoration] .geometry-sample::before,
+.ui-theme.geometry-preview[data-ui-decoration]
   .ui-button.geometry-fixed-sample::before {
   opacity: 1;
 }
@@ -64,7 +76,9 @@
   max-width: 100%;
   min-width: 0;
 }
-.geometry-preview .geometry-wide-controls [data-ui-control-surface]::before {
+.geometry-preview[data-ui-decoration]
+  .geometry-wide-controls
+  [data-ui-control-surface]::before {
   opacity: 1;
 }
 
@@ -105,10 +119,12 @@
 }
 
 .event-calendar-example {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
   block-size: 100%;
   min-block-size: 0;
+}
+.event-calendar-example:not(.ui-stack) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .event-calendar-example-controls {
   display: flex;
@@ -123,4 +139,82 @@
 }
 .event-calendar-example-stage[data-compact] {
   inline-size: min(100%, 390px);
+}
+.event-calendar-example-summary {
+  display: contents;
+}
+.schedule-example-panel {
+  display: contents;
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :scope :is(.gantt-example, .event-calendar-example) {
+    overflow: visible;
+  }
+
+  /* Form controls share the grid's page panel. The status and help sit on the canvas. */
+  :scope .schedule-example-panel.ui-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  :scope .schedule-example-panel > header {
+    padding: var(--ui-layout-inset);
+    background: var(--ui-table-head-surface);
+    border-block-end: var(--ui-panel-border);
+  }
+
+  :scope .gantt-example-summary {
+    display: contents;
+  }
+
+  :scope .event-calendar-example-stage {
+    flex: 1;
+  }
+
+  :scope
+    .schedule-example-panel:has(> .event-calendar-example-stage[data-compact]) {
+    inline-size: min(100%, 390px);
+  }
+
+  :scope .event-calendar-example-stage[data-compact] {
+    inline-size: 100%;
+  }
+
+  :scope .event-calendar-example-controls > p {
+    margin: 0;
+  }
+
+  :scope .event-calendar-example-stage > .gallery-example-fill {
+    block-size: 100%;
+  }
+
+  :scope .event-calendar-example-summary {
+    display: grid;
+    gap: var(--ui-gap);
+  }
+
+  :scope .event-calendar-example-summary > p {
+    margin: 0;
+  }
+}
+
+.example-context-record {
+  padding: 1rem;
+  border: var(--_ui-flat-control-border-width, var(--ui-border-width)) solid
+    var(--ui-border);
+}
+@scope ([data-ui-tokens]:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  .example-context-record {
+    padding: 0;
+    border: 0;
+  }
+}
+
+.gallery-stage:focus-visible {
+  outline: none;
 }

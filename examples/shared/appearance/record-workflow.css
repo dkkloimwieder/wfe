@@ -1,29 +1,34 @@
 .record-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--ui-layout-inset, 1rem);
+  gap: var(--ui-section-gap);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-.record-header,
-.record-section-heading {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-gap, 0.5rem);
-}
-
 .record-header {
-  align-items: start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--ui-gap);
 }
 
-.record-header > div {
+.record-header > .record-number {
+  grid-column: 1 / -1;
+}
+
+.record-header > :nth-child(2) {
+  grid-column: 1;
   min-inline-size: 0;
 }
 
+.record-header > :nth-child(n + 3) {
+  grid-column: 2;
+  grid-row: 2;
+}
+
 .record-header h2,
-.record-section-heading :is(h3, h4) {
+.record-editable .example-actions h2 {
   margin: 0;
 }
 
@@ -36,15 +41,6 @@
   cursor: pointer;
 }
 
-.record-properties .ui-summary-list {
-  gap: 0;
-}
-
-.record-properties .ui-summary-list > div {
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-}
-
 .record-properties .ui-datetime-picker {
   display: block;
 }
@@ -53,8 +49,9 @@
     .record-value-trigger,
     .record-properties .ui-datetime-picker > *
   ) {
-  display: inline-block;
-  align-content: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: start;
   vertical-align: top;
   box-sizing: border-box;
   block-size: var(--ui-control-height, 32px);
@@ -64,28 +61,10 @@
   font-size: var(--ui-small-font-size, 12px);
   line-height: 1.5;
   white-space: nowrap;
-  /* The clip margin keeps the whole decoration ring of the trigger. */
-  overflow: clip;
-  overflow-clip-margin: 8px;
-  text-overflow: ellipsis;
-}
-
-/* A badge value centers in the trigger, as in a plain table cell. */
-.ui-button[data-ui-text='value'][data-variant='ghost'].record-value-trigger:has(
-    > .ui-badge
-  ) {
-  display: inline-flex;
-  align-items: center;
 }
 
 .record-issue {
-  --record-gap: var(--ui-layout-inset, 1rem);
   container: record-issue / inline-size;
-  gap: var(--record-gap);
-}
-
-.tracker-sheet .record-issue {
-  --record-gap: var(--ui-region-gap, var(--ui-gap, 8px));
 }
 
 .record-issue-regions,
@@ -93,28 +72,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--record-gap);
-}
-
-.record-issue .record-properties .ui-summary-list {
-  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
-  gap: var(--record-gap);
-}
-
-.record-issue .record-properties .ui-summary-list > div {
-  align-content: start;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-}
-
-.record-issue .record-properties dt {
-  color: var(--ui-muted-text);
-  font-size: var(--ui-small-font-size, 0.875em);
+  gap: var(--ui-section-gap);
 }
 
 @container record-issue (inline-size >= 42rem) {
   .record-issue-regions {
-    grid-template-columns: minmax(0, 1fr) 15rem;
+    grid-template-columns: minmax(0, 2fr) minmax(var(--ui-field-min-width), 1fr);
   }
 
   .record-issue-regions > .record-properties {
@@ -123,10 +86,6 @@
 
   .record-issue-regions > .record-body {
     grid-area: 1 / 1;
-  }
-
-  .record-issue .record-properties .ui-summary-list {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -182,14 +141,11 @@
   white-space: nowrap;
 }
 
-.record-row-link > :is(.ui-button, span) {
-  display: block;
+.record-row-link > .ui-button {
+  max-inline-size: 100%;
   block-size: auto;
+  justify-content: start;
   text-align: start;
-  /* The clip margin keeps the whole decoration ring of the link. */
-  overflow: clip;
-  overflow-clip-margin: 8px;
-  text-overflow: ellipsis;
 }
 
 .record-row:not(:has(> .record-row-status, > .record-row-assignee))
@@ -221,7 +177,25 @@
   justify-self: end;
 }
 
-.record-row-actions > .ui-button {
-  inline-size: var(--ui-control-height, 32px);
-  block-size: var(--ui-control-height, 32px);
+@scope ([data-ui-tokens]) to ([data-ui-tokens]) {
+  .record-layout[data-form-panels] > .record-header {
+    border: 0;
+    border-block-end: var(--ui-panel-border);
+    box-shadow: none;
+    padding: 0 0 var(--ui-gap);
+  }
+
+  .record-header h2 {
+    text-transform: none;
+  }
+
+  .record-layout[data-form-panels],
+  .record-issue-regions,
+  .record-body {
+    gap: calc(var(--ui-layout-inset) + var(--ui-gap));
+  }
+
+  .tracker-sheet .record-layout[data-form-panels] > .record-header {
+    padding-inline-end: calc(var(--ui-control-height) + var(--ui-gap));
+  }
 }

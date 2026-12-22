@@ -156,6 +156,7 @@ export function BlocksUserNotifications(
     >
       <BlockTable
         title="Notifications inbox"
+        titleVisible={false}
         table={table}
         views={viewOptions}
         filterMode="live"
@@ -197,6 +198,7 @@ export function BlocksUserNotifications(
               fallback={
                 <Button
                   variant="ghost"
+                  data-ui-text="value"
                   data-block-row-opener=""
                   onClick={(event) => activate(event, row)}
                 >
@@ -206,6 +208,7 @@ export function BlocksUserNotifications(
             >
               <ButtonLink
                 variant="ghost"
+                data-ui-text="value"
                 href={
                   row.type === 'Support'
                     ? userPageHref('support', row.target)

@@ -150,7 +150,7 @@ export function DropIndicator(props: DropIndicatorProps) {
   )
 }
 
-export type DragHandleProps = Omit<ButtonProps, 'type'> & {
+export type DragHandleProps = Omit<ButtonProps, 'kind' | 'type'> & {
   drag: DraggableRegistration
   label: string
 }

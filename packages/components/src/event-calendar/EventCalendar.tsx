@@ -40,6 +40,7 @@ import type { EditPoint } from './editSpan'
 import { createCalendarInteraction } from './interaction'
 import type { CalendarInteraction } from './interaction'
 import { CalendarEditTools } from './EditTools'
+import { calendarSnapStep } from './time'
 import type {
   EventCalendarEdit,
   EventCalendarEvent,
@@ -76,7 +77,10 @@ const defaultMessages: Required<EventCalendarMessages> = {
   selectionHelp:
     'Press Space to start a selection. Hold Shift and use the navigation keys to extend it. Press Enter to commit or Escape to cancel.',
   editHelp:
-    'To move an event, focus it and press Space. Use the arrow keys to choose a new time. Press Space to save the request or Escape to cancel. Press Enter or F2 to open the editor. To resize a span, focus a resize handle and press Space or Enter to start or finish.',
+    'To move an event, focus it and press Space. Use the arrow keys to choose a new time. Press Space to save the request or Escape to cancel. Press F2 to open event details. To resize a span, focus a resize handle and press Space or Enter to start or finish.',
+  renameHelp:
+    'Press Enter or type to edit the title. Press Enter to save or Escape to cancel.',
+  editTitle: 'Edit event title',
   selectRange: 'Select range',
   clearSelection: 'Clear selection',
   create: 'Create event',
@@ -131,12 +135,17 @@ interface CalendarContext extends EventCalendarNavigation {
   compactTitle: Accessor<string | undefined>
   locale: Accessor<string>
   zone: Accessor<string>
+  weekdayHeader: Accessor<EventCalendarProps['weekdayHeader']>
+  showAllDay: Accessor<boolean>
   firstDay: Accessor<number>
+  snapStep: Accessor<number>
   direction: Accessor<'ltr' | 'rtl' | undefined>
   loading: Accessor<boolean | undefined>
   messages: Readonly<Required<EventCalendarMessages>>
   intervals: Accessor<ReturnType<typeof normalizeCalendarEvents>['intervals']>
   hasActivation: Accessor<boolean>
+  hasRename: Accessor<boolean>
+  rename: (event: EventCalendarEvent, label: string) => void
   editHelpId: string
   edits: Accessor<boolean>
   readOnly: Accessor<boolean>
@@ -232,6 +241,11 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
   const firstDay = () =>
     props.firstDayOfWeek ??
     (scope.localizedDefaults() ? localeWeekStart(locale()) : 1)
+  const snapStep = () => calendarSnapStep(props.snapStep)
+  const weekLength = () => {
+    const length = props.weekLength ?? 7
+    return Number.isInteger(length) && length >= 1 && length <= 7 ? length : 7
+  }
   const todayDate = createMemo(() => {
     const instant = now()
     if (!instant || !Number.isFinite(instant.getTime())) return undefined
@@ -306,7 +320,7 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
     const currentView = view()
     const start = periodKey()
     return currentView !== 'month' && start !== undefined
-      ? calendarPeriod(new Date(start), currentView, zone())
+      ? calendarPeriod(new Date(start), currentView, zone(), weekLength())
       : undefined
   })
   const coverage = createMemo(() => month()?.range ?? period()?.range, {
@@ -387,6 +401,7 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
     editRecords(),
     zone(),
     direction(),
+    snapStep(),
     selects(),
     creates(),
     edits(),
@@ -398,6 +413,7 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
           root: () => root,
           view,
           zone,
+          snapStep,
           revision,
           intervals: () => records().intervals,
           messages,
@@ -464,6 +480,9 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
     canChangeView,
     zone,
     firstDay,
+    weekdayHeader: () => props.weekdayHeader,
+    showAllDay: () => props.showAllDay !== false,
+    snapStep,
     month,
     title,
     compactTitle,
@@ -480,6 +499,13 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
     direction,
     intervals: () => records().intervals,
     hasActivation: () => props.onActivate !== undefined,
+    hasRename: () => props.onRename !== undefined,
+    rename: (event, label) =>
+      props.onRename?.({
+        id: event.id,
+        previous: event as EventCalendarEvent<TData>,
+        label,
+      }),
     editHelpId,
     edits,
     readOnly: () => props.readOnly === true,
@@ -569,8 +595,9 @@ export function EventCalendarToolbar(props: EventCalendarToolbarProps) {
             </h2>
           </div>
         </div>
+        {props.resultsHeaderAction}
       </div>
-      <div class="ui-event-calendar-actions">
+      <div class="ui-event-calendar-actions table-workspace-header-actions">
         <IconButton
           type="button"
           aria-label={
@@ -609,43 +636,43 @@ export function EventCalendarToolbar(props: EventCalendarToolbarProps) {
         >
           <Icon name="chevron-right" />
         </IconButton>
-      </div>
-      <div class="ui-event-calendar-fields">
-        <div
-          data-slot="event-calendar-go-to-date"
-          class="ui-event-calendar-jump"
-        >
-          <DatePicker
-            label={messages.goToDate}
-            locale={calendar.locale()}
-            direction={calendar.direction()}
-            startOfWeek={calendar.firstDay()}
-            messages={messages.picker}
-            value={calendar.date()}
-            required
-            disabled={!calendar.canNavigate()}
-            onValueChange={(day) => {
-              if (day) calendar.goToDate(day)
-            }}
-          />
-        </div>
-        <Show when={calendar.enabledViews().length}>
-          <div data-slot="event-calendar-view-switcher">
-            <SelectField
-              label={messages.view}
-              disabled={!calendar.canChangeView()}
-              value={calendar.view()}
-              choices={calendar
-                .enabledViews()
-                .map((view) => ({ value: view, label: messages[view] }))}
-              onValueChange={(view) =>
-                calendar.changeView(view as EventCalendarView)
-              }
+        <div class="ui-event-calendar-fields">
+          <div
+            data-slot="event-calendar-go-to-date"
+            class="ui-event-calendar-jump"
+          >
+            <DatePicker
+              label={messages.goToDate}
+              locale={calendar.locale()}
+              direction={calendar.direction()}
+              startOfWeek={calendar.firstDay()}
+              messages={messages.picker}
+              value={calendar.date()}
+              required
+              disabled={!calendar.canNavigate()}
+              onValueChange={(day) => {
+                if (day) calendar.goToDate(day)
+              }}
             />
           </div>
-        </Show>
+          <Show when={calendar.enabledViews().length}>
+            <div data-slot="event-calendar-view-switcher">
+              <SelectField
+                label={messages.view}
+                disabled={!calendar.canChangeView()}
+                value={calendar.view()}
+                choices={calendar
+                  .enabledViews()
+                  .map((view) => ({ value: view, label: messages[view] }))}
+                onValueChange={(view) =>
+                  calendar.changeView(view as EventCalendarView)
+                }
+              />
+            </div>
+          </Show>
+        </div>
+        {props.children}
       </div>
-      {props.children}
     </div>
   )
 }

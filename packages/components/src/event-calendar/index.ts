@@ -7,11 +7,13 @@ export {
 } from './EventCalendar'
 export type { EventCalendarNavigation } from './EventCalendar'
 export type {
+  EventCalendarAppearance,
   EventCalendarDate,
   EventCalendarCreate,
   EventCalendarEdit,
   EventCalendarEvent,
   EventCalendarEventInfo,
+  EventCalendarRename,
   EventCalendarInput,
   EventCalendarMessages,
   EventCalendarPartProps,

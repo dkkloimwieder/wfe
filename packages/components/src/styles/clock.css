@@ -21,8 +21,7 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--ui-muted-surface, var(--ui-surface));
-  border: var(--_ui-flat-control-border-width, var(--ui-border-width, 1px))
-    solid var(--ui-border);
+  outline: none;
   color: var(--ui-text);
   touch-action: none;
   user-select: none;
@@ -31,9 +30,6 @@
 :where([data-ui])
   .ui-time-clock-face[aria-readonly='true']:not([aria-disabled='true']) {
   cursor: default;
-}
-:where([data-ui]) .ui-time-clock-face[aria-disabled='true'] {
-  border-color: var(--ui-disabled-border, #f0f0f0);
 }
 :where([data-ui]) .ui-time-clock-number {
   position: absolute;
@@ -73,6 +69,20 @@
   block-size: 0.5em;
   background: var(--ui-primary);
 }
+:where([data-ui]) .ui-time-clock-face:focus-visible {
+  --_ui-clock-focus: var(--ui-focus-ring, var(--ui-accent));
+
+  .ui-time-clock-hand {
+    --_ui-clock-hand-half-width: calc(
+      var(--ui-border-width, 1px) + var(--ui-focus-width, 1px)
+    );
+    left: calc(50% - var(--_ui-clock-hand-half-width));
+    inline-size: calc(2 * var(--_ui-clock-hand-half-width));
+  }
+  :is(.ui-time-clock-hand, .ui-time-clock-center) {
+    background-color: var(--_ui-clock-focus);
+  }
+}
 :where([data-ui]) .ui-time-clock-unit {
   display: grid;
   gap: calc(var(--ui-gap, 8px) / 2);
@@ -91,7 +101,6 @@
 }
 @media (forced-colors: active) {
   :where([data-ui]) .ui-time-clock-face {
-    border-color: CanvasText;
     background: Canvas;
     color: CanvasText;
   }
@@ -102,6 +111,9 @@
   :where([data-ui]) .ui-time-clock-center {
     background: Highlight;
     forced-color-adjust: none;
+  }
+  :where([data-ui]) .ui-time-clock-face:focus-visible {
+    --_ui-clock-focus: Highlight;
   }
 }
 
@@ -164,4 +176,17 @@
   min-inline-size: 0;
   padding-inline: var(--ui-border-width, 1px);
   font-variant-numeric: tabular-nums;
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    .ui-time-clock-face:is(:hover, :focus-visible) {
+      background-image: var(--ui-action-hover-fill);
+      --_ui-clock-focus: var(--ui-text);
+    }
+    .ui-time-clock-selected {
+      background: var(--ui-table-row-interaction-fill);
+      border: 0;
+    }
+  }
 }

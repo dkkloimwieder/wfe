@@ -4,7 +4,8 @@ import {
   Button,
   Field,
   FieldError,
-  FieldGroup,
+  FormSection,
+  FormFieldColumns,
   FormActions,
   FormGrid,
   Input,
@@ -24,6 +25,15 @@ export const settingsSections = [
   'Security',
   'Danger zone',
 ]
+type Setting = keyof typeof tenantSettings
+const fieldColumns: Readonly<
+  Record<string, readonly [Setting] | readonly [Setting, Setting]>
+> = {
+  General: ['name', 'email'],
+  Domains: ['domain'],
+  Branding: ['workspaceName', 'helpEmail'],
+  Security: ['requireMfa', 'timeout'],
+}
 const timeouts = choicesFor(['15', '30', '60'])
 
 function invalidSetting(section: string, values: typeof tenantSettings) {
@@ -193,71 +203,87 @@ export function BlocksTenantSettings(props: {
               as="form"
               novalidate
               ref={nativeEvents<HTMLFormElement>({ submit: save })}
+              primary={{ type: 'submit', children: 'Save settings' }}
               footer={
-                <>
-                  <Button type="submit" tone="primary">
-                    Save settings
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      setEdits(undefined)
-                      setError(undefined)
-                      setMessage('')
-                    }}
-                  >
-                    Reset changes
-                  </Button>
-                </>
+                <Button
+                  onClick={() => {
+                    setEdits(undefined)
+                    setError(undefined)
+                    setMessage('')
+                  }}
+                >
+                  Reset changes
+                </Button>
               }
             >
-              <FieldGroup title={section()} columns={2}>
-                <Switch>
-                  <Match when={section() === 'General'}>
-                    {textField('name', 'Tenant name', 'Enter a tenant name.')}
-                    {textField(
-                      'email',
-                      'Contact email',
-                      'Enter a valid email address.',
-                      'email',
-                    )}
-                  </Match>
-                  <Match when={section() === 'Domains'}>
-                    {textField(
-                      'domain',
-                      'Sign-in domain',
-                      'Enter a domain, such as northwind.example.com.',
-                    )}
-                  </Match>
-                  <Match when={section() === 'Branding'}>
-                    {textField(
-                      'workspaceName',
-                      'Workspace name',
-                      'Enter a workspace name.',
-                    )}
-                    {textField(
-                      'helpEmail',
-                      'Support email',
-                      'Enter a valid email address.',
-                      'email',
-                    )}
-                  </Match>
-                  <Match when={section() === 'Security'}>
-                    <SwitchField
-                      label="Require multi-factor authentication"
-                      checked={draft().requireMfa}
-                      onCheckedChange={(value: boolean) =>
-                        change('requireMfa', value)
-                      }
-                    />
-                    <SelectField
-                      label="Session timeout (minutes)"
-                      choices={timeouts}
-                      value={draft().timeout}
-                      onValueChange={(value) => change('timeout', value)}
-                    />
-                  </Match>
-                </Switch>
-              </FieldGroup>
+              <FormSection framed as="fieldset" label={section()}>
+                <Show when={fieldColumns[section()]}>
+                  {(columns) => (
+                    <FormFieldColumns columns={columns()}>
+                      {(current: () => Setting) => (
+                        <Switch>
+                          <Match when={current() === 'name'}>
+                            {textField(
+                              'name',
+                              'Tenant name',
+                              'Enter a tenant name.',
+                            )}
+                          </Match>
+                          <Match when={current() === 'email'}>
+                            {textField(
+                              'email',
+                              'Contact email',
+                              'Enter a valid email address.',
+                              'email',
+                            )}
+                          </Match>
+                          <Match when={current() === 'domain'}>
+                            {textField(
+                              'domain',
+                              'Sign-in domain',
+                              'Enter a domain, such as northwind.example.com.',
+                            )}
+                          </Match>
+                          <Match when={current() === 'workspaceName'}>
+                            {textField(
+                              'workspaceName',
+                              'Workspace name',
+                              'Enter a workspace name.',
+                            )}
+                          </Match>
+                          <Match when={current() === 'helpEmail'}>
+                            {textField(
+                              'helpEmail',
+                              'Support email',
+                              'Enter a valid email address.',
+                              'email',
+                            )}
+                          </Match>
+                          <Match when={current() === 'requireMfa'}>
+                            <SwitchField
+                              label="Require multi-factor authentication"
+                              checked={draft().requireMfa}
+                              onCheckedChange={(value: boolean) =>
+                                change('requireMfa', value)
+                              }
+                            />
+                          </Match>
+                          <Match when={current() === 'timeout'}>
+                            <SelectField
+                              label="Session timeout (minutes)"
+                              choices={timeouts}
+                              value={draft().timeout}
+                              onValueChange={(value) =>
+                                change('timeout', value)
+                              }
+                            />
+                          </Match>
+                        </Switch>
+                      )}
+                    </FormFieldColumns>
+                  )}
+                </Show>
+              </FormSection>
             </FormGrid>
           </Match>
         </Switch>

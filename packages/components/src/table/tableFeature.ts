@@ -2,6 +2,8 @@ import { merge as mergeProps, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { TablePaneBindings } from './controls-pane'
 import type { TableViewState } from './tableViewState'
+import type { InlineEdit } from '../createInlineEdit'
+import type { TableSelectionCell } from './createTableSelection'
 
 import type {
   DisplayCell,
@@ -70,6 +72,7 @@ export interface TableFeatureSlots<
   /** Set up work that reads the processed table after all features register. */
   setup?: () => void
   display?: Partial<Omit<DisplayTableProps<C, V>, 'table'>>
+  hasColumnMove?: (column: C) => boolean
   beforeHeader?: (column: C) => JSX.Element
   afterHeader?: (column: C) => JSX.Element
   beforeTable?: () => JSX.Element
@@ -85,6 +88,7 @@ export interface TableFeatureSlots<
   view?: TableFeatureView
   bindViews?: (features: readonly TableFeatureView[]) => TablePaneViewBinding
   elementRef?: (element: HTMLTableElement) => void
+  inlineEdit?: InlineEdit<TableSelectionCell>
   body?: (slots: TableBodySlots<C>) => JSX.Element
   rows?: {
     stage: TableRowStage

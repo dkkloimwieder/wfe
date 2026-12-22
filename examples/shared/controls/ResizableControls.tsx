@@ -73,7 +73,12 @@ export function ResizableControls() {
     ],
   })
   return (
-    <section class="example-stack" data-resizable-review dir={dir()}>
+    <section
+      class="example-stack"
+      data-form-panels=""
+      data-resizable-review
+      dir={dir()}
+    >
       <p class="ui-help">
         Drag a divider or focus it and use the arrow keys. Home and End select
         its size limits. Double-click the divider or press Enter to close and

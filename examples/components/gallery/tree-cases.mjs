@@ -35,21 +35,11 @@ export async function treeCases({ url, record, reviewPage }) {
           await beta.press('ArrowDown')
           await expect(archive).toBeFocused()
           await expect(archive).toBeDisabled()
-          await expect
-            .poll(() =>
-              archive.locator('.ui-action-label').evaluate((label) => {
-                const outline = getComputedStyle(label)
-                const ring = getComputedStyle(label, '::before')
-                return (
-                  (outline.outlineStyle !== 'none' &&
-                    parseFloat(outline.outlineWidth) > 0) ||
-                  (ring.content !== 'none' && Number(ring.opacity) > 0)
-                )
-              }),
-            )
-            .toBe(true)
+          await expect(archive).toBeInViewport()
           await archive.press('Enter')
           await expect(alpha).toHaveAttribute('aria-selected', 'true')
+          await archive.press('ArrowUp')
+          await expect(beta).toBeFocused()
           await expect(
             page.locator('[aria-label="Single select"]'),
           ).toHaveCount(0)

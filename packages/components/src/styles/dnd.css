@@ -58,3 +58,14 @@
   cursor: grabbing;
 }
 /* Deliberately no motion: pointer tracking stays direct, including reduced motion. */
+
+/* Transparent pointer interception during a gesture, including native dialogs. */
+[data-dnd-cursor-layer] {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ui-dnd-interaction-z-index, 2147483647);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  cursor: grabbing !important;
+}

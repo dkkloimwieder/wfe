@@ -23,7 +23,7 @@ const rules: readonly [TokenGroup, RegExp][] = [
   ['sizing', /height|width|size/],
   [
     'colors',
-    /primary|secondary|accent|focus|selection|button-color|button-on|error|success|warning|decoration|dot|pattern|opacity|visibility/,
+    /chart-(?:series|on-series|sequential|diverging|grid|axis|reference)|primary|secondary|accent|focus|selection|button-color|button-on|error|success|warning|decoration|dot|pattern|opacity|visibility/,
   ],
   ['surfaces', /surface|canvas|pane|hover|highlight|overlay|backdrop/],
   [

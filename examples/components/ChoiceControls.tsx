@@ -1,7 +1,7 @@
 import { Dynamic } from '@solidjs/web'
 import { exampleSizing } from '../shared/appearance/sizing'
 import { Button } from '@wfe/components/fields'
-import { Combobox, Icon, Select, uiScope } from '@wfe/components'
+import { Combobox, Icon, Select, SwitchField, uiScope } from '@wfe/components'
 import { createSignal, flush, onCleanup } from 'solid-js'
 import { nativeEvents } from '@wfe/components/events'
 import type { JSX } from '@solidjs/web'
@@ -20,7 +20,17 @@ function CustomItem(
 export function ChoiceControls(
   props: { embedded?: boolean; localMatching?: boolean } = {},
 ) {
-  const [options, setOptions] = createSignal(initial)
+  const [options, setOptions] = createSignal(
+    props.embedded
+      ? [
+          ...initial,
+          {
+            id: 'regional',
+            label: 'Regional warehouse replenishment and distribution requests',
+          },
+        ]
+      : initial,
+  )
   const [value, setValue] = createSignal<Option | null>(initial[0]!)
   const [query, setQuery] = createSignal('Alpha')
   const [disabled, setDisabled] = createSignal(false)
@@ -28,6 +38,7 @@ export function ChoiceControls(
   const [invalid, setInvalid] = createSignal(false)
   const [loading, setLoading] = createSignal(false)
   const [acceptSearch, setAcceptSearch] = createSignal(true)
+  const [sameWidth, setSameWidth] = createSignal(false)
   let changes = 0
   let searches = 0
   let pages = 0
@@ -81,13 +92,26 @@ export function ChoiceControls(
       data-ui-portal-root=""
     >
       <h1>Generic choices</h1>
+      {props.embedded && (
+        <SwitchField
+          label="Match popup to field width"
+          checked={sameWidth()}
+          onCheckedChange={setSameWidth}
+        />
+      )}
       <form
+        style={
+          props.embedded
+            ? { 'max-inline-size': 'var(--ui-field-min-width)' }
+            : undefined
+        }
         class="example-stack"
         onSubmit={(event) => {
           if (props.embedded) event.preventDefault()
         }}
       >
         <Select
+          sameWidth={sameWidth()}
           options={options()}
           value={value()}
           optionValue="id"
@@ -139,6 +163,7 @@ export function ChoiceControls(
           </Select.Portal>
         </Select>
         <Combobox
+          sameWidth={sameWidth()}
           options={options()}
           value={value()}
           inputValue={query()}
@@ -173,6 +198,7 @@ export function ChoiceControls(
             <Combobox.Input />
             {props.embedded && (
               <Button
+                kind="icon"
                 type="button"
                 class="ui-input-clear"
                 data-ui-action="adornment"

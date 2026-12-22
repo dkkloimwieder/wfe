@@ -15,6 +15,7 @@ import {
   type ComboboxTriggerMode,
 } from '../internal/controls/combobox'
 import { resolveMessages } from '../internal/messages'
+import { defaultReferencePageSize } from '../internal/referencePaging'
 import { isCompositionKey } from '../internal/textComposition'
 import { createTableVirtualizer } from '../virtual/createVirtualizer'
 import { VirtualRows } from '../virtual/VirtualRows'
@@ -30,27 +31,31 @@ export type ReferenceSelectOption = {
 
 export interface ReferenceSelectMessages {
   searchHint: (minimum: number) => string
+  emptyResults?: string
   removeSelection?: (label: string) => string
 }
 
 const referenceSelectMessages: Readonly<Required<ReferenceSelectMessages>> = {
   searchHint: (minimum) =>
-    `Type ${minimum} or more ${minimum === 1 ? 'character' : 'characters'}`,
+    `Type ${minimum} or more ${minimum === 1 ? 'character' : 'characters'} to search`,
+  emptyResults: 'No results.',
   removeSelection: (label) => `Remove ${label}`,
 }
 
 const noSelection: readonly ReferenceSelectOption[] = []
-// Unmeasured rows use this height, so the list end can move by a few pixels.
 const rowEstimate = 32
+const popupRowLimit = 10
+const pendingDelay = 180
 
 export type ReferenceSelectProps<Multiple extends boolean = false> = {
   options: readonly ReferenceSelectOption[]
-  onSearch: (query: string) => void
-  onLoadMore: () => void
+  onSearch: (query: string, request: { limit: number }) => void
+  onLoadMore: (request: { offset: number; limit: number }) => void
   onOpenChange?: (open: boolean) => void
   defaultOpen?: boolean
   pending?: boolean
   hasMore?: boolean
+  pageSize?: number
   minSearchLength?: number
   searchDelay?: number
   searchHintLabel?: ReferenceSelectMessages['searchHint']
@@ -106,23 +111,69 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
     return undefined
   })
   const minSearchLength = () => props.minSearchLength ?? 3
+  const pageSize = () => props.pageSize ?? defaultReferencePageSize
   const isShortQuery = (query: string) =>
     query.trim().length < minSearchLength()
   const showSearchHint = createMemo(() => {
     const query = draft()
     return (
       isShortQuery(query ?? '') &&
-      (query !== undefined || props.options.length === 0)
+      (query !== undefined || (!props.pending && props.options.length === 0))
     )
   })
   const [open, setOpen] = createSignal(() => props.defaultOpen ?? false)
+  const [hasRenderedOption, setHasRenderedOption] = createSignal(false, {
+    ownedWrite: true,
+  })
   const [searchQueued, setSearchQueued] = createSignal(false)
+  const [showPending, setShowPending] = createSignal(false)
+  const [requestedQuery, setRequestedQuery] = createSignal<string>()
   const busy = () =>
     !showSearchHint() && (props.pending || (props.multiple && searchQueued()))
-  const options = createMemo(() =>
-    showSearchHint() || (props.multiple && searchQueued())
-      ? []
-      : [...props.options],
+  const options = createMemo<ReferenceSelectOption[]>((previous) => {
+    if (showSearchHint()) return []
+    const results = props.options
+    // Some sources clear their result array when they start a request.
+    return props.pending && results.length === 0 && previous
+      ? previous
+      : [...results]
+  })
+  const pending = createMemo(
+    () => open() && !showSearchHint() && Boolean(props.pending),
+  )
+  createEffect(pending, (active) => {
+    setShowPending(false)
+    if (!active) return
+    const timer = setTimeout(() => setShowPending(true), pendingDelay)
+    return () => clearTimeout(timer)
+  })
+  const emptyResults = () =>
+    open() &&
+    requestedQuery() === (draft() ?? '') &&
+    !searchQueued() &&
+    !pending() &&
+    !props.hasMore &&
+    options().length === 0
+  const status = () =>
+    showSearchHint()
+      ? (props.searchHintLabel ?? messages.searchHint)(minSearchLength())
+      : pending() && showPending()
+        ? (props.pendingLabel ?? 'Loading…')
+        : emptyResults()
+          ? messages.emptyResults
+          : undefined
+  // Keep the first visible height for this open, even when rows are measured
+  // or a search replaces them. An empty pending list stays hidden at first.
+  const popupRows = createMemo<number>((previous = 0) => {
+    if (!open()) return 0
+    if (previous) return previous
+    const count = options().length
+    if (count && !props.hasMore && !requestedQuery())
+      return Math.min(count, popupRowLimit)
+    return count || status() ? popupRowLimit : 0
+  })
+  const popupReady = createMemo<boolean>(
+    (previous) => open() && (previous || hasRenderedOption() || !!status()),
   )
   const [activeOption, setActiveOption] = createSignal<string | undefined>(
     undefined,
@@ -143,15 +194,10 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
   )
 
   let timer: ReturnType<typeof setTimeout> | undefined
-  let lastPageSize: number | undefined
+  let lastPageOffset: number | undefined
+  let pendingQueryAtClose: string | undefined
   onSettled(() => {
-    if (
-      open() &&
-      draft() === undefined &&
-      props.options.length === 0 &&
-      !locked()
-    )
-      queueSearch('')
+    if (props.options.length === 0) searchOnOpen()
     return () => clearTimeout(timer)
   })
 
@@ -169,11 +215,25 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
     setSearchQueued(true)
     timer = setTimeout(() => {
       setSearchQueued(false)
-      if (!isShortQuery(query) && !locked() && !input()?.matches(':disabled')) {
-        lastPageSize = undefined
-        props.onSearch(query)
-      }
+      search(query)
     }, props.searchDelay ?? 150)
+  }
+
+  function search(query: string) {
+    if (isShortQuery(query) || locked() || input()?.matches(':disabled')) return
+    lastPageOffset = undefined
+    setRequestedQuery(query)
+    props.onSearch(query, { limit: pageSize() })
+  }
+
+  function searchOnOpen() {
+    if (!open() || draft() !== undefined) return
+    // A pending typed request from the previous open cannot answer a blank search.
+    if (props.pending && !pendingQueryAtClose) {
+      setRequestedQuery('')
+      return
+    }
+    search('')
   }
 
   createEffect(showSearchHint, (show) => {
@@ -185,13 +245,17 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
     setOpen(next)
     if (!next) {
       cancelSearch()
+      pendingQueryAtClose = props.pending ? requestedQuery() : undefined
+      setRequestedQuery(undefined)
+      setHasRenderedOption(false)
       setDraft(undefined)
       setActiveOption(undefined)
-      lastPageSize = undefined
-    } else if (changed && mode !== 'input') {
-      queueSearch('')
+      lastPageOffset = undefined
     }
-    if (changed) props.onOpenChange?.(next)
+    if (changed) {
+      props.onOpenChange?.(next)
+      if (next && mode !== 'input') onSettled(searchOnOpen)
+    }
   }
 
   const canLoadMore = () =>
@@ -203,15 +267,15 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
     !!props.hasMore
 
   function loadMore() {
-    const size = props.options.length
+    const offset = props.options.length
     if (
       !canLoadMore() ||
-      size === lastPageSize ||
+      offset === lastPageOffset ||
       input()?.matches(':disabled')
     )
       return
-    lastPageSize = size
-    props.onLoadMore()
+    lastPageOffset = offset
+    props.onLoadMore({ offset, limit: pageSize() })
   }
 
   function clear() {
@@ -311,6 +375,7 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
           }}
         />
         <Button
+          kind="icon"
           data-slot="reference-select-clear"
           data-ui-action="adornment"
           class="choice-toggle"
@@ -335,7 +400,7 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
                   {option().label}
                 </span>
                 <IconButton
-                  variant="ghost"
+                  quiet
                   aria-label={messages.removeSelection(option().label)}
                   disabled={locked()}
                   onClick={() => remove(option().value, true)}
@@ -349,22 +414,17 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
       </Show>
       <Combobox.Portal>
         <Combobox.Content
-          status={
-            showSearchHint()
-              ? (props.searchHintLabel ?? messages.searchHint)(
-                  minSearchLength(),
-                )
-              : busy()
-                ? (props.pendingLabel ?? 'Loading…')
-                : undefined
-          }
+          class="ui-reference-popup"
+          data-ready={popupReady() ? '' : undefined}
+          style={{ '--_ui-reference-popup-rows': popupRows() }}
+          status={status()}
         >
           <ReferenceList
             busy={busy()}
             query={draft()}
-            keepInputFocus={props.multiple}
             canLoadMore={canLoadMore()}
             onActiveOption={setActiveOption}
+            onOptionMount={() => setHasRenderedOption(true)}
             onLoadMore={loadMore}
           />
         </Combobox.Content>
@@ -402,9 +462,9 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
 function ReferenceList(props: {
   busy?: boolean
   query?: string
-  keepInputFocus?: boolean
   canLoadMore: boolean
   onActiveOption: (id: string | undefined) => void
+  onOptionMount: () => void
   onLoadMore: () => void
 }) {
   const context = useComboboxContext()
@@ -487,15 +547,18 @@ function ReferenceList(props: {
                   // height is the full row pitch.
                   <div
                     class="popup-virtual-row"
-                    ref={(node) => (element = node)}
+                    ref={(node) => {
+                      element = node
+                      props.onOptionMount()
+                    }}
                   >
                     <Combobox.Item
                       as="div"
                       id={optionId(item().index)}
                       item={item()}
                       onMouseDown={(event) => {
-                        if (props.keepInputFocus && event.button === 0)
-                          event.preventDefault()
+                        // Keep focus in the input until the option commits on release.
+                        if (event.button === 0) event.preventDefault()
                       }}
                     >
                       <Combobox.ItemLabel>

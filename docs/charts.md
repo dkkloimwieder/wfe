@@ -1,21 +1,47 @@
 # Chart components
 
-Charts render application data through shared plot components. The statistical recipes combine public chart parts to show summaries and distributions.
-
-Contents
-
-- [Charts](#charts)
-- [Statistical chart recipes](#statistical-chart-recipes)
-
 ## Charts
 
-Chart renders responsive SVG plots with shared interaction and theme styles.
+`Chart` renders application records as responsive plots. Compose marks, scales, transforms, labels and controls with `defineChart`. The mark order is the paint order. Each mark can have its own data. SVG is the default renderer.
 
-### Import
+## Choose a chart
 
-Import `Chart` and mark builders from `@wfe/components/chart`. Import `ChartView` from `@wfe/generator/chart`.
+Open the listed gallery ID with `?gallery=<id>` to see an example using WAMN Industries records.
 
-### Example
+| Question                                                      | Marks and transforms                                                                                               | Gallery                                |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| How do categories compare?                                    | `barY`, `barX`, `group`, `stack`, `normalize`                                                                      | `chart-bars`                           |
+| How do actual and planned values compare?                     | `overlapBarY`, `bulletX`, `dot`, `link`, `ruleX/Y`                                                                 | `chart-bars`                           |
+| How has a value changed between two periods?                  | Dumbbell, slope and diverging bars with `dot`, `lineY`, `link`, `barX/Y`                                           | `chart-bars`                           |
+| What contributes to a total or change?                        | `waterfall`, `waterfallConnectors`, `cumulative`, `mosaicX/Y`; Pareto and waterfall                                | `chart-bars`                           |
+| How does a measure change over time?                          | `lineY` with straight, step or smooth curves, `areaY`, `stack`, `seriesLabels`                                     | `chart-lines`                          |
+| What is the observed variation over time?                     | `bandY`, `lineY`, `referenceLabel`, `intervalY` for caps, candlestick and OHLC                                     | `chart-lines`                          |
+| Where are gaps, unusual values or good days?                  | `calendarRows`, `cell`, `ruleY`, `symbolDots` and sparklines                                                       | `chart-lines`                          |
+| What fraction of the whole does each category represent?      | `pie` with `radialArc`, `centerLabel`, `waffleY`, 100% stacked bars                                                | `chart-parts`                          |
+| How is a hierarchy or process divided?                        | `treemap`, `sunburst`, `taperedRows` for funnel and pyramid                                                        | `chart-parts`                          |
+| How are observations distributed?                             | `binX/Y`, `rect`, `boxX/Y`, `violinX/Y`, `ridgelineX/Y`, `dodgeX/Y`, `lineY` for empirical CDF                     | `chart-distribution`                   |
+| How dense are observations in two dimensions?                 | `binXY`, `rect`, `cell`, `hexbin`, `densityContour`                                                                | `chart-distribution`, `chart-relation` |
+| How do two or more measurements relate?                       | `dot`, `bubbleSize`, `symbolDots`, `linearRegressionX/Y`, `facet`, `facetChart`, connected scatter                 | `chart-relation`                       |
+| What varies with angle, direction or time of day?             | `polar`, `radialLine`, `radialArea`, `radialDot`, `radialBarRadius/Angle`, `radialSector`, radial and angle guides | `chart-radial`                         |
+| Where do materials or records flow?                           | `sankeyFlow`, `sankeyDiagram`                                                                                      | `chart-flow`                           |
+| Where do quantities, points or routes occur on a map or plan? | `geoShape`, `geoLabels`, `geoViewport`                                                                             | `chart-maps`                           |
+| What changes in a large or live data set?                     | `reduceSeries`, `pointIndex`, `canvasRenderer`, `chartZoom`                                                        | `chart-large-data`                     |
+| Can a description define the chart?                           | `ChartView`                                                                                                        | `chart-descriptions`                   |
+
+## Import entries
+
+| Entry                              | Public parts                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `@wfe/components/chart`            | `Chart`, `defineChart`, Cartesian and polar marks, scales, transforms, labels, legends, focus, selection and zoom |
+| `@wfe/components/chart/canvas`     | `canvasRenderer`                                                                                                  |
+| `@wfe/components/chart/statistics` | Box, violin, ridgeline, regression, dodge layouts and `densityRows`                                               |
+| `@wfe/components/chart/hierarchy`  | `treemap`, `sunburst`                                                                                             |
+| `@wfe/components/chart/flow`       | `sankeyFlow`, `sankeyDiagram`                                                                                     |
+| `@wfe/components/chart/spatial`    | `hexbin`, `densityContour`, `contour`                                                                             |
+| `@wfe/components/chart/geo`        | Geographic marks, labels, projections and viewport helpers                                                        |
+| `@wfe/generator/chart`             | `ChartView`, `ChartDescription`, `ChartViewBindings`                                                              |
+
+Import `@wfe/components/styles.css` once in the application. Import only the chart entries you need.
 
 ```tsx
 import { createMemo } from 'solid-js'
@@ -23,284 +49,251 @@ import {
   Chart,
   defineChart,
   lineY,
+  recordTooltip,
+  scaleUtc,
   scaleLinear,
-  tooltip,
-  tooltipPortal,
 } from '@wfe/components/chart'
 import '@wfe/components/styles.css'
 
-type Record = { id: string; day: number; count: number | null }
+type Receipt = { id: string; date: Date; units: number | null }
 
-export function Requests(props: { rows: readonly Record[] }) {
+export function Receipts(props: { rows: readonly Receipt[] }) {
   const definition = createMemo(() =>
     defineChart({
       marks: [
-        lineY(props.rows, {
-          id: 'requests',
-          key: (row) => row.id,
-          x: (row) => row.day,
-          y: (row) => row.count,
-        }),
+        lineY(props.rows, { id: 'receipts', key: 'id', x: 'date', y: 'units' }),
       ],
-      scales: {
-        x: { scale: scaleLinear },
-        y: { scale: scaleLinear },
-      },
-      tooltip: { use: tooltip, portal: tooltipPortal },
+      scales: { x: { scale: scaleUtc }, y: { scale: scaleLinear } },
+      tooltip: recordTooltip(
+        (row: Receipt) => row.date,
+        [{ label: 'Received', value: (row) => row.units, unit: 'units' }],
+      ),
     }),
   )
   return (
-    <Chart definition={definition()} ariaLabel="Requests by day" height={280} />
+    <Chart definition={definition()} ariaLabel="Daily receipts" height={280} />
   )
 }
 ```
 
-### Behavior and options
+A chart fills its container width unless `width` is supplied. Set `height` or a positive `aspectRatio` for responsive height. The default height is 320 pixels. Margins account for guide text. Stable mark IDs and record keys preserve matching SVG nodes across accepted changes.
 
-A chart fills its container width unless the application supplies `width`.
-Supply `height` or a finite positive `aspectRatio` for responsive height.
-Without either value, the host uses a height of 320 pixels.
-Updates preserve the SVG and matching mark nodes.
-Stable mark IDs and record keys preserve identity across accepted data changes.
-Supply the same initial records and dimensions for server rendering and hydration.
-The engine measures the visible host after hydration.
+## Colors and tokens
 
-#### Data and interaction
+Each preset defines eight categorical colors. Vanilla Alt uses blue and neutral grays. Keep an explicit `color.domain` and set the mark's `z` or `color` channel to an entity key. This keeps the entity's color when row order or visibility changes. Group the rest as Other when a chart has more than eight categories.
 
-SVG charts render the supplied data. Limit or aggregate large results in the application.
+| `chartColors`                                      | Theme roles                                                                      |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `series(n)`                                        | `--ui-chart-series-1` through `-8`, one-based slots                              |
+| `onSeries(n)`                                      | `--ui-chart-on-series-1` through `-8`, ink for text inside filled marks          |
+| `sequential`                                       | `--ui-chart-sequential-1` through `-5`, light-to-strong primary ramp             |
+| `diverging`                                        | `--ui-chart-diverging-1` through `-5`, red through neutral to blue               |
+| `status.success`, `status.warning`, `status.error` | Existing success, warning and error roles for meaning such as passing or failing |
+| `grid`, `axis`, `label`, `reference`, `band`       | Grid, axis text, label ink, reference line and focus band paint                  |
 
-Mark accessors read the original records.
-Callbacks receive the original record through `point.datum`.
-Display formatters do not replace those records or values.
-Use immutable record arrays and definitions when replacing accepted state.
-Null or undefined channel values represent missing points.
-Use numbers for numeric scales and valid `Date` objects for date scales.
-`scaleUtc` uses UTC and `scaleTime` uses the host timezone.
-For deterministic server output, use UTC and pass explicit locale and timezone choices to date formatters.
+`chartTheme.palette` uses the eight slots. Slot one follows the primary role in color modes. Slots two through eight have the same hue order in light and dark. When a primary choice shares a palette hue, the conflicting slot becomes blue. Monochrome uses gray steps and line dash patterns. Use the status roles for status values.
 
-Give each chart an accessible label.
-The SVG receives keyboard focus and supports arrow navigation between points.
-Enter selects a point and pins its tooltip. Escape dismisses the tooltip.
-Applications supply `onSelect` and `onFocusChange` when they need those events.
-Applications own empty, loading, and failure messages around the chart.
+Sequential ramps encode ordered magnitude. Diverging ramps encode departure from a midpoint. Use the CSS variable ramps as discrete color ranges. Scales that interpolate color values require concrete color stops. Authored `theme.palette`, `color.range`, `fill` and `stroke` take precedence. See [theme tokens](theme.md).
 
-The owned `ChartLegend` uses the shared Button component.
-Applications supply item IDs, labels, colors, visible state, and the visibility callback.
-The callback requests a change. The application accepts it and changes the chart definition.
-A rejected request leaves the legend unchanged.
-Optional line styles distinguish series without a second accent color.
+## Shape and state defaults
 
-#### Grammar and derived data
+`chartShape` holds shared numeric defaults in CSS pixels. SVG and Canvas use the same mark geometry.
 
-A mark is a geometric layer, such as a line.
-A channel maps a record field to a visual position or appearance.
-A transform prepares records before rendering.
-Each mark can receive a different record array.
-Declaration order determines the layer order.
+| Mark                                                  | Default                                                                         |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Line                                                  | 2 px, round joins and caps                                                      |
+| Line point, scatter dot                               | Radius 4 px and 3.5 px respectively                                             |
+| Area                                                  | 12% opacity; stacked areas use 85%                                              |
+| Cartesian bar                                         | At most 24 px thick, with a 3 px radius at the data end and square baseline     |
+| Grouped and stacked bars, arc slices, tiles and cells | Shared 2 px separation where parts meet                                         |
+| Grid                                                  | 1 px solid, on the value axis by default; the zero baseline uses the axis color |
+| Reference rule                                        | 1.5 px and a `6 4` dash pattern                                                 |
 
-| Purpose                              | Public helpers                                                                                                        |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Interval and categorical rectangles  | `rect`, `cell`                                                                                                        |
-| Reference lines and labels           | `ruleX`, `ruleY`, `text`                                                                                              |
-| Visual layers without input targets  | `decorative`                                                                                                          |
-| Grouping and numeric bins            | `groupBy`, `binX`, `binY`                                                                                             |
-| Stacked endpoints                    | `stackRowsX`, `stackRowsY`                                                                                            |
-| Derived values and selected records  | `rollingWindow`, `normalize`, `select`                                                                                |
-| Polar container and slice allocation | `polar`, `pie`                                                                                                        |
-| Polar marks                          | `radialArc`, `radialLine`, `radialArea`, `radialDot`, `radialText`, `radialRule`, `radialBarRadius`, `radialBarAngle` |
-| Polar guides                         | `radialGrid`, `angleGrid`                                                                                             |
+Radial bars cap categorical thickness and retain square sector ends by default. Intervals such as histogram bins keep their authored extent. Authored options take precedence.
 
-Wrap Cartesian annotations with `decorative` when they must not add keyboard or pointer targets.
-The wrapper preserves the painted geometry and scale contributions.
-Rule marks do not add data targets.
-Use guide builders for polar labels that do not need targets.
+Filled marks shade their series color with 18% of the text color on focus. A focused line or scatter point has a solid dot of radius 5 px. A group-x rule or selection band uses a neutral shade of 8% of the text color. The built-in mark focus ring is off. Legend highlighting fades other series to 25% opacity.
 
-Source lineage links a derived row to its input records.
-Derived rows expose `source` and `sourceIndexes` for the immediate input of that transform.
-Composed transforms can contain nested lineage.
-Applications resolve those records to their own domain.
-`select` returns the chosen input records with their original identity.
+## Labels and values
 
-Grouping and rolling windows accept named count, sum, mean, minimum, and maximum reductions, or explicit reducer callbacks.
-Transform outputs cannot replace reserved lineage fields.
-Numeric bins omit missing values and include the final upper endpoint.
-Applications choose thresholds, windows, grouping fields, and normalization rules.
-Helpers do not fetch records or choose business summaries.
+Axis text uses the muted chart role and shared time typography. Numeric axes use `formatChartNumber`. Time scales use their scale-based ticks. Add an axis title where the unit needs clarification.
 
-`pie` allocates nonnegative values into angle intervals, with source references and fractions.
-Angles use radians.
-Pass those rows to `radialArc` inside `polar`.
-Set `innerRadius` for a donut.
-`curveLinearClosed` closes radar paths.
-Use explicit color domains when record order changes to keep series colors stable.
+`formatChartNumber(value, locale?, options?)` groups full numbers below 10,000 and uses compact values at 10,000 and above. Supply Intl number options for percent, currency or a recognized unit. `formatChartValue` also formats dates. `formatChartMeasure(value, locale?, unit?, options?)` adds a semantic unit. `formatChartPercent` formats fractions as percentages. The chart uses the owning scope's locale and reading direction. The `locale` and `dir` props override them.
 
-The `pointerEvent` option can request `pointerrawupdate` for chart focus.
-It falls back to normal pointer events when the browser does not support raw updates.
-The default remains `pointermove`.
+- `valueLabels(mark, options?)` places measured labels on bars, stacked segments, arcs, tiles, cells and line ends. `placement` accepts `auto`, `inside`, `end` or `center`. `which` accepts `all`, `last`, `extremes` or a predicate. Use a `value` accessor, `unit`, `numberFormat` or `format` callback to describe the value. Use `axis: 'x'` for horizontal values as needed. Labels inside a series use contrast ink. Labels outside it use the text role. Labels that cannot fit or would collide are hidden. Wrap the composed `polar` mark for polar labels.
+- `seriesLabels(mark, options?)` places series names at line ends, spreads them apart and draws leaders.
+- `referenceLabel(ruleY([value]), name)` adds the name and value to a reference rule. The optional third argument accepts a formatter or unit and number format options.
+- `centerLabel(mark, value, options?)` adds a measured center label such as a donut total.
+- `guides: false` hides axes and grids for compact charts such as sparklines.
 
-#### Appearance and tooltips
+## Legends
 
-Charts use the shared `--ui-focus-width` property, with a 1px default.
-Custom widths also apply in forced-color mode, which retains the system highlight color.
+`ChartLegend` is the shared HTML legend. It displays when there are at least two items. Each item has an ID, label, color and optional visibility, shape and line style. Use `seriesLegendItems(domain, shape?)` for categorical swatches. Shapes include square, line, dot, triangle and diamond. Lines support solid, dashed and dotted styles.
 
-The default chart theme reads shared text, divider, surface, and primary CSS properties.
-Its palette contains one color, `var(--ui-primary)`.
-In the gallery, use the appearance controls to change the primary color, color scheme, or theme.
-These controls change charts that use the shared properties.
+Static legends display the series. Supply `onVisibilityChange(id, visible)` for toggle mode. The application accepts the request and filters chart data. Rejected requests leave visibility unchanged. A hidden item has muted text and a hollow swatch. `createSeriesVisibility(domain, initialHidden?)` supplies visibility requests, the complete domain and a highlighted key. Pass `onHighlightChange` to the legend and `highlightSeries` to the chart for shared pointer and keyboard highlighting.
 
-For separate series colors, set `color.domain` and `color.range` in the chart definition.
-The domain lists series keys. The range lists their colors in the same order.
-For example, pair `domain: ['API', 'Workers']` with `range: ['var(--ui-primary)', 'var(--ui-text)']`.
-Set the mark's `z` or `color` channel to the record field that contains those keys.
-The statistical example assigns API the primary color and Workers the text color. Storage uses a mix of the primary and surface colors.
+`ChartColorLegend` displays a continuous gradient or stepped range. Pass `colors`, `min`, `max`, `label` and optional `mode` and `format`. `ChartSizeLegend` accepts items with `value`, pixel `radius` and optional `label`. `bubbleSize(maximum, samples)` supplies proportional-area radii and legend samples.
 
-To replace the default series palette for one chart, set `theme.palette` in its definition.
-For example, `theme: { palette: ['#2563eb', '#b45309'] }` supplies two colors.
-An explicit `color.range` takes precedence over that palette, and explicit mark fills or strokes can override the series color.
-Keep line styles, opacity, or labels so that readers can distinguish series without color alone.
+## Popups and pinned details
 
-Use the owned `tooltipPortal` with the `tooltip` extension.
-It keeps fallback content within the current UI scope and respects native popup hosts.
-Native popovers retain their inherited theme.
-An explicit `mount` overrides the fallback parent. The application must give that mount the intended UI scope and tokens.
-The shared tooltip uses the theme popup radius, typography, spacing, border, and shadow roles.
-Forced colors use system colors.
-Custom and default content share one opaque surface.
-Tooltips fit beside, above, or below the selected marks and scroll when their content exceeds the available space.
-For paths that span several observations, placement protects the selected observations.
-If no free region exists, the tooltip stays hidden until space becomes available.
-Use `--ui-chart-tooltip-padding`, `--ui-chart-tooltip-gap`, and `--ts-chart-tooltip-max-width` to adjust compact spacing and width.
+Chart uses the shared tooltip and portal by default. Hover and keyboard focus show a title and rows of swatches, names and values. Use `focus: 'group-x'` to compare series at an x value. Static time charts default to this focus mode and share a vertical rule. Click, tap or Enter pins the popup. The pinned popup offers a Close button. Escape and outside click dismiss it and return focus to the chart.
 
-`renderTooltipBody` receives reactive context properties and `defaultBody`.
-Read those properties in JSX to follow the current point and pinned state.
-The adapter creates one custom content owner per tooltip element and renderer function.
-Point changes retain that owner and its controls.
-Replacing the renderer or disposing the chart releases the old owner.
-Use `context.dismiss()` for an explicit close action.
+Use `recordTooltip(title, fields)` in a definition for semantic record values. Each field has a label or label accessor and a value accessor, with optional `unit` and `numberFormat`. Group focus shows the fields of the focused records. Custom engine `tooltip` options also accept `items` and `content`. Set `tooltip: false` to disable the popup.
 
-#### Generated views
+Pass `renderTooltipDetails(context)` to Chart to show more content while pinned. The context exposes reactive `primaryPoint`, `points`, `content`, `pinned`, `dismiss` and `defaultBody` properties. Read the properties in JSX. The application may show source records, related fields or a link. `renderTooltipBody(context)` replaces the body. The shared placement engine fits the popup in the viewport and supports larger contents. A custom portal mount must inherit the owning UI scope and tokens.
 
-`ChartDescription` is serializable metadata.
-`ChartViewBindings` supplies records, formatter functions, optional theme, status, and callbacks.
-The generated view uses the same Chart component and engine.
+## Coordinates and scales
+
+Use `scaleBand` and `scalePoint` for categories. Use `scaleLinear`, `scaleLog`, `scaleSymlog`, `scaleSqrt`, `scalePow`, `scaleTime` and `scaleUtc` for continuous coordinates. Log values must be on one side of zero. `scaleUtc` uses UTC and `scaleTime` uses the host timezone. Numbers and valid `Date` objects are scale inputs.
+
+Flip Cartesian axes with horizontal mark builders. Add named second value axes only for the same measure in another unit, such as count and cumulative percent of that total. The Pareto example uses this policy.
+
+The D3 curve factories include `curveMonotoneX`, `curveStep`, `curveStepAfter`, `curveStepBefore`, `curveLinear` and `curveLinearClosed`. Wrap a factory with `d3Curve` for lines and vertical areas, or `d3AreaXCurve` for horizontal areas.
+
+For polar coordinates, place radial marks and guides within `polar`. Angle intervals use radians. `pie` allocates nonnegative values into angle intervals and keeps source lineage and fractions. Pass its rows to `radialArc`. Set the inner radius for a donut. Use `curveLinearClosed` for radar paths. `radialSector` fills angular bands. `polar({ centerFirst: true, ... })` centers the first configured band at north. Use `radialGrid` and `angleGrid` to label polar scales.
+
+For maps, use `geoShape` with imported GeoJSON and a projection such as `geoMercator`, `geoEqualEarth` or `geoAlbersUsa`. Use `geoIdentity` for flat floor-plan coordinates with y increasing downwards. `geoLabels` measures labels on projected features. Wrap background areas in `decorative` so that they do not react to the pointer. Set the tooltip `anchor` to `geoTooltipAnchor` to open a route's popup at the pointer. All layers of a map or plan use the same `geoViewport({ type, fit }, window)` so they stay aligned. To zoom a projection, use `createChartZoom({ extent: geoExtent, axes: 'both', projection: true })`, its control in the definition and its window in `geoViewport`.
+
+## Transforms and source records
+
+Channels map source fields to positions and appearance. Transforms prepare records before marks render. `groupBy`, `binX/Y`, `binXY`, `binTimeX/Y`, `stackRowsX/Y`, `rollingWindow`, `normalize`, `select`, `mosaicX/Y`, `waterfall`, `cumulative`, `fold` and `rank` are available through the core chart entry. Derived rows expose `source` and `sourceIndexes` for their immediate input. Composed transforms can contain nested lineage. `select` returns original records.
+
+Numeric bins omit missing values and include the final upper endpoint. Box summaries interpolate quartiles at `(n - 1) * p`. Whiskers end at observed values within 1.5 interquartile ranges of the box; outlier dots retain their records. `densityRows` samples Gaussian densities for envelopes. An empirical CDF displays the fraction at or below a measurement. Equal measurements share one jump. Observed minimum and maximum values describe the supplied records. Regression intervals and other uncertainty estimates use their own statistical assumptions.
+
+`intervalY` accepts `x`, `low`, `high` and optional `open` and `close` with `mode: 'candle'` or `'ohlc'`. `taperedRows` uses proportional widths for a funnel and proportional areas for a pyramid. `calendarRows` derives UTC Monday week and weekday categories with source references. `sankeyFlow(nodes, links, options)` draws proportional filled ribbons and adjacent node labels. Supply node keys, labels, link endpoints and quantities.
+
+Use `decorative(mark)` for annotations that should paint and contribute to scales without adding keyboard or pointer targets.
+
+## Zoom, pan and select
+
+`chartZoom` controls a continuous x axis, y axis or both. Use invertible scale instances for linear, log, symlog, time and UTC coordinates. The application owns the accepted window and full extent. Each range contains two numbers or two Dates. Use the same full extent for the scale domain and the control. Set `viewport.domain` on the scale to the accepted window. Marks clip to the plot while axis labels remain visible. `maxZoom` defaults to 1,000.
+
+`createChartZoom` owns the window and supplies its control and navigation commands. `ChartZoomControls` uses the shared Zoom in, Zoom out and Reset buttons.
 
 ```tsx
-import { ChartView } from '@wfe/generator/chart'
-import type { ChartDescription } from '@wfe/generator/chart'
+import { createMemo } from 'solid-js'
+import {
+  Chart,
+  ChartZoomControls,
+  createChartZoom,
+  defineChart,
+  lineY,
+  scaleLinear,
+  scaleUtc,
+} from '@wfe/components/chart'
 
-type Record = { id: string; category: string; amount: number }
-const description = {
-  id: 'amounts',
-  title: 'AMOUNTS',
-  ariaLabel: 'Amounts by category',
-  kind: 'bar',
-  key: 'id',
-  x: { field: 'category', scale: 'band', label: 'CATEGORY' },
-  y: { field: 'amount', label: 'AMOUNT', formatter: 'count' },
-  height: 280,
-} satisfies ChartDescription<Record>
+type Reading = { time: Date; value: number }
 
-export function Amounts(props: { rows: readonly Record[] }) {
+export function History(props: { rows: readonly Reading[] }) {
+  const extent = {
+    x: [new Date('2026-01-01'), new Date('2026-02-01')] as const,
+  }
+  const zoom = createChartZoom<Date, number>({ extent, axes: 'x' })
+  const definition = createMemo(() =>
+    defineChart({
+      marks: [
+        lineY(props.rows, { key: (row) => +row.time, x: 'time', y: 'value' }),
+      ],
+      scales: {
+        x: {
+          scale: scaleUtc().domain(extent.x),
+          viewport: { domain: zoom.window().x! },
+        },
+        y: { scale: scaleLinear },
+      },
+      controls: [zoom.control()],
+    }),
+  )
   return (
-    <ChartView
-      description={description}
-      bindings={{
-        rows: () => props.rows,
-        formatters: { count: (value) => String(value) },
-      }}
+    <>
+      <ChartZoomControls zoom={zoom} />
+      <Chart definition={definition()} ariaLabel="Sensor history" />
+    </>
+  )
+}
+```
+
+Hold Ctrl or Command and turn the wheel to zoom at the pointer. The plain wheel scrolls the page. Drag to pan. Pinch with two fingers. One finger scrolls the page at the full extent and pans a zoomed plot. With chart focus, press `+` or `-` to zoom, `0` to reset and Shift + arrows to pan. Plain arrows move between points. Motion shorter than four pixels is a click and can pin a popup. Escape or pointer cancellation abandons an active gesture.
+
+`zoom.control({ mode: 'select', onSelect })` reports a dragged range or box in data values. Count selected source rows or pass the accepted range to `zoom.setWindow`. For drag-to-zoom, pass `onSelect: zoom.setWindow` and no `selection`. The large scatter example uses Zoom by default, enables Pan only on a zoomed view and keeps Select for actions on the marked readings. Set `selection` and `handles: true` on an x-axis `chartZoom` in an overview. Its start and end handles accept arrows, Page Up, Page Down, Home and End. Drag inside the range to move it.
+
+## Large data
+
+Use `reduceSeries(rows, { x, y, window, width, series?, mapX? })` for sorted time series. It binary-searches the visible window and keeps the first, minimum, maximum and last records per CSS pixel column. Null gaps and rows immediately outside each edge are retained. Use `series` to reduce groups independently and `mapX` for a nonlinear scale. Keyboard navigation visits the retained points.
+
+The following sizes are guidance. Actual cost depends on data, viewport, hardware, marks and interaction.
+
+- Reduce long lines before drawing. A one-million-point line can update like a 10,000-point line after reduction. In a representative comparison, a raw 100,000-point line took about 17 times longer to update.
+- SVG works well for about 2,000 scatter points. Canvas works well for about 20,000 and remains usable up to about 50,000.
+- Above that range use `hexbin` or `densityContour`. Filter to the visible window and switch to points when the count is small enough. The large-data gallery switches at 20,000 visible rows.
+- Pass `pointIndex` as `spatialIndex` for nearest-point scatter focus. Its spatial index checks the requested distance and uses source order to resolve ties.
+
+Canvas is opt-in. It reads theme paint from the owning scope and repaints when the theme changes.
+
+```tsx
+import {
+  Chart,
+  defineChart,
+  dot,
+  pointIndex,
+  scaleLinear,
+} from '@wfe/components/chart'
+import { canvasRenderer } from '@wfe/components/chart/canvas'
+
+type Reading = { id: string; temperature: number; power: number }
+
+export function CoolingLoad(props: { rows: readonly Reading[] }) {
+  const definition = () =>
+    defineChart({
+      marks: [dot(props.rows, { key: 'id', x: 'temperature', y: 'power' })],
+      scales: { x: { scale: scaleLinear }, y: { scale: scaleLinear } },
+      spatialIndex: pointIndex,
+    })
+  return (
+    <Chart
+      definition={definition()}
+      renderer={canvasRenderer}
+      ariaLabel="Cooling load by temperature"
     />
   )
 }
 ```
 
-Descriptions support single line, area, bar, or scatter marks, ordered Cartesian layers, and pie or donut charts. Cartesian charts use a numeric y axis and a linear, band, point, or UTC x axis. Bars require a band x scale. Use the component API for horizontal bars or host-local time scales.
-Formatter IDs resolve only through own properties in the supplied formatter map.
-The view rejects unknown metadata properties, unsupported kinds or scales, invalid dimensions, invalid values, and duplicate record keys.
-A requested field must exist on at least one record when records are present.
-Sparse records can omit other values, and normal property access supports class getters.
-Empty records cannot prove field names. The application owns its schema and wire-data parsing.
-The view identity stays fixed for its lifetime. Remount the view when its ID changes.
-Status changes retain the chart and its SVG.
+## Accessibility and rendering
 
-The Solid adapter owns the host and custom tooltip content. The shared engine owns measurement, SVG, and keyboard and pointer interaction. D3 remains external. The [vendor record](../packages/components/src/vendor/charts/README.md) lists the capture, license, and repairs.
+Give every chart an `ariaLabel`. Use `ariaDescription` for useful context. The chart surface accepts keyboard focus and arrows. Enter selects a point and pins the popup. Escape dismisses it. Callbacks receive source records through `point.datum`, or derived records with lineage. `onSelect` and `onFocusChange` expose those events to the application.
 
-### Application ownership
+Provide an accessible data table, clear units and named series. Use shape or line patterns as second cues when needed. Supply the same initial records and dimensions for server rendering and hydration. The host measures its available width after attachment. Use UTC and explicit locales for deterministic date formatting. The [vendor record](../packages/components/src/vendor/charts/README.md) lists the owned engine capture, license and repairs.
 
-Supply records, stable keys, labels, and callbacks. Choose aggregation, series colors, visibility, formatters, and empty or failure content. Own data requests and persistence.
+## Generated views
 
-### Gallery
+`ChartDescription` describes single line, area, bar and scatter marks, ordered Cartesian layers, and pie or donut charts. Cartesian descriptions use a numeric y axis and a linear, band, point or UTC x axis. Bars require a band x scale. `ChartViewBindings` supplies records, named formatter functions, status, theme and callbacks. ChartView uses shared chart marks, the default popup portal, palette and static legend. Multiple shapes of the same field share a series color. Pie slices use the record key, or their row position when no key is supplied. Pinned details receive the original records through `renderTooltipDetails`.
 
-Open `?gallery=chart-layers`, `?gallery=chart-data`, or `?gallery=chart-polar` for chart composition. Open `?gallery=chart-descriptions` for generated views. The gallery also shows `?gallery=chart-time-series`, `?gallery=chart-financial`, `?gallery=chart-focus-context`, and [statistical recipes](#statistical-chart-recipes).
+```tsx
+import { ChartView, type ChartDescription } from '@wfe/generator/chart'
 
-## Statistical chart recipes
+type Receipt = { id: string; warehouse: string; units: number }
+const description = {
+  id: 'receipts',
+  ariaLabel: 'Receipts by warehouse',
+  kind: 'bar',
+  key: 'id',
+  x: { field: 'warehouse', scale: 'band' },
+  y: { field: 'units', label: 'Units' },
+  height: 280,
+} satisfies ChartDescription<Receipt>
 
-The statistical recipes draw box summaries, cumulative distributions, histograms, and observed ranges.
-
-### Import
-
-Import `Chart`, `defineChart`, and marks such as `lineY`, `dot`, and `rect` from `@wfe/components/chart`.
-
-### Example
-
-```jsx
-import { Chart, defineChart, lineY, scaleLinear } from '@wfe/components/chart'
-
-export function ObservedRange() {
-  const definition = defineChart({
-    marks: [
-      lineY(
-        [
-          { x: 1, y: 3 },
-          { x: 1, y: 9 },
-        ],
-        {
-          id: 'range',
-          x: (point) => point.x,
-          y: (point) => point.y,
-        },
-      ),
-    ],
-    scales: { x: { scale: scaleLinear }, y: { scale: scaleLinear } },
-  })
-  return <Chart definition={definition} ariaLabel="Observed range" />
+export function Receipts(props: { rows: readonly Receipt[] }) {
+  return (
+    <ChartView
+      description={description}
+      bindings={{ rows: () => props.rows }}
+    />
+  )
 }
 ```
 
-### Behavior and options
+Formatter IDs resolve own callable properties of the binding map. The view validates metadata, scales, dimensions, values, referenced fields and unique record keys. Sparse records may omit values. Empty records cannot prove field names. Keep the view ID stable and remount for a new ID. Status updates retain the chart. See [generator descriptions](generator.md#chart-formatter-bindings).
 
-A quartile is a value that divides sorted observations into quarters.
-The box policy uses linear interpolation at `(n - 1) * p` for Q1, median, and Q3.
-The interquartile range is Q3 minus Q1.
-Whiskers end at observed values within 1.5 times that range from the box.
-Separate dots retain the original outlier records.
+## Application ownership
 
-The empirical cumulative distribution function, or CDF, shows the fraction at or below a value.
-Equal measurements contribute one jump with their combined count.
-Explicit points encode the vertical jumps and horizontal runs without smoothing.
-Each point retains references to contributing source rows.
-
-Histogram density is probability divided by bin width.
-The recipe uses eight equal bins per service.
-Each service has total bar area one.
-The final bin includes the maximum observation.
-A constant population uses a one-unit interval centered on its value.
-
-The range recipe shows the minimum, maximum, and arithmetic mean.
-Its endpoints describe the observed samples.
-They do not estimate uncertainty or population coverage.
-Applications must choose and label any confidence interval separately.
-
-Nonfinite measurements are excluded before calculation.
-The summary reports the excluded count.
-An empty population has no summary and displays the empty state.
-A singleton or constant population retains equal quartiles and whiskers.
-The numerical helpers do not change the source arrays.
-Stable sample IDs survive refresh while new values replace the accepted data.
-
-### Application ownership
-
-Calculate summaries and retain original observations in application data. Choose interpolation, bin widths, and any confidence interval. Label the observed range separately from an estimate of uncertainty.
-
-### Gallery
-
-Open `?gallery=chart-statistics` for the four [recipe implementations](../examples/shared/charts/Statistics.tsx).
+Applications own records, stable identity, queries, aggregation policy, permissions, validation, loading, empty and failure messages, and persistence. Supply valid numbers or dates and use null or undefined channel values for missing observations. Choose bin boundaries, thresholds, normalization and meaningful units. Keep source lineage for drilldown. Accept or reject visibility, zoom and selection requests in the application. Chart primitives own the visual and interaction behavior.

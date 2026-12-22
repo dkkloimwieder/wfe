@@ -49,6 +49,7 @@ export type {
 
 export type { TableFilterConfig, TableEmptyResults } from './ReadOnlyTable'
 export type { TableClientPagination } from './createTableClientPagination'
+export { defaultTablePageSizes } from './createTableClientPagination'
 export type {
   TableLeadingColumn,
   TableRowAction,
@@ -64,6 +65,13 @@ export { createTableFilterDraft } from './createTableFilterDraft'
 export type { TableFilterCriteria } from './createTableFilterDraft'
 
 export { createTableSelection } from './createTableSelection'
+export { createRangeEdits } from './createRangeEdits'
+export type {
+  TableCellEdit,
+  TableRangeEditRequest,
+  TableRangeEdits,
+  TableRangeEditsOptions,
+} from './createRangeEdits'
 export type {
   TableSelection,
   TableSelectionCell,

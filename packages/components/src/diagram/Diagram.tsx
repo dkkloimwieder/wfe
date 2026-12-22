@@ -10,17 +10,44 @@ import {
 import { Dynamic } from '@solidjs/web'
 import { Collapsible } from '../components/Collapsible'
 import { Button } from '../components/NativeFields'
+import { Tooltip } from '../components/Tooltip'
 import { styledClasses } from '../internal/classes'
-import { layoutDiagram } from './layout'
-import { prepareDiagram, fitDiagram, zoomDiagram } from './geometry'
+import { defaultRankGap, layoutDiagram } from './layout'
+import {
+  prepareDiagram,
+  fitDiagram,
+  zoomDiagram,
+  endpoint,
+  connectionPreviewPath,
+} from './geometry'
+import { createSpatialFocus } from '../createSpatialFocus'
+import { isCompositionKey } from '../internal/textComposition'
+import { createNodeMove } from './createNodeMove'
+import { createPortConnection } from './createPortConnection'
+import type { DiagramConnectionPort } from './createPortConnection'
+import type { Point } from './routing'
 import type {
   DiagramNode,
+  DiagramPort,
   DiagramProps,
   DiagramSelection,
   DiagramViewport,
 } from './types'
 
 type NodeSize = Pick<DiagramNode, 'width' | 'height'>
+
+function observeDiagramSize(
+  node: HTMLElement | undefined,
+  onMeasure: (size: NodeSize) => void,
+) {
+  if (!node) return undefined
+  const observer = new ResizeObserver(([entry]) => {
+    const box = entry?.borderBoxSize[0]
+    if (box) onMeasure({ width: box.inlineSize, height: box.blockSize })
+  })
+  observer.observe(node, { box: 'border-box' })
+  return () => observer.disconnect()
+}
 
 function portClearance(ports: DiagramNode['ports']) {
   let width = 0
@@ -33,21 +60,23 @@ function portClearance(ports: DiagramNode['ports']) {
   return { width, height }
 }
 
-/** Read-only graph presentation. Navigation never changes application records. */
+/** Controlled graph presentation and optional editing gestures. */
 export function Diagram<N, E>(props: DiagramProps<N, E>) {
   const id = createUniqueId()
   let surface: HTMLDivElement | undefined
   let radiusProbe: HTMLSpanElement | undefined
   const [cornerRadius, setCornerRadius] = createSignal(0)
   const [width, setWidth] = createSignal<number>()
+  const [canvasHeight, setCanvasHeight] = createSignal<number>()
+  const [inset, setInset] = createSignal(0)
   const [manualView, setManualView] = createSignal<DiagramViewport>()
-  createEffect(
-    () => props.layout,
-    () => {
-      setManualView(undefined)
-    },
-    { defer: true },
-  )
+  const fit = () => {
+    setManualView(undefined)
+    surface?.scrollTo({ left: 0, top: 0 })
+  }
+  createEffect(() => [props.layout, props.fitKey] as const, fit, {
+    defer: true,
+  })
   const [nodeSizes, setNodeSizes] = createSignal<ReadonlyMap<string, NodeSize>>(
     new Map(),
   )
@@ -72,16 +101,30 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
       }
     }),
   )
+  const [edgeLabelSizes, setEdgeLabelSizes] = createSignal<
+    ReadonlyMap<string, NodeSize>
+  >(new Map())
+  const layoutOptions = () => {
+    const options = typeof props.layout === 'object' ? props.layout : {}
+    if (!props.renderEdgeTooltip) return options
+    return {
+      ...options,
+      rankGap: Math.max(
+        options.rankGap ?? defaultRankGap,
+        ...props.edges.map(
+          (edge) => (edgeLabelSizes().get(edge.id)?.width ?? 0) + 2 * inset(),
+        ),
+      ),
+    }
+  }
   const positionedNodes = createMemo(() =>
     props.layout && props.layout !== 'manual'
-      ? layoutDiagram(
-          measuredNodes(),
-          props.edges,
-          props.layout === 'auto' ? {} : props.layout,
-        )
+      ? layoutDiagram(measuredNodes(), props.edges, layoutOptions())
       : measuredNodes(),
   )
-  const graph = createMemo(() => prepareDiagram(positionedNodes(), props.edges))
+  const acceptedGraph = createMemo(() =>
+    prepareDiagram(positionedNodes(), props.edges),
+  )
   const measureNode = (id: string, size: NodeSize) => {
     if (size.width <= 0 || size.height <= 0) return
     setNodeSizes((previous) => {
@@ -94,28 +137,65 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
   const height = () => Math.max(160, props.height ?? 420)
   const measuredWidth = () =>
     width() ?? Math.max(160, props.initialWidth ?? 640)
-  const view = createMemo(
-    () => manualView() ?? fitDiagram(graph().bounds, measuredWidth(), height()),
+  const measuredHeight = () => canvasHeight() ?? height()
+  const fittedView = createMemo(() =>
+    fitDiagram(
+      acceptedGraph().bounds,
+      measuredWidth(),
+      measuredHeight(),
+      inset(),
+    ),
+  )
+  const view = createMemo(() => manualView() ?? fittedView())
+  createEffect(
+    () => (manualView() ? undefined : fittedView()),
+    (fitted) => {
+      if (fitted) surface?.scrollTo({ left: 0, top: 0 })
+    },
   )
   const selected = (kind: DiagramSelection['kind'], key: string) =>
     props.selection?.kind === kind && props.selection.id === key
   const select = (kind: DiagramSelection['kind'], key: string) =>
     props.onSelectionChange?.({ kind, id: key })
+  const disconnectSelection = (event: KeyboardEvent) => {
+    if (
+      event.key !== 'Delete' ||
+      event.defaultPrevented ||
+      isCompositionKey(event) ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !props.onDisconnect ||
+      !props.selection
+    )
+      return
+    event.preventDefault()
+    if (event.repeat) return
+    if (props.selection.kind === 'edge') surface?.focus({ preventScroll: true })
+    props.onDisconnect(props.selection)
+  }
   const zoom = (factor: number) =>
     setManualView(
       zoomDiagram(
         view(),
         view().zoom * factor,
         measuredWidth() / 2,
-        height() / 2,
+        measuredHeight() / 2,
       ),
     )
   const pan = (x: number, y: number) =>
     setManualView({ ...view(), x: view().x + x, y: view().y + y })
   const reveal = (x: number, y: number, w: number, h: number) => {
+    // Measurement can finish after focus moves to a node. Keep automatic fit
+    // active until the user pans or zooms.
+    if (!manualView()) {
+      surface?.scrollTo({ left: 0, top: 0 })
+      return
+    }
     const current = view()
-    const left = x * current.zoom + current.x
-    const top = y * current.zoom + current.y
+    const left = x * current.zoom + current.x - (surface?.scrollLeft ?? 0)
+    const top = y * current.zoom + current.y - (surface?.scrollTop ?? 0)
     const right = left + w * current.zoom
     const bottom = top + h * current.zoom
     const dx =
@@ -125,9 +205,130 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
           ? measuredWidth() - 8 - right
           : 0
     const dy =
-      top < 8 ? 8 - top : bottom > height() - 8 ? height() - 8 - bottom : 0
+      top < 8
+        ? 8 - top
+        : bottom > measuredHeight() - 8
+          ? measuredHeight() - 8 - bottom
+          : 0
     if (dx || dy)
       setManualView({ ...current, x: current.x + dx, y: current.y + dy })
+  }
+  const toGraphPoint = (point: Point): Point => {
+    const bounds = surface?.getBoundingClientRect()
+    const current = view()
+    return {
+      x:
+        (point.x -
+          (bounds?.left ?? 0) -
+          (surface?.clientLeft ?? 0) -
+          current.x +
+          (surface?.scrollLeft ?? 0)) /
+        current.zoom,
+      y:
+        (point.y -
+          (bounds?.top ?? 0) -
+          (surface?.clientTop ?? 0) -
+          current.y +
+          (surface?.scrollTop ?? 0)) /
+        current.zoom,
+    }
+  }
+  const revision = createMemo(() => ({
+    nodes: positionedNodes(),
+    edges: props.edges,
+    layout: props.layout,
+  }))
+  const pinView = () => setManualView(view())
+  const movable = () =>
+    !!props.onNodeMove && (!props.layout || props.layout === 'manual')
+  const nodeMove = createNodeMove({
+    get nodes() {
+      return [...acceptedGraph().byId.values()]
+    },
+    get disabled() {
+      return !movable()
+    },
+    get revision() {
+      return revision()
+    },
+    toGraphPoint,
+    onStart: pinView,
+    onMove: (move) => props.onNodeMove?.(move),
+  })
+  const graph = createMemo(() => {
+    const move = nodeMove.preview()
+    return move
+      ? prepareDiagram(
+          positionedNodes().map((node) =>
+            node.id === move.nodeId ? { ...node, x: move.x, y: move.y } : node,
+          ),
+          props.edges,
+        )
+      : acceptedGraph()
+  })
+  const ports = createMemo<DiagramConnectionPort[]>(() => {
+    if (!props.onConnect) return []
+    const byId = acceptedGraph().byId
+    return [...byId.values()].flatMap((node) =>
+      (node.ports ?? []).flatMap((port) =>
+        port.direction
+          ? [
+              {
+                ...endpoint({ node: node.id, port: port.id }, 'right', byId),
+                node: node.id,
+                port: port.id,
+                direction: port.direction,
+              },
+            ]
+          : [],
+      ),
+    )
+  })
+  const connection = createPortConnection({
+    get ports() {
+      return ports()
+    },
+    get disabled() {
+      return !props.onConnect
+    },
+    get revision() {
+      return revision()
+    },
+    toGraphPoint,
+    canConnect: (request) => props.canConnect?.(request) ?? true,
+    onConnect: (request) => props.onConnect?.(request),
+    containsPoint: (point) => {
+      const bounds = surface?.getBoundingClientRect()
+      return (
+        !!bounds &&
+        point.x >= bounds.left &&
+        point.x <= bounds.right &&
+        point.y >= bounds.top &&
+        point.y <= bounds.bottom
+      )
+    },
+    onStart: pinView,
+    reveal: (port) => {
+      const node = acceptedGraph().byId.get(port.node)
+      if (node) reveal(node.x, node.y, node.width, node.height)
+    },
+  })
+  const spatial = createSpatialFocus({
+    items: () =>
+      surface
+        ? [...surface.querySelectorAll<HTMLElement>('[data-diagram-focus]')]
+        : [],
+    get disabled() {
+      return !!nodeMove.scope.operation() || !!connection.preview()
+    },
+    focus: (element) => element.focus({ preventScroll: true }),
+  })
+  const status = () => {
+    const draft = connection.preview()
+    if (!draft) return ''
+    return draft.target
+      ? `${draft.source.label} to ${draft.target.label}`
+      : `Connecting from ${draft.source.label}. Choose an input port.`
   }
   let drag:
     { id: number; x: number; y: number; view: DiagramViewport } | undefined
@@ -136,8 +337,12 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
     const element = surface
     const measure = () => {
       if (element.clientWidth > 0) setWidth(element.clientWidth)
-      if (radiusProbe)
-        setCornerRadius(radiusProbe.getBoundingClientRect().width)
+      if (element.clientHeight > 0) setCanvasHeight(element.clientHeight)
+      if (radiusProbe) {
+        const bounds = radiusProbe.getBoundingClientRect()
+        setCornerRadius(bounds.width)
+        setInset(bounds.height)
+      }
     }
     measure()
     const observer = new ResizeObserver(measure)
@@ -146,6 +351,7 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return
       event.preventDefault()
+      if (nodeMove.scope.operation() || connection.scope.operation()) return
       const bounds = element.getBoundingClientRect()
       setManualView(
         zoomDiagram(
@@ -156,56 +362,91 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
         ),
       )
     }
+    const pointerdown = () => {
+      if (connection.keyboardActive()) connection.cancel()
+    }
+    element.addEventListener('pointerdown', pointerdown, true)
     element.addEventListener('wheel', wheel, { passive: false })
     return () => {
       observer.disconnect()
+      element.removeEventListener('pointerdown', pointerdown, true)
       element.removeEventListener('wheel', wheel)
       if (drag && element.hasPointerCapture?.(drag.id))
         element.releasePointerCapture(drag.id)
       drag = undefined
     }
   })
+  function Navigation() {
+    return (
+      <>
+        <div
+          class="ui-diagram-controls ui-action-bar"
+          data-size="normal"
+          role="group"
+          aria-label={`${props.label} navigation`}
+        >
+          <Button kind="icon" onClick={() => zoom(1.25)} aria-label="Zoom in">
+            +
+          </Button>
+          <Button kind="icon" onClick={() => zoom(0.8)} aria-label="Zoom out">
+            −
+          </Button>
+          <Button onClick={fit}>Fit diagram</Button>
+          <Button kind="icon" onClick={() => pan(60, 0)} aria-label="Pan left">
+            ←
+          </Button>
+          <Button
+            kind="icon"
+            onClick={() => pan(-60, 0)}
+            aria-label="Pan right"
+          >
+            →
+          </Button>
+          <Button kind="icon" onClick={() => pan(0, 60)} aria-label="Pan up">
+            ↑
+          </Button>
+          <Button kind="icon" onClick={() => pan(0, -60)} aria-label="Pan down">
+            ↓
+          </Button>
+          <output class="ui-system-label" aria-label="Diagram zoom">
+            {Math.round(view().zoom * 100)}%
+          </output>
+        </div>
+        <p id={`${id}-help`} class="ui-diagram-help">
+          Drag the background to pan. Use Ctrl + wheel to zoom. Focus the canvas
+          and use arrow keys to pan, + or − to zoom, and Home to fit. Focus a
+          node and use arrows to move to nearby nodes.
+          <Show when={movable()}> Drag a node to move it.</Show>
+          <Show when={props.onConnect}>
+            {' '}
+            Drag an output port to an input port, or focus a node, press C, use
+            arrows to choose an input, and press Enter.
+          </Show>
+          <Show when={movable() || props.onConnect}>
+            {' '}
+            Escape cancels a preview.
+          </Show>
+          <Show when={props.onDisconnect}>
+            {' '}
+            Select a node or edge and press Delete to remove links.
+          </Show>
+        </p>
+      </>
+    )
+  }
   return (
     <section
       data-ui=""
       class={styledClasses('ui-diagram', props.class)}
       aria-label={props.label}
     >
-      <div
-        class="ui-diagram-controls"
-        role="group"
-        aria-label={`${props.label} navigation`}
-      >
-        <Button onClick={() => zoom(1.25)} aria-label="Zoom in">
-          +
-        </Button>
-        <Button onClick={() => zoom(0.8)} aria-label="Zoom out">
-          −
-        </Button>
-        <Button onClick={() => setManualView(undefined)}>Fit diagram</Button>
-        <Button onClick={() => pan(60, 0)} aria-label="Pan left">
-          ←
-        </Button>
-        <Button onClick={() => pan(-60, 0)} aria-label="Pan right">
-          →
-        </Button>
-        <Button onClick={() => pan(0, 60)} aria-label="Pan up">
-          ↑
-        </Button>
-        <Button onClick={() => pan(0, -60)} aria-label="Pan down">
-          ↓
-        </Button>
-        <output aria-label="Diagram zoom">
-          {Math.round(view().zoom * 100)}%
-        </output>
-      </div>
-      <p id={`${id}-help`} class="ui-diagram-help">
-        Drag the background to pan. Use Ctrl + wheel to zoom. Focus the canvas
-        and use arrow keys to pan, + or − to zoom, and Home to fit.
-      </p>
+      <Show when={props.controlsPosition !== 'after'}>
+        <Navigation />
+      </Show>
       <div
         ref={(element) => {
           surface = element
+          nodeMove.surfaceRef(element)
         }}
         class="ui-diagram-surface"
         role="group"
@@ -214,11 +455,40 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
         tabindex={0}
         style={{ height: `${height()}px` }}
         onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            props.onSelectionChange?.(null)
+          const target = event.target
+          const node = target.matches('[data-diagram-focus]')
+            ? target.closest<HTMLElement>('[data-diagram-node]')
+            : undefined
+          const canvasAction =
+            target === event.currentTarget ||
+            !!node ||
+            target.matches('[data-diagram-edge], [data-diagram-edge-label]')
+          if (event.defaultPrevented || isCompositionKey(event)) return
+          if (!canvasAction) {
+            if (event.key === 'Escape') props.onSelectionChange?.(null)
             return
           }
-          if (event.target !== event.currentTarget) return
+          if (connection.onKeyDown(event, node?.dataset.diagramNode)) return
+          if (event.key === 'Escape') {
+            if (nodeMove.scope.operation()) {
+              event.preventDefault()
+              nodeMove.cancel()
+            } else props.onSelectionChange?.(null)
+            return
+          }
+          if (connection.keyboardActive()) {
+            if (
+              event.key === 'Delete' ||
+              ((event.ctrlKey || event.metaKey) &&
+                ['z', 'y'].includes(event.key.toLowerCase()))
+            )
+              event.preventDefault()
+            return
+          }
+          disconnectSelection(event)
+          if (event.defaultPrevented) return
+          if (spatial.onKeyDown(event)) return
+          if (target !== event.currentTarget) return
           const directions: Record<string, [number, number]> = {
             ArrowLeft: [60, 0],
             ArrowRight: [-60, 0],
@@ -237,13 +507,25 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
             zoom(0.8)
           } else if (event.key === 'Home') {
             event.preventDefault()
-            setManualView(undefined)
+            fit()
           }
+        }}
+        onFocusOut={(event) => {
+          if (
+            connection.keyboardActive() &&
+            !(
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            )
+          )
+            connection.cancel()
         }}
         onPointerDown={(event) => {
           if (
             event.button !== 0 ||
-            event.target.closest('[data-diagram-node], [data-diagram-edge]')
+            event.target.closest(
+              '[data-diagram-node], [data-diagram-edge], [data-diagram-edge-label]',
+            )
           )
             return
           drag = {
@@ -315,86 +597,162 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
             <For each={graph().paths} keyed={(row) => row.edge.id}>
               {(row) => {
                 const path = createMemo(() => row().path(cornerRadius()))
+                const hasLabel = () =>
+                  props.showEdgeLabels !== false && !!row().edge.label
+                const tooltip = () => hasLabel() && props.renderEdgeTooltip
+                const focus = () =>
+                  reveal(row().labelX - 60, row().labelY - 20, 120, 40)
+                const activate = () => select('edge', row().edge.id)
+                const arrow = () =>
+                  props.showArrowheads === false ||
+                  graph().byId.get(row().edge.target.node)?.junction
+                    ? undefined
+                    : `url(#${id}-arrow)`
                 return (
-                  <svg
-                    class="ui-diagram-edges"
-                    data-diagram-edge={row().edge.id}
-                    data-selected={
-                      selected('edge', row().edge.id) ? '' : undefined
-                    }
-                    role="button"
-                    onFocus={() =>
-                      reveal(row().labelX - 60, row().labelY - 20, 120, 40)
-                    }
-                    tabindex={0}
-                    aria-label={row().description}
-                    aria-pressed={
-                      selected('edge', row().edge.id) ? 'true' : 'false'
-                    }
-                    onClick={() => select('edge', row().edge.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        select('edge', row().edge.id)
+                  <>
+                    <svg
+                      class="ui-diagram-edges"
+                      data-diagram-edge={row().edge.id}
+                      data-selected={
+                        selected('edge', row().edge.id) ? '' : undefined
                       }
-                    }}
-                  >
-                    <path class="ui-diagram-edge-hit" d={path()} />
-                    <Show when={selected('edge', row().edge.id)}>
-                      <path
-                        class="ui-diagram-edge-halo ui-diagram-edge-halo-blur"
-                        d={path()}
-                        marker-end={`url(#${id}-arrow)`}
-                        aria-hidden="true"
-                      />
-                      <path
-                        class="ui-diagram-edge-halo ui-diagram-edge-halo-core"
-                        d={path()}
-                        marker-end={`url(#${id}-arrow)`}
-                        aria-hidden="true"
-                      />
-                    </Show>
-                    <path
-                      class="ui-diagram-edge-line"
-                      d={path()}
-                      marker-end={`url(#${id}-arrow)`}
-                    />
-                    <Show
-                      when={
-                        props.showEdgeLabels !== false && row().labelVisible
+                      role={tooltip() ? undefined : 'button'}
+                      aria-hidden={tooltip() ? 'true' : undefined}
+                      onFocus={focus}
+                      tabindex={tooltip() ? -1 : 0}
+                      aria-label={tooltip() ? undefined : row().description}
+                      aria-pressed={
+                        tooltip()
+                          ? undefined
+                          : selected('edge', row().edge.id)
+                            ? 'true'
+                            : 'false'
                       }
+                      onClick={activate}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          select('edge', row().edge.id)
+                        }
+                      }}
                     >
-                      <rect
-                        class="ui-diagram-edge-label-background"
-                        x={row().labelX - row().labelWidth / 2}
-                        y={row().labelY - 22}
-                        width={row().labelWidth}
-                        height={20}
+                      <path class="ui-diagram-edge-hit" d={path()} />
+                      <Show when={selected('edge', row().edge.id)}>
+                        <path
+                          class="ui-diagram-edge-halo ui-diagram-edge-halo-blur"
+                          d={path()}
+                          marker-end={arrow()}
+                          aria-hidden="true"
+                        />
+                        <path
+                          class="ui-diagram-edge-halo ui-diagram-edge-halo-core"
+                          d={path()}
+                          marker-end={arrow()}
+                          aria-hidden="true"
+                        />
+                      </Show>
+                      <path
+                        class="ui-diagram-edge-line"
+                        d={path()}
+                        marker-end={arrow()}
                       />
-                      <text
-                        class="ui-diagram-edge-label"
-                        x={row().labelX}
-                        y={row().labelY - 8}
-                        text-anchor="middle"
+                      <Show
+                        when={hasLabel() && !tooltip() && row().labelVisible}
                       >
-                        {row().edge.label}
-                      </text>
+                        <rect
+                          class="ui-diagram-edge-label-background"
+                          x={row().labelX - row().labelWidth / 2}
+                          y={row().labelY - 22}
+                          width={row().labelWidth}
+                          height={20}
+                        />
+                        <text
+                          class="ui-diagram-edge-label ui-system-label"
+                          x={row().labelX}
+                          y={row().labelY - 8}
+                          text-anchor="middle"
+                        >
+                          {row().edge.label}
+                        </text>
+                      </Show>
+                    </svg>
+                    <Show when={tooltip()} keyed>
+                      {(render) => (
+                        <DiagramEdgeLabel
+                          id={row().edge.id}
+                          label={row().edge.label}
+                          description={row().description}
+                          x={row().labelX}
+                          y={row().labelY}
+                          selected={selected('edge', row().edge.id)}
+                          onFocus={focus}
+                          onSelect={activate}
+                          onMeasure={(size) =>
+                            setEdgeLabelSizes((previous) => {
+                              const current = previous.get(row().edge.id)
+                              return current?.width === size.width &&
+                                current.height === size.height
+                                ? previous
+                                : new Map(previous).set(row().edge.id, size)
+                            })
+                          }
+                          details={() =>
+                            render({
+                              get edge() {
+                                return row().edge
+                              },
+                            })
+                          }
+                        />
+                      )}
                     </Show>
-                  </svg>
+                  </>
                 )
               }}
             </For>
+            <Show when={connection.preview()}>
+              {(draft) => (
+                <svg
+                  class="ui-diagram-edges ui-diagram-wire-preview"
+                  aria-hidden="true"
+                >
+                  <path
+                    class="ui-diagram-edge-line"
+                    d={connectionPreviewPath(
+                      draft().source,
+                      draft().target ?? draft().point,
+                    )}
+                  />
+                </svg>
+              )}
+            </Show>
             <For each={nodes()} keyed={({ node }) => node.id}>
               {(row) => {
                 const positioned = () => graph().byId.get(row().node.id)!
                 return (
                   <DiagramNodeBox
                     node={positioned()}
+                    move={nodeMove}
+                    movable={movable()}
+                    connection={connection}
+                    portFor={(port) =>
+                      ports().find(
+                        (value) =>
+                          value.node === positioned().id &&
+                          value.port === port.id,
+                      )
+                    }
                     minimum={row().minimum}
                     measureWidth={row().measureWidth}
                     measureHeight={row().measureHeight}
                     selected={selected('node', row().node.id)}
+                    kind={props.nodeKind?.(positioned())}
+                    caption={props.nodeCaption?.(positioned())}
+                    status={props.nodeStatus?.(positioned())}
                     render={props.renderNode}
+                    title={props.renderNodeTitle}
+                    summary={props.renderNodeSummary}
+                    tooltip={props.renderNodeTooltip}
                     onMeasure={(size) => measureNode(row().node.id, size)}
                     onFocus={() => {
                       const { x, y, width, height } = positioned()
@@ -408,18 +766,30 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
           </div>
         </Show>
       </div>
+      <Show when={props.controlsPosition === 'after'}>
+        <Navigation />
+      </Show>
+      <Show when={props.onConnect}>
+        <span role="status" class="ui-diagram-help">
+          {status()}
+        </span>
+      </Show>
       <Collapsible
         class="ui-diagram-description"
         summary="Diagram records and relationships"
       >
         <ul>
-          <For each={props.nodes} keyed={(node) => node.id}>
+          <For
+            each={props.nodes.filter((node) => !node.junction)}
+            keyed={(node) => node.id}
+          >
             {(node) => (
               <li>
                 <Button
                   variant="ghost"
                   aria-pressed={selected('node', node().id) ? 'true' : 'false'}
                   onClick={() => select('node', node().id)}
+                  onKeyDown={disconnectSelection}
                 >
                   {node().label}
                 </Button>
@@ -445,6 +815,7 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
                     selected('edge', row().edge.id) ? 'true' : 'false'
                   }
                   onClick={() => select('edge', row().edge.id)}
+                  onKeyDown={disconnectSelection}
                 >
                   {row().description}
                 </Button>
@@ -457,10 +828,56 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
   )
 }
 
+function DiagramEdgeLabel(props: {
+  id: string
+  label: string
+  description: string
+  x: number
+  y: number
+  selected: boolean
+  onFocus: () => void
+  onSelect: () => void
+  onMeasure: (size: NodeSize) => void
+  details: () => ReturnType<NonNullable<DiagramProps['renderEdgeTooltip']>>
+}) {
+  const [element, setElement] = createSignal<HTMLElement>()
+  createEffect(element, (node) => observeDiagramSize(node, props.onMeasure))
+  return (
+    <Tooltip.Root placement="right-start">
+      <Tooltip.Trigger
+        ref={setElement}
+        kind="embedded"
+        class="ui-diagram-edge-tooltip-label"
+        data-diagram-edge-label={props.id}
+        aria-label={props.description}
+        aria-pressed={props.selected ? 'true' : 'false'}
+        style={{ left: `${props.x}px`, top: `${props.y}px` }}
+        onFocus={props.onFocus}
+        onClick={props.onSelect}
+      >
+        <span class="ui-system-label">{props.label}</span>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Content>{props.details()}</Tooltip.Content>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  )
+}
+
 function DiagramNodeBox<N>(props: {
   node: DiagramNode<N>
+  move: ReturnType<typeof createNodeMove>
+  movable: boolean
+  connection: ReturnType<typeof createPortConnection>
+  portFor: (port: DiagramPort) => DiagramConnectionPort | undefined
   minimum: NodeSize
   render: DiagramProps<N>['renderNode']
+  title: DiagramProps<N>['renderNodeTitle']
+  summary: DiagramProps<N>['renderNodeSummary']
+  tooltip: DiagramProps<N>['renderNodeTooltip']
+  kind?: string
+  caption?: string
+  status?: 'active' | 'complete'
   selected: boolean
   measureWidth: boolean
   measureHeight: boolean
@@ -469,29 +886,77 @@ function DiagramNodeBox<N>(props: {
   onSelect: () => void
 }) {
   const [element, setElement] = createSignal<HTMLElement>()
-  createEffect(
-    () => (props.measureWidth || props.measureHeight) && element(),
-    (node) => {
-      if (!node) return
-      const observer = new ResizeObserver(([entry]) => {
-        const box = entry?.borderBoxSize[0]
-        if (box)
-          props.onMeasure({ width: box.inlineSize, height: box.blockSize })
-      })
-      observer.observe(node, { box: 'border-box' })
-      return () => observer.disconnect()
+  const move = props.move.register(
+    () => props.node,
+    (event) => {
+      const target = event.target
+      if (!(target instanceof Element)) return false
+      const root = element()
+      const control = target.closest(
+        'button, a[href], input, textarea, select, [contenteditable], [tabindex], [role="button"], [data-diagram-port]',
+      )
+      return (
+        !control ||
+        !root?.contains(control) ||
+        control === root ||
+        control.matches('.ui-diagram-node-title')
+      )
     },
   )
-  const label = () => `Inspect ${props.node.label}`
+  createEffect(
+    () => props.movable && !props.node.junction && element(),
+    (node) => {
+      move.ref(node || undefined)
+    },
+  )
+  createEffect(
+    () => (props.measureWidth || props.measureHeight) && element(),
+    (node) => observeDiagramSize(node || undefined, props.onMeasure),
+  )
+  const label = () =>
+    [`Inspect ${props.node.label}`, props.caption, props.status]
+      .filter(Boolean)
+      .join(', ')
+  const title = () => (
+    <>
+      <Show when={props.caption}>
+        <span class="ui-diagram-node-caption ui-system-label">
+          {props.caption}
+        </span>
+      </Show>
+      <span class="ui-diagram-node-label">
+        {props.title
+          ? props.title({
+              get node() {
+                return props.node
+              },
+            })
+          : props.node.label}
+      </span>
+      {props.summary?.({
+        get node() {
+          return props.node
+        },
+      })}
+    </>
+  )
   const pressed = () => (props.selected ? 'true' : 'false')
-  return (
+  const nodeElement = (withTooltip: boolean) => (
     <Dynamic
-      component={props.render ? 'div' : 'button'}
+      component={
+        withTooltip ? Tooltip.Trigger : props.render ? 'div' : 'button'
+      }
       ref={setElement}
       type={props.render ? undefined : 'button'}
       class="ui-diagram-node"
       data-ui-action="diagram-node"
       data-diagram-node={props.node.id}
+      data-diagram-focus={props.render ? undefined : ''}
+      data-movable={props.movable || undefined}
+      data-dragging={move.dragging() || undefined}
+      data-diagram-node-kind={props.kind}
+      data-captioned={props.caption || props.summary ? '' : undefined}
+      data-node-status={props.status}
       data-fit-content={props.measureHeight ? '' : undefined}
       data-selected={props.selected ? '' : undefined}
       aria-label={props.render ? undefined : label()}
@@ -511,22 +976,19 @@ function DiagramNodeBox<N>(props: {
           : undefined,
       }}
     >
-      <Show
-        when={props.render}
-        keyed
-        fallback={<span class="ui-diagram-node-label">{props.node.label}</span>}
-      >
+      <Show when={props.render} keyed fallback={title()}>
         {(render) => (
           <>
             <button
               type="button"
               class="ui-diagram-node-title"
+              data-diagram-focus=""
               aria-label={label()}
               aria-pressed={pressed()}
               onFocus={props.onFocus}
               onClick={props.onSelect}
             >
-              <span class="ui-diagram-node-label">{props.node.label}</span>
+              {title()}
             </button>
             <div class="ui-diagram-node-content">
               {render({
@@ -566,28 +1028,88 @@ function DiagramNodeBox<N>(props: {
                 {port.label}
               </span>
             </Show>
-            <span
-              class="ui-diagram-port"
-              aria-hidden="true"
-              title={port.label}
-              style={{
-                left:
-                  port.side === 'left'
-                    ? '0'
-                    : port.side === 'right'
-                      ? '100%'
-                      : `${port.offset}px`,
-                top:
-                  port.side === 'top'
-                    ? '0'
-                    : port.side === 'bottom'
-                      ? '100%'
-                      : `${port.offset}px`,
-              }}
+            <DiagramPortDot
+              port={port}
+              connection={props.connection}
+              value={() => props.portFor(port)}
             />
           </>
         )}
       </For>
     </Dynamic>
+  )
+  return (
+    <Show
+      when={!props.node.junction}
+      fallback={
+        <span
+          ref={setElement}
+          class="ui-diagram-junction"
+          data-diagram-node={props.node.id}
+          aria-hidden="true"
+          style={{
+            left: `${props.node.x}px`,
+            top: `${props.node.y}px`,
+            width: props.measureWidth ? undefined : `${props.node.width}px`,
+            height: props.measureHeight ? undefined : `${props.node.height}px`,
+          }}
+        />
+      }
+    >
+      <Show
+        when={!props.render && props.tooltip}
+        keyed
+        fallback={nodeElement(false)}
+      >
+        {(tooltip) => (
+          <Tooltip.Root placement="right-start">
+            {nodeElement(true)}
+            <Tooltip.Portal>
+              <Tooltip.Content>
+                {tooltip({
+                  get node() {
+                    return props.node
+                  },
+                })}
+              </Tooltip.Content>
+            </Tooltip.Portal>
+          </Tooltip.Root>
+        )}
+      </Show>
+    </Show>
+  )
+}
+
+function DiagramPortDot(props: {
+  port: DiagramPort
+  connection: ReturnType<typeof createPortConnection>
+  value: () => DiagramConnectionPort | undefined
+}) {
+  const registration = props.connection.register(props.value)
+  return (
+    <span
+      ref={registration.ref}
+      class="ui-diagram-port"
+      aria-hidden="true"
+      title={props.port.label}
+      data-diagram-port={props.port.id}
+      data-port-direction={props.port.direction}
+      data-connectable={props.value() ? '' : undefined}
+      data-connect={registration.role()}
+      style={{
+        left:
+          props.port.side === 'left'
+            ? '0'
+            : props.port.side === 'right'
+              ? '100%'
+              : `${props.port.offset}px`,
+        top:
+          props.port.side === 'top'
+            ? '0'
+            : props.port.side === 'bottom'
+              ? '100%'
+              : `${props.port.offset}px`,
+      }}
+    />
   )
 }

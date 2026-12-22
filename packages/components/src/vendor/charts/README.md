@@ -4,10 +4,8 @@ This source comes from TanStack Charts 1.4.0 at the revision in provenance.json.
 The capture follows relative imports from the listed entry points. It includes
 shared internal code that the initial public API does not expose.
 
-The public entry is @wfe/components/chart. Framework adapters, Canvas, geographic
-charts, network charts and motion remain outside the supported API.
-D3 scale, shape and array remain external dependencies. Solid owns the component lifecycle and custom
-tooltip content. The engine owns the SVG subtree, measurement and interaction.
+The core public entry is @wfe/components/chart. Canvas, statistics, hierarchy, flow, spatial and geographic charts have separate entries. Framework adapters, zoom, brush and motion entry points are excluded.
+D3 scale, shape, array, geo, hierarchy, sankey, hexbin and contour remain external dependencies. Solid owns the component lifecycle and custom tooltip content. The engine owns rendering, measurement and interaction.
 
 Preserve LICENSE and every upstream hash. Record each local repair below and
 update its local hash. Never replace the capture with a moving branch.
@@ -49,3 +47,7 @@ The locale-defaults repair supplies the chart host locale to Date tick fallbacks
 and numeric tooltip values. Tooltip content carries the scene direction and
 locale when the tooltip moves to a portal. Authored format callbacks retain
 precedence.
+
+The optional host value formatter lets WFE use the same number and date formatting for tooltip rows and labels. The compact single-point model uses a category title and a colored series row, and uses the semantic values of source-linked pie and hierarchy data. Authored tooltip items and content retain precedence. Pinned dismissal restores chart focus.
+
+The canvas-compositing repair paints each dot separately, preserving opacity accumulation and antialiased edges in overlapping scatter marks.

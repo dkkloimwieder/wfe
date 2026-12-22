@@ -12,7 +12,7 @@ Contents
 
 ## Dashboard layout
 
-DashboardShell arranges application content in header, navigation, main, and footer regions.
+DashboardShell arranges the sidebar beside the main header and content. An app footer spans the full shell width.
 
 ### Import
 
@@ -54,13 +54,15 @@ export function Workspace() {
 
 #### Navigation
 
-The `navigation` and `context` callbacks receive `close()`, `compact()`, and `mobile()`. Omit navigation for one full-width main region. `mobile()` reports drawer mode. `compact()` stays false in the drawer so labels remain visible.
+The `navigation`, `navigationHeader`, and `context` callbacks receive `close()`, `compact()`, and `mobile()`. Omit navigation for one full-width main region. `mobile()` reports drawer mode. `compact()` stays false in the drawer so labels remain visible.
 
 Primary navigation moves to a drawer below 48rem. Context navigation moves below 64rem. The shell considers both its container width and viewport width. If ResizeObserver is unavailable or the shell has no measurable width, viewport rules apply.
 
 Only one drawer opens at a time. Escape or the close button returns focus to its toggle. A link can call the drawer's `close()` after navigation. Changing width retains the menu and its content.
 
-Use `navigationLabel`, `toggleLabel`, and `closeLabel` for accessible text. Use `mainAs="section"` in an existing main region. The header and optional footer span all columns. Pass `footer={null}` to keep an empty footer band.
+Use `navigationHeader` for an application-owned menu. It shares the main header height on desktop. The navigation body scrolls above the app footer. Use `navigationFooter` for a small muted label in the main part of the footer. The drawer keeps the navigation menu and a close button.
+
+Use `navigationLabel`, `toggleLabel`, and `closeLabel` for accessible text. Use `mainAs="section"` in an existing main region. The main header spans the area beside the sidebar. The main content and navigation end above the full-width footer. Pass `footer={null}` to keep an empty footer band.
 
 #### Scrolling and size
 
@@ -68,11 +70,21 @@ Give the shell a definite height. The default `scroll="main"` scrolls the main r
 
 DashboardPanel uses the shared Card styles. DashboardGrid wraps panels as width decreases. The main area uses `--ui-layout-inset` for its inset and panel gap. Navigation and context rails use `--ui-region-gap` for compact spacing. Direct Collapsible sections can run edge to edge.
 
+Set `flush` on a `DashboardPanel` in the shell’s main area to extend its solid pane surface to the edges. The panel scrolls when needed and gives its contents twice `--ui-layout-inset` of padding.
+
+In Clean Alt and Clean UI, a direct child marked `data-form-panels` puts the form panels on the page background. Tabbed forms use a full-width header and table area, with framed field sections centered in the Details tab. A `FormGrid` with the same attribute can show a full-width header above an inset body.
+
+Both Open inventory pages use `data-form-panels="wide"`. The page leaves twice the layout inset (`--ui-layout-inset`) around the fields, Lines, preview panels, and bottom actions. When more space is available, the column stays centered at `--ui-form-page-max-width`, which defaults to `100rem`. In Clean Alt and Clean UI, the bottom buttons sit on the page background, align to the end of the column, and cast the same shadow as the panels.
+
+Transaction date, Reason, and Memo share a row and wrap in that order when space is tight. Date and Reason use `--ui-form-header-field-max-width` (20rem by default). Memo can grow to one and a half times that width. Transaction date uses the browser time zone in both the form and the preview. The form hides the zone name and the inline clear button, and the preview omits the zone abbreviation.
+
+Lines use a single panel with the same inset as the transaction date panel. The fields scroll horizontally inside it. Item and Location use `--ui-form-repeat-reference-min-width`, which defaults to one and a half times the 8rem minimum for other fields. Round action buttons float at the inline-end edge and use `--ui-form-repeat-action-size` (1.5rem by default). Both glyphs use a bold stroke. The plus sits on the primary fill. The cross is black in light mode and white in dark mode, on the panel surface. A panel-colored halo fades the fields beside each circle. Its width comes from `--ui-form-repeat-action-halo-size` (4em by default), and it stops at the inner padding edge. The scrollbar sits below the rows and their validation messages.
+
 Use `--ui-navigation-width`, `--ui-context-width`, and `--ui-panel-min-width` to change widths. Keep virtual row dimensions aligned with the density that supplies their geometry. The shell supplies a portal root. An explicit portal `mount` overrides automatic placement.
 
 #### Compact sidebar
 
-Pass `navigationCollapsed` and `onNavigationCollapsedChange` to control desktop collapse. The divider control appears when the application supplies the callback. Use `--ui-navigation-rail-width` to change the compact width.
+Pass `navigationCollapsed` and `onNavigationCollapsedChange` to control desktop collapse. The part of the app footer below the sidebar holds a frameless icon button when the application supplies the callback. This part follows the sidebar width. The footer label remains in the main part. Use `--ui-navigation-rail-width` to set the compact width. The rail keeps room for the controls and their decoration.
 
 SidebarGroup uses CollapsibleSection for its summary and accepts `compact` from the navigation callback. In `behavior="flyout"`, its compact control opens an adjacent menu. In `behavior="expand"`, it requests an open group and calls `onExpand`. A group without an icon uses the first character of its label when compact.
 

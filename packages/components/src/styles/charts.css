@@ -13,7 +13,7 @@
 }
 :where([data-ui]) .ui-chart-tooltip-row {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
+  grid-template-columns: var(--ui-chart-swatch-size) minmax(0, 1fr) auto;
   align-items: center;
   column-gap: var(--ui-gap, 8px);
 }
@@ -23,8 +23,8 @@
 }
 :where([data-ui]) .ui-chart-tooltip-swatch {
   display: block;
-  inline-size: 8px;
-  block-size: 8px;
+  inline-size: var(--ui-chart-swatch-size);
+  block-size: var(--ui-chart-swatch-size);
 }
 :where([data-ui]).ui-chart,
 :where([data-ui])[data-ui-chart-tooltip] {
@@ -49,8 +49,7 @@
   );
 }
 :where(.ui-chart[data-ui]) svg:focus-visible {
-  outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, Highlight);
-  outline-offset: -2px;
+  outline: none;
 }
 @media (forced-colors: active) {
   :where([data-ui]).ui-chart,
@@ -62,33 +61,121 @@
     --ui-primary: Highlight;
     --ui-focus-ring: Highlight;
     --ui-border: GrayText;
+    --ui-chart-grid: GrayText;
   }
 }
 :where(.ui-chart-legend[data-ui]) {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap) calc(2 * var(--ui-gap));
 }
-:where([data-ui]) .ui-chart-legend-button {
-  gap: var(--ui-gap, 8px);
+:where(.ui-chart[data-ui]) [aria-roledescription='chart']:focus-visible {
+  outline: none;
+}
+:where([data-ui]) .ui-chart-tooltip-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+:where([data-ui]) .ui-chart-legend .ui-chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--ui-gap) / 2);
+  padding-inline: 0;
+  border-inline: var(--ui-control-border-width, var(--ui-border-width)) solid
+    transparent;
+}
+:where([data-ui])
+  .ui-chart-legend
+  .ui-chart-legend-button[data-visible][aria-pressed] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ui-text);
+  --_ui-state-ring-visible: 0;
+  --_ui-action-ring-visible: 0;
+}
+:where([data-ui])
+  .ui-chart-legend
+  .ui-chart-legend-button[data-visible='false'][aria-pressed] {
+  color: var(--ui-muted-text);
+}
+:where([data-ui])
+  .ui-chart-legend
+  .ui-chart-legend-item:is(:hover, :focus-visible):not(:disabled) {
+  background-color: var(--ui-highlight);
+  outline: none;
 }
 :where([data-ui]) .ui-chart-legend-swatch {
-  inline-size: 8px;
-  block-size: 8px;
+  inline-size: var(--ui-chart-swatch-size);
+  block-size: var(--ui-chart-swatch-size);
   flex: none;
+  background: var(--ui-chart-series-color);
 }
 :where([data-ui]) .ui-chart-legend-label {
   text-transform: none;
 }
-:where([data-ui])
-  .ui-chart-legend-button[aria-pressed='false']
-  .ui-chart-legend-label {
-  text-decoration: line-through;
+:where([data-ui]) .ui-chart-legend-swatch[data-shape='dot'] {
+  border-radius: 50%;
 }
-:where([data-ui]) .ui-chart-legend-swatch[data-line-style] {
-  inline-size: 16px;
+:where([data-ui]) .ui-chart-legend-swatch[data-shape='triangle'] {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+:where([data-ui]) .ui-chart-legend-swatch[data-shape='diamond'] {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+:where([data-ui]) .ui-chart-legend-swatch[data-shape='line'] {
+  inline-size: var(--ui-chart-swatch-line-size);
   block-size: 0;
-  border-block-start: 2px solid var(--ui-chart-series-color);
+  background: transparent;
+  border-block-start: var(--ui-chart-swatch-line-width)
+    var(--ui-chart-line-style) var(--ui-chart-series-color);
+}
+@scope ([data-ui-tokens][data-ui-mode='monochrome']) to ([data-ui-tokens]) {
+  .ui-chart-legend-item[data-visible='true']
+    .ui-chart-legend-swatch[data-shape='line']:not([data-line-style]) {
+    block-size: var(--ui-chart-swatch-line-width);
+    border: 0;
+    background: var(--_ui-chart-monochrome-line);
+  }
+}
+:where([data-ui]) .ui-chart-legend-item[data-visible='false'] {
+  color: var(--ui-muted-text);
+}
+:where([data-ui])
+  .ui-chart-legend-item[data-visible='false']
+  .ui-chart-legend-swatch {
+  background: transparent;
+  border: var(--ui-border-width) solid var(--ui-muted-text);
+}
+:where([data-ui]) .ui-chart-color-legend {
+  display: grid;
+  gap: var(--ui-gap);
+  inline-size: min(100%, var(--ui-chart-color-legend-width));
+}
+:where([data-ui]) .ui-chart-color-legend-ramp {
+  block-size: var(--ui-chart-swatch-line-size);
+}
+:where([data-ui]) .ui-chart-color-legend-labels {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+:where([data-ui]) .ui-chart-size-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--ui-gap);
+}
+:where([data-ui]) .ui-chart-size-legend-measure {
+  flex-basis: 100%;
+}
+:where([data-ui]) .ui-chart-size-legend-item {
+  display: grid;
+  justify-items: center;
+  gap: var(--ui-gap);
+  font-variant-numeric: tabular-nums;
+}
+:where([data-ui]) .ui-chart-size-legend-circle {
+  border-radius: 50%;
 }
 
 /* One compact surface for both engine content and application content. */
@@ -125,10 +212,56 @@
 [data-ui-chart-tooltip] dl > div {
   grid-column: 1 / -1;
 }
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla-alt'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  [data-ui-chart-tooltip] dt {
+    text-transform: var(--ui-system-text-transform);
+  }
+}
 [data-ui-chart-tooltip] dd {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
 [data-ui-chart-tooltip] .ui-collapsible-content {
   padding: 2px 0 0;
+}
+
+:where(.ui-chart[data-ui]) .ui-chart-surface {
+  font-family: var(--ui-event-calendar-time-font, inherit);
+  font-size: var(--ui-event-calendar-time-font-size, var(--ui-small-font-size));
+  font-weight: var(
+    --ui-event-calendar-time-heading-weight,
+    var(--ui-heading-weight)
+  );
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plot gestures and the range selection overlay. */
+:where([data-ui]) [data-chart-zoom] {
+  touch-action: pan-y;
+}
+:where([data-ui]) [data-chart-zoomed='true'] {
+  touch-action: none;
+}
+:where([data-ui]) .ui-chart-zoom-overlay {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+:where([data-ui]) .ui-chart-zoom-selection {
+  fill: var(--ui-chart-focus-band);
+}
+:where([data-ui]) .ui-chart-zoom-handle {
+  width: var(--ui-gap);
+  transform-box: fill-box;
+  transform: translateX(-50%);
+  fill: var(--ui-muted-text);
+  cursor: ew-resize;
+  pointer-events: all;
+  touch-action: none;
+}
+:where([data-ui]) .ui-chart-zoom-handle:is(:hover, :focus-visible) {
+  fill: var(--ui-text);
+  outline: none;
 }

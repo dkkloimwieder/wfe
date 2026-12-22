@@ -4,7 +4,7 @@ import {
   getStraightPath,
   getViewportForBounds,
   Position,
-} from '@xyflow/system'
+} from './paths'
 import {
   compact,
   createRouter,
@@ -12,8 +12,9 @@ import {
   distance,
   overlaps,
   pointBounds,
+  routeClearance,
 } from './routing'
-import type { Point, Rectangle } from './routing'
+import type { Point, Port, Rectangle } from './routing'
 import type {
   DiagramEdge,
   DiagramEndpoint,
@@ -119,18 +120,17 @@ export function prepareDiagram<N, E>(
       edge.type === 'straight'
         ? getStraightPath(options)
         : edge.type === 'step'
-          ? getSmoothStepPath({ ...options, borderRadius: 0 })
+          ? getSmoothStepPath(options)
           : getBezierPath(options)
     const native = pathPoints(path)
     const linear = edge.type === 'step' || edge.type === 'straight'
-    const nativeBounds = pointBounds(native)
     const clear = linear
       ? native.every(
           (point, i) =>
             !i ||
             obstacles.every((box) => !crosses(native[i - 1]!, point, box)),
         )
-      : obstacles.every((box) => !overlaps(nativeBounds, box))
+      : bezierClear(native, obstacles)
     const join = JSON.stringify([
       edge.source.node,
       edge.target.node,
@@ -176,7 +176,9 @@ export function prepareDiagram<N, E>(
       labelVisible: label.visible,
       path: (cornerRadius: number) =>
         points && points.length >= 2
-          ? drawRoute(points, edge.type, cornerRadius, obstacles)
+          ? edge.type === 'step' || edge.type === 'straight'
+            ? drawRoute(points, edge.type, cornerRadius, boxes)
+            : drawCurve(points, boxes)
           : path,
     }
   })
@@ -205,13 +207,99 @@ export function diagramGraph<N, E>(
 }
 
 function pathPoints(path: string) {
-  // The zero-radius xyflow step path repeats corner points. The Bézier supplies
+  // The zero-radius step path repeats corner points. The Bézier supplies
   // two control points whose bounding box conservatively encloses the curve.
   const numbers = path.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!.map(Number)
   const points: Point[] = []
   for (let i = 0; i < numbers.length; i += 2)
     points.push({ x: numbers[i]!, y: numbers[i + 1]! })
   return points
+}
+
+// Curved connectors stay curved unless the drawn curve itself enters a node.
+// The control-point box is far larger than the curve, so sample the curve.
+function bezierClear(
+  points: readonly Point[],
+  obstacles: readonly Rectangle[],
+) {
+  if (points.length !== 4) return false
+  const [a, b, c, d] = points as [Point, Point, Point, Point]
+  const samples = 32
+  for (let i = 1; i < samples; i++) {
+    const t = i / samples
+    const u = 1 - t
+    const x =
+      u * u * u * a.x +
+      3 * u * u * t * b.x +
+      3 * u * t * t * c.x +
+      t * t * t * d.x
+    const y =
+      u * u * u * a.y +
+      3 * u * u * t * b.y +
+      3 * u * t * t * c.y +
+      t * t * t * d.y
+    if (
+      obstacles.some(
+        (box) => x > box.left && x < box.right && y > box.top && y < box.bottom,
+      )
+    )
+      return false
+  }
+  return true
+}
+
+// A curved detour keeps the route's straight runs and turns each corner with
+// a quarter curve. Splines through the corners cut across node corners. The
+// end arms reach farther along the port direction, so the curve leaves and
+// enters ports horizontally instead of hooking at the routing clearance.
+const curvedArmReach = 6 * routeClearance
+const curvedCornerRadius = 6 * routeClearance
+// Lane changes leave short steps inside a straight run. A step corner cannot
+// take the full curve, so flatten it into the earlier run when that run does
+// not start at a port.
+function flattenSteps(route: readonly Point[]) {
+  let points = compact(route).map((point) => ({ ...point }))
+  for (let i = 2; i < points.length - 2; i++) {
+    const [a, b, c, d] = [
+      points[i - 1]!,
+      points[i]!,
+      points[i + 1]!,
+      points[i + 2]!,
+    ]
+    if (distance(b, c) >= 2 * routeClearance) continue
+    const horizontal = a.y === b.y && c.y === d.y && b.x === c.x
+    const vertical = a.x === b.x && c.x === d.x && b.y === c.y
+    const ahead = horizontal
+      ? (b.x - a.x) * (d.x - c.x) > 0
+      : vertical && (b.y - a.y) * (d.y - c.y) > 0
+    if (!ahead) continue
+    if (horizontal) a.y = b.y = c.y
+    else a.x = b.x = c.x
+    points = compact(points)
+    i = 1
+  }
+  return points
+}
+
+function drawCurve(route: readonly Point[], obstacles: readonly Rectangle[]) {
+  const points = flattenSteps(route)
+  // Move the arm corner and the next corner together, so the leg between
+  // them stays straight and the spline does not fold back under the node.
+  const reach = (port: Point, arm: Point, next: Point) => {
+    const length = distance(port, arm)
+    if (!length || length >= curvedArmReach) return
+    const dx = ((arm.x - port.x) / length) * (curvedArmReach - length)
+    const dy = ((arm.y - port.y) / length) * (curvedArmReach - length)
+    for (const point of [arm, next]) {
+      point.x += dx
+      point.y += dy
+    }
+  }
+  if (points.length >= 5) {
+    reach(points[0]!, points[1]!, points[2]!)
+    reach(points.at(-1)!, points.at(-2)!, points.at(-3)!)
+  }
+  return drawRoute(points, 'bezier', curvedCornerRadius, obstacles)
 }
 
 function drawRoute(
@@ -227,8 +315,7 @@ function drawRoute(
     const b = points[i]!
     const c = points[i + 1]!
     const bend = a.x !== c.x && a.y !== c.y
-    const extent =
-      !bend || type === 'straight' ? 0 : type === 'step' ? cornerRadius : 16
+    const extent = !bend || type === 'straight' ? 0 : cornerRadius
     const limit = Math.min(distance(a, b) / 2, distance(b, c) / 2, extent)
     const toward = (point: Point, amount: number) => ({
       x: b.x + Math.sign(point.x - b.x) * amount,
@@ -242,10 +329,19 @@ function drawRoute(
     ) {
       const entry = toward(a, size)
       const exit = toward(c, size)
-      // The entire corner lies in this control hull, so rounding cannot cut
-      // the corner of an obstacle the orthogonal legs just cleared.
-      const hull = pointBounds([entry, b, exit])
-      if (obstacles.every((box) => !overlaps(hull, box))) {
+      // Sample the drawn corner against real node edges. A padded-box test
+      // shrinks corners near nodes and makes corner sizes uneven.
+      const control = (from: Point) => ({
+        x: from.x + ((b.x - from.x) * 2) / 3,
+        y: from.y + ((b.y - from.y) * 2) / 3,
+      })
+      const fits = bezierClear(
+        type === 'step'
+          ? [entry, control(entry), control(exit), exit]
+          : [entry, b, b, exit],
+        obstacles,
+      )
+      if (fits) {
         path +=
           type === 'step'
             ? `L${coordinate(entry)}Q${coordinate(b)} ${coordinate(exit)}`
@@ -291,7 +387,7 @@ function placeLabel(
   return { ...(match ?? candidates[0]!), width, visible: match !== undefined }
 }
 
-function endpoint<N>(
+export function endpoint<N>(
   end: DiagramEndpoint,
   fallback: 'left' | 'right',
   nodes: ReadonlyMap<string, DiagramNode<N>>,
@@ -324,10 +420,15 @@ export function fitDiagram(
   bounds: { x: number; y: number; width: number; height: number },
   width: number,
   height: number,
+  inset = 0,
 ): DiagramViewport {
-  // xyflow 1.0 takes pixels. Keep the old 0.15 ratio and per-axis rounding.
-  const padding = (size: number) => Math.floor((size - size / 1.15) * 0.5)
-  return getViewportForBounds(bounds, width, height, 0.05, 1.5, {
+  // Retain the proportional room in larger viewports and honor the theme inset.
+  const padding = (size: number) =>
+    Math.min(
+      Math.floor((size - 1) / 2),
+      Math.max(Math.ceil(inset), Math.floor((size - size / 1.15) * 0.5)),
+    )
+  return getViewportForBounds(bounds, width, height, 0, 1, {
     x: padding(width),
     y: padding(height),
   })
@@ -338,10 +439,38 @@ export function zoomDiagram(
   x: number,
   y: number,
 ): DiagramViewport {
-  const next = Math.max(0.05, Math.min(3, zoom))
+  const next = Math.max(Math.min(0.05, view.zoom), Math.min(3, zoom))
   return {
     x: x - ((x - view.x) * next) / view.zoom,
     y: y - ((y - view.y) * next) / view.zoom,
     zoom: next,
   }
+}
+
+export function connectionPreviewPath(
+  source: Port,
+  target: Point & { side?: Port['side'] },
+) {
+  const positions = {
+    left: Position.Left,
+    right: Position.Right,
+    top: Position.Top,
+    bottom: Position.Bottom,
+  }
+  const opposite = {
+    left: Position.Right,
+    right: Position.Left,
+    top: Position.Bottom,
+    bottom: Position.Top,
+  }
+  return getBezierPath({
+    sourceX: source.x,
+    sourceY: source.y,
+    sourcePosition: positions[source.side],
+    targetX: target.x,
+    targetY: target.y,
+    targetPosition: target.side
+      ? positions[target.side]
+      : opposite[source.side],
+  })[0]
 }

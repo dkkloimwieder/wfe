@@ -94,6 +94,7 @@ export function LogViewport<Entry>(props: LogViewportProps<Entry>) {
       return keys()
     },
     getScrollElement: () => viewport ?? null,
+    useAnimationFrameWithResizeObserver: true,
     getInitialScrollOffset: () => 0,
     get estimateSize() {
       const estimate = props.estimateSize

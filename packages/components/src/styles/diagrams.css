@@ -1,13 +1,7 @@
 :where([data-ui]).ui-diagram {
   min-inline-size: 0;
   display: grid;
-  gap: 6px;
-}
-:where([data-ui]) .ui-diagram-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--ui-gap);
 }
 :where([data-ui]) .ui-diagram-help {
   margin: 0;
@@ -18,8 +12,10 @@
   position: relative;
   overflow: hidden;
   border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
-    solid var(--ui-border);
+    solid var(--ui-diagram-canvas-border, var(--ui-border));
   background: var(--ui-diagram-canvas-fill, var(--ui-surface));
+  background-image: var(--ui-diagram-canvas-pattern, none);
+  background-size: var(--ui-grid-pattern-size, auto);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
   touch-action: none;
   isolation: isolate;
@@ -37,10 +33,20 @@
   height: 1px;
   overflow: visible;
 }
-:where([data-ui]) .ui-diagram-edge-line {
-  fill: none;
-  stroke: color-mix(in srgb, var(--ui-text) 65%, var(--ui-surface));
-  stroke-width: 1.125;
+@scope ([data-ui]) to ([data-ui-tokens]) {
+  .ui-diagram-edge-line,
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    .ui-gantt-dependencies
+    > path {
+    fill: none;
+    stroke: var(
+      --ui-diagram-edge-color,
+      color-mix(in srgb, var(--ui-text) 65%, var(--ui-surface))
+    );
+    stroke-width: var(--ui-diagram-edge-width, 1.125);
+    stroke-linecap: butt;
+    stroke-linejoin: miter;
+  }
 }
 :where([data-ui]) .ui-diagram-edge-hit {
   fill: none;
@@ -50,11 +56,6 @@
 }
 :where([data-ui]) .ui-diagram-edge-label {
   fill: var(--ui-text);
-  stroke: var(--ui-surface);
-  stroke-width: 4px;
-  paint-order: stroke;
-  font: 11px
-    var(--ui-font-family, 'Fira Code Variable', ui-monospace, monospace);
   cursor: pointer;
 }
 :where([data-ui]) [data-diagram-edge][data-selected] .ui-diagram-edge-line {
@@ -65,21 +66,44 @@
   outline: none;
 }
 :where([data-ui]) [data-diagram-edge]:focus-visible .ui-diagram-edge-line {
-  stroke: color-mix(
-    in srgb,
-    var(--ui-focus-ring, var(--ui-primary)) 85%,
-    var(--ui-surface)
+  stroke: var(
+    --ui-diagram-edge-focus-color,
+    color-mix(
+      in srgb,
+      var(--ui-focus-ring, var(--ui-primary)) 85%,
+      var(--ui-surface)
+    )
   );
   stroke-width: 2.25;
   stroke-dasharray: 5 3;
+}
+:where([data-ui]) .ui-diagram-junction {
+  position: absolute;
+  z-index: 1;
+  inline-size: calc(var(--ui-control-height) / 4);
+  block-size: calc(var(--ui-control-height) / 4);
+  border-radius: 50%;
+  background: var(--ui-diagram-edge-color, var(--ui-text));
+  pointer-events: none;
+}
+:where([data-ui]) .ui-diagram-edge-tooltip-label.ui-button {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  inline-size: max-content;
+  min-inline-size: 0;
+  block-size: auto;
+  min-block-size: 0;
+  padding: var(--ui-cell-padding-y) var(--ui-control-padding-x);
+  white-space: nowrap;
 }
 :where([data-ui]) .ui-diagram-node {
   position: absolute;
   z-index: 1;
   box-sizing: border-box;
   border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
-    solid var(--ui-border);
-  background: var(--ui-surface);
+    solid var(--ui-diagram-node-border, var(--ui-border));
+  background: var(--ui-diagram-node-surface, var(--ui-surface));
   color: var(--ui-text);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
   box-shadow: var(--ui-panel-shadow, none);
@@ -89,10 +113,24 @@
   color: var(--ui-button-color, var(--ui-text));
   font-weight: var(--ui-button-font-weight, 500);
 }
+/* Entity titles use the node text color, like workflow captions. */
+:where([data-ui]) .ui-diagram-node-title {
+  color: var(--ui-text);
+}
+:where([data-ui])
+  :is(.ui-diagram-node-title, button.ui-diagram-node[data-captioned]) {
+  font-family: var(--ui-font-family);
+  font-size: var(--ui-event-calendar-event-font-size, var(--ui-font-size));
+  font-weight: var(--ui-schedule-title-weight);
+  text-transform: none;
+  padding-inline: var(--ui-control-padding-x);
+  text-align: start;
+}
 :where([data-ui]) .ui-diagram-node-title {
   display: flex;
   width: 100%;
-  height: 32px;
+  height: 2rem;
+  align-items: center;
   justify-content: flex-start;
   border: 0;
   border-radius: inherit;
@@ -102,7 +140,7 @@
       --_ui-flat-control-border-width,
       var(--ui-divider-width, var(--ui-border-width, 1px))
     )
-    solid var(--ui-border);
+    solid var(--ui-diagram-node-border, var(--ui-border));
   background: transparent;
 }
 :where([data-ui]) .ui-diagram-node-label {
@@ -111,11 +149,12 @@
   text-overflow: ellipsis;
 }
 :where([data-ui]) .ui-diagram-node-content {
-  padding: 4px 8px;
+  padding: 0.25rem var(--ui-control-padding-x);
   overflow: auto;
-  height: calc(100% - 32px);
+  height: calc(100% - 2rem);
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: var(--ui-compact-content-size);
+  line-height: 1.25;
 }
 :where([data-ui]) .ui-diagram-port {
   position: absolute;
@@ -160,9 +199,9 @@
 }
 
 :where([data-ui]) .ui-diagram-edge-label-background {
-  fill: var(--ui-surface);
-  stroke: var(--ui-border);
-  stroke-width: 1;
+  fill: var(--ui-diagram-node-surface, var(--ui-surface));
+  stroke: var(--ui-diagram-node-border, var(--ui-border));
+  stroke-width: var(--ui-border-width);
   rx: var(--ui-popup-radius, var(--ui-radius, 0px));
   ry: var(--ui-popup-radius, var(--ui-radius, 0px));
   cursor: pointer;
@@ -178,12 +217,12 @@
   visibility: hidden;
   pointer-events: none;
   width: var(--ui-radius, 0px);
-  height: 0;
+  block-size: var(--ui-layout-inset);
 }
 :where([data-ui]) .ui-diagram-port-label {
   position: absolute;
   max-width: calc(100% - 24px);
-  font-size: 12px;
+  font-size: var(--ui-compact-content-size);
   line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
@@ -207,7 +246,7 @@
 }
 :where([data-ui]) .ui-diagram-edge-halo {
   fill: none;
-  stroke: var(--ui-surface);
+  stroke: var(--ui-diagram-canvas-fill, var(--ui-surface));
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
@@ -232,5 +271,143 @@
   :where([data-ui]) [data-diagram-edge][data-selected] .ui-diagram-edge-line,
   :where([data-ui]) [data-diagram-edge]:focus-visible .ui-diagram-edge-line {
     stroke: Highlight;
+  }
+}
+
+:where([data-ui]) .ui-diagram-node[data-movable],
+:where([data-ui]) .ui-diagram-node[data-movable] .ui-diagram-node-title {
+  cursor: grab;
+}
+:where([data-ui]) .ui-diagram-node[data-dragging] {
+  cursor: grabbing;
+  z-index: 3;
+}
+:where([data-ui]) .ui-diagram-port[data-port-direction] {
+  --_ui-diagram-port-border: var(--ui-diagram-port-border, var(--ui-border));
+  --_ui-diagram-port-fill: var(--ui-diagram-port-fill, var(--ui-surface));
+  inline-size: calc(var(--ui-control-height) / 2);
+  block-size: calc(var(--ui-control-height) / 2);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: var(--ui-diagram-port-radius, 50%);
+  background: transparent;
+}
+/* The visible port may be smaller than its connection hit target. */
+:where([data-ui]) .ui-diagram-port[data-port-direction]::before {
+  content: '';
+  inline-size: var(--ui-diagram-port-size, 100%);
+  block-size: var(--ui-diagram-port-size, 100%);
+  box-sizing: border-box;
+  border: var(--ui-border-width, 1px) solid var(--_ui-diagram-port-border);
+  border-radius: inherit;
+  background: var(--_ui-diagram-port-fill);
+  pointer-events: none;
+}
+:where([data-ui]) .ui-diagram-port[data-connectable] {
+  pointer-events: auto;
+}
+:where([data-ui]) .ui-diagram-port[data-port-direction='output'] {
+  --_ui-diagram-port-fill: var(--ui-diagram-output-port-fill, var(--ui-text));
+}
+:where([data-ui])
+  .ui-diagram-port[data-port-direction='output'][data-connectable] {
+  cursor: crosshair;
+}
+:where([data-ui])
+  .ui-diagram-port[data-connectable]:is(:hover, [data-connect='available']) {
+  --_ui-diagram-port-border: var(--ui-focus-ring, var(--ui-primary));
+}
+:where([data-ui]) .ui-diagram-port[data-connect='available'] {
+  outline: var(--ui-focus-width, 1px) dashed
+    var(--ui-focus-ring, var(--ui-primary));
+}
+:where([data-ui])
+  .ui-diagram-port:is([data-connect='source'], [data-connect='target']) {
+  --_ui-diagram-port-fill: var(--ui-primary);
+  outline: var(--ui-focus-width, 1px) solid
+    var(--ui-focus-ring, var(--ui-primary));
+  outline-offset: var(--ui-focus-width, 1px);
+}
+:where([data-ui]) .ui-diagram-wire-preview {
+  pointer-events: none;
+}
+:where([data-ui]) .ui-diagram-wire-preview .ui-diagram-edge-line {
+  stroke: var(--ui-primary);
+  stroke-dasharray: 0.4em 0.25em;
+}
+
+:where([data-ui]) .ui-diagram-node[data-captioned] {
+  color: var(--ui-text);
+}
+:where([data-ui])
+  :is(
+    button.ui-diagram-node[data-captioned],
+    .ui-diagram-node[data-captioned] > .ui-diagram-node-title
+  ) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--ui-control-padding-y);
+  text-transform: none;
+  line-height: 1.25;
+}
+:where([data-ui]) .ui-diagram-node[data-node-status='active'] {
+  border-width: calc(2 * var(--ui-border-width));
+}
+:where([data-ui]) .ui-diagram-node[data-node-status='complete'] {
+  background: var(--ui-text);
+  color: var(--ui-pane-surface);
+}
+:where([data-ui])
+  .ui-diagram-node[data-node-status='complete']
+  :is(.ui-diagram-node-caption, .ui-diagram-node-title) {
+  color: inherit;
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='default'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    .ui-diagram-surface:focus-visible {
+      background-color: var(--ui-cell-selection-surface, var(--ui-highlight));
+    }
+    .ui-diagram-node:not([data-node-status='complete']):is(
+        [data-selected],
+        [data-node-status='active']
+      ) {
+      background-color: var(--ui-cell-selection-surface, var(--ui-highlight));
+    }
+    .ui-diagram-port[data-connect='available'] {
+      --_ui-diagram-port-fill: var(--ui-highlight);
+    }
+    .ui-diagram-port:is([data-connect='source'], [data-connect='target']) {
+      --_ui-diagram-port-fill: var(--ui-text);
+    }
+  }
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    .ui-diagram-surface:focus-visible,
+    .ui-diagram-port[data-connect] {
+      outline: none;
+    }
+    .ui-diagram-port[data-connect] {
+      --_ui-diagram-port-border: var(
+        --ui-diagram-port-border,
+        var(--ui-border)
+      );
+    }
+    .ui-diagram-node[data-node-status='active'] {
+      border-width: var(
+        --ui-docked-container-border-width,
+        var(--ui-border-width)
+      );
+    }
+    [data-diagram-edge]:focus-visible .ui-diagram-edge-line {
+      stroke: var(--ui-text);
+      stroke-dasharray: none;
+    }
   }
 }

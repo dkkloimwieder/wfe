@@ -241,6 +241,7 @@ function TableGroup<C extends GroupColumn>(props: {
         >
           <div class="group-heading" data-ui-text="value">
             <Button
+              kind="embedded"
               class="sub-table-toggle ui-disclosure-trigger"
               data-ui-text="value"
               data-group-toggle={props.groupKey}

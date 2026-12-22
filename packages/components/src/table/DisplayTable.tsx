@@ -4,11 +4,14 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  createContext,
+  useContext,
   untrack,
 } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { columnLabel } from './columnLabel'
 import {
+  ColumnMoveContext,
   DataColumnResizeContext,
   GroupColumnsContext,
   columnAlignment,
@@ -20,6 +23,13 @@ import type { NativeColumnAggregation } from './engine/types'
 import { TableColumnResize } from './TableColumnResize'
 import { minimumColumnSize, sampleColumnValue } from './tableData'
 import { tableDisplayProps, type TableFeatureSlots } from './tableFeature'
+import type { InlineEdit } from '../createInlineEdit'
+import type { TableSelectionCell } from './createTableSelection'
+import { InlineEditInput } from '../internal/InlineEditInput'
+
+const CellEditContext = createContext<InlineEdit<TableSelectionCell> | null>(
+  null,
+)
 
 export type TableColumnAlignment = 'left' | 'center' | 'right'
 export type TableColumnAlignments = Readonly<
@@ -28,7 +38,7 @@ export type TableColumnAlignments = Readonly<
 export type TableColumnWidths = Readonly<
   Record<string, number | string | undefined>
 >
-export type TableCellWrap = 'normal' | 'anywhere'
+export type TableCellWrap = 'normal' | 'anywhere' | 'ellipsis'
 
 function cssWidth(width: number | string | undefined) {
   return typeof width === 'number' ? `${width}px` : width
@@ -172,6 +182,7 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
   const readGroupColumns = slots.find((slot) => slot.groupColumns)?.groupColumns
   const groupColumns = createMemo(() => readGroupColumns?.() ?? [])
   const [tableElement, setTableElement] = createSignal<HTMLTableElement>()
+  const rowIds = () => props.rowIds ?? table.getRowIds()
   const [contentWidths, setContentWidths] = createSignal<
     ReadonlyMap<string, number>
   >(new Map(), {
@@ -224,6 +235,9 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
       <table
         class="ui-table"
         data-cell-wrap={props.cellWrap}
+        data-range-editable={
+          slots.some((slot) => slot.inlineEdit) ? '' : undefined
+        }
         data-fit-trailing={trailing()?.fitContent ? '' : undefined}
         ref={(element) => {
           if (readGroupColumns) setTableElement(element)
@@ -337,11 +351,17 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
                       <div class="column-heading">
                         {slots.map((slot) => slot.beforeHeader?.(column))}
                         {props.headerStart?.(column)}
-                        {props.header ? (
-                          props.header(column)
-                        ) : (
-                          <span class="column-title">{label(column)}</span>
-                        )}
+                        <ColumnMoveContext
+                          value={() =>
+                            slots.some((slot) => slot.hasColumnMove?.(column))
+                          }
+                        >
+                          {props.header ? (
+                            props.header(column)
+                          ) : (
+                            <span class="column-title">{label(column)}</span>
+                          )}
+                        </ColumnMoveContext>
                       </div>
                       {slots.map((slot) => slot.afterHeader?.(column))}
                       {headerEnd()?.(column)}
@@ -392,19 +412,23 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
             </tr>
           </Show>
         </thead>
-        <GroupColumnsContext value={groupColumns}>
-          <Show
-            when={props.renderBody ?? renderFeatureBody}
-            keyed
-            fallback={<For each={props.rowIds ?? table.getRowIds()}>{row}</For>}
-          >
-            {(renderBody) => renderBody()}
-          </Show>
-          {slots.map((slot) => slot.afterBody?.())}
-          {props.bodyEnd?.()}
-        </GroupColumnsContext>
+        <CellEditContext
+          value={slots.find((slot) => slot.inlineEdit)?.inlineEdit ?? null}
+        >
+          <GroupColumnsContext value={groupColumns}>
+            <Show
+              when={props.renderBody ?? renderFeatureBody}
+              keyed
+              fallback={<For each={rowIds()}>{row}</For>}
+            >
+              {(renderBody) => renderBody()}
+            </Show>
+            {slots.map((slot) => slot.afterBody?.())}
+            {props.bodyEnd?.()}
+          </GroupColumnsContext>
+        </CellEditContext>
       </table>
-      <Show when={!(props.rowIds ?? table.getRowIds()).length}>
+      <Show when={!rowIds().length}>
         {props.emptyResults
           ? props.emptyResults()
           : table.emptyResults && <p>{table.emptyResults}</p>}
@@ -483,6 +507,7 @@ export function DisplayRow<
   onCell?: () => void
 }) {
   const row = props.table.createRowView(props.id)
+  const edit = useContext(CellEditContext)
   return (
     <tbody>
       <tr data-row={props.id}>
@@ -492,21 +517,48 @@ export function DisplayRow<
           {(cell) => {
             props.onCell?.()
             const value = createMemo(cell.getValue, { lazy: true })
+            const content = () =>
+              props.renderCell
+                ? props.renderCell(cell)
+                : (props.formatValue?.(value(), cell.column) ??
+                  // oxlint-disable-next-line typescript/no-base-to-string -- Preserve the public fallback for custom values.
+                  String(value() ?? ''))
             return (
               <td
                 data-column={cell.column.id}
                 class="read-only-value"
+                title={
+                  typeof value() === 'string' ? (value() as string) : undefined
+                }
                 data-column-alignment={columnAlignment(
                   cell.column,
                   props.columnAlignment,
                   value(),
                 )}
               >
-                {props.renderCell
-                  ? props.renderCell(cell)
-                  : (props.formatValue?.(value(), cell.column) ??
-                    // oxlint-disable-next-line typescript/no-base-to-string -- Preserve the public fallback for custom values.
-                    String(value() ?? ''))}
+                {edit ? (
+                  <Show
+                    when={(() => {
+                      const session = edit.session()
+                      return session?.item.row === props.id &&
+                        session.item.column === cell.column.id
+                        ? session
+                        : undefined
+                    })()}
+                    keyed
+                    fallback={content()}
+                  >
+                    {(session) => (
+                      <InlineEditInput
+                        edit={edit}
+                        session={session}
+                        label={`Edit ${columnLabel(cell.column)}`}
+                      />
+                    )}
+                  </Show>
+                ) : (
+                  content()
+                )}
               </td>
             )
           }}

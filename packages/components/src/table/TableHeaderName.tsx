@@ -4,8 +4,10 @@ import {
   resolveTableMessageGroup,
 } from './messageDefaults'
 import type { TableMessages } from './messages'
-import { Show, createSignal, onSettled } from 'solid-js'
-import { Button, Input } from '../components/NativeFields'
+import { Show } from 'solid-js'
+import { Button } from '../components/NativeFields'
+import { createInlineEdit } from '../createInlineEdit'
+import { InlineEditInput } from '../internal/InlineEditInput'
 import { nativeEvents } from '../utils/nativeEvents'
 import { TableSort } from './TableSort'
 
@@ -21,12 +23,17 @@ export function TableHeaderName(props: {
     { ...headerNameMessages, ...sortMessages },
     () => props.messages,
   )
-  const [editing, setEditing] = createSignal(false)
   let rename!: HTMLButtonElement
+  const edit = createInlineEdit<void>({
+    getText: () => props.label,
+    onSave: (_, value) => props.onRename(value),
+    restoreFocus: () => rename?.focus({ preventScroll: true }),
+  })
   return (
     <>
       <Show
-        when={editing()}
+        when={edit.session()}
+        keyed
         fallback={
           <TableSort
             messages={props.messages}
@@ -39,82 +46,35 @@ export function TableHeaderName(props: {
           />
         }
       >
-        <HeaderEditor
-          messages={props.messages}
-          label={props.label}
-          done={(value, restoreFocus) => {
-            if (value !== undefined) props.onRename(value)
-            setEditing(false)
-            if (restoreFocus)
-              queueMicrotask(() => rename.focus({ preventScroll: true }))
-          }}
-        />
+        {(session) => (
+          <InlineEditInput
+            edit={edit}
+            session={session}
+            class="header-name"
+            label={messages.headerName(props.label)}
+          />
+        )}
       </Show>
       <Button
+        kind="icon"
         type="button"
         class="header-rename"
         data-ui-action="header"
-        hidden={editing()}
+        hidden={!!edit.session()}
         aria-label={messages.renameColumnHeader(props.label)}
         title={messages.renameHeader}
         ref={[
           (node) => {
             rename = node
           },
-          nativeEvents({ click: () => setEditing(true) }),
+          nativeEvents({
+            click: () => edit.start(undefined),
+            keydown: (event) => edit.onKeyDown(event, undefined),
+          }),
         ]}
       >
         ✎
       </Button>
     </>
-  )
-}
-
-function HeaderEditor(props: {
-  messages?: Partial<TableMessages>
-  label: string
-  done: (value: string | undefined, restoreFocus: boolean) => void
-}) {
-  const messages = resolveTableMessageGroup(
-    { ...headerNameMessages, ...sortMessages },
-    () => props.messages,
-  )
-  let input!: HTMLInputElement
-  let finished = false
-  function finish(value: string | undefined, restoreFocus = false) {
-    if (finished) return
-    finished = true
-    props.done(value, restoreFocus)
-  }
-  onSettled(() => {
-    input.focus({ preventScroll: true })
-    input.select()
-  })
-  return (
-    <Input
-      class="header-name"
-      type="text"
-      aria-label={messages.headerName(props.label)}
-      defaultValue={props.label}
-      ref={[
-        (node) => {
-          input = node
-        },
-        nativeEvents<HTMLInputElement>({
-          blur: (event) => finish(event.currentTarget.value),
-          keydown: (event) => {
-            if (event.isComposing) return
-            if (event.key === 'Enter' || event.key === 'Escape') {
-              event.preventDefault()
-              event.stopPropagation()
-              finish(
-                event.key === 'Enter' ? event.currentTarget.value : undefined,
-                true,
-              )
-            }
-          },
-        }),
-      ]}
-    />
   )
 }

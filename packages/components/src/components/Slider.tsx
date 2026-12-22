@@ -443,6 +443,10 @@ function SliderControl(props: SliderControlProps) {
                     <span
                       role="slider"
                       data-slider-thumb={index}
+                      data-out-of-gamut={Reflect.get(
+                        props,
+                        'data-out-of-gamut',
+                      )}
                       data-slot={`${props.family}-thumb`}
                       class="ui-slider-thumb"
                       id={`${id()}-thumb-${index}`}

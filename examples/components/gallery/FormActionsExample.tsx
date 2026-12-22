@@ -4,12 +4,12 @@ import {
   Checkbox,
   Field,
   FieldGroup,
-  FormActions,
   FormGrid,
   Icon,
   Input,
   Label,
 } from '@wfe/components'
+import { RepeatedFieldsExample } from './RepeatedFieldsExample'
 import { createForm } from '@wfe/form'
 import { FormView, type FormDescription } from '@wfe/generator'
 
@@ -39,7 +39,7 @@ export function FormActionsExample() {
   const SaveIcon = () => <Icon name="check" />
   const CancelIcon = () => <Icon name="cross" />
   return (
-    <div class="example-stack">
+    <div class="example-stack" data-form-panels="">
       <FieldGroup title="Action options">
         <Checkbox checked={submitDisabled()} onChange={setSubmitDisabled}>
           <Checkbox.Input />
@@ -87,17 +87,7 @@ export function FormActionsExample() {
           }}
         />
       </FieldGroup>
-      <FieldGroup
-        title="Handwritten actions"
-        help="FormActions uses the same row layout for application buttons."
-      >
-        <FormActions>
-          <Button onClick={() => setMessage('Preview requested.')}>
-            Preview
-          </Button>
-          <Button onClick={() => setMessage('Reset requested.')}>Reset</Button>
-        </FormActions>
-      </FieldGroup>
+      <RepeatedFieldsExample review />
       <FieldGroup title="Form grid with a footer">
         <FormGrid
           as="form"
@@ -106,11 +96,7 @@ export function FormActionsExample() {
             const name = new FormData(event.currentTarget).get('name')
             setMessage(`Grid saved ${typeof name === 'string' ? name : ''}.`)
           }}
-          footer={
-            <Button type="submit" tone="primary">
-              Save grid
-            </Button>
-          }
+          primary={{ type: 'submit', children: 'Save grid' }}
         >
           <Field required>
             <Label>Grid record name</Label>
@@ -118,7 +104,7 @@ export function FormActionsExample() {
           </Field>
         </FormGrid>
       </FieldGroup>
-      <p role="status" aria-live="polite">
+      <p role="status" aria-label="Form action result" aria-live="polite">
         {message()}
       </p>
     </div>

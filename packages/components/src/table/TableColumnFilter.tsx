@@ -321,6 +321,7 @@ function OperatorFilter(
           }
         />
         <Button
+          kind="icon"
           class="ui-input-clear"
           data-ui-action="adornment"
           aria-label={props.clearLabel ?? messages.clearFilter(props.label)}
@@ -510,6 +511,7 @@ function ChoiceFilter(
           </Select.Portal>
         </Select>
         <Button
+          kind="icon"
           class="ui-input-clear"
           data-ui-action="adornment"
           aria-label={props.clearLabel ?? messages.clearFilter(props.label)}

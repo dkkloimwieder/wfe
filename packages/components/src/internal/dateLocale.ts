@@ -4,6 +4,14 @@ import type { TimeInputFormat } from '../utils/dateTime'
 
 const sunday = new CalendarDate(2024, 1, 7)
 
+export function formatCalendarDay(day: Date, locale = 'en-US'): string {
+  return dateFormatter(locale, {
+    calendar: 'gregory',
+    dateStyle: 'full',
+    timeZone: 'UTC',
+  }).format(day)
+}
+
 export function localeWeekStart(locale: string): number {
   return (7 - getDayOfWeek(sunday, locale)) % 7
 }

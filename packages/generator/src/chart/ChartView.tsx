@@ -4,9 +4,14 @@ import {
   isNonEmptyText,
 } from '../guards'
 import type { GeneratorMessageProps } from '../messages'
-import { createMemo, Show, untrack } from 'solid-js'
+import { createMemo, createSignal, Show, untrack } from 'solid-js'
 import {
   Chart,
+  ChartLegend,
+  chartTheme,
+  chartPercentFormat,
+  valueLabels,
+  formatChartValue,
   defineChart,
   lineY,
   areaY,
@@ -17,12 +22,20 @@ import {
   scalePoint,
   scaleUtc,
   tooltip,
-  tooltipPortal,
   polar,
   pie,
   radialArc,
 } from '@wfe/components/chart'
-import type { ChartProps, ChartValue } from '@wfe/components/chart'
+import type {
+  ChartKey,
+  ChartLegendItem,
+  ChartPoint,
+  ChartProps,
+  ChartTooltipContext,
+  ChartTooltipOptions,
+  ChartValue,
+  PieDatum,
+} from '@wfe/components/chart'
 import { requireValue, uniqueIds, StatusView } from '../shared'
 import type {
   ChartDescription,
@@ -41,6 +54,43 @@ function finite(value: unknown): value is number {
 }
 function date(value: unknown): value is Date {
   return value instanceof Date && Number.isFinite(+value)
+}
+
+type Formatter = (value: ChartValue) => string
+
+/** The description maps metadata to the shared popup's title and value rows. */
+function descriptionTooltip<T>(
+  title: (point: ChartPoint<T>) => ChartValue,
+  field: (point: ChartPoint<T>) => {
+    label: string
+    value: ChartValue
+    formatter?: Formatter
+  },
+  titleFormatter?: Formatter,
+): ChartTooltipOptions<T> & { use: typeof tooltip } {
+  return {
+    use: tooltip,
+    content(points, context) {
+      const primary = points[0]
+      if (!primary) return { rows: [] }
+      const value = title(primary)
+      return {
+        title:
+          titleFormatter?.(value) ?? formatChartValue(value, context.locale),
+        rows: points.map((point) => {
+          const item = field(point)
+          return {
+            label: item.label,
+            value:
+              item.formatter?.(item.value) ??
+              formatChartValue(item.value, context.locale),
+            color: point.color,
+            active: points.length > 1 && point === context.primaryPoint,
+          }
+        }),
+      }
+    },
+  }
 }
 
 export function ChartView<
@@ -190,10 +240,10 @@ export function ChartView<
     )
     return value
   })
-  const definition = createMemo(() => {
+  const rows = createMemo(() => {
     const d = description()
-    const rows = props.bindings.rows()
-    requireValue(Array.isArray(rows), 'chart rows must be an array')
+    const data = props.bindings.rows()
+    requireValue(Array.isArray(data), 'chart rows must be an array')
     const rowKeys = new Set<string | number>()
     const fields =
       d.kind === 'pie'
@@ -208,7 +258,7 @@ export function ChartView<
                 }))
               : [{ axis: d.y, scale: 'linear', name: 'y' }]),
           ]
-    for (const row of rows) {
+    for (const row of data) {
       object(row, 'chart row')
       if (d.key) {
         const value = row[d.key]
@@ -238,9 +288,65 @@ export function ChartView<
     }
     for (const { axis, name } of fields)
       requireValue(
-        rows.length === 0 || rows.some((row) => axis.field in row),
+        data.length === 0 || data.some((row) => axis.field in row),
         `unknown chart ${name} field "${axis.field}"`,
       )
+    return data
+  })
+  const theme = () => props.bindings.theme?.()
+  const series = createMemo<readonly ChartKey[]>(() => {
+    const d = description()
+    return d.kind === 'pie'
+      ? rows().map((row, index) => (d.key ? (row[d.key] as ChartKey) : index))
+      : d.kind === 'layers'
+        ? [...new Set(d.layers.map((layer) => layer.y.field))]
+        : []
+  })
+  // Keep colors assigned to existing keys when accepted records are reordered.
+  const domainState = createMemo<{
+    kind: string
+    key?: string
+    keys: readonly ChartKey[]
+  }>((previous) => {
+    const d = description()
+    const current = series()
+    const keys =
+      previous?.kind === d.kind && previous.key === d.key ? previous.keys : []
+    return {
+      kind: d.kind,
+      key: d.key,
+      keys: [...keys, ...current.filter((key) => !keys.includes(key))],
+    }
+  })
+  const domain = () => domainState().keys
+  const [highlighted, setHighlighted] = createSignal<ChartKey | null>(null)
+  const legend = createMemo<ChartLegendItem[]>(() => {
+    const d = description()
+    const palette = theme()?.palette ?? chartTheme.palette
+    return domain().flatMap<ChartLegendItem>((key, index) => {
+      if (!series().includes(key)) return []
+      const layer =
+        d.kind === 'layers'
+          ? d.layers.find((layer) => layer.y.field === key)
+          : undefined
+      return [
+        {
+          id: `${typeof key}:${key}`,
+          label: layer?.y.label ?? String(key),
+          color: palette[index % palette.length] ?? 'currentColor',
+          shape:
+            layer?.kind === 'line'
+              ? 'line'
+              : layer?.kind === 'scatter'
+                ? 'dot'
+                : 'square',
+        },
+      ]
+    })
+  })
+  const definition = createMemo(() => {
+    const d = description()
+    const data = rows()
     const format = (axis: { formatter?: string }) => {
       if (!axis.formatter) return undefined
       const supplied:
@@ -260,88 +366,83 @@ export function ChartView<
       const formatter = format(d.value)
       return defineChart({
         marks: [
-          polar({
-            id: d.id,
-            scales: { angle: null, radius: null },
-            marks: [
-              radialArc(
-                pie<Row>(rows, {
-                  value: (row) => row[d.value.field] as number,
-                }),
-                {
-                  id: `${d.id}-slices`,
-                  key: d.key
-                    ? (row) => row.source[0]![d.key!] as string | number
-                    : undefined,
-                  z: (row) =>
-                    d.key
-                      ? (row.source[0]![d.key] as string | number)
-                      : row.index,
-                  stroke: 'var(--ui-surface)',
-                  strokeWidth: 1,
-                  innerRadius: ({ radius }) => radius * (d.innerRadius ?? 0),
-                },
-              ),
-            ],
-          }),
+          valueLabels(
+            polar({
+              id: d.id,
+              scales: { angle: null, radius: null },
+              marks: [
+                radialArc(
+                  pie<Row>(data, {
+                    value: (row) => row[d.value.field] as number,
+                  }),
+                  {
+                    id: `${d.id}-slices`,
+                    key: d.key
+                      ? (row) => row.source[0]![d.key!] as string | number
+                      : undefined,
+                    z: (row) =>
+                      d.key
+                        ? (row.source[0]![d.key] as string | number)
+                        : row.index,
+                    innerRadius: ({ radius }) => radius * (d.innerRadius ?? 0),
+                  },
+                ),
+              ],
+            }),
+            {
+              value: (point) => point.datum.fraction,
+              numberFormat: chartPercentFormat,
+              placement: 'inside',
+            },
+          ),
         ],
         scales: { x: null, y: null },
         guides: false,
-        theme: props.bindings.theme?.(),
+        theme: theme(),
+        color: { domain: domain() },
         tooltip:
           d.tooltip === false
-            ? undefined
-            : {
-                use: tooltip,
-                portal: tooltipPortal,
-                items: [
-                  { channel: 'group', label: d.key ?? 'Record' },
-                  {
-                    channel: 'y',
-                    label: d.value.label ?? d.value.field,
-                    text: (point) =>
-                      formatter
-                        ? formatter(
-                            point.datum.source[0]![d.value.field] as number,
-                          )
-                        : String(point.datum.source[0]![d.value.field]),
-                  },
-                ],
-              },
+            ? false
+            : descriptionTooltip<PieDatum<Row>>(
+                (point) => point.groupLabel,
+                (point) => ({
+                  label: d.value.label ?? d.value.field,
+                  value: point.datum.value,
+                  formatter,
+                }),
+              ),
       })
     }
     const formatX = format(d.x)
     const formatY = format(d.y)
     const layers =
       d.kind === 'layers' ? d.layers : [{ id: d.id, kind: d.kind, y: d.y }]
-    const theme = props.bindings.theme?.()
-    // Multiple shapes for one field share a series color. A caller's palette
-    // keeps the original assignment.
-    const seriesFields =
-      d.kind === 'layers' && !theme?.palette
-        ? [...new Set(layers.map((layer) => layer.y.field))]
-        : []
+    // Multiple shapes of one field share one series and color.
+    const layerFormatters = new Map(
+      layers.map((layer) => [layer.id, format(layer.y)]),
+    )
     const marks = layers.map((layer) => {
-      // Resolve every declared formatter before rendering, even with no rows.
-      format(layer.y)
       const channels = {
         id: layer.id,
         key: d.key ? (row: Row) => row[d.key!] as string | number : undefined,
         x: (row: Row) => row[d.x.field] as ChartValue | null | undefined,
         y: (row: Row) => row[layer.y.field] as number | null | undefined,
-        color: seriesFields.length > 1 ? () => layer.y.field : undefined,
+        z:
+          d.kind === 'layers' && domain().length > 1
+            ? () => layer.y.field
+            : undefined,
       }
       return layer.kind === 'line'
-        ? lineY(rows, channels)
+        ? lineY(data, channels)
         : layer.kind === 'area'
-          ? areaY(rows, channels)
+          ? areaY(data, channels)
           : layer.kind === 'bar'
-            ? barY(rows, channels)
-            : dot(rows, channels)
+            ? barY(data, channels)
+            : dot(data, channels)
     })
     const xScale =
       d.x.scale === 'band'
-        ? () => scaleBand().padding(0.15)
+        ? scaleBand
         : d.x.scale === 'point'
           ? scalePoint
           : d.x.scale === 'utc'
@@ -349,7 +450,10 @@ export function ChartView<
             : scaleLinear
     return defineChart({
       marks,
-      color: seriesFields.length > 1 ? { domain: seriesFields } : undefined,
+      color:
+        d.kind === 'layers' && domain().length > 1
+          ? { domain: domain() }
+          : undefined,
       scales: {
         x: {
           scale: xScale,
@@ -360,32 +464,27 @@ export function ChartView<
           axis: { label: d.y.label, ticks: { format: formatY } },
         },
       },
-      theme,
+      theme: theme(),
       tooltip:
         d.tooltip === false
-          ? undefined
-          : {
-              use: tooltip,
-              portal: tooltipPortal,
-              items: [
-                {
-                  channel: 'x',
-                  label: d.x.label ?? d.x.field,
-                  text: formatX ? (point) => formatX(point.xValue) : undefined,
-                },
-                ...layers.map((layer) => ({
-                  channel: 'y' as const,
-                  label: layer.y.label ?? d.y.label ?? layer.y.field,
-                  text: (point: { markId: string; yValue: number }) => {
-                    if (point.markId !== layer.id) return null
-                    const formatter = format(layer.y) ?? formatY
-                    return formatter
-                      ? formatter(point.yValue)
-                      : String(point.yValue)
-                  },
-                })),
-              ],
-            },
+          ? false
+          : descriptionTooltip<Row>(
+              (point) => point.xValue,
+              (point) => {
+                const layer = layers.find((item) => item.id === point.markId)
+                return {
+                  label:
+                    layer?.y.label ??
+                    d.y.label ??
+                    layer?.y.field ??
+                    point.groupLabel,
+                  value: point.yValue,
+                  formatter:
+                    (layer && layerFormatters.get(layer.id)) ?? formatY,
+                }
+              },
+              formatX,
+            ),
     })
   })
   function sourcePoint(
@@ -396,6 +495,28 @@ export function ChartView<
     const datum = derived.source?.[0]
     requireValue(datum !== undefined, 'missing chart source record')
     return { ...point, datum }
+  }
+  function renderDetails(context: ChartTooltipContext<Row>) {
+    return props.bindings.renderTooltipDetails?.({
+      get primaryPoint() {
+        return context.primaryPoint
+          ? sourcePoint(context.primaryPoint)
+          : undefined
+      },
+      get points() {
+        return context.points.map(sourcePoint)
+      },
+      get content() {
+        return context.content
+      },
+      get pinned() {
+        return context.pinned
+      },
+      get dismiss() {
+        return context.dismiss
+      },
+      defaultBody: context.defaultBody,
+    })
   }
   return (
     <section
@@ -420,6 +541,15 @@ export function ChartView<
         )}
       </Show>
       <StatusView messages={props.messages} status={props.bindings.status} />
+      <ChartLegend
+        label={description().title ?? description().ariaLabel}
+        items={legend()}
+        onHighlightChange={(id) =>
+          setHighlighted(
+            domain().find((key) => `${typeof key}:${key}` === id) ?? null,
+          )
+        }
+      />
       <Chart<Row>
         // The pie transform adds source lineage internally. Public callbacks below
         // restore the original application record before crossing this boundary.
@@ -427,6 +557,12 @@ export function ChartView<
         ariaLabel={description().ariaLabel}
         height={description().height}
         aspectRatio={description().aspectRatio}
+        highlightSeries={
+          series().includes(highlighted() ?? '') ? highlighted() : null
+        }
+        renderTooltipDetails={
+          props.bindings.renderTooltipDetails ? renderDetails : undefined
+        }
         onSelect={(point) => {
           props.bindings.onSelect?.(point ? sourcePoint(point) : null)
         }}

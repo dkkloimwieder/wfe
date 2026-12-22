@@ -6,9 +6,6 @@ body[data-gallery-page] {
   height: 100dvh;
   min-width: 0;
 }
-.gallery-dashboard {
-  --ui-navigation-width: 13.5rem;
-}
 .gallery-dashboard > .ui-dashboard-header {
   justify-content: space-between;
 }
@@ -92,6 +89,7 @@ body[data-gallery-page] {
 }
 .gallery-stage:is(
   [data-example='table'],
+  [data-example='spreadsheet'],
   [data-example='table-load-more'],
   [data-example='table-many-columns'],
   [data-example='subtables'],
@@ -161,13 +159,25 @@ body[data-gallery-page] {
   min-width: 0;
   width: 100%;
   padding: var(--ui-layout-inset);
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
-    solid var(--ui-border);
-  background: var(--ui-main-surface, var(--ui-surface));
   margin-inline: auto;
 }
-.gallery-example-panel[data-gallery-group='Forms'] {
-  max-width: 30rem;
+.gallery-example-panel:where(:not(.ui-card)) {
+  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+    solid var(--ui-border);
+  border-radius: var(--ui-panel-radius);
+  background: var(--ui-main-surface, var(--ui-surface));
+}
+@scope ([data-ui-tokens]:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  /* The form's own panels sit directly on the canvas. */
+  .gallery-example-panel:has(> [data-form-panels]:only-child) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+.gallery-example-panel[data-gallery-group='Forms']:not(:has(.ui-form-repeat)) {
+  max-width: var(--ui-form-max-width);
 }
 .gallery-example-panel > main {
   width: 100%;
@@ -176,11 +186,14 @@ body[data-gallery-page] {
   padding: 0;
 }
 
-.blocks-table.blocks-table-short {
-  block-size: 12rem;
-  flex: none;
-}
-
-.blocks-table-short.blocks-table-short-paged {
-  block-size: 20rem;
+@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+  /* A block dashboard owns its own page inset. Standalone examples use the stage. */
+  .gallery-stage:not([data-example^='blocks-'])
+    .gallery-example-host
+    > .gallery-preview {
+    inline-size: 100%;
+    max-inline-size: var(--ui-page-max-width);
+    padding: var(--ui-page-padding);
+    margin-inline: auto;
+  }
 }

@@ -408,6 +408,48 @@
       "node": "./dist/server/chart/index.js",
       "default": "./dist/chart/index.js"
     },
+    "./chart/canvas": {
+      "types": "./dist/chart/canvas.d.ts",
+      "wfe-source": "./src/chart/canvas.ts",
+      "solid": "./dist/chart/canvas.jsx",
+      "node": "./dist/server/chart/canvas.js",
+      "default": "./dist/chart/canvas.js"
+    },
+    "./chart/statistics": {
+      "types": "./dist/chart/statistics.d.ts",
+      "wfe-source": "./src/chart/statistics.ts",
+      "solid": "./dist/chart/statistics.jsx",
+      "node": "./dist/server/chart/statistics.js",
+      "default": "./dist/chart/statistics.js"
+    },
+    "./chart/hierarchy": {
+      "types": "./dist/chart/hierarchy.d.ts",
+      "wfe-source": "./src/chart/hierarchy.ts",
+      "solid": "./dist/chart/hierarchy.jsx",
+      "node": "./dist/server/chart/hierarchy.js",
+      "default": "./dist/chart/hierarchy.js"
+    },
+    "./chart/flow": {
+      "types": "./dist/chart/flow.d.ts",
+      "wfe-source": "./src/chart/flow.ts",
+      "solid": "./dist/chart/flow.jsx",
+      "node": "./dist/server/chart/flow.js",
+      "default": "./dist/chart/flow.js"
+    },
+    "./chart/spatial": {
+      "types": "./dist/chart/spatial.d.ts",
+      "wfe-source": "./src/chart/spatial.ts",
+      "solid": "./dist/chart/spatial.jsx",
+      "node": "./dist/server/chart/spatial.js",
+      "default": "./dist/chart/spatial.js"
+    },
+    "./chart/geo": {
+      "types": "./dist/chart/geo.d.ts",
+      "wfe-source": "./src/chart/geo.ts",
+      "solid": "./dist/chart/geo.jsx",
+      "node": "./dist/server/chart/geo.js",
+      "default": "./dist/chart/geo.js"
+    },
     "./theme": {
       "types": "./dist/theme/index.d.ts",
       "wfe-source": "./src/theme/index.ts",
@@ -610,7 +652,6 @@
     "@floating-ui/dom": "1.8.0",
     "@internationalized/date": "3.12.4",
     "@internationalized/number": "3.6.10",
-    "@preact/signals-core": "1.14.5",
     "@solid-primitives/a11y": "1.0.0",
     "@solid-primitives/controlled-signal": "1.0.0",
     "@solid-primitives/drag-drop": "0.1.0",
@@ -625,10 +666,19 @@
     "@solid-primitives/props": "4.0.0",
     "@solid-primitives/scroll": "3.1.0",
     "@solid-primitives/utils": "7.0.1",
+    "@types/d3-contour": "3.0.6",
+    "@types/d3-geo": "3.1.1",
+    "@types/d3-hexbin": "0.2.5",
+    "@types/d3-hierarchy": "3.1.7",
+    "@types/d3-sankey": "0.12.5",
     "@types/d3-scale": "4.0.9",
     "@types/d3-shape": "3.2.0",
-    "@xyflow/system": "1.0.1",
     "d3-array": "3.2.5",
+    "d3-contour": "4.0.3",
+    "d3-geo": "3.1.2",
+    "d3-hexbin": "0.2.2",
+    "d3-hierarchy": "3.1.3",
+    "d3-sankey": "0.12.3",
     "d3-scale": "4.0.3",
     "d3-shape": "3.2.1",
     "mdast-util-from-markdown": "2.1.0",
@@ -675,7 +725,6 @@
     "vite": "8.4.1"
   },
   "wfeBuildInputs": [
-    "../../scripts/lib/tsc.mjs",
-    "../../scripts/vendor-transforms.mjs"
+    "../../scripts/lib/tsc.mjs"
   ]
 }

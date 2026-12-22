@@ -1,5 +1,6 @@
 import { For, Show } from 'solid-js'
 import { Button, IconButton } from '../internal/Button'
+import { Tooltip } from '../components/Tooltip'
 import { Icon } from '../components/Icon'
 import type { JSX } from '@solidjs/web'
 import type { NativeTable } from './engine'
@@ -107,19 +108,25 @@ export function renderColumnFilterControls<
     let filterControls: HTMLDivElement | undefined
     function FilterApplyControl() {
       return (
-        <IconButton
-          aria-label={messages.refresh}
-          title={messages.refreshHelp}
-          class="table-refresh"
-          onClick={() => {
-            const invalid = focusInvalidTableFilter(filterControls, (target) =>
-              configuration.workspaceControls()?.focus(target),
-            )
-            if (!invalid) filters.apply({ refresh: true })
-          }}
-        >
-          <Icon class="table-controls-icon" name="refresh" />
-        </IconButton>
+        <Tooltip>
+          <Tooltip.Trigger
+            as={IconButton}
+            aria-label={messages.refresh}
+            class="table-refresh"
+            onClick={() => {
+              const invalid = focusInvalidTableFilter(
+                filterControls,
+                (target) => configuration.workspaceControls()?.focus(target),
+              )
+              if (!invalid) filters.apply({ refresh: true })
+            }}
+          >
+            <Icon class="table-controls-icon" name="refresh" />
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content>{messages.refreshHelp}</Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip>
       )
     }
     return {

@@ -99,5 +99,6 @@ export type ChartViewBindings<
   status?: Accessor<ViewStatus>
   onSelect?: ChartProps<Row>['onSelect']
   onFocusChange?: ChartProps<Row>['onFocusChange']
+  renderTooltipDetails?: ChartProps<Row>['renderTooltipDetails']
 }> &
   Readonly<FormatterBindings<D>>

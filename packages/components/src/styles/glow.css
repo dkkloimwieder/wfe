@@ -1,6 +1,10 @@
 /* Neon glow. Theme turns it on with the glow choice, which Laser enables by
    default. Every glow value comes from the --ui-laser-* tokens. */
-@scope ([data-ui-tokens][data-ui-glow]) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-glow]:not([data-ui-glow-outline])) to ([data-ui-tokens]) {
+  :scope {
+    --_ui-field-hover-glow: initial;
+    --_ui-card-hover-glow: initial;
+  }
   /* Resolve color-dependent defaults at consumers, not at the theme ancestor. */
   /* The root attribute keeps the tag selectors at the same specificity as the class selectors. */
   :scope[data-ui-tokens] button,
@@ -166,7 +170,10 @@
           .ui-control-frame[data-scroll-field] > *
         )
       ):hover {
-      box-shadow: var(--ui-laser-glow, var(--_ui-laser-glow));
+      box-shadow: var(
+        --_ui-field-hover-glow,
+        var(--ui-laser-glow, var(--_ui-laser-glow))
+      );
     }
 
     /* Resolve every shadow layer and the border from the same invalid color. */
@@ -231,11 +238,14 @@
     ) {
     --_ui-popup-shadow: var(--ui-laser-glow, var(--_ui-laser-glow));
   }
-  :scope .ui-kanban-item:is(:hover, :focus-within):not([aria-disabled='true']) {
-    box-shadow: var(--ui-laser-glow, var(--_ui-laser-glow));
+  :scope .ui-kanban-item:hover:not([aria-disabled='true']) {
+    box-shadow: var(
+      --_ui-card-hover-glow,
+      var(--ui-laser-glow, var(--_ui-laser-glow))
+    );
   }
-  :scope .column-header:is(:hover, :focus-within) {
-    background: var(--ui-highlight);
+  :scope .ui-kanban-item:focus-within:not([aria-disabled='true']) {
+    box-shadow: var(--ui-laser-glow, var(--_ui-laser-glow));
   }
   /* Preserve frameless rest paint on icon actions. */
   :scope
@@ -326,6 +336,527 @@
     }
     :scope * {
       box-shadow: none;
+    }
+  }
+}
+
+/* The frame owns one solid stroke and the light that blooms from it. */
+@scope ([data-ui-tokens][data-ui-glow-outline]) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :scope {
+      --_ui-scroll-glow-clearance: var(--ui-laser-glow-clearance);
+      --_ui-laser-raised-layer: 1;
+    }
+
+    :where(:scope) * {
+      --_ui-laser-rim-width: initial;
+      --_ui-laser-rim-color: initial;
+      --_ui-laser-tone: initial;
+      --_ui-laser-edge: var(--_ui-laser-tone, var(--ui-primary));
+      --_ui-laser-state-strength: 1;
+      --_ui-laser-frame-strength: calc(
+        var(--_ui-laser-state-strength) * var(--ui-laser-glow-strength, 1)
+      );
+      --_ui-laser-outline-shadow:
+        0 0 0 var(--_ui-laser-rim-width, var(--ui-laser-glow-spread))
+          var(
+            --_ui-laser-rim-color,
+            color-mix(
+              in srgb,
+              var(--_ui-laser-edge)
+                calc(
+                  var(--ui-laser-glow-ring-opacity) *
+                    var(--_ui-laser-frame-strength)
+                ),
+              transparent
+            )
+          ),
+        0 0 var(--ui-laser-glow-blur)
+          color-mix(
+            in srgb,
+            var(--_ui-laser-edge)
+              calc(
+                var(--ui-laser-glow-opacity) * var(--_ui-laser-frame-strength)
+              ),
+            transparent
+          ),
+        0 0 var(--ui-laser-glow-outer-blur)
+          color-mix(
+            in srgb,
+            var(--_ui-laser-edge)
+              calc(
+                var(--ui-laser-glow-outer-opacity) *
+                  var(--_ui-laser-frame-strength)
+              ),
+            transparent
+          );
+    }
+
+    :scope[data-ui-tokens][data-ui-glow-outline]
+      :is(
+        .ui-card,
+        .ui-inline-alert,
+        .ui-field-set,
+        .ui-entry-panel-surface,
+        .ui-dashboard-panel,
+        .ui-kanban-column:not([data-frameless]),
+        .ui-kanban-item,
+        .ui-tree,
+        .ui-time-column-frame,
+        .ui-time-clock-selected,
+        .ui-image-crop-area,
+        .ui-diagram-surface,
+        .ui-gantt,
+        .ui-event-calendar,
+        .table-scroll:not(.table-workspace-content > .table-scroll),
+        .table-workspace:not(
+          .sub-table-row .table-workspace,
+          [data-table-layout='form']
+        ),
+        .table-workspace[data-controls-drawer] > .table-workspace-controls,
+        .grouping-controls:not(.table-workspace *),
+        .ui-log-viewport,
+        .popup-content,
+        .header-filter-popup,
+        .column-move-menu,
+        .ui-dialog-content,
+        .ui-popover,
+        .ui-menu,
+        .ui-tooltip,
+        .ui-toast,
+        .ui-chart,
+        [data-ui-chart-tooltip],
+        .ui-file-input,
+        .ui-field-value,
+        .ui-code-cell-face,
+        :is(
+          .ui-control-frame[data-ui-control-surface]:not(.ui-code-editor),
+          .ui-control-frame[data-scroll-field],
+          .ui-input-affix,
+          .ui-input-group,
+          .filter-input,
+          .choice-control,
+          .popup-trigger,
+          input:not(
+            [type='hidden'],
+            [type='range'],
+            [type='checkbox'],
+            [type='radio']
+          ),
+          select,
+          textarea
+        ):where(
+          :not(
+            :is(
+                .ui-control-frame[data-ui-control-surface],
+                .ui-control-frame[data-scroll-field],
+                .ui-input-affix,
+                .ui-input-group,
+                .filter-input,
+                .choice-control,
+                .ui-file-input
+              )
+              *
+          )
+        ),
+        .ui-check-control,
+        .ui-radio-control,
+        .ui-switch-control,
+        .ui-slider-rail,
+        .ui-slider-thumb,
+        .ui-tabs-trigger,
+        .ui-calendar [data-date],
+        .ui-button:where(
+          :not(
+            [data-variant='ghost'],
+            [data-ui-action='header'],
+            [data-ui-button-kind='icon'],
+            .ui-disclosure-trigger,
+            .choice-toggle,
+            .ui-affix-trigger,
+            .table-page-action,
+            .table-workspace-title-face,
+            .ui-calendar-navigation > button:not(.ui-calendar-heading),
+            :is(
+                .ui-input-affix,
+                .ui-input-group,
+                .filter-input,
+                .choice-control
+              )
+              *,
+            .ui-sidebar-context-parent,
+            .ui-sidebar-context-trigger,
+            .ui-dashboard-menu > *
+          )
+        )
+      ):where(
+        :not(.ui-dashboard-navigation *, .ui-dashboard-panel[data-flush])
+      ) {
+      /* At rest the frame is a plain line. Hover, selection, open and focus
+         set a state strength and add the glow. */
+      --_ui-laser-state-strength: 0;
+      --_ui-laser-edge: var(--_ui-laser-tone, var(--ui-border));
+      border-color: var(--_ui-laser-edge);
+      box-shadow: var(--ui-laser-glow, var(--_ui-laser-outline-shadow));
+      outline: 0 none;
+      outline-offset: 0;
+
+      &:where(
+        .ui-button:is(
+          [data-tone='primary'],
+          [data-tone='secondary'],
+          [data-tone='accent']
+        )
+      ) {
+        --_ui-laser-tone: var(--_button-color);
+      }
+
+      &:where(
+        .ui-toast:is(
+          [data-tone='success'],
+          [data-tone='warning'],
+          [data-tone='danger']
+        )
+      ) {
+        --_ui-laser-tone: var(--_ui-surface-border);
+      }
+
+      &:where(
+        :disabled,
+        [aria-disabled='true'],
+        [data-disabled],
+        :has(:is(input, select, textarea):disabled)
+      ) {
+        --_ui-laser-edge: var(--ui-disabled-primary);
+      }
+
+      &:where(
+        :is(
+            button,
+            input,
+            select,
+            textarea,
+            .ui-control-frame,
+            .ui-input-affix,
+            .ui-input-group,
+            .filter-input,
+            .choice-control,
+            .ui-file-input,
+            .ui-slider-thumb,
+            .ui-kanban-item,
+            .ui-check-control,
+            .ui-radio-control,
+            .ui-switch-control,
+            .ui-button
+          ):not(
+            :disabled,
+            [aria-disabled='true'],
+            [data-disabled],
+            [data-readonly],
+            [readonly],
+            :has(:is(input, select, textarea):is(:disabled, [readonly]))
+          ):hover,
+        :is(.ui-toggle, .ui-radio-item):hover
+          :is(.ui-check-control, .ui-radio-control, .ui-switch-control):not(
+            [data-disabled],
+            [data-readonly],
+            [aria-disabled='true'],
+            [aria-readonly='true']
+          ),
+        [aria-current='date']
+      ) {
+        --_ui-laser-edge: var(--_ui-laser-tone, var(--ui-accent));
+        --_ui-laser-state-strength: var(--ui-laser-active-glow-strength);
+      }
+
+      &:where(
+          [aria-expanded='true'],
+          [aria-pressed='true'],
+          [aria-selected='true'],
+          [data-active],
+          [data-checked],
+          [data-indeterminate],
+          [data-dragging],
+          [data-range-start],
+          [data-range-end],
+          [data-selected],
+          :is(
+            .ui-control-frame,
+            .ui-input-affix,
+            .ui-input-group,
+            .filter-input,
+            .choice-control
+          ):has([aria-haspopup][aria-expanded='true'])
+        ):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+        --_ui-laser-edge: var(--_ui-laser-tone, var(--ui-primary));
+        --_ui-laser-state-strength: var(--ui-laser-active-glow-strength);
+      }
+
+      &:where(
+        :focus-visible,
+        :is(
+          .ui-control-frame,
+          .ui-input-affix,
+          .ui-input-group,
+          .filter-input,
+          .choice-control,
+          .ui-file-input
+        ):has(:focus-visible),
+        :is(.ui-toggle, .ui-radio-item):has(.ui-toggle-input:focus-visible)
+          :is(.ui-check-control, .ui-radio-control, .ui-switch-control)
+      ) {
+        --_ui-laser-edge: var(--_ui-laser-tone, var(--ui-focus-ring));
+        --_ui-laser-state-strength: var(--ui-laser-focus-glow-strength);
+      }
+
+      &:where(
+        [aria-invalid='true'],
+        [data-invalid],
+        :is(
+          .ui-control-frame,
+          .ui-input-affix,
+          .ui-input-group,
+          .filter-input,
+          .choice-control
+        ):has(
+          :is(input, select, textarea, .popup-trigger)[aria-invalid='true']
+        ),
+        .ui-slider[data-invalid] .ui-slider-thumb,
+        .ui-toggle-group[data-invalid] .ui-toggle-button
+      ) {
+        --_ui-laser-edge: var(--ui-error);
+      }
+
+      &:where(
+        .popup-content,
+        .header-filter-popup,
+        .column-move-menu,
+        .ui-dialog-content,
+        .ui-popover,
+        .ui-menu,
+        .ui-tooltip,
+        .ui-toast,
+        .ui-chart,
+        [data-ui-chart-tooltip]
+      ) {
+        box-shadow: var(
+          --ui-popup-shadow,
+          var(--ui-laser-glow, var(--_ui-laser-outline-shadow))
+        );
+      }
+
+      &:where(.ui-native-select)::picker(select) {
+        border-color: var(--_ui-laser-edge);
+        box-shadow: var(
+          --ui-popup-shadow,
+          var(--ui-laser-glow, var(--_ui-laser-outline-shadow))
+        );
+        outline: 0 none;
+      }
+
+      /* Keep the stroke above adjacent cells and controls. */
+      &:where(
+          .ui-control-frame,
+          .ui-input-affix,
+          .ui-input-group,
+          .filter-input,
+          .choice-control,
+          .popup-trigger,
+          .ui-file-input,
+          .ui-tabs-trigger,
+          .ui-button,
+          .ui-check-control,
+          .ui-radio-control,
+          .ui-switch-control
+        ):where(
+          :hover,
+          :focus-visible,
+          :has(:focus-visible),
+          [aria-selected='true'],
+          [data-selected],
+          [data-range-start],
+          [data-range-end],
+          :is(.ui-toggle, .ui-radio-item):is(
+              :hover,
+              :has(.ui-toggle-input:focus-visible)
+            )
+            *
+        ) {
+        position: relative;
+        z-index: var(--_ui-action-ring-layer, var(--_ui-laser-raised-layer));
+      }
+    }
+
+    /* Compound controls keep their existing geometry and only the outer stroke. */
+    :scope[data-ui-tokens][data-ui-glow-outline]
+      :where(
+        .ui-control-frame,
+        .ui-input-affix,
+        .ui-input-group,
+        .filter-input,
+        .choice-control
+      )
+      :where(
+        input,
+        select,
+        textarea,
+        .popup-trigger,
+        .ui-button,
+        .choice-toggle,
+        .clear-input
+      ):not([type='hidden']) {
+      border-color: transparent;
+      box-shadow: none;
+      outline: 0 none;
+      outline-offset: 0;
+    }
+
+    /* Borderless actions use the same light only when the shared state is visible. */
+    :scope[data-ui-tokens][data-ui-glow-outline]
+      :is(
+        .ui-context-trigger,
+        .ui-badge:is([role='button'], [tabindex]),
+        .ui-gantt-bar,
+        .ui-event-calendar-event,
+        .ui-event-calendar-date,
+        .ui-event-calendar-time-slot,
+        .ui-diagram-node,
+        .table-page-action,
+        .ui-dashboard-title,
+        .column-resize,
+        .ui-gantt-resize,
+        .ui-resize-handle,
+        .ui-chart > svg,
+        summary:not(.ui-sidebar-group-panel > summary)
+      ):where(
+        :not(
+          [data-ui-button-kind='icon'],
+          [data-ui-action='header'],
+          .ui-calendar [data-date],
+          .ui-disclosure-trigger,
+          .choice-toggle,
+          .ui-affix-trigger,
+          .ui-input-group > *,
+          .ui-sidebar-context-parent,
+          .ui-sidebar-context-trigger,
+          .ui-dashboard-menu > *
+        )
+      ) {
+      --_ui-laser-edge: var(--_ui-action-ring-color, var(--ui-focus-ring));
+      --_ui-laser-state-strength: var(--ui-laser-active-glow-strength);
+      outline: 0 none;
+      outline-offset: 0;
+
+      &:where(
+        .ui-button:is(
+          [data-tone='primary'],
+          [data-tone='secondary'],
+          [data-tone='accent']
+        )
+      ) {
+        --_ui-laser-edge: var(--_button-color);
+      }
+
+      &:where(:focus-visible, :has(:focus-visible)) {
+        --_ui-laser-state-strength: var(--ui-laser-focus-glow-strength);
+      }
+
+      &:where(
+          :hover:not(
+            .ui-tabs-content,
+            .ui-dashboard-title,
+            .column-resize,
+            .ui-gantt-resize,
+            .ui-resize-handle,
+            .ui-markdown-view a[href],
+            .ui-markdown-rich a[href],
+            .ui-chart > svg
+          ),
+          :focus-visible,
+          :has(:focus-visible),
+          [aria-current='date'],
+          [aria-expanded='true'],
+          [aria-pressed='true'],
+          [aria-selected='true'],
+          [data-selected],
+          [data-ui-active='true'],
+          .ui-event-calendar-day:is(:focus-visible, [aria-current='date']) > *
+        ):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+        --_ui-laser-rim-width: var(--ui-laser-glow-width);
+        --_ui-laser-rim-color: var(--_ui-laser-edge);
+        border-color: transparent;
+        box-shadow: var(--ui-laser-glow, var(--_ui-laser-outline-shadow));
+      }
+    }
+
+    /* These scrollports currently own their own gutters. */
+    :scope :is(.ui-calendar, .ui-dashboard, .table-workspace-content) {
+      overflow: clip;
+      overflow-clip-margin: var(--_ui-scroll-glow-clearance);
+    }
+    :scope .ui-dashboard[data-scroll='content'] > .ui-dashboard-main {
+      overflow-clip-margin: var(--_ui-scroll-glow-clearance);
+    }
+    /* Workspace tables meet the workspace edges, as in the other presets. */
+    :scope .table-scroll:not(.table-workspace-content > .table-scroll) {
+      padding: var(--_ui-scroll-glow-clearance);
+      scroll-padding: var(--_ui-scroll-glow-clearance);
+    }
+    /* The positioner reserves the portion of the halo outside its collision
+       padding. Keep an anchor-matched width on the visible popup itself. */
+    :scope [data-popper-positioner] {
+      --_ui-laser-popup-gutter: max(
+        0px,
+        var(--_ui-scroll-glow-clearance) -
+          var(--kb-popper-content-overflow-padding, 0px)
+      );
+      --_ui-popup-viewport-width: calc(
+        100dvw - 2 * var(--_ui-scroll-glow-clearance)
+      );
+      box-sizing: content-box;
+      padding: var(--_ui-laser-popup-gutter);
+      pointer-events: none;
+
+      & > :is(.popup-content, .ui-popover, .ui-menu, .ui-tooltip) {
+        max-block-size: max(
+          0px,
+          var(--kb-popper-content-available-height, calc(100dvh - 16px)) - 2 *
+            var(--_ui-laser-popup-gutter)
+        );
+        pointer-events: auto;
+      }
+    }
+    :scope :is(.ui-date-popup, .ui-time-popup, .ui-datetime-popup) {
+      padding: max(var(--ui-gap), var(--_ui-scroll-glow-clearance));
+    }
+    :scope .ui-sheet {
+      max-inline-size: calc(100dvw - 2 * var(--_ui-scroll-glow-clearance));
+      max-block-size: calc(100dvh - 2 * var(--_ui-scroll-glow-clearance));
+
+      &:is([data-side='left'], [data-side='right']) {
+        top: var(--_ui-scroll-glow-clearance);
+      }
+      &[data-side='left'],
+      &:is([data-side='top'], [data-side='bottom']) {
+        left: var(--_ui-scroll-glow-clearance);
+      }
+      &[data-side='right'],
+      &:is([data-side='top'], [data-side='bottom']) {
+        right: var(--_ui-scroll-glow-clearance);
+      }
+      &[data-side='top'] {
+        top: var(--_ui-scroll-glow-clearance);
+      }
+      &[data-side='bottom'] {
+        bottom: var(--_ui-scroll-glow-clearance);
+      }
+    }
+    :scope .ui-event-calendar-grid {
+      --_ui-month-date-clearance: var(--_ui-scroll-glow-clearance);
+    }
+    :scope .ui-event-calendar-time-grid {
+      margin-inline: var(--_ui-scroll-glow-clearance);
+      overflow-clip-margin: var(--_ui-scroll-glow-clearance);
     }
   }
 }

@@ -9,6 +9,8 @@ export const GroupColumnsContext = createContext<
 
 export const useGroupColumns = () => useContext(GroupColumnsContext)
 
+export const ColumnMoveContext = createContext<() => boolean>(() => false)
+
 export function columnAlignment(
   column: {
     id: string

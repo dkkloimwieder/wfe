@@ -1,4 +1,11 @@
-import { createMemo, createSignal, For, Show } from 'solid-js'
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Show,
+  untrack,
+} from 'solid-js'
 import { Button, Checkbox, Input, ToggleGroup } from '@wfe/components'
 import { Diagram } from '@wfe/components/diagram'
 import type {
@@ -9,14 +16,23 @@ import type {
 import {
   largeWorkflow,
   largeWorkflowEdges,
+  workflowScenarios,
   withWorkflowOutputs,
 } from './workflow-data'
+import type { WorkflowScenario } from './workflow-data'
 import './diagrams.css'
+import { WorkflowEditorExample } from './WorkflowEditorExample'
 
 type RecordData = {
   description: string
-  fields?: readonly { name: string; type: string }[]
+  fields?: readonly EntityField[]
   status?: string
+  caption?: string
+}
+type EntityField = {
+  name: string
+  type: string
+  port?: 'left' | 'right'
 }
 const workflowStages: readonly DiagramNode<RecordData>[] = [
   {
@@ -113,7 +129,7 @@ const entity = (
   label: string,
   x: number,
   y: number,
-  fields: readonly { name: string; type: string }[],
+  fields: readonly EntityField[],
 ): DiagramNode<RecordData> => ({
   id,
   label,
@@ -123,34 +139,40 @@ const entity = (
   height: 32 + fields.length * 24 + 10,
   fitContent: true,
   ports: fields.flatMap((field, index) =>
-    (['left', 'right'] as const).map((side) => ({
-      id: `${field.name}-${side}`,
-      label: field.name,
-      side,
-      offset: 48 + index * 24,
-    })),
+    field.port
+      ? [
+          {
+            id: `${field.name}-${field.port}`,
+            label: field.name,
+            side: field.port,
+            offset: 48 + index * 24,
+            direction:
+              field.port === 'left' ? ('input' as const) : ('output' as const),
+          },
+        ]
+      : [],
   ),
   data: { description: `${label} records in the order service.`, fields },
 })
 const erd = [
   entity('accounts', 'Accounts', 0, 40, [
-    { name: 'id', type: 'PK · UUID' },
+    { name: 'id', type: 'PK · UUID', port: 'right' },
     { name: 'name', type: 'text' },
     { name: 'email', type: 'text' },
   ]),
   entity('orders', 'Orders', 400, 40, [
-    { name: 'id', type: 'PK · UUID' },
-    { name: 'account_id', type: 'FK · UUID' },
+    { name: 'id', type: 'PK · UUID', port: 'right' },
+    { name: 'account_id', type: 'FK · UUID', port: 'left' },
     { name: 'placed_at', type: 'timestamp' },
   ]),
   entity('items', 'Order items', 800, 40, [
     { name: 'id', type: 'PK · UUID' },
-    { name: 'order_id', type: 'FK · UUID' },
-    { name: 'product_id', type: 'FK · UUID' },
+    { name: 'order_id', type: 'FK · UUID', port: 'left' },
+    { name: 'product_id', type: 'FK · UUID', port: 'left' },
     { name: 'quantity', type: 'integer' },
   ]),
   entity('products', 'Products', 400, 330, [
-    { name: 'id', type: 'PK · UUID' },
+    { name: 'id', type: 'PK · UUID', port: 'right' },
     { name: 'name', type: 'text' },
     { name: 'price', type: 'decimal' },
   ]),
@@ -182,52 +204,122 @@ const erdEdges: readonly DiagramEdge<string>[] = [
   },
 ]
 export function WorkflowExample() {
-  return <DiagramExample kind="workflow" />
+  const [scenario, setScenario] = createSignal('edit')
+  const additional = () =>
+    workflowScenarios.find((example) => example.id === scenario())
+  const inspection = () => (scenario() === 'large' ? 'large' : 'simple')
+  return (
+    <section class="diagram-example" data-diagram-example="workflow">
+      <ToggleGroup
+        aria-label="Workflow example"
+        value={scenario()}
+        allowEmpty={false}
+        items={[
+          { value: 'edit', label: 'Editable workflow' },
+          { value: 'simple', label: 'Simple workflow' },
+          { value: 'large', label: 'Large workflow' },
+          ...workflowScenarios.map((example) => ({
+            value: example.id,
+            label: example.label,
+          })),
+        ]}
+        onValueChange={(value) => {
+          if (value !== undefined) setScenario(value)
+        }}
+      />
+      <Show
+        when={scenario() === 'edit'}
+        fallback={
+          <Show
+            when={additional()}
+            keyed
+            fallback={
+              <DiagramExample kind="workflow" scenario={inspection()} />
+            }
+          >
+            {(example) => <DiagramExample kind="workflow" example={example} />}
+          </Show>
+        }
+      >
+        <WorkflowEditorExample />
+      </Show>
+    </section>
+  )
 }
 export function ErdExample() {
   return <DiagramExample kind="erd" />
 }
-function DiagramExample(props: { kind: 'workflow' | 'erd' }) {
-  const [scenario, setScenario] = createSignal<'simple' | 'large'>('simple')
+function DiagramExample(props: {
+  kind: 'workflow' | 'erd'
+  scenario?: 'simple' | 'large'
+  example?: WorkflowScenario
+}) {
+  const scenario = () => props.scenario ?? 'simple'
   const autoLayout = createMemo(() => ({
     nodeGap: scenario() === 'large' ? 64 : 48,
   }))
   const templates = (): readonly DiagramNode<RecordData>[] =>
-    props.kind === 'workflow'
+    props.example?.nodes ??
+    (props.kind === 'workflow'
       ? scenario() === 'large'
         ? largeWorkflow
         : workflow
-      : erd
+      : erd)
   const relationships = () =>
-    props.kind === 'workflow'
+    props.example?.edges ??
+    (props.kind === 'workflow'
       ? scenario() === 'large'
         ? largeWorkflowEdges
         : workflowEdges
-      : erdEdges
+      : erdEdges)
   const [selection, setSelection] = createSignal<DiagramSelection | null>(null)
-  const [layout, setLayout] = createSignal<'auto' | 'manual'>('auto')
+  const startLayout = (): 'auto' | 'manual' =>
+    props.example || scenario() === 'large' ? 'manual' : 'auto'
+  const [layout, setLayout] = createSignal<'auto' | 'manual'>(
+    untrack(startLayout),
+  )
+  const [positions, setPositions] = createSignal<
+    Readonly<Record<string, { x: number; y: number }>>
+  >({})
   const [locked, setLocked] = createSignal(false)
   const [empty, setEmpty] = createSignal(false)
-  const [showLabels, setShowLabels] = createSignal(true)
+  const [showLabels, setShowLabels] = createSignal(props.kind === 'erd')
   const [edgeType, setEdgeType] = createSignal<'bezier' | 'straight' | 'step'>(
     'step',
   )
   const [revision, setRevision] = createSignal(0)
   const [note, setNote] = createSignal('')
   const [request, setRequest] = createSignal('No selection requested')
+  createEffect(
+    scenario,
+    () => {
+      setLayout(startLayout())
+      setPositions({})
+      setSelection(null)
+      setRequest('No selection requested')
+    },
+    { defer: true },
+  )
   const title = () =>
-    props.kind === 'workflow'
+    props.example?.title ??
+    (props.kind === 'workflow'
       ? scenario() === 'large'
         ? 'Order fulfillment workflow'
         : 'Request workflow'
-      : 'Order entity relationships'
+      : 'Order entity relationships')
   const nodes = createMemo(() =>
     empty()
       ? []
       : templates().map((node) => ({
           ...node,
-          x: layout() === 'auto' ? undefined : node.x,
-          y: layout() === 'auto' ? undefined : node.y,
+          x:
+            layout() === 'auto'
+              ? undefined
+              : (positions()[node.id]?.x ?? node.x),
+          y:
+            layout() === 'auto'
+              ? undefined
+              : (positions()[node.id]?.y ?? node.y),
           data: {
             ...node.data,
             description: `${node.data.description} Revision ${revision() + 1}.`,
@@ -241,7 +333,7 @@ function DiagramExample(props: { kind: 'workflow' | 'erd' }) {
           ...edge,
           type: edgeType(),
           source:
-            props.kind === 'workflow'
+            props.kind === 'workflow' && !props.example
               ? { ...edge.source, port: edge.id }
               : edge.source,
         })),
@@ -261,38 +353,34 @@ function DiagramExample(props: { kind: 'workflow' | 'erd' }) {
     )
   })
   return (
-    <section class="diagram-example" data-diagram-example={props.kind}>
-      <h2>{title()}</h2>
+    <section
+      class="diagram-example ui-stack"
+      data-diagram-example={props.kind === 'erd' ? 'erd' : undefined}
+    >
+      <header class="ui-action-bar">
+        <h2 class="ui-action-bar-text ui-metric">{title()}</h2>
+        <output
+          class="ui-system-label"
+          data-workflow-summary={props.kind === 'workflow' ? '' : undefined}
+        >
+          {templates().length} {props.kind === 'erd' ? 'entities' : 'stages'} ·{' '}
+          {relationships().length} connections
+        </output>
+      </header>
       <p>
-        {props.kind === 'workflow'
-          ? 'Inspect the stages and decisions in a request process.'
-          : 'Inspect entity fields and their named relationships. PK means primary key. FK means foreign key.'}
+        {props.example?.description ??
+          (props.kind === 'workflow'
+            ? 'Inspect the stages and decisions in a request process.'
+            : 'Inspect entity fields and their named relationships. PK means primary key. FK means foreign key.')}
       </p>
-      <Show when={props.kind === 'workflow'}>
-        <ToggleGroup
-          aria-label="Workflow example"
-          value={scenario()}
-          allowEmpty={false}
-          items={[
-            { value: 'simple', label: 'Simple workflow' },
-            { value: 'large', label: 'Large workflow' },
-          ]}
-          onValueChange={(value) => {
-            if (value !== 'simple' && value !== 'large') return
-            setScenario(value)
-            setLayout('auto')
-            setSelection(null)
-            setRequest('No selection requested')
-          }}
-        />
-        <p data-workflow-summary>
-          {templates().length} stages · {relationships().length} connections.{' '}
+      <Show when={props.kind === 'workflow' && !props.example}>
+        <p>
           {scenario() === 'large'
             ? 'Parallel checks, multi-arm decisions, joins, and retry loops. Zoom in or use the record list to inspect individual stages.'
             : 'A short request review process.'}
         </p>
       </Show>
-      <div class="diagram-example-controls">
+      <div class="ui-action-bar">
         <Button onClick={() => setRevision((value) => value + 1)}>
           Refresh diagram records
         </Button>
@@ -310,7 +398,7 @@ function DiagramExample(props: { kind: 'workflow' | 'erd' }) {
           </Checkbox.Control>
           <Checkbox.Label>Empty diagram</Checkbox.Label>
         </Checkbox>
-        <Show when={props.kind === 'erd'}>
+        <Show when={props.kind === 'erd' || props.example}>
           <Checkbox checked={showLabels()} onCheckedChange={setShowLabels}>
             <Checkbox.Input />
             <Checkbox.Control>
@@ -355,40 +443,74 @@ function DiagramExample(props: { kind: 'workflow' | 'erd' }) {
       <Diagram
         label={title()}
         layout={layout() === 'auto' ? autoLayout() : 'manual'}
-        height={props.kind === 'workflow' && scenario() === 'large' ? 640 : 420}
+        height={
+          scenario() === 'large' || props.example?.id === 'receiving'
+            ? 640
+            : 420
+        }
         nodes={nodes()}
         edges={edges()}
-        showEdgeLabels={props.kind === 'erd' && showLabels()}
+        showEdgeLabels={showLabels()}
+        showArrowheads={props.kind === 'workflow'}
+        controlsPosition="after"
+        nodeCaption={props.example ? (node) => node.data.caption : undefined}
         selection={selection()}
+        onNodeMove={(move) => {
+          if (locked()) {
+            setRequest(`Rejected move ${move.nodeId}`)
+            return
+          }
+          setPositions((current) => ({
+            ...current,
+            [move.nodeId]: { x: move.x, y: move.y },
+          }))
+          setSelection({ kind: 'node', id: move.nodeId })
+          setRequest(`Accepted move ${move.nodeId}`)
+        }}
         onSelectionChange={(value) => {
           setRequest(
             `${locked() ? 'Rejected' : 'Accepted'} ${value ? `${value.kind} ${value.id}` : 'clear selection'}`,
           )
           if (!locked()) setSelection(value)
         }}
-        renderNode={(context) => (
-          <>
-            <For each={context.node.data.fields}>
-              {(field) => (
-                <div class="diagram-entity-field">
-                  <span>{field.name}</span>
-                  <span>{field.type}</span>
-                </div>
-              )}
-            </For>
-            {context.node.data.status ? (
-              <>
-                <p class="diagram-stage-status">{context.node.data.status}</p>
-                <p>{context.node.data.description.split(' Revision')[0]}</p>
-              </>
-            ) : null}
-          </>
-        )}
+        renderNode={
+          props.example
+            ? undefined
+            : (context) => (
+                <>
+                  <For each={context.node.data.fields}>
+                    {(field) => (
+                      <div class="diagram-entity-field">
+                        <span>{field.name}</span>
+                        <span class="ui-system-label">{field.type}</span>
+                      </div>
+                    )}
+                  </For>
+                  {context.node.data.status ? (
+                    <>
+                      <p class="diagram-stage-status">
+                        {context.node.data.status}
+                      </p>
+                      <p>
+                        {context.node.data.description.split(' Revision')[0]}
+                      </p>
+                    </>
+                  ) : null}
+                </>
+              )
+        }
       />
-      <aside class="diagram-inspection" aria-label="Selected diagram record">
-        <h3>Inspection</h3>
-        <p data-diagram-detail>{detail()}</p>
-        <p role="status">{request()}</p>
+      <aside
+        class="ui-action-bar diagram-inspection"
+        aria-label="Selected diagram record"
+      >
+        <h3 class="ui-system-label">Inspection</h3>
+        <p class="ui-action-bar-text" data-diagram-detail>
+          {detail()}
+        </p>
+        <p class="ui-system-label" role="status">
+          {request()}
+        </p>
       </aside>
     </section>
   )

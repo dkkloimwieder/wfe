@@ -10,7 +10,7 @@ import type { DisplayCell, DisplayColumn, TableEdge } from './DisplayTable'
 import { Show } from 'solid-js'
 import {
   TableRowActionMenu,
-  tableRowControlWidth,
+  tableRowActionWidth,
   type TableRowActionContext,
   type TableRowAction,
 } from './TableRowControls'
@@ -65,7 +65,7 @@ export function rowControls<
     const actionsEdge: TableEdge = {
       get width() {
         // With auto table layout, a small preferred width keeps spare space in data columns.
-        return props.renderRowActions ? 1 : tableRowControlWidth
+        return props.renderRowActions ? 1 : tableRowActionWidth
       },
       get fitContent() {
         return Boolean(props.renderRowActions)

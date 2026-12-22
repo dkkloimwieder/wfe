@@ -1,24 +1,31 @@
-import { For } from 'solid-js'
+import { For, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { Icon } from '@wfe/components'
+import { iconCircleUser } from '@wfe/components/icons'
 import { DropdownMenu } from '@wfe/components/dropdown-menu'
 
 export function AccountMenu(props: {
   name: string
   role?: string
+  sidebar?: boolean
+  compact?: boolean
   triggerRef?: (node: HTMLButtonElement) => void
   children: JSX.Element
 }) {
   const identity = () =>
     props.role ? `${props.name} · ${props.role}` : props.name
   return (
-    <DropdownMenu placement="bottom-end">
+    <DropdownMenu placement={props.sidebar ? 'bottom-start' : 'bottom-end'}>
       <DropdownMenu.Trigger
         aria-label={`Account menu for ${identity()}`}
+        kind={props.compact ? 'icon' : props.sidebar ? 'embedded' : 'text'}
+        variant={props.sidebar ? 'ghost' : undefined}
         ref={props.triggerRef}
       >
-        <span>{identity()}</span>
-        <DropdownMenu.Icon />
+        <Show when={!props.compact} fallback={<Icon glyph={iconCircleUser} />}>
+          <span>{identity()}</span>
+          <DropdownMenu.Icon />
+        </Show>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content>{props.children}</DropdownMenu.Content>

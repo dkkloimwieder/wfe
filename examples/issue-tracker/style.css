@@ -22,3 +22,15 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla-alt'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :scope.tracker-theme,
+  .tracker-sheet {
+    --tracker-status-in_progress: var(--ui-text);
+    --tracker-type-epic: var(--ui-text);
+  }
+
+  .tracker-board .ui-kanban-column-header h2 {
+    text-transform: var(--ui-system-text-transform);
+  }
+}

@@ -1,6 +1,9 @@
-import { reviewChartDescriptions } from '../shared/charts/description-review.mjs'
-import { reviewFinancial } from '../shared/charts/financial-review.mjs'
-import { reviewStatistics } from '../shared/charts/statistics-review.mjs'
+import {
+  chartPageIds,
+  reviewChartPage,
+  reviewGeneratedDescriptions,
+} from '../shared/charts/chart-page-review.mjs'
+import { reviewEngineFixture, reviewEngineDisposal } from './engine-review.mjs'
 import {
   loadPage,
   inBrowserCase,
@@ -19,9 +22,6 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { withArtifactRun } from '../../scripts/artifacts.mjs'
-import { reviewChartGrammar } from '../shared/charts/grammar-review.mjs'
-import { reviewFocusContext } from '../shared/charts/focus-context-review.mjs'
-import { reviewTimeSeries } from '../shared/charts/time-series-review.mjs'
 
 await withArtifactRun(
   { suite: 'charts', hydration: process.argv.includes('--hydration') },
@@ -67,7 +67,15 @@ await withArtifactRun(
                 )
                 return template.replace(
                   '<div id="root"></div>',
-                  `<div id="root" data-ssr="true">${await render(new URL(url.pathname + url.search, 'http://chart.example').href)}</div><script>window.chartServerNodes={svg:document.querySelector('svg.ts-chart'),line:document.querySelector('.ts-chart__line path'),generated:document.querySelector('[data-generator-view] svg.ts-chart')};window.chartServerGrammarNodes=[...document.querySelectorAll('[data-chart-grammar] svg.ts-chart, [data-chart-grammar] button, [data-chart-grammar] input')];window.chartServerGrammarSvgNodes=[...document.querySelectorAll('[data-chart-grammar] svg.ts-chart')];window.chartServerFinancialNodes=[...document.querySelectorAll('[data-financial-charts] svg.ts-chart, [data-financial-charts] button, [data-financial-charts] input')];window.chartServerFinancialSvgNodes=[...document.querySelectorAll('[data-financial-charts] svg.ts-chart')];window.statisticsServerSvg=document.querySelector('[data-chart-statistics] svg.ts-chart');window.statisticsServerNodes=[...document.querySelectorAll('[data-chart-statistics] svg.ts-chart, [data-chart-statistics] input')];window.chartDescriptionServerNodes=[...document.querySelectorAll('[data-chart-descriptions] svg.ts-chart, [data-chart-descriptions] input')];window.focusContextServerNodes=[...document.querySelectorAll('[data-focus-context] svg.ts-chart, [data-focus-context] input')];window.timeSeriesServerNodes=[...document.querySelectorAll('[data-time-series] svg.ts-chart, [data-time-series] button, [data-time-series] input')];window.timeSeriesServerSvg=document.querySelector('[data-time-series] svg.ts-chart')</script>`,
+                  `<div id="root" data-ssr="true">${await render(new URL(url.pathname + url.search, 'http://chart.example').href)}</div><script>
+                    window.chartServerNodes = {
+                      svg: document.querySelector('svg.ts-chart'),
+                      line: document.querySelector('.ts-chart__line path'),
+                      generated: document.querySelector('[data-generator-view] svg.ts-chart')
+                    };
+                    window.chartServerFixtureNodes = [...document.querySelectorAll('[data-chart-engine-fixture] svg.ts-chart, [data-chart-engine-fixture] button, [data-chart-engine-fixture] input')];
+                    window.chartServerExampleNodes = [...document.querySelectorAll('.chart-example svg.ts-chart, .chart-example button, .chart-example input')];
+                  </script>`,
                 )
               }
             : undefined,
@@ -133,36 +141,9 @@ await withArtifactRun(
         })
       })
       await run(
-        'grammar layers, transforms and polar charts retain server nodes and controlled state',
-        async () => {
-          await reviewChartGrammar(page, { hydration })
-        },
+        'controlled chart layouts, pinned owners, generated views, linked ranges and server adoption',
+        () => reviewEngineFixture(page, { hydration }),
       )
-      await run(
-        'operational time-series views preserve details, source records, state and server nodes',
-        async () => {
-          await reviewTimeSeries(page, { hydration })
-        },
-      )
-      await run(
-        'linked time ranges preserve accepted state and source records',
-        () => reviewFocusContext(page, { hydration }),
-      )
-      await run('generated layered and polar descriptions', () =>
-        reviewChartDescriptions(page, { hydration }),
-      )
-      await run('financial comparison recipes', () =>
-        reviewFinancial(page, { hydration }),
-      )
-      await run('statistical recipes', async () => {
-        if (hydration)
-          assert.ok(
-            await page.evaluate(() =>
-              window.statisticsServerNodes.every((node) => node.isConnected),
-            ),
-          )
-        await reviewStatistics(page, { hydration })
-      })
       await run('updates preserve SVG and mark nodes', async () => {
         const before = await page
           .locator('.ts-chart__line path')
@@ -198,7 +179,7 @@ await withArtifactRun(
           const panel = page.locator('.chart-primary-tooltip')
           await expect(panel).toBeVisible()
           await expect(panel.locator('input,button')).toHaveCount(0)
-          await expect(panel.locator('.ts-chart-tooltip__row')).toHaveCount(2)
+          await expect(panel.locator('.ui-chart-tooltip-row')).toHaveCount(2)
           await svg.press('Escape')
         },
       )
@@ -227,7 +208,7 @@ await withArtifactRun(
                 .getBoundingClientRect().width,
             }))
           assert.equal(tooltipLayout.layout, 'grid')
-          assert.equal(tooltipLayout.swatch, 8)
+          assert.ok(tooltipLayout.swatch > 0)
           await page.evaluate(() => {
             const input = document.querySelector('[data-custom-tooltip] input')
             input.value = 'Retained'
@@ -295,6 +276,7 @@ await withArtifactRun(
               .evaluate((button) => button.click())
             await expect(page.locator('.chart-primary-tooltip')).toBeVisible()
           }
+          await svg.press('Escape')
         },
       )
       await run(
@@ -330,24 +312,18 @@ await withArtifactRun(
               .first(),
           ).toBeVisible()
           const tooltipRow = (label) =>
-            page.locator('.ts-chart-tooltip__row').filter({ hasText: label })
+            page.locator('.ui-chart-tooltip-row').filter({ hasText: label })
           const requests = tooltipRow(/^REQUESTS/)
-          const tooltip = generated
-            .locator('xpath=..')
-            .locator('.ts-chart-tooltip')
-            .or(
-              page
-                .locator(
-                  '.ts-chart-tooltip[data-ts-chart-tooltip-portal="fallback"]',
-                )
-                .filter({ has: requests }),
-            )
-            .filter({ visible: true })
+          const tooltip = page
+            .locator('.ts-chart-tooltip:visible')
+            .filter({ has: requests })
           await expect(tooltip).toHaveCount(0)
           await generated.focus()
           await generated.press('ArrowRight')
           await expect(tooltip).toBeVisible()
-          await expect(tooltip.locator(tooltipRow(/^DAY/))).toContainText('Tue')
+          await expect(tooltip.locator('.ui-chart-tooltip-title')).toHaveText(
+            'Tue',
+          )
           await expect(
             tooltip.locator(requests).locator(':scope > span:last-child'),
           ).toHaveText('4 requests')
@@ -376,7 +352,7 @@ await withArtifactRun(
             return label.left - cue.right
           })
           assert.ok(
-            legendSpacing >= 6,
+            legendSpacing > 0,
             'Series cues need visible space before their labels',
           )
           await actual.focus()
@@ -473,7 +449,9 @@ await withArtifactRun(
             page.getByRole('status').filter({ hasText: 'Loading chart data' }),
           ).toContainText('Loading chart data')
           await expect(
-            page.getByRole('region', { name: 'Line chart panel' }),
+            page
+              .getByRole('region', { name: 'Line chart panel' })
+              .locator('[aria-busy]'),
           ).toHaveAttribute('aria-busy', 'true')
           await page
             .getByRole('button', { name: 'Toggle loading', exact: true })
@@ -513,6 +491,7 @@ await withArtifactRun(
           window.chartFixture.stop()
         })
         await expect(page.locator('#root')).toBeEmpty()
+        await reviewEngineDisposal(page)
         await expect(page.locator('.ts-chart-tooltip')).toHaveCount(0)
         await page.setViewportSize({ width: 1000, height: 700 })
         await settle()
@@ -626,6 +605,21 @@ await withArtifactRun(
           await expect(page.locator('#root')).toBeEmpty()
         },
       )
+      // The live gallery recipes retain their server nodes in source, package and development builds.
+      for (const id of chartPageIds) {
+        await run(
+          `chart example ${id} renders, adopts and interacts`,
+          async () => {
+            await page.setViewportSize({ width: 1100, height: 800 })
+            await loadPage(
+              page,
+              (process.env.BENCH_URL ?? server.url + '/') + `?example=${id}`,
+            )
+            await reviewChartPage(page, { hydration, id })
+            if (id === 'descriptions') await reviewGeneratedDescriptions(page)
+          },
+        )
+      }
       assert.deepEqual(report.errors, [])
       assert.deepEqual(report.warnings, [])
     } catch (error) {

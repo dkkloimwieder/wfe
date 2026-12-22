@@ -1,16 +1,28 @@
 import { isFormColumnCount, isFormSpan } from './guards'
+import { invalidInput } from './formValidation'
 import type { GeneratorControlMessageProps } from './controlMessages'
 import { resolveGeneratorMessages } from './messages'
 import type { GeneratorMessageProps } from './messages'
-import { For, Show, createMemo, onCleanup, untrack } from 'solid-js'
+import {
+  For,
+  Show,
+  createMemo,
+  createProjection,
+  flush,
+  onCleanup,
+  untrack,
+} from 'solid-js'
 import { Button, FieldError, IconButton } from '@wfe/components/fields'
-import { FieldGroup, FormActions } from '@wfe/components/form-layout'
+import { FieldGroup, FormActions, FormGrid } from '@wfe/components/form-layout'
 import { Icon } from '@wfe/components/icon'
+import { Tooltip } from '@wfe/components/tooltip'
 import type { Accessor } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import type { FormScalar, FormRowErrors } from '@wfe/form'
 import type {
   FormChoice,
   ReferenceBinding,
+  RepeatedFieldBinding,
   RepeatedFieldDescription,
 } from './types'
 import { ScalarField, validateScalarDescription } from './scalarField'
@@ -36,8 +48,10 @@ export type RuntimeRepeatedField = Omit<
 export type RuntimeRepeatedBinding = {
   rowKey: (row: RuntimeRow) => string
   createRow?: () => RuntimeRow
+  entry?: RepeatedFieldBinding<RuntimeRow, never>['entry']
   removeEnabled?: (row: RuntimeRow) => boolean
   maxRows?: number
+  scrollOnAdd?: boolean
   readOnly?: (field: string, row: RuntimeRow) => boolean
   disabled?: (field: string, row: RuntimeRow) => boolean
   choices?: Readonly<
@@ -46,11 +60,10 @@ export type RuntimeRepeatedBinding = {
   references?: Readonly<Record<string, ReferenceBinding<[row: RuntimeRow]>>>
   fields?: Readonly<Record<string, RuntimeCustomField>>
 }
+export type RowErrorMap = Readonly<Record<string, FormRowErrors<RuntimeRow>>>
 export type RepeatedFieldAdapter = {
   rows: Accessor<readonly RuntimeRow[]>
-  errors: Accessor<
-    Readonly<Record<string, FormRowErrors<RuntimeRow>>> | undefined
-  >
+  errors: Accessor<RowErrorMap | undefined>
   error: Accessor<string | undefined>
   binding: Accessor<RuntimeRepeatedBinding | undefined>
   request: (
@@ -65,12 +78,25 @@ export function validateRepeatedDescription(field: RuntimeRepeatedField) {
   requireValue(
     field.layout === undefined ||
       field.layout === 'stacked' ||
-      field.layout === 'compact',
+      field.layout === 'compact' ||
+      field.layout === 'inline',
     `unsupported repeated layout "${field.field}"`,
   )
   requireValue(
     field.columns === undefined || isFormColumnCount(field.columns),
     `unsupported repeated column count "${field.field}"`,
+  )
+  requireValue(
+    field.entryRow === undefined ||
+      field.entryRow === false ||
+      (field.entryRow === true && field.layout === 'inline'),
+    `entry row requires an inline layout for "${field.field}"`,
+  )
+  requireValue(
+    field.scrollInline === undefined ||
+      field.scrollInline === false ||
+      (field.scrollInline === true && field.layout === 'inline'),
+    `scrolling rows require an inline layout for "${field.field}"`,
   )
   uniqueIds(
     field.fields.map((child) => child.field),
@@ -122,6 +148,16 @@ export function RepeatedField(
       `remount field "${identity}" to replace its control`,
     )
     validateRepeatedDescription(field)
+    if (field.entryRow) {
+      const entry = binding().entry
+      requireValue(
+        entry &&
+          typeof entry.value === 'function' &&
+          typeof entry.onValueChange === 'function' &&
+          typeof entry.onAdd === 'function',
+        `missing entry row binding "${identity}"`,
+      )
+    }
     for (const child of field.fields) {
       if (child.control === 'custom')
         requireValue(
@@ -165,6 +201,10 @@ export function RepeatedField(
     return result
   }
   const model = createMemo(() => items(props.adapter.rows()))
+  const errorsByRow = createProjection<RowErrorMap>(
+    () => props.adapter.errors() ?? {},
+    {},
+  )
   const label = () => descriptionLabel(description().label, identity)
   const locked = () => props.adapter.disabled() || props.adapter.readOnly()
   const canRemove = (row: RuntimeRow) =>
@@ -192,6 +232,7 @@ export function RepeatedField(
     )
   }
   const rowId = (key: string) => `${props.id}-row-${keyPart(key)}`
+  const entryId = () => `${props.id}-entry`
   function replaceRow(
     key: string,
     field: string,
@@ -241,7 +282,7 @@ export function RepeatedField(
     if (
       !element?.isConnected ||
       !document.getElementById(props.id)?.contains(element) ||
-      element.matches(':disabled') ||
+      element.matches(':disabled, [aria-disabled="true"]') ||
       element.closest('[hidden], [inert], [aria-hidden="true"]')
     )
       return false
@@ -259,6 +300,18 @@ export function RepeatedField(
         return false
     }
     return true
+  }
+  function firstEditable(row: HTMLElement, invalidOnly = false) {
+    const controls = row.querySelectorAll<HTMLElement>(
+      ':scope > .ui-form-layout > .ui-form-grid [data-generator-field] :is(input:not([type="hidden"], [readonly]), textarea:not([readonly]), select, button):not([tabindex="-1"])',
+    )
+    return Array.from(controls).find(
+      (control) =>
+        eligible(control) &&
+        (!invalidOnly ||
+          control.matches('[data-ui-invalid-input]') ||
+          control.closest('.ui-field[data-invalid]')),
+    )
   }
   function add() {
     if (!alive || locked()) return
@@ -285,14 +338,13 @@ export function RepeatedField(
         const row = document.getElementById(rowId(key))
         if (!row) return
         const controls = row.querySelectorAll<HTMLElement>(
-          ':scope > .ui-form-layout > .ui-form-grid :is(input:not([type="hidden"], [readonly]), textarea:not([readonly]), select, button):not([tabindex="-1"], [aria-disabled="true"])',
+          ':scope > .ui-form-layout > .ui-form-grid :is(input:not([type="hidden"], [readonly]), textarea:not([readonly]), select, button):not([data-generator-remove-row], [tabindex="-1"], [aria-disabled="true"])',
         )
         const target =
           Array.from(controls).find(eligible) ??
-          row.querySelector<HTMLElement>(
-            ':scope > .ui-field-group-header > button',
-          )
-        if (eligible(target)) target.focus({ preventScroll: true })
+          row.querySelector<HTMLElement>('[data-generator-remove-row]')
+        if (eligible(target))
+          target.focus({ preventScroll: !factory.scrollOnAdd })
       }),
     )
   }
@@ -327,31 +379,119 @@ export function RepeatedField(
       }),
     )
   }
+  function addEntry(fromButton: boolean) {
+    if (!alive || locked() || atLimit(model().length)) return
+    flush()
+    const entry = document.getElementById(entryId())
+    if (!entry) return
+    const added = binding().entry!.onAdd(Boolean(invalidInput(entry)))
+    flush()
+    if (added) {
+      firstEditable(entry)?.focus()
+    } else if (fromButton) {
+      const target = firstEditable(entry, true) ?? firstEditable(entry)
+      target?.focus()
+    }
+  }
+  function entryKeyDown(event: KeyboardEvent) {
+    const target = event.target
+    if (
+      event.key !== 'Enter' ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.keyCode === 229 ||
+      !(target instanceof HTMLElement) ||
+      !target.closest('[data-generator-field]') ||
+      target.closest('[aria-expanded="true"]') ||
+      !target.matches(
+        'input, textarea, select, button[role="combobox"], button[data-slot="select-trigger"]',
+      )
+    )
+      return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) addEntry(false)
+  }
   const groupErrorId = () => `${props.id}-error`
-  const compact = () => description().layout === 'compact'
+  const inline = () => description().layout === 'inline'
+  const compact = () => inline() || description().layout === 'compact'
   const fieldCount = () => description().fields.length
-  return (
-    <FieldGroup
-      id={props.id}
-      class="ui-form-repeat"
-      framed={false}
-      data-layout={compact() ? 'compact' : undefined}
-      style={
-        compact()
-          ? { '--_ui-repeat-field-count': Math.max(1, fieldCount()) }
-          : undefined
-      }
-      tabindex={-1}
-      title={label()}
-      help={description().help}
-      span={description().span}
-      data-generator-field={identity}
-      disabled={props.adapter.disabled()}
-      aria-invalid={props.adapter.error() ? 'true' : undefined}
-      aria-describedby={props.adapter.error() ? groupErrorId() : undefined}
-    >
-      <Show when={compact() && fieldCount() > 0 && model().length > 0}>
-        <div class="ui-form-repeat-header" aria-hidden="true">
+  const columnCount = () => ({
+    '--_ui-repeat-field-count': Math.max(1, fieldCount()),
+  })
+  const scrollingColumns = createMemo(() => {
+    if (!description().scrollInline || !fieldCount()) return columnCount()
+    const fields = description().fields
+    return {
+      ...columnCount(),
+      '--_ui-repeat-reference-count': fields.filter(
+        (field) => field.control === 'reference',
+      ).length,
+      '--_ui-repeat-tracks': fields
+        .map((field) =>
+          field.control === 'reference'
+            ? 'var(--_ui-repeat-reference-track)'
+            : 'var(--_ui-repeat-field-track)',
+        )
+        .join(' '),
+    }
+  })
+  // Each row owns its controls and button. The headings, field viewports and
+  // bottom scrollbar share the native horizontal offset, including in RTL.
+  const fieldViewports = new Set<HTMLDivElement>()
+  let fieldScrollLeft = 0
+  function FieldViewport(view: {
+    children?: JSX.Element
+    scrollbar?: boolean
+  }) {
+    let viewport: HTMLDivElement | undefined
+    onCleanup(() => {
+      if (viewport) fieldViewports.delete(viewport)
+      if (!fieldViewports.size) fieldScrollLeft = 0
+    })
+    return (
+      <div
+        class="ui-form-repeat-field-viewport"
+        data-scrollbar={view.scrollbar ? '' : undefined}
+        tabindex={view.scrollbar ? 0 : -1}
+        role={view.scrollbar ? 'region' : undefined}
+        aria-labelledby={view.scrollbar ? `${props.id}-label` : undefined}
+        ref={(node) => {
+          viewport = node
+          fieldViewports.add(node)
+          queueMicrotask(() => {
+            if (fieldViewports.has(node)) node.scrollLeft = fieldScrollLeft
+          })
+        }}
+        onScroll={(event) => {
+          const source = event.currentTarget
+          if (source.scrollLeft === fieldScrollLeft) return
+          fieldScrollLeft = source.scrollLeft
+          for (const peer of fieldViewports) {
+            if (peer.scrollLeft !== fieldScrollLeft)
+              peer.scrollLeft = fieldScrollLeft
+          }
+        }}
+      >
+        <div class="ui-form-repeat-entry-columns" data-scroll-inline="">
+          {view.children}
+        </div>
+      </div>
+    )
+  }
+  function FieldTracks(tracks: { children: JSX.Element }) {
+    return (
+      <Show when={description().scrollInline} fallback={tracks.children}>
+        <FieldViewport>
+          <div class="ui-form-repeat-fields">{tracks.children}</div>
+        </FieldViewport>
+      </Show>
+    )
+  }
+  function ColumnLabels() {
+    return (
+      <div class="ui-form-repeat-header" aria-hidden="true">
+        <FieldTracks>
           <For each={description().fields} keyed={(field) => field.field}>
             {(field) => (
               <span class="ui-label" data-ui-text="system">
@@ -359,36 +499,104 @@ export function RepeatedField(
               </span>
             )}
           </For>
-        </div>
-      </Show>
+        </FieldTracks>
+      </div>
+    )
+  }
+  function RowFields(rowProps: {
+    id: string
+    row: Accessor<RuntimeRow>
+    errors: Accessor<FormRowErrors<RuntimeRow> | undefined>
+    agentKey?: string
+    setValue: (
+      field: string,
+      value: FormScalar,
+      observe?: ObserveValue<FormScalar>,
+    ) => void
+  }) {
+    return (
+      <For each={description().fields} keyed={(field) => field.field}>
+        {(field) => (
+          <ScalarField
+            renderers={props.renderers}
+            controlMessages={props.controlMessages}
+            field={field()}
+            id={`${rowProps.id}-field-${keyPart(field().field)}`}
+            agent={
+              rowProps.agentKey === undefined
+                ? undefined
+                : agent?.rowField(rowProps.agentKey, field().field)
+            }
+            adapter={{
+              value: () => rowProps.row()[field().field],
+              error: () =>
+                ownProperty(rowProps.errors()?.fields, field().field),
+              setValue: (value, observe) =>
+                rowProps.setValue(field().field, value, observe),
+              choices: () =>
+                ownProperty(binding().choices, field().field)?.(rowProps.row()),
+              reference: () => {
+                const source = ownProperty(binding().references, field().field)
+                return typeof source === 'function'
+                  ? source(rowProps.row())
+                  : source
+              },
+              custom: () => ownProperty(binding().fields, field().field),
+              row: rowProps.row,
+              disabled: () =>
+                props.adapter.disabled() ||
+                rowDisabled(field().field, rowProps.row()),
+              readOnly: props.adapter.readOnly,
+              rowReadOnly: () => rowReadOnly(field().field, rowProps.row()),
+            }}
+          />
+        )}
+      </For>
+    )
+  }
+  function AcceptedRows() {
+    return (
       <For each={model()} keyed={(item) => item.key}>
         {(item, index) => {
           const key = untrack(() => item().key)
-          const errors = () => {
-            const map = props.adapter.errors()
-            return map && Object.hasOwn(map, key) ? map[key] : undefined
-          }
-          const removeLabel = () =>
-            messages.removeRowLabel(label(), index() + 1)
+          const errors = () => ownProperty(errorsByRow, key)
+          const removeAction = () => (
+            <Show when={inline() || canRemove(item().row)}>
+              <Tooltip>
+                <Tooltip.Trigger
+                  as={IconButton}
+                  quiet={!description().scrollInline}
+                  tone={description().scrollInline ? 'neutral' : undefined}
+                  variant="inverted"
+                  data-generator-remove-row=""
+                  aria-label={messages.removeRowLabel(label(), index() + 1)}
+                  aria-disabled={
+                    inline() && (locked() || !canRemove(item().row))
+                      ? 'true'
+                      : undefined
+                  }
+                  disabled={!inline() && locked()}
+                  onClick={(
+                    event: MouseEvent & { currentTarget: HTMLButtonElement },
+                  ) => remove(key, event.currentTarget)}
+                >
+                  <Icon name="cross" />
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content>{messages.removeRow}</Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip>
+            </Show>
+          )
           return (
             <FieldGroup
               id={rowId(key)}
               class={compact() ? 'ui-form-repeat-row' : undefined}
+              framed={!inline()}
               title={messages.repeatedRowTitle(label(), index() + 1)}
-              headerAction={
-                <Show when={canRemove(item().row)}>
-                  <IconButton
-                    variant="ghost"
-                    aria-label={removeLabel()}
-                    title={messages.removeRow}
-                    disabled={locked()}
-                    onClick={(event) => remove(key, event.currentTarget)}
-                  >
-                    <Icon name="cross" />
-                  </IconButton>
-                </Show>
-              }
-              columns={description().columns}
+              hideHeader={inline()}
+              headerAction={inline() ? undefined : removeAction()}
+              columns={inline() ? 1 : description().columns}
               data-generator-row={key}
               aria-invalid={
                 errors()?.row ||
@@ -400,50 +608,18 @@ export function RepeatedField(
                 errors()?.row ? `${rowId(key)}-error` : undefined
               }
             >
-              <For each={description().fields} keyed={(field) => field.field}>
-                {(field) => (
-                  <ScalarField
-                    renderers={props.renderers}
-                    controlMessages={props.controlMessages}
-                    field={field()}
-                    id={`${rowId(key)}-field-${keyPart(field().field)}`}
-                    agent={agent?.rowField(key, field().field)}
-                    adapter={{
-                      value: () => item().row[field().field],
-                      error: () => {
-                        const fields = errors()?.fields
-                        return fields && Object.hasOwn(fields, field().field)
-                          ? fields[field().field]
-                          : undefined
-                      },
-                      setValue: (value, observe) =>
-                        replaceRow(key, field().field, value, observe),
-                      choices: () =>
-                        ownProperty(
-                          binding().choices,
-                          field().field,
-                        )?.(item().row),
-                      reference: () => {
-                        const source = ownProperty(
-                          binding().references,
-                          field().field,
-                        )
-                        return typeof source === 'function'
-                          ? source(item().row)
-                          : source
-                      },
-                      custom: () =>
-                        ownProperty(binding().fields, field().field),
-                      row: () => item().row,
-                      disabled: () =>
-                        props.adapter.disabled() ||
-                        rowDisabled(field().field, item().row),
-                      readOnly: props.adapter.readOnly,
-                      rowReadOnly: () => rowReadOnly(field().field, item().row),
-                    }}
-                  />
-                )}
-              </For>
+              <FieldTracks>
+                <RowFields
+                  id={rowId(key)}
+                  row={() => item().row}
+                  errors={errors}
+                  agentKey={key}
+                  setValue={(field, value, observe) =>
+                    replaceRow(key, field, value, observe)
+                  }
+                />
+              </FieldTracks>
+              <Show when={inline()}>{removeAction()}</Show>
               <Show when={errors()?.row}>
                 <FieldError id={`${rowId(key)}-error`} data-form-span="full">
                   {errors()?.row}
@@ -453,9 +629,97 @@ export function RepeatedField(
           )
         }}
       </For>
-      <Show when={props.adapter.error()}>
-        <FieldError id={groupErrorId()}>{props.adapter.error()}</FieldError>
+    )
+  }
+  function EntryRow() {
+    const entry = () => binding().entry!
+    const errors = () => entry().errors?.()
+    const error = () => errors()?.row
+    return (
+      <FieldGroup
+        id={entryId()}
+        class="ui-form-repeat-row"
+        title={messages.addRow}
+        hideHeader
+        framed={false}
+        data-generator-entry-row={identity}
+        aria-invalid={
+          error() || Object.values(errors()?.fields ?? {}).some(Boolean)
+            ? 'true'
+            : undefined
+        }
+        aria-describedby={error() ? `${entryId()}-error` : undefined}
+        ref={(node) => node.addEventListener('keydown', entryKeyDown, true)}
+      >
+        <FieldTracks>
+          <RowFields
+            id={entryId()}
+            row={() => entry().value()}
+            errors={errors}
+            setValue={(field, value) => {
+              const row = entry().value()
+              if (
+                !locked() &&
+                !rowReadOnly(field, row) &&
+                !rowDisabled(field, row)
+              )
+                entry().onValueChange({ ...row, [field]: value })
+            }}
+          />
+        </FieldTracks>
+        <Tooltip>
+          <Tooltip.Trigger
+            as={IconButton}
+            quiet={!description().scrollInline}
+            tone={description().scrollInline ? 'primary' : undefined}
+            variant="filled"
+            ref={(node: HTMLButtonElement) => {
+              addButton = node
+            }}
+            data-generator-add-entry=""
+            aria-label={messages.addRow}
+            aria-disabled={atLimit(model().length) ? 'true' : undefined}
+            disabled={locked()}
+            onClick={() => addEntry(true)}
+          >
+            <Icon name="plus" />
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content>{messages.addRow}</Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip>
+        <Show when={error()}>
+          <FieldError id={`${entryId()}-error`} data-form-span="full">
+            {error()}
+          </FieldError>
+        </Show>
+      </FieldGroup>
+    )
+  }
+  function RepeatSurface(surface: { children: JSX.Element }) {
+    return (
+      <div
+        class="ui-form-repeat-surface"
+        data-ui-section-decoration="neutral"
+        data-ui-section-always=""
+      >
+        {surface.children}
+      </div>
+    )
+  }
+  function InlineSurface(surface: { framed: boolean; children: JSX.Element }) {
+    return (
+      <Show when={surface.framed} fallback={surface.children}>
+        <RepeatSurface>
+          <FormGrid class="ui-form-repeat ui-field-set" data-layout="inline">
+            {surface.children}
+          </FormGrid>
+        </RepeatSurface>
       </Show>
+    )
+  }
+  function AddRowAction() {
+    return (
       <Show when={binding().createRow !== undefined}>
         <FormActions>
           <Button
@@ -470,6 +734,160 @@ export function RepeatedField(
           </Button>
         </FormActions>
       </Show>
+    )
+  }
+  function ScrollingGroup() {
+    const titleId = () => `${props.id}-label`
+    const helpId = () => `${props.id}-help`
+    function GroupError() {
+      return (
+        <Show when={props.adapter.error()}>
+          <FieldError id={groupErrorId()}>{props.adapter.error()}</FieldError>
+        </Show>
+      )
+    }
+    function Rows() {
+      return (
+        <>
+          <Show when={description().entryRow}>
+            <InlineSurface framed={!description().scrollInline}>
+              <Show when={fieldCount() > 0}>
+                <ColumnLabels />
+              </Show>
+              <EntryRow />
+            </InlineSurface>
+          </Show>
+          <Show when={model().length > 0}>
+            <InlineSurface framed={!description().scrollInline}>
+              <Show when={!description().entryRow && fieldCount() > 0}>
+                <ColumnLabels />
+              </Show>
+              <AcceptedRows />
+            </InlineSurface>
+          </Show>
+        </>
+      )
+    }
+    return (
+      <div
+        id={props.id}
+        class={
+          description().entryRow
+            ? 'ui-form-repeat-group ui-form-repeat-entry'
+            : 'ui-form-repeat-group'
+        }
+        role="group"
+        data-form-span={description().span ?? 1}
+        data-generator-field={identity}
+        tabindex={-1}
+        aria-labelledby={titleId()}
+        aria-describedby={
+          [
+            description().help ? helpId() : undefined,
+            props.adapter.error() ? groupErrorId() : undefined,
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
+        aria-invalid={props.adapter.error() ? 'true' : undefined}
+      >
+        <div id={titleId()} class="ui-label" data-ui-text="system">
+          {label()}
+        </div>
+        <Show when={description().help}>
+          <div id={helpId()} class="ui-help">
+            {description().help}
+          </div>
+        </Show>
+        <Show when={description().scrollInline}>
+          <GroupError />
+        </Show>
+        <Show when={description().entryRow || model().length > 0}>
+          <Show
+            when={description().scrollInline}
+            fallback={
+              <div class="ui-form-repeat-entry-scroll">
+                <div class="ui-form-repeat-entry-scrollport">
+                  <div
+                    class="ui-form-repeat-entry-columns"
+                    style={columnCount()}
+                  >
+                    <Rows />
+                  </div>
+                </div>
+              </div>
+            }
+          >
+            <RepeatSurface>
+              <FormGrid
+                class="ui-form-repeat ui-field-set ui-form-repeat-fields-panel"
+                data-layout="inline"
+                style={scrollingColumns()}
+              >
+                <Rows />
+                <FieldViewport scrollbar />
+              </FormGrid>
+            </RepeatSurface>
+          </Show>
+        </Show>
+        <Show when={!description().scrollInline}>
+          <GroupError />
+        </Show>
+        <Show when={!description().entryRow}>
+          <AddRowAction />
+        </Show>
+      </div>
+    )
+  }
+  const group = () => (
+    <FieldGroup
+      id={props.id}
+      class="ui-form-repeat"
+      framed={inline()}
+      data-layout={description().layout}
+      style={compact() ? columnCount() : undefined}
+      tabindex={-1}
+      title={label()}
+      hideHeader={inline()}
+      help={description().help}
+      span={description().span}
+      data-generator-field={identity}
+      disabled={props.adapter.disabled()}
+      aria-invalid={props.adapter.error() ? 'true' : undefined}
+      aria-describedby={props.adapter.error() ? groupErrorId() : undefined}
+    >
+      <Show when={compact() && fieldCount() > 0 && model().length > 0}>
+        <ColumnLabels />
+      </Show>
+      <AcceptedRows />
+      <Show when={props.adapter.error()}>
+        <FieldError id={groupErrorId()}>{props.adapter.error()}</FieldError>
+      </Show>
+      <AddRowAction />
     </FieldGroup>
   )
+  return (
+    <Show
+      when={description().entryRow || description().scrollInline}
+      fallback={<DefaultGroup />}
+    >
+      <ScrollingGroup />
+    </Show>
+  )
+
+  function DefaultGroup() {
+    return (
+      <Show when={inline()} fallback={group()}>
+        <div
+          class="ui-form-repeat-group"
+          data-form-span={description().span ?? 1}
+        >
+          <div class="ui-label" data-ui-text="system" aria-hidden="true">
+            {label()}
+          </div>
+          <RepeatSurface>{group()}</RepeatSurface>
+        </div>
+      </Show>
+    )
+  }
 }

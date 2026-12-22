@@ -1,5 +1,6 @@
 import { Show } from 'solid-js'
 import { callHandler } from '../internal/events'
+import type { ComboboxContextValue } from '../internal/controls/combobox'
 import type { JSX } from '@solidjs/web'
 import type {
   FocusOutsideEvent,
@@ -12,6 +13,21 @@ type ChoiceContentCallbacks<T> = {
   onFocusOutside?: (event: FocusOutsideEvent) => void
   onKeyDown?: JSX.EventHandlerUnion<T, KeyboardEvent>
   onCloseAutoFocus?: (event: Event) => void
+}
+
+/** Give the browser the labels of offscreen rows for intrinsic width sizing. */
+export function virtualChoiceLabels(
+  context: Pick<ComboboxContextValue, 'isVirtualized' | 'listState'>,
+) {
+  if (!context.isVirtualized()) return undefined
+  const labels = []
+  for (const node of context.listState().collection()) {
+    if (node.type === 'item')
+      labels.push(
+        node.textValue.replace(/[\t\n\f\r ]+/g, ' ').replace(/^ | $/g, ''),
+      )
+  }
+  return labels.join('\n') || undefined
 }
 
 /** The two choice contents have the same caller-first event composition. */

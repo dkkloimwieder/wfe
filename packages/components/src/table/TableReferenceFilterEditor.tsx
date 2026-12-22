@@ -4,6 +4,7 @@ import {
   ReferenceSelect,
   type ReferenceSelectOption,
 } from '../components/ReferenceSelect'
+import { defaultReferencePageSize } from '../internal/referencePaging'
 import type { TableReferenceFilterConfig } from './referenceFilter'
 
 export function TableReferenceFilterEditor(props: {
@@ -23,33 +24,28 @@ export function TableReferenceFilterEditor(props: {
   const [failed, setFailed] = createSignal(false)
   let request: AbortController | undefined
   let query = ''
-  let offset = 0
   const [started, setStarted] = createSignal(false)
 
   async function load(
     search: TableReferenceFilterConfig['search'],
     nextQuery: string,
-    append: boolean,
+    { offset, limit }: { offset: number; limit: number },
   ) {
     request?.abort()
     const controller = new AbortController()
     request = controller
     const signal = controller.signal
     query = nextQuery
-    if (!append) {
-      offset = 0
-      setOptions([])
-    }
+    if (offset === 0) setOptions([])
     setPending(true)
     setFailed(false)
     await Promise.resolve()
     if (signal.aborted) return
     try {
-      const page = await search(nextQuery, { offset, signal })
+      const page = await search(nextQuery, { offset, limit, signal })
       if (signal.aborted) return
-      offset += page.options.length
       setOptions((current) =>
-        append ? [...current, ...page.options] : page.options,
+        offset === 0 ? page.options : [...current, ...page.options],
       )
       setHasMore(!!page.hasMore && page.options.length > 0)
     } catch {
@@ -65,7 +61,7 @@ export function TableReferenceFilterEditor(props: {
     () => (started() ? props.search : undefined),
     (search) => {
       if (!search) return
-      void load(search, '', false)
+      void load(search, '', { offset: 0, limit: defaultReferencePageSize })
       return () => request?.abort()
     },
   )
@@ -86,8 +82,10 @@ export function TableReferenceFilterEditor(props: {
         onOpenChange={(open) => {
           if (open) setStarted(true)
         }}
-        onSearch={(value) => void load(props.search, value, false)}
-        onLoadMore={() => void load(props.search, query, true)}
+        onSearch={(value, { limit }) =>
+          void load(props.search, value, { offset: 0, limit })
+        }
+        onLoadMore={(page) => void load(props.search, query, page)}
       />
       <Show when={failed()}>
         <InlineAlert tone="error">

@@ -5,6 +5,22 @@ export type {
   LocaleSettings,
   TextDirection,
 } from './locale'
+export { createSpatialFocus } from './createSpatialFocus'
+export type { SpatialFocus, SpatialFocusOptions } from './createSpatialFocus'
+export { createUndoStack } from './createUndoStack'
+export { createSpanEdit } from './createSpanEdit'
+export type { SpanEdit, SpanEditKind, SpanEditOptions } from './createSpanEdit'
+export { createInlineEdit } from './createInlineEdit'
+export type {
+  InlineEdit,
+  InlineEditOptions,
+  InlineEditSession,
+} from './createInlineEdit'
+export type {
+  UndoDirection,
+  UndoStack,
+  UndoStackOptions,
+} from './createUndoStack'
 export type { ThemePreset } from './internal/themePreset'
 export { Theme, themeTokens, themeAttributes } from './theme'
 export type {
@@ -12,6 +28,7 @@ export type {
   ThemeProps,
   ThemeOptions,
   ThemeMode,
+  ThemePagePattern,
   ThemePrimary,
   ThemeAccent,
   ThemeSecondary,
@@ -112,12 +129,20 @@ export type { DecimalInputProps } from './components/DecimalInput'
 export { OneTimeCodeInput } from './components/OneTimeCodeInput'
 export type { OneTimeCodeInputProps } from './components/OneTimeCodeInput'
 
-export { FormGrid, FieldGroup, FormActions } from './components/FormLayout'
+export {
+  FormGrid,
+  FieldGroup,
+  FormActions,
+  FormFieldColumns,
+  FormSection,
+} from './components/FormLayout'
 export type {
   FormColumns,
   FormSpan,
   FormGridProps,
   FormActionsProps,
+  FormFieldColumnsProps,
+  FormSectionProps,
   FieldGroupProps,
 } from './components/FormLayout'
 
@@ -333,4 +358,13 @@ export { createCommandShortcut } from './components/commandShortcut'
 export type { CommandShortcutOptions } from './components/commandShortcut'
 
 export { ColorPicker } from './components/ColorPicker'
-export type { ColorPickerProps } from './components/ColorPicker'
+export {
+  ColorPickerPanel,
+  type ColorPickerPanelProps,
+} from './components/ColorPickerPanel'
+export type {
+  ColorPickerProps,
+  ColorPickerDetails,
+  ColorPickerMessages,
+} from './components/colorPickerState'
+export type { ColorFormat, ColorGamut } from './internal/color'

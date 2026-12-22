@@ -1,3 +1,4 @@
+import type { JSX } from '@solidjs/web'
 import { createMemo, untrack } from 'solid-js'
 import { Button, EmptyState } from '@wfe/components'
 import { ReadOnlyTable } from '@wfe/components/table'
@@ -45,6 +46,7 @@ const viewState = (value: TableViewValue) => {
 }
 
 export function ActivityTable(props: {
+  toolbarActions?: JSX.Element
   rows: readonly ActivityRow[]
   issue: string
   issues: readonly { value: string; label: string }[]
@@ -75,6 +77,7 @@ export function ActivityTable(props: {
   const filteredOnEntry = untrack(() => Boolean(props.issue))
   return (
     <ReadOnlyTable
+      toolbarActions={props.toolbarActions}
       table={table}
       title="Activity"
       fill
@@ -88,13 +91,12 @@ export function ActivityTable(props: {
         newValue: '18rem',
       }}
       minWidth="82.5rem"
-      cellWrap="normal"
+      cellWrap="ellipsis"
       controlsPlacement="left"
       defaultControlsCollapsed
       refreshEnabled={false}
       filterMode="live"
       clientPagination={{
-        pageSizes: [10, 25, 50],
         get resetKey() {
           return props.issue
         },

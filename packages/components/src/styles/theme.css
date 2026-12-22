@@ -16,8 +16,50 @@
   box-sizing: border-box;
 }
 
+/* Resolve the derived length before using it as an overflow clip margin. */
+@property --_ui-scroll-glow-clearance {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* The room that a Sketchy ring or a Laser glow needs outside its control. */
+@property --_ui-paint-clearance {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --_ui-popup-viewport-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --_ui-popup-anchor-gap {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+:where(
+  [data-ui-tokens],
+  [data-slot='dropdown-menu-trigger'],
+  .header-filter-popup,
+  .column-move-menu
+) {
+  --_ui-paint-clearance: max(
+    var(--_ui-scroll-decoration-clearance),
+    var(--_ui-scroll-glow-clearance)
+  );
+  --_ui-popup-viewport-inset: max(var(--ui-gap), var(--_ui-paint-clearance));
+  --_ui-popup-anchor-gap: max(
+    var(--ui-control-padding-y),
+    var(--_ui-paint-clearance)
+  );
+}
+
 :where([data-ui-tokens]) {
   --_ui-scroll-decoration-clearance: 0px;
+  --_ui-scroll-glow-clearance: 0px;
 }
 
 :where([data-ui]) button,
@@ -78,4 +120,15 @@
   --ui-laser-glow-strength: initial;
   --ui-laser-text-glow-strength: initial;
   --ui-laser-icon-glow-strength: initial;
+}
+
+@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+  :scope {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: var(--ui-heading-weight);
+  }
 }

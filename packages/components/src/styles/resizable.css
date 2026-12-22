@@ -5,6 +5,7 @@
     minmax(0, var(--ui-secondary-size));
   min-width: 0;
   min-height: 0;
+  border: var(--ui-resizable-border, none);
   overflow: hidden;
 }
 :where([data-ui]).ui-resizable[data-orientation='vertical'] {

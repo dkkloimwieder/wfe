@@ -443,21 +443,7 @@ export function InvoiceWorkspace(props: {
       contentOnly={props.contentOnly}
       visible={props.visible}
       fillTable
-      header={
-        <>
-          <BlockNotice message={message()} />
-          <Button
-            tone="primary"
-            onClick={(event) => {
-              invoiceTrigger = event.currentTarget
-              setNewInvoice(blankInvoice())
-              setEditing(true)
-            }}
-          >
-            New invoice
-          </Button>
-        </>
-      }
+      header={<BlockNotice message={message()} />}
     >
       <BlockTable
         class="blocks-records-workspace"
@@ -467,7 +453,21 @@ export function InvoiceWorkspace(props: {
           table.state.columnVisibility.email === false ? '51rem' : '61rem'
         }
         columnWidths={{ customer: '8rem', email: '10rem' }}
-        toolbarActions={exportMenu()}
+        toolbarActions={
+          <>
+            <Button
+              tone="primary"
+              onClick={(event) => {
+                invoiceTrigger = event.currentTarget
+                setNewInvoice(blankInvoice())
+                setEditing(true)
+              }}
+            >
+              New invoice
+            </Button>
+            {exportMenu()}
+          </>
+        }
         columnAlignment={{ amount: 'right' }}
         rowSelection={{
           selected: table.state.rowSelection,

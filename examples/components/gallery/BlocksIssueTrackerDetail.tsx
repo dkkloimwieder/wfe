@@ -9,6 +9,7 @@ import {
   FileInput,
   FormActions,
   FormGrid,
+  FormFieldColumns,
   formatDisplayValue,
   InlineAlert,
   Label,
@@ -22,6 +23,8 @@ import {
   ActionPalette,
   InlineText,
   IssueRecordLayout,
+  RecordSection,
+  RecordPropertyColumns,
   PropertyPicker,
   RecordAdd,
   RecordEdit,
@@ -42,7 +45,7 @@ import {
   issueImageMaxFileSize,
   type IssueImageUploads,
 } from './issueImageUploads'
-import { ActivityList, DashboardGrid } from '@wfe/components/layout'
+import { ActivityList } from '@wfe/components/layout'
 import {
   blockCellText,
   BlockDate,
@@ -183,7 +186,7 @@ export function defaultAcceptance(original: Ticket) {
 
 function TicketSummary(props: TicketRecord) {
   return (
-    <SummaryList
+    <RecordPropertyColumns
       items={[
         ...properties.map(({ key, label, choices }) => ({
           label,
@@ -279,7 +282,9 @@ export function TicketSheet(
 function TicketFileDetails(props: { file: TicketAttachment }) {
   return (
     <Popover>
-      <Popover.Trigger variant="ghost">{props.file.name}</Popover.Trigger>
+      <Popover.Trigger kind="embedded" variant="ghost">
+        <span class="ui-truncate">{props.file.name}</span>
+      </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content>
           <Popover.Title>{props.file.name}</Popover.Title>
@@ -549,31 +554,40 @@ export function TicketDetailView(
           </Button>
         }
       >
-        <DashboardGrid minPanelWidth="10rem">
-          <SelectField
-            label="Reply type"
-            choices={replyKinds}
-            value={replyKind()}
-            onValueChange={(value) => {
-              if (!draftBlocked(replyState())) setReplyKind(value as ReplyMode)
-            }}
-          />
-          <Show when={!internal()}>
-            <SelectField
-              label="Canned response"
-              choices={cannedResponses}
-              value={draft().canned}
-              onValueChange={(value) => {
-                updateDraft(
-                  value === 'none'
-                    ? { canned: value }
-                    : { canned: value, text: value },
-                )
-                if (value !== 'none') setWriting(true)
-              }}
-            />
-          </Show>
-        </DashboardGrid>
+        <FormFieldColumns
+          columns={internal() ? ['type'] : ['type', 'response']}
+        >
+          {(column: () => string) => (
+            <Show
+              when={column() === 'type'}
+              fallback={
+                <SelectField
+                  label="Canned response"
+                  choices={cannedResponses}
+                  value={draft().canned}
+                  onValueChange={(value) => {
+                    updateDraft(
+                      value === 'none'
+                        ? { canned: value }
+                        : { canned: value, text: value },
+                    )
+                    if (value !== 'none') setWriting(true)
+                  }}
+                />
+              }
+            >
+              <SelectField
+                label="Reply type"
+                choices={replyKinds}
+                value={replyKind()}
+                onValueChange={(value) => {
+                  if (!draftBlocked(replyState()))
+                    setReplyKind(value as ReplyMode)
+                }}
+              />
+            </Show>
+          )}
+        </FormFieldColumns>
         <Show when={internal()}>
           <InlineAlert tone="warning">
             This note is visible only to support staff.
@@ -682,16 +696,17 @@ export function TicketDetailView(
         }}
       />
       <Show when={!closed() || images().length || attachments().length}>
-        <section aria-label="Attachments" class="blocks-ticket-assets">
-          <div class="record-section-heading">
-            <h3>Attachments</h3>
+        <RecordSection
+          label="Attachments"
+          action={
             <Show when={!closed()}>
               <RecordAdd
                 label="Add attachment"
                 onClick={() => setUploading((value) => !value)}
               />
             </Show>
-          </div>
+          }
+        >
           <Show when={images().length || attachments().length}>
             <RecordList label="Ticket attachments">
               <For each={images()}>
@@ -702,7 +717,9 @@ export function TicketDetailView(
                       <Show
                         when={props.images.downloadUrl(item.id)}
                         fallback={
-                          <span title={item.file.name}>{item.file.name}</span>
+                          <span class="ui-truncate" title={item.file.name}>
+                            {item.file.name}
+                          </span>
                         }
                       >
                         {(url) => (
@@ -711,7 +728,7 @@ export function TicketDetailView(
                             download={item.file.name}
                             variant="ghost"
                           >
-                            {item.file.name}
+                            <span class="ui-truncate">{item.file.name}</span>
                           </ButtonLink>
                         )}
                       </Show>
@@ -795,19 +812,20 @@ export function TicketDetailView(
               />
             </FormGrid>
           </Show>
-        </section>
+        </RecordSection>
       </Show>
       <Show when={!closed() || conversation().length || notes().length}>
-        <section aria-label="Comments">
-          <div class="record-section-heading">
-            <h3>Comments</h3>
+        <RecordSection
+          label="Comments"
+          action={
             <Show when={!closed()}>
               <RecordAdd
                 label="Add comment"
                 onClick={() => setWriting((value) => !value)}
               />
             </Show>
-          </div>
+          }
+        >
           <Show when={conversation().length}>
             <ActivityList
               items={conversation().map(
@@ -855,7 +873,7 @@ export function TicketDetailView(
               {notice()}
             </InlineAlert>
           </Show>
-        </section>
+        </RecordSection>
       </Show>
       <Show when={initial().logs.length}>
         <CollapsibleSection title="Logs">

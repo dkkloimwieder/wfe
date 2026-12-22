@@ -1,0 +1,8 @@
+{
+  "importPath": "@wfe/components",
+  "purpose": "Preview a span move or resize and report the requested change.",
+  "members": ["createSpanEdit"],
+  "example": "import { createSignal } from 'solid-js'\nimport { Button, createSpanEdit } from '@wfe/components'\n\ntype Span = { start: number; end: number }\n\nexport function Example() {\n  const [span, setSpan] = createSignal<Span>({ start: 540, end: 600 })\n  const [point, setPoint] = createSignal(540)\n  const edit = createSpanEdit<Span, number, Span>({\n    snapStep: 10,\n    destination: point,\n    propose(original, target, step) {\n      const start = Math.round(target / step) * step\n      if (start === original.start) return undefined\n      return { start, end: start + original.end - original.start }\n    },\n    onChange: setSpan,\n  })\n  return (\n    <>\n      <output>{edit.preview()?.start ?? span().start}</output>\n      <Button\n        onClick={() => {\n          edit.begin(span())\n          setPoint(span().start + edit.step())\n        }}\n      >\n        Preview move\n      </Button>\n      <Button disabled={!edit.preview()} onClick={() => edit.commit(point())}>\n        Apply\n      </Button>\n      <Button disabled={!edit.session()} onClick={edit.cancel}>\n        Cancel\n      </Button>\n    </>\n  )\n}",
+  "gallery": "week-scheduler",
+  "notes": "Use the shared drag engine to begin, commit or cancel an edit. Convert points to dates in the adapter and keep records in the application. [Span editing](drag-and-drop.md#span-editing)"
+}

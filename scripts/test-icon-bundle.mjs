@@ -1,4 +1,3 @@
-import { vendorTransforms } from './vendor-transforms.mjs'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -36,7 +35,7 @@ export function Example() { return <Icon glyph={iconSearch} /> }
     const result = await build({
       configFile: false,
       root,
-      plugins: [vendorTransforms(), solid()],
+      plugins: [solid()],
       logLevel: 'warn',
       resolve: {
         conditions: [

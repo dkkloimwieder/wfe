@@ -331,6 +331,7 @@ export function NumberInput(props: NumberInputProps) {
   function stepButton(direction: 1 | -1) {
     return (
       <Button
+        kind="icon"
         type="button"
         class="ui-icon-button"
         data-slot="number-input-step"

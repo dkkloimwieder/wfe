@@ -4,7 +4,7 @@ import { iconGripHorizontal, iconGripVertical } from '../icons/controls'
 import { IconButton, type ButtonProps } from './Button'
 import { styledClasses } from './classes'
 
-type DragHandleButtonProps = Omit<ButtonProps, 'type'> & {
+type DragHandleButtonProps = Omit<ButtonProps, 'kind' | 'type'> & {
   label: string
   dragging?: boolean
   orientation?: 'horizontal' | 'vertical'

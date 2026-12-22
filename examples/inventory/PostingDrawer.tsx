@@ -5,10 +5,11 @@ import { commandTitle } from './routes'
 import type { Command } from './routes'
 import type { Inventory, InventoryRow } from './store'
 
-const posting = inventoryChunk(
-  'PostingSheet.tsx',
-  () => import('./PostingSheet'),
-)
+export const postingForm = inventoryChunk({
+  file: 'PostingSheet.tsx',
+  load: () => import('./PostingSheet'),
+  exports: ['PostingSheet'],
+})
 
 export function PostingDrawer(props: {
   command: Command
@@ -17,15 +18,16 @@ export function PostingDrawer(props: {
   close: () => void
   restoreFocus?: () => HTMLElement | undefined
 }) {
-  const [selectedCount, setSelectedCount] = createSignal(
-    () => props.rows.length,
+  const [selection, setSelection] = createSignal<() => number>(
+    () => () => props.rows.length,
+    { ownedWrite: true },
   )
   const titleId = `inventory-posting-title-${createUniqueId()}`
   let drawer: HTMLElement | undefined
   let canClose = () => true
-  const editorControl = () =>
-    drawer?.querySelector<HTMLElement>('[data-slot="select-trigger"]') ??
-    undefined
+  const [editor, setEditor] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  })
 
   return (
     <Sheet
@@ -38,43 +40,39 @@ export function PostingDrawer(props: {
         <Sheet.Overlay />
         <Sheet.Content
           size="wide"
-          class="inventory-posting-sheet"
+          scroll="body"
           ref={(node) => {
             drawer = node
           }}
-          initialFocus={() => editorControl() ?? drawer}
+          initialFocus={() => editor() ?? drawer}
+          focusKey={editor()}
           restoreFocus={props.restoreFocus}
         >
           <Sheet.Title id={titleId}>{commandTitle(props.command)}</Sheet.Title>
           <Sheet.Description>
             {props.command === 'inventory.open'
               ? 'Enter one inventory record per line.'
-              : `Selected inventory records: ${selectedCount()}.`}
+              : `Selected inventory records: ${selection()()}.`}
           </Sheet.Description>
           <ChunkBoundary
-            source={posting}
+            source={postingForm}
             label="posting form"
             cancel={props.close}
           >
             {({ PostingSheet }) => (
               <PostingSheet
                 command={props.command}
-                titleId={titleId}
                 rows={props.rows}
                 store={props.store}
-                close={props.close}
-                canClose={(guard) => {
-                  canClose = guard
-                }}
-                setSelectedCount={setSelectedCount}
-                focusEditor={() => {
-                  if (
-                    drawer &&
-                    (!drawer.contains(document.activeElement) ||
-                      document.activeElement === drawer)
-                  ) {
-                    editorControl()?.focus({ preventScroll: true })
-                  }
+                host={{
+                  type: 'drawer',
+                  titleId,
+                  close: props.close,
+                  canClose: (guard) => {
+                    canClose = guard
+                  },
+                  selection: (count) => setSelection(() => count),
+                  editorRef: setEditor,
                 }}
               />
             )}

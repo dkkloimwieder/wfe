@@ -6,9 +6,12 @@ import {
   type TablePaginationProps,
 } from './TablePagination'
 
+/** Page sizes for every client-paged table unless it names its own. */
+export const defaultTablePageSizes: readonly number[] = [100, 500, 1000]
+
 export type TableClientPagination = {
-  /** Positive, unique sizes. The first size is the initial size. */
-  pageSizes: readonly number[]
+  /** Positive, unique sizes. The first size is the initial size. Defaults to 100, 500 and 1000. */
+  pageSizes?: readonly number[]
   /** Controlled, zero-based page index. */
   page?: number
   onPageChange?: (page: number) => void
@@ -69,8 +72,8 @@ export function createClientPageState(
   const requestedPage = createMemo(() => configuration()?.page ?? localPage())
   const size = createMemo(() => {
     const options = configuration()
-    const sizes = options?.pageSizes
-    if (!sizes) return
+    if (!options) return
+    const sizes = options.pageSizes ?? defaultTablePageSizes
     if (!validTablePageSizes(sizes))
       throw new Error(
         'Client table page sizes must be unique positive integers',
@@ -129,11 +132,15 @@ export function createClientPageState(
       return size()!
     },
     get options() {
-      return configuration()!.pageSizes
+      return configuration()!.pageSizes ?? defaultTablePageSizes
     },
     onValueChange(value) {
       const current = configuration()
-      if (!current || !current.pageSizes.includes(value) || value === size())
+      if (
+        !current ||
+        !(current.pageSizes ?? defaultTablePageSizes).includes(value) ||
+        value === size()
+      )
         return
       if (current.pageSize === undefined) setLocalSize(value)
       current.onPageSizeChange?.(value)

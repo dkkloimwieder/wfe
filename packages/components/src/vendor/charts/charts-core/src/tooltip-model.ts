@@ -159,13 +159,14 @@ function createTooltipContentContext(
 ): ChartTooltipContentContext {
   const x = findTooltipChannelItem(options?.items, 'x')
   const y = findTooltipChannelItem(options?.items, 'y')
+  const formatValue = options?.formatValue ?? formatChartTooltipValue
   return {
     pinned,
     xLabel: x?.label ?? findSceneLabel(scene, 'x-label') ?? 'x',
     yLabel: y?.label ?? findSceneLabel(scene, 'y-label') ?? 'y',
     ...(scene.locale === undefined ? {} : { locale: scene.locale }),
-    formatX: (value) => formatChartTooltipValue(value, scene.locale),
-    formatY: (value) => formatChartTooltipValue(value, scene.locale),
+    formatX: (value) => formatValue(value, scene.locale),
+    formatY: (value) => formatValue(value, scene.locale),
   }
 }
 
@@ -224,6 +225,28 @@ function defaultTooltipContent(
   }
 
   const items = options?.items
+  if (!items && options?.formatValue) {
+    const datum = point.datum
+    if (datum && typeof datum === 'object' && 'value' in datum &&
+        typeof datum.value === 'number' &&
+        (('startAngle' in datum && 'endAngle' in datum) || 'ancestorIds' in datum)) {
+      return {
+        title: 'name' in datum && typeof datum.name === 'string' ? datum.name : point.groupLabel,
+        rows: [{ label: 'Value', value: context.formatY(datum.value), color: point.color }],
+      }
+    }
+    const flipped = typeof point.xValue === 'number' && typeof point.yValue === 'string'
+    const category = flipped ? 'y' : 'x'
+    const valueAxis = flipped ? 'x' : 'y'
+    return {
+      title: formatPointAxis(point, category, undefined, context),
+      rows: [{
+        label: point.group == null ? (flipped ? context.xLabel : context.yLabel) : point.groupLabel,
+        value: formatPointAxis(point, valueAxis, undefined, context),
+        color: point.color,
+      }],
+    }
+  }
   return {
     title:
       point.group == null || items?.some(isTooltipGroupItem)
@@ -297,7 +320,7 @@ function tooltipItemRows(
       return [
         {
           label: item.label ?? item.field,
-          value: text ?? formatChartTooltipValue(value, context.locale),
+          value: text ?? context.formatX(value),
         },
       ]
     }

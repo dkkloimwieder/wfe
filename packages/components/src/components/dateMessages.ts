@@ -29,6 +29,7 @@ export interface DateTimePickerMessages
   time: string
   openDateTimePicker: (label: string) => string
   dateTimePickerTitle: (label: string) => string
+  /** Action text before the selected date in the accessible button name. */
   backToDate: string
   cancelDateTime: string
   applyDateTime: string
@@ -66,7 +67,7 @@ export const dateTimePickerMessages: Readonly<DateTimePickerMessages> = {
   time: 'Time',
   openDateTimePicker: (label) => `Open ${label} date and time picker`,
   dateTimePickerTitle: (label) => label,
-  backToDate: 'Back to date',
+  backToDate: 'Change date',
   cancelDateTime: 'Cancel',
   applyDateTime: 'Apply date and time',
   pendingTimezone: 'Browser timezone pending',

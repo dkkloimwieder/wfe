@@ -65,14 +65,18 @@
 
 :where(.ui-summary-list[data-ui]) {
   display: grid;
-  container: ui-summary / inline-size;
   gap: var(--ui-gap, 8px);
   min-inline-size: 0;
   margin: 0;
 }
 
-:where(.ui-summary-list[data-ui]) > div {
+:where(.ui-summary-list[data-ui]:not([data-layout='inline'])) {
+  container: ui-summary / inline-size;
+}
+
+:where(.ui-summary-list[data-ui]:not([data-layout='inline'])) > div {
   display: grid;
+  align-items: center;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--ui-gap, 8px);
   overflow-wrap: anywhere;
@@ -84,9 +88,13 @@
 }
 
 @container ui-summary (inline-size < 24rem) {
-  :where(.ui-summary-list[data-ui]) > div {
+  :where(.ui-summary-list[data-ui]:not([data-layout='inline'])) > div {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+:where(.ui-summary-list[data-ui][data-layout='inline']) :is(dt, dd) {
+  display: inline;
 }
 
 :where(.ui-form-layout[data-ui]) > .ui-form-grid-footer {
@@ -95,4 +103,41 @@
 
 :where(.ui-tabs-content[data-padding='none']) {
   padding: 0;
+}
+
+:where([data-ui])
+  :is(.ui-summary-list dd, output).ui-field-value:has(
+    > .ui-button,
+    > .ui-datetime-picker
+  ) {
+  padding-block: 0;
+}
+:where([data-ui]) :is(.ui-summary-list dd, output).ui-field-value > .ui-button {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: calc(
+    var(--ui-control-height) - 2 * var(--ui-control-border-width)
+  );
+  block-size: calc(
+    var(--ui-control-height) - 2 * var(--ui-control-border-width)
+  );
+  justify-content: start;
+  text-align: start;
+  padding-inline: 0;
+  /* The value frame is the visible control and owns the state fill. */
+  background-image: none;
+}
+:where([data-ui])
+  .ui-summary-list
+  dd.ui-field-value
+  > .ui-datetime-picker
+  > .ui-button {
+  background-image: none;
+}
+:where([data-ui])
+  :is(.ui-summary-list dd, output:has(> .ui-button)).ui-field-value:is(
+    :hover,
+    :focus-within
+  ) {
+  background-image: var(--ui-action-hover-fill);
 }

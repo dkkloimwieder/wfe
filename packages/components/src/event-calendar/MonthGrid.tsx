@@ -143,12 +143,14 @@ export function MonthGrid(props: {
     ;(dayTarget(calendarDay) ?? dayTarget())?.focus({ preventScroll: true })
   }
   onSettled(() => {
+    const header = row.querySelector('.ui-event-calendar-day-header')!
     const measure = () => {
       if (!alive) return
       const height = row.getBoundingClientRect().height
       const unit = measureUnit.getBoundingClientRect().height
       const narrow = compact()
-      const size = `${viewport.offsetWidth}:${height}:${unit}:${narrow}`
+      const headerHeight = header.getBoundingClientRect().height
+      const size = `${viewport.offsetWidth}:${height}:${unit}:${headerHeight}:${narrow}`
       if (layout !== size) {
         layout = size
         calendar.interaction()?.layoutChanged()
@@ -156,7 +158,7 @@ export function MonthGrid(props: {
       setCompactMode(narrow)
       if (height && unit && !narrow) {
         // The heading and a separate overflow line always get space.
-        setBudget(Math.max(0, Math.floor(height / unit) - 2))
+        setBudget(Math.max(0, Math.floor((height - headerHeight) / unit) - 1))
       }
       recoverFocus()
     }
@@ -166,6 +168,7 @@ export function MonthGrid(props: {
         : new ResizeObserver(measure)
     observer?.observe(row)
     observer?.observe(measureUnit)
+    observer?.observe(header)
     observer?.observe(viewport)
     measure()
     return () => {
@@ -428,12 +431,17 @@ export function MonthGrid(props: {
                         <Show
                           when={hasEventsButton()}
                           fallback={
-                            <span class="ui-event-calendar-date">
+                            <span
+                              class="ui-event-calendar-date"
+                              data-ui-action=""
+                              data-selected={selected() ? '' : undefined}
+                            >
                               {number(date.getUTCDate())}
                             </span>
                           }
                         >
                           <Button
+                            kind="embedded"
                             type="button"
                             variant="ghost"
                             class="ui-event-calendar-date"

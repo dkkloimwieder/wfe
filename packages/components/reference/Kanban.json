@@ -9,11 +9,21 @@
       "dragSurface": "handle"
     }
   },
+  "notes": "Arrow keys focus nearby cards or move handles before pickup. Pass `onRename` to enable inline title editing. Enter or typing starts a draft, Enter saves, Escape cancels, and F2 opens details if `onOpen` is supplied.",
+  "actions": [
+    {
+      "name": "renameCard",
+      "argument": "string",
+      "reports": "KanbanItem.onRename"
+    }
+  ],
   "state": [
     "data-frameless",
     "data-drop-target",
     "data-dragging",
     "data-drag-surface",
-    "data-openable"
+    "data-openable",
+    "data-title-editable",
+    "data-kanban-move-handle"
   ]
 }

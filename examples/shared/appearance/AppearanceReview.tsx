@@ -47,6 +47,7 @@ function PaletteRow(props: {
       <For each={props.colors}>
         {(color) => (
           <Button
+            kind="embedded"
             class="palette-swatch"
             aria-label={`${color.name} ${props.label.toLowerCase()}`}
             title={color.name}

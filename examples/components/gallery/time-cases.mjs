@@ -1,4 +1,7 @@
-import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
+import {
+  allReviewPresetIds,
+  reviewPresetIds,
+} from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
@@ -10,6 +13,58 @@ export async function galleryTimeCases({
   reviewPage,
   representative = false,
 }) {
+  await record(
+    'gallery: picker clock faces show focus on the hand',
+    async () => {
+      await page.setViewportSize({ width: 1280, height: 900 })
+      for (const preset of allReviewPresetIds) {
+        for (const scheme of [1, 2]) {
+          await loadPage(
+            page,
+            `${url}?gallery=dates&preset=${preset}&scheme=${scheme}`,
+          )
+          for (const [name, action] of [
+            ['Time (24-hour)', 'time picker'],
+            ['Datetime (clock)', 'date and time picker'],
+          ]) {
+            await page
+              .getByRole('button', { name: `Open ${name} ${action}` })
+              .press('Enter')
+            const popup = page.getByRole('dialog', { name, exact: true })
+            if (action.startsWith('date'))
+              await popup.locator('[data-date="2026-10-18"]').press('Enter')
+            const face = popup.getByRole('slider')
+            const hand = face.locator('.ui-time-clock-hand')
+            await expect(face).toBeFocused()
+            const focusedWidth = await hand.evaluate((node) => node.offsetWidth)
+            await expect(face).toHaveCSS('outline-style', 'none')
+            await expect(face).toHaveCSS('border-top-width', '0px')
+            await popup
+              .getByRole('textbox', { name: 'Hour', exact: true })
+              .focus()
+            await face.hover()
+            await expect(face).toHaveCSS('outline-style', 'none')
+            assert.equal(
+              await face.evaluate(
+                (node) => getComputedStyle(node, '::before').content,
+              ),
+              'none',
+            )
+            assert.ok(
+              focusedWidth > (await hand.evaluate((node) => node.offsetWidth)),
+            )
+            assert.ok(
+              await popup.evaluate(
+                (node) => parseFloat(getComputedStyle(node).borderTopWidth) > 0,
+              ),
+            )
+            await face.press('Escape')
+            await expect(popup).toBeHidden()
+          }
+        }
+      }
+    },
+  )
   await record(
     'gallery: standalone TimeClock responds to input and respects state',
     async () => {
@@ -216,9 +271,15 @@ export async function galleryTimeCases({
           await dial.press('ArrowUp')
           await dial.press('Enter')
           await dial.press('End')
-          const back = popup.getByRole('button', { name: 'Back to date' })
-          const firstCalendar = await firstPickerStageFrame(back, 'click', () =>
-            back.click(),
+          const changeDate = popup.getByRole('button', {
+            name: 'Change date, Sunday, October 18, 2026',
+            exact: true,
+          })
+          await expect(changeDate).toHaveText('Sunday, October 18, 2026')
+          const firstCalendar = await firstPickerStageFrame(
+            changeDate,
+            'click',
+            () => changeDate.click(),
           )
           assert.equal(firstCalendar.time, false)
           assert.deepEqual(firstCalendar.bounds, before)
@@ -370,7 +431,7 @@ async function firstPickerStageFrame(control, event, changeStage) {
 }
 
 async function expectCompactPicker(popup) {
-  const { gap, spaces, hiddenError } = await popup.evaluate((node) => {
+  const { gap, edge, spaces, hiddenError } = await popup.evaluate((node) => {
     const style = getComputedStyle(node)
     const box = node.getBoundingClientRect()
     const content = [...node.children].filter(
@@ -380,8 +441,12 @@ async function expectCompactPicker(popup) {
         ) && child.getClientRects().length > 0,
     )
     const rectangles = content.map((child) => child.getBoundingClientRect())
+    // Laser pads the popup edges by its glow clearance so glows are not clipped.
+    const clearance =
+      parseFloat(style.getPropertyValue('--_ui-scroll-glow-clearance')) || 0
     return {
       gap: parseFloat(style.rowGap),
+      edge: Math.max(parseFloat(style.rowGap), clearance),
       spaces: [
         rectangles[0].top - box.top - parseFloat(style.borderTopWidth),
         ...rectangles
@@ -396,17 +461,23 @@ async function expectCompactPicker(popup) {
     }
   })
   assert.equal(hiddenError, true)
-  for (const space of spaces)
+  for (const [index, space] of spaces.entries()) {
+    const expected = index === 0 || index === spaces.length - 1 ? edge : gap
     assert.ok(
-      Math.abs(space - gap) <= 1,
-      `Expected ${gap}px gap, got ${space}px`,
+      Math.abs(space - expected) <= 1,
+      `Expected ${expected}px gap, got ${space}px`,
     )
+  }
 }
 
 export function expectSamePickerAnchor(before, after, trigger) {
   assert.ok(trigger)
-  assert.equal(after.x, before.x)
-  assert.equal(after.width, before.width)
+  assert.equal(after.x, before.x, JSON.stringify({ before, after, trigger }))
+  assert.equal(
+    after.width,
+    before.width,
+    JSON.stringify({ before, after, trigger }),
+  )
   const upward = before.y < trigger.y
   const edge = ({ y, height }) => y + (upward ? height : 0)
   assert.ok(

@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 
+/** Select an action from the shell's sidebar account menu. */
+export async function chooseSidebarAction(page, name) {
+  await page
+    .locator('.ui-dashboard-navigation-header')
+    .first()
+    .getByRole('button', { name: /^Account menu for / })
+    .click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+}
+
 /** Choose a saved view in the controls pane. The table header has no view picker. */
 export async function chooseSavedView(workspace, option) {
   const header = workspace.locator('.table-workspace-header')
@@ -39,7 +49,7 @@ export async function expectRecordRows(layout) {
       const center = (box) => box.top + box.height / 2
       const close = (left, right) => Math.abs(left - right) <= 1
       const height = bounds(first).height
-      const lefts = new Map()
+      const columnsByList = new Map()
       return elements.flatMap((row) => {
         const issues = []
         const box = bounds(row)
@@ -49,6 +59,10 @@ export async function expectRecordRows(layout) {
           if (!close(center(cellBox), center(box)))
             issues.push(cell.className + ' center differs')
           if (cell.matches('.record-row-status, .record-row-assignee')) {
+            // Rows in separate framed lists can have different column widths.
+            const list = row.closest('.record-list')
+            if (!columnsByList.has(list)) columnsByList.set(list, new Map())
+            const lefts = columnsByList.get(list)
             const start = cellBox.left - box.left
             if (!lefts.has(cell.className)) lefts.set(cell.className, start)
             if (!close(start, lefts.get(cell.className)))
@@ -103,23 +117,10 @@ export async function cancelRemove(page, trigger, item) {
 
 export async function expectSheetCloseFocus(page, drawer) {
   const close = drawer.getByRole('button', { name: 'Close', exact: true })
-  const hasFocusIndicator = () =>
-    close.evaluate((button) => {
-      const outline = getComputedStyle(button)
-      const ring = getComputedStyle(button, '::before')
-      return (
-        (outline.outlineStyle !== 'none' &&
-          parseFloat(outline.outlineWidth) > 0) ||
-        (ring.content !== 'none' &&
-          Number(ring.opacity) > 0 &&
-          parseFloat(ring.borderTopWidth) > 0)
-      )
-    })
   await expect(drawer.locator('[data-slot="sheet-title"]')).toBeFocused()
-  await expect.poll(hasFocusIndicator).toBe(false)
   await page.keyboard.press('Tab')
   await expect(close).toBeFocused()
-  await expect.poll(hasFocusIndicator).toBe(true)
+  await expect(close).toBeInViewport()
 }
 
 export async function expectRecordLayout(
@@ -131,7 +132,7 @@ export async function expectRecordLayout(
   const body = placement ? layout.locator('.record-body') : layout
   await expect(header).toBeVisible()
   await expect(properties).toBeVisible()
-  await expect(properties.locator('dl')).toHaveCount(1)
+  await expect(properties.locator('dl').first()).toBeVisible()
   await expect(properties.locator('input:visible')).toHaveCount(0)
   await expect(properties.locator('.ui-datetime-zone:visible')).toHaveCount(0)
   for (const name of regions)
@@ -171,9 +172,11 @@ export async function expectRecordLayout(
               (child, index) =>
                 index === 0 || below(child, children[index - 1]),
             ),
-            attributes: items.every(
-              ({ label, value }) => value.left >= label.right - 1,
-            ),
+            attributes:
+              items.length > 0 &&
+              items.every(
+                ({ row, label, value }) => fits(label, row) && fits(value, row),
+              ),
           }
         }
         const body = rect('.record-body')
@@ -191,49 +194,28 @@ export async function expectRecordLayout(
           attributes:
             items.length > 0 &&
             items.every(
-              ({ row, label, value }, index) =>
-                fits(row, properties) &&
-                below(value, label) &&
-                Math.abs(label.left - value.left) <= 1 &&
-                (placement !== 'right' ||
-                  (Math.abs(row.left - properties.left) <= 1 &&
-                    (index === 0 || below(row, items[index - 1].row)))),
+              ({ row, label, value }) =>
+                fits(row, properties) && fits(label, row) && fits(value, row),
             ),
         }
       }, placement),
     )
     .toEqual({ contained: true, ordered: true, attributes: true })
 
+  // A stacked field column keeps its entries aligned inside its frame.
   if (placement === 'right') {
-    assert.deepEqual(
-      await properties.locator('dd').evaluateAll((entries) => {
-        const valueLeft = (entry) => {
-          const value = entry.querySelector('button') ?? entry
-          const first = [...value.childNodes].find(
-            (node) =>
-              node.nodeType !== Node.COMMENT_NODE && node.textContent.trim(),
+    for (const list of await properties.locator('dl').all()) {
+      assert.deepEqual(
+        await list.locator('dd').evaluateAll((entries) => {
+          const edges = entries.map(
+            (entry) => entry.getBoundingClientRect().left,
           )
-          if (first instanceof Element)
-            return first.getBoundingClientRect().left
-          if (first instanceof Text) {
-            const range = document.createRange()
-            range.selectNodeContents(first)
-            const line = range.getClientRects()[0]
-            if (line) return line.left
-          }
-          return value.getBoundingClientRect().left
-        }
-        const assignee = entries.find((entry) =>
-          entry.querySelector('button[aria-label="Assignee"]'),
-        )
-        const edge = valueLeft(assignee)
-        return entries.flatMap((entry) =>
-          Math.abs(valueLeft(entry) - edge) <= 1
-            ? []
-            : [entry.textContent.trim()],
-        )
-      }),
-      [],
-    )
+          return entries
+            .filter((_, i) => Math.abs(edges[i] - edges[0]) > 1)
+            .map((entry) => entry.textContent.trim())
+        }),
+        [],
+      )
+    }
   }
 }

@@ -27,6 +27,8 @@ export type SheetContentProps<
   side?: SheetSide
   /** Give a left or right sheet more room, up to the viewport width. */
   size?: 'default' | 'wide'
+  /** Keep the final sheet child bounded so it can own scrolling. */
+  scroll?: 'sheet' | 'body'
   /** Allow a drag toward the edge to request dismissal. */
   swipeToDismiss?: boolean
   /** Bottom sheet heights. Values up to 1 are viewport fractions. Larger values are pixels. */
@@ -64,6 +66,7 @@ export function SheetContent<T extends ValidComponent = 'div'>(
     props,
     'side',
     'size',
+    'scroll',
     'swipeToDismiss',
     'snapPoints',
     'snap',
@@ -155,6 +158,7 @@ export function SheetContent<T extends ValidComponent = 'div'>(
       class={styledClasses('ui-sheet', props.class)}
       data-side={side()}
       data-size={props.size === 'wide' ? 'wide' : undefined}
+      data-sheet-scroll={props.scroll}
       data-sheet-gesture={enabled() ? '' : undefined}
       data-sheet-snap={snap()}
       style={style()}

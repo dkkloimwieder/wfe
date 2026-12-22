@@ -51,22 +51,6 @@
     padding: 0;
     border: 0;
   }
-  :scope .ui-dashboard-menu {
-    gap: var(--ui-navigation-gap, var(--_ui-sidebar-gap, 4px));
-  }
-  :scope .ui-sidebar-group .ui-dashboard-menu > a {
-    padding-inline-start: calc(
-      var(--ui-cell-padding-x, 8px) +
-        var(
-          --ui-sidebar-child-indent,
-          calc(
-            var(--ui-sidebar-control-height, var(--ui-control-height)) / 2 + 2 *
-              var(--ui-gap) + var(--ui-border-width) -
-              var(--_ui-sidebar-gap, 4px)
-          )
-        )
-    );
-  }
   :scope .ui-sidebar-group[data-compact] > .ui-button {
     border-color: transparent;
     background: transparent;
@@ -74,12 +58,11 @@
   :scope :is(.table-workspace-header, .table-workspace-summary) {
     background: var(--ui-pane-surface);
   }
+  :scope .table-workspace-summary {
+    background: var(--ui-table-footer-surface, var(--ui-pane-surface));
+  }
   :scope .table-workspace-title-face {
     border-color: transparent;
-  }
-  :scope .ui-gantt-bar-label {
-    border: 0;
-    background: var(--ui-surface);
   }
   :scope .ui-gantt-progress {
     background-image: none;
@@ -97,8 +80,7 @@
     :scope[data-ui-tokens] [data-ui-action='header']:is(*, button),
     :scope[data-ui-tokens] .ui-sidebar-context-parent:is(*, button),
     :scope[data-ui-tokens] .ui-calendar-navigation > button,
-    :scope[data-ui-tokens] .ui-calendar td button,
-    :scope[data-ui-tokens] .ui-datetime-back:is(*, button) {
+    :scope[data-ui-tokens] .ui-calendar td button {
       --ui-control-border: transparent;
       --ui-button-border: transparent;
       border-color: transparent;
@@ -106,8 +88,7 @@
     }
     :scope[data-ui-tokens] .table-page-action:is(*, button),
     :scope[data-ui-tokens] [data-ui-action='header']:is(*, button),
-    :scope[data-ui-tokens] .ui-calendar-navigation > button,
-    :scope[data-ui-tokens] .ui-datetime-back:is(*, button) {
+    :scope[data-ui-tokens] .ui-calendar-navigation > button {
       background: transparent;
     }
   }
@@ -165,6 +146,8 @@
             --ui-field-open-fill,
             var(--_ui-field-trigger-fill, none)
           );
+          background-size: auto;
+          background-position: 0 0;
         }
       }
 
@@ -188,6 +171,9 @@
           --_ui-table-header-action-fill,
           var(--ui-action-hover-fill)
         );
+        /* The fill replaces the caret images, so it also replaces their size and position. */
+        background-size: auto;
+        background-position: 0 0;
         --_ui-field-trigger-fill: var(--ui-action-hover-fill);
         --_ui-outline-shadow:
           0 0 transparent,

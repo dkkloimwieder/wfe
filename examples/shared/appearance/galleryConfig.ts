@@ -30,7 +30,9 @@ export const layersForPreset = (
 export const schemeForPreset = (preset: GalleryConfig['preset']) =>
   ({ monochrome: 0, light: 1, dark: 2 })[presetDefaults[preset].mode]
 export const defaultPrimaryChoice = (preset: GalleryConfig['preset']) =>
-  preset === 'clean' || preset === 'clean-alt' ? undefined : defaults.primary
+  ['vanilla-alt', 'clean', 'clean-alt', 'clean-ui'].includes(preset)
+    ? undefined
+    : defaults.primary
 export const galleryPrimaryColor = (route: GalleryConfig) => {
   const choice = route.primary ?? defaultPrimaryChoice(route.preset)
   if (choice !== undefined) return primaryColors[choice]!
@@ -81,4 +83,25 @@ export const defaults: GalleryConfig & { primary: number } = {
   accent: accentColors.findIndex(({ name }) => name === 'Yellow'),
   layers: { ...defaultLayers },
   state: 'normal',
+}
+
+/** Preset defaults for the example routes and appearance pickers. */
+export function defaultsForPreset(
+  preset: GalleryConfig['preset'],
+): GalleryConfig {
+  const plainDashboard = preset === 'vanilla-alt'
+  return {
+    ...defaults,
+    preset,
+    decorations: {
+      ...defaults.decorations,
+      secondary: plainDashboard
+        ? secondaryColors.findIndex(({ name }) => name === 'Neutral')
+        : defaults.decorations.secondary,
+    },
+    accent: plainDashboard
+      ? accentColors.findIndex(({ name }) => name === 'Neutral')
+      : defaults.accent,
+    layers: layersForPreset(preset),
+  }
 }

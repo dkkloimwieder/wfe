@@ -1141,9 +1141,10 @@ await withArtifactRun(
                 main: box('main'),
               }
             })
-          assert.equal(bands.header.left, 0)
+          assert.equal(bands.header.left, bands.menu.right)
           assert.equal(bands.header.right, 1280)
-          assert.equal(bands.footer.left, 0)
+          assert.equal(bands.footer.left, bands.menu.left)
+          assert.equal(bands.footer.top, bands.menu.bottom)
           assert.equal(bands.footer.right, 1280)
           assert.equal(bands.footer.top, bands.main.bottom)
           assert.equal(bands.menu.right, bands.context.left)

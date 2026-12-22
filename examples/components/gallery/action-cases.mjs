@@ -34,7 +34,9 @@ export async function galleryActionCases({ page, url, record }) {
       const name = form.getByRole('textbox', { name: 'Name', exact: true })
       await name.fill('Draft')
       await name.press('Enter')
-      await expect(host.getByRole('status')).toHaveText('No action requested.')
+      await expect(
+        host.getByRole('status', { name: 'Form action result' }),
+      ).toHaveText('No action requested.')
       await cancel.click()
       await expect(name).toHaveValue('Sample record')
       await host.getByText('Disable submission', { exact: true }).click()
@@ -43,19 +45,32 @@ export async function galleryActionCases({ page, url, record }) {
       await expect(cancel).toHaveText('')
       await name.fill('Example')
       await name.press('Enter')
-      await expect(host.getByRole('status')).toHaveText('Saved Example.')
+      await expect(
+        host.getByRole('status', { name: 'Form action result' }),
+      ).toHaveText('Saved Example.')
       await host.getByText('Include icons', { exact: true }).click()
       await expect(save).toHaveText('Save')
       await expect(cancel).toHaveText('Cancel')
       await host.getByRole('button', { name: 'Preview', exact: true }).click()
-      await expect(host.getByRole('status')).toHaveText('Preview requested.')
+      const preview = host.getByRole('region', { name: 'Invoice preview' })
+      await expect(
+        preview.getByRole('table', { name: 'Invoice lines', exact: true }),
+      ).toBeVisible()
+      await preview.getByRole('button', { name: 'Edit', exact: true }).click()
+      await host.getByRole('button', { name: 'Preview', exact: true }).click()
+      await preview.getByRole('button', { name: 'Post', exact: true }).click()
+      await expect(
+        host.getByRole('status', { name: 'Invoice result' }),
+      ).toContainText('Posted invoice total')
       await page.getByRole('link', { name: 'Fields', exact: true }).click()
       await expect(
         page.getByRole('heading', { name: 'Fields', exact: true }),
       ).toBeVisible()
       await page.goBack()
       await expect(name).toHaveValue('Sample record')
-      await expect(host.getByRole('status')).toHaveText('No action requested.')
+      await expect(
+        host.getByRole('status', { name: 'Form action result' }),
+      ).toHaveText('No action requested.')
     },
   )
   await record(

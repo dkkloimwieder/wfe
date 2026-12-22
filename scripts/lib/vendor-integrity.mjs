@@ -28,48 +28,13 @@ export async function checkVendorIntegrity(root) {
     'match-sorter',
     'charts',
     'icons',
-    'dnd-kit',
     'markdown',
   ])
     expected.push(`${directory}/provenance.json`, `${directory}/README.md`)
-  expected.push(
-    'icons/upstream.json',
-    'dnd-kit/repairs.patch',
-    'charts/repairs.patch',
-  )
+  expected.push('icons/upstream.json', 'charts/repairs.patch')
   await exactFiles(resolve(root, source, 'vendor'), expected)
   const packageJson = JSON.parse(
     await readFile(resolve(root, 'packages/components/package.json'), 'utf8'),
-  )
-  assert.deepEqual(
-    inventory.origins.dnd.externalDependencies,
-    { '@preact/signals-core': '1.14.5' },
-    'DnD external dependency boundary',
-  )
-  assert.deepEqual(
-    inventory.origins.dnd.capturedExternalDependencies,
-    { '@preact/signals-core': '1.10.0' },
-    'DnD captured dependency pin',
-  )
-  assert.deepEqual(
-    inventory.origins.dnd.externalImports,
-    ['@preact/signals-core'],
-    'DnD external import boundary',
-  )
-  assert.equal(
-    packageJson.dependencies?.['@preact/signals-core'],
-    '1.14.5',
-    'DnD signal dependency pin',
-  )
-  assert.match(
-    inventory.origins.dnd.repairSha256,
-    /^[a-f0-9]{64}$/,
-    'DnD repair hash',
-  )
-  assert.equal(
-    hash(await readFile(resolve(root, source, 'vendor/dnd-kit/repairs.patch'))),
-    inventory.origins.dnd.repairSha256,
-    'DnD repair bytes',
   )
   assert.equal(
     hash(await readFile(resolve(root, source, 'vendor/charts/repairs.patch'))),
@@ -130,11 +95,9 @@ export async function checkVendorIntegrity(root) {
             ? external
             : item.family === 'charts'
               ? new Set(['d3-array', 'd3-scale', 'd3-shape'])
-              : item.family === 'dnd'
-                ? new Set(['@preact/signals-core'])
-                : item.family === 'markdown'
-                  ? new Set(['mdast-util-from-markdown'])
-                  : new Set()
+              : item.family === 'markdown'
+                ? new Set(['mdast-util-from-markdown'])
+                : new Set()
         assert.ok(
           allowed.has(imported) && !imported.startsWith('@kobalte/'),
           `Unexpected external vendor import: ${item.path}: ${imported}`,

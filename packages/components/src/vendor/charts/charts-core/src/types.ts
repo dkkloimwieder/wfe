@@ -1670,6 +1670,8 @@ export interface ChartTooltipOptions<
   /** Overrides tooltip motion from the active motion renderer; `false` keeps it immediate. */
   motion?: false | ChartMotionTransition
   portal?: ChartTooltipPortalInput
+  /** Host formatting fallback for dates and numbers. */
+  formatValue?: (value: ChartValue, locale?: string) => string
   items?: readonly ChartTooltipItem<TDatum, TXValue, TYValue>[]
   sort?: ChartTooltipSort<TDatum, TXValue, TYValue>
   anchor?: ChartTooltipAnchor<TDatum, TXValue, TYValue>

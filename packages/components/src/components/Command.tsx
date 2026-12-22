@@ -294,6 +294,7 @@ export function Command(props: CommandProps) {
             }
           />
           <Button
+            kind="icon"
             class="ui-input-clear"
             data-ui-action="adornment"
             aria-label={props.clearLabel ?? 'Clear search'}

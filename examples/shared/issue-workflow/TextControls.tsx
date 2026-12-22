@@ -1,5 +1,5 @@
 import { lazy, Loading, Show } from 'solid-js'
-import { InlineAlert } from '@wfe/components'
+import { InlineAlert, Field } from '@wfe/components'
 import { MarkdownView } from '@wfe/components/markdown'
 import type { MarkdownEditorProps } from '@wfe/components/markdown-editor'
 
@@ -45,26 +45,31 @@ export function MarkdownInput(
   },
 ) {
   return (
-    <Loading fallback={<p role="status">Loading editor…</p>}>
-      <MarkdownEditor
-        label={props.label}
-        value={props.value}
-        onValueChange={props.onValueChange}
-        allowLink={denyLink}
-        allowImage={(path) => Boolean(props.imageSource?.(path))}
-        imageSource={(path) => props.imageSource?.(path)}
-        onImageUpload={props.onImageUpload}
-        imageAccept={imageAccept}
-        imageMaxFileSize={imageMaxFileSize}
-        onDraftChange={(draft) => {
-          const valid =
-            !draft.marked &&
-            draft.pendingUploads === 0 &&
-            draft.failedUploads === 0
-          props.onValidityChange?.(valid)
-        }}
-        compact
-      />
-    </Loading>
+    <Field>
+      <span class="ui-label" data-ui-text="system">
+        {props.label}
+      </span>
+      <Loading fallback={<p role="status">Loading editor…</p>}>
+        <MarkdownEditor
+          label={props.label}
+          value={props.value}
+          onValueChange={props.onValueChange}
+          allowLink={denyLink}
+          allowImage={(path) => Boolean(props.imageSource?.(path))}
+          imageSource={(path) => props.imageSource?.(path)}
+          onImageUpload={props.onImageUpload}
+          imageAccept={imageAccept}
+          imageMaxFileSize={imageMaxFileSize}
+          onDraftChange={(draft) => {
+            const valid =
+              !draft.marked &&
+              draft.pendingUploads === 0 &&
+              draft.failedUploads === 0
+            props.onValidityChange?.(valid)
+          }}
+          compact
+        />
+      </Loading>
+    </Field>
   )
 }

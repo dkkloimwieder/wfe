@@ -60,6 +60,12 @@
     "@wfe/components/log-viewport",
     "@wfe/components/file-input",
     "@wfe/components/chart",
+    "@wfe/components/chart/canvas",
+    "@wfe/components/chart/statistics",
+    "@wfe/components/chart/hierarchy",
+    "@wfe/components/chart/flow",
+    "@wfe/components/chart/spatial",
+    "@wfe/components/chart/geo",
     "@wfe/components/theme",
     "@wfe/components/search",
     "@wfe/components/icons",
@@ -405,6 +411,7 @@
         {
           "name": "AgentFormView",
           "props": [
+            { "name": "aria-label", "type": "string", "required": false },
             { "name": "aria-labelledby", "type": "string", "required": false },
             {
               "name": "bindings",
@@ -422,13 +429,20 @@
               "type": "((targetId: string) => Pick<AgentAction, \"args\" | \"validate\"> | undefined)",
               "required": false
             },
+            { "name": "footer", "type": "Element", "required": false },
             { "name": "hidden", "type": "(() => boolean)", "required": false },
+            { "name": "id", "type": "string", "required": false },
             {
               "name": "messages",
               "type": "Partial<GeneratorMessages>",
               "required": false
             },
-            { "name": "registry", "type": "AgentRegistry", "required": true }
+            { "name": "registry", "type": "AgentRegistry", "required": true },
+            {
+              "name": "spacing",
+              "type": "\"fields\" | \"sections\"",
+              "required": false
+            }
           ],
           "callbacks": [],
           "controlled": [],
@@ -535,6 +549,7 @@
                   "required": false
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -586,6 +601,7 @@
                   "required": false
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -796,6 +812,7 @@
                   "required": false
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "messages",
                   "type": "Partial<AlertDialogMessages>",
@@ -871,6 +888,7 @@
                   "type": "string | RemoveAttribute",
                   "required": false
                 },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "name",
                   "type": "string | RemoveAttribute",
@@ -2093,6 +2111,12 @@
               "required": false
             },
             {
+              "name": "kind",
+              "type": "ButtonKind",
+              "required": false,
+              "default": "text"
+            },
+            {
               "name": "name",
               "type": "string | RemoveAttribute",
               "required": false
@@ -2204,6 +2228,12 @@
               "name": "id",
               "type": "string | RemoveAttribute",
               "required": false
+            },
+            {
+              "name": "kind",
+              "type": "ButtonKind",
+              "required": false,
+              "default": "text"
             },
             {
               "name": "name",
@@ -2338,6 +2368,7 @@
               "type": "InputEventHandlerUnion<HTMLButtonElement, InputEvent>",
               "required": false
             },
+            { "name": "quiet", "type": "boolean", "required": false },
             {
               "name": "tone",
               "type": "\"accent\" | \"neutral\" | \"primary\" | \"secondary\"",
@@ -2405,9 +2436,9 @@
           "of": "IconButton"
         }
       ],
-      "example": "import { Button, ButtonLink, IconButton } from '@wfe/components/fields'\n\nexport function Example() {\n  return (\n    <>\n      <Button>Save</Button>\n      <ButtonLink href=\"/records\">Records</ButtonLink>\n      <IconButton aria-label=\"Add\">\n        <span aria-hidden=\"true\">+</span>\n      </IconButton>\n    </>\n  )\n}",
+      "example": "import { Button, ButtonLink, IconButton } from '@wfe/components/fields'\nimport { Icon } from '@wfe/components/icon'\n\nexport function Example() {\n  return (\n    <>\n      <Button>Save</Button>\n      <ButtonLink href=\"/records\">Records</ButtonLink>\n      <IconButton quiet aria-label=\"Remove\">\n        <Icon name=\"cross\" />\n      </IconButton>\n    </>\n  )\n}",
       "requiredParts": [],
-      "state": [],
+      "state": ["data-ui-button-kind"],
       "slots": [],
       "actions": [
         { "name": "press", "argument": "void", "reports": "onClick" }
@@ -2416,7 +2447,8 @@
         "galleryId": "buttons",
         "label": "Buttons",
         "href": "examples/shared/controls/Recipes.tsx"
-      }
+      },
+      "notes": "Button and ButtonLink default to `kind='text'` and use `--ui-button-min-width`, which defaults to `8em`. Use `kind='icon'` for an icon-only trigger or link with an accessible name. It uses `--ui-control-height` for both dimensions. Use `kind='embedded'` when a field, choice, or navigation row owns the size. IconButton always uses the icon kind and requires an accessible label. Set `quiet` for a text-colored icon that grows on hover and keeps keyboard focus feedback. Tabs apply the minimum width token independently."
     },
     {
       "name": "Calendar",
@@ -2611,6 +2643,11 @@
             },
             { "name": "dir", "type": "\"ltr\" | \"rtl\"", "required": false },
             { "name": "height", "type": "number", "required": false },
+            {
+              "name": "highlightSeries",
+              "type": "ChartKey | null",
+              "required": false
+            },
             { "name": "idPrefix", "type": "string", "required": false },
             { "name": "initialWidth", "type": "number", "required": false },
             { "name": "locale", "type": "string", "required": false },
@@ -2642,6 +2679,16 @@
             {
               "name": "renderTooltipBody",
               "type": "((context: ChartTooltipContext<TDatum, TX, TY>) => Element)",
+              "required": false
+            },
+            {
+              "name": "renderTooltipDetails",
+              "type": "((context: ChartTooltipContext<TDatum, TX, TY>) => Element)",
+              "required": false
+            },
+            {
+              "name": "renderer",
+              "type": "ChartRenderer<NoInfer<TDatum>, NoInfer<TX>, NoInfer<TY>>",
               "required": false
             },
             { "name": "style", "type": "CSSProperties", "required": false },
@@ -2684,23 +2731,114 @@
             { "name": "disabled", "type": "boolean", "required": false },
             {
               "name": "items",
-              "type": "readonly Readonly<{ id: string; label: string; color: string; visible: boolean; lineStyle?: \"dashed\" | \"dotted\" | \"solid\" | undefined; disabled?: boolean | undefined; }>[]",
+              "type": "readonly Readonly<{ id: string; label: string; color: string; visible?: boolean | undefined; shape?: \"square\" | \"line\" | \"dot\" | \"triangle\" | \"diamond\" | undefined; lineStyle?: \"dashed\" | \"dotted\" | \"solid\" | undefined; disabled?: boolean | undefined; }>[]",
               "required": true
             },
             { "name": "label", "type": "string", "required": true },
             {
+              "name": "mode",
+              "type": "\"static\" | \"toggle\"",
+              "required": false
+            },
+            {
+              "name": "onHighlightChange",
+              "type": "(id: string | null) => void",
+              "required": false
+            },
+            {
               "name": "onVisibilityChange",
               "type": "(id: string, visible: boolean) => void",
-              "required": true
+              "required": false
             }
           ],
           "callbacks": [
             {
+              "name": "onHighlightChange",
+              "type": "(id: string | null) => void",
+              "required": false
+            },
+            {
               "name": "onVisibilityChange",
               "type": "(id: string, visible: boolean) => void",
+              "required": false
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "ChartColorLegend",
+          "props": [
+            {
+              "name": "class",
+              "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
+              "required": false
+            },
+            {
+              "name": "colors",
+              "type": "readonly string[]",
+              "required": true
+            },
+            {
+              "name": "format",
+              "type": "((value: ChartValue) => string)",
+              "required": false
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "max",
+              "type": "ChartValue",
+              "required": true
+            },
+            {
+              "name": "min",
+              "type": "ChartValue",
+              "required": true
+            },
+            {
+              "name": "mode",
+              "type": "\"continuous\" | \"stepped\"",
+              "required": false
+            }
+          ],
+          "callbacks": [],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "ChartSizeLegend",
+          "props": [
+            {
+              "name": "class",
+              "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "format",
+              "type": "((value: number) => string)",
+              "required": false
+            },
+            {
+              "name": "items",
+              "type": "readonly { value: number; radius: number; label?: string | undefined; }[]",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
               "required": true
             }
           ],
+          "callbacks": [],
           "controlled": [],
           "parts": []
         },
@@ -2716,10 +2854,11 @@
       "slots": [],
       "actions": [],
       "gallery": {
-        "galleryId": "chart-data",
-        "label": "Chart transforms",
-        "href": "examples/shared/charts/Grammar.tsx"
-      }
+        "galleryId": "chart-bars",
+        "label": "Bar charts",
+        "href": "examples/shared/charts/BarCharts.tsx"
+      },
+      "notes": "Compose marks, scales and transforms with `defineChart`. The shared popup opens on hover and focus and pins on click or Enter. Pass `renderTooltipDetails` for application-owned pinned content. SVG is the default renderer. See [the chart guide](charts.md#charts) for optional entries, labels, legends and zoom."
     },
     {
       "name": "ChartView",
@@ -2752,7 +2891,12 @@
       "state": [],
       "slots": [],
       "actions": [],
-      "gallery": { "label": "Example", "href": "examples/README.md#charts" }
+      "gallery": {
+        "galleryId": "chart-descriptions",
+        "label": "Chart descriptions",
+        "href": "examples/shared/charts/DescriptionExample.tsx"
+      },
+      "notes": "ChartView uses the shared chart defaults, palette, popup and legend. Pass `renderTooltipDetails` in the bindings to show application data for a pinned original record. See [generated views](charts.md#generated-views)."
     },
     {
       "name": "Checkbox",
@@ -3454,7 +3598,9 @@
         {
           "name": "ColorPicker",
           "props": [
+            { "name": "alpha", "type": "boolean", "required": false },
             { "name": "aria-describedby", "type": "string", "required": false },
+            { "name": "channelInputs", "type": "boolean", "required": false },
             {
               "name": "decoration",
               "type": "ControlDecoration",
@@ -3462,28 +3608,132 @@
             },
             { "name": "disabled", "type": "boolean", "required": false },
             { "name": "form", "type": "string", "required": false },
+            { "name": "format", "type": "ColorFormat", "required": false },
+            {
+              "name": "formats",
+              "type": "readonly ColorFormat[]",
+              "required": false
+            },
+            { "name": "gamut", "type": "ColorGamut", "required": false },
             { "name": "id", "type": "string", "required": false },
             { "name": "invalid", "type": "boolean", "required": false },
             { "name": "label", "type": "string", "required": true },
             {
               "name": "messages",
-              "type": "Partial<{ open: string; title: string; red: string; green: string; blue: string; invalid: string; }>",
+              "type": "ColorPickerMessages",
               "required": false
             },
             { "name": "name", "type": "string", "required": false },
             {
+              "name": "onFormatChange",
+              "type": "(format: ColorFormat) => void",
+              "required": false
+            },
+            {
               "name": "onValueChange",
-              "type": "(value: string) => void",
+              "type": "(value: string, details: ColorPickerDetails) => void",
               "required": true
+            },
+            {
+              "name": "onValueCommit",
+              "type": "(value: string, details: ColorPickerDetails) => void",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "readonly (string | { value: string; label: string; })[]",
+              "required": false
             },
             { "name": "readonly", "type": "boolean", "required": false },
             { "name": "value", "type": "string", "required": true }
           ],
           "callbacks": [
             {
+              "name": "onFormatChange",
+              "type": "(format: ColorFormat) => void",
+              "required": false
+            },
+            {
               "name": "onValueChange",
-              "type": "(value: string) => void",
+              "type": "(value: string, details: ColorPickerDetails) => void",
               "required": true
+            },
+            {
+              "name": "onValueCommit",
+              "type": "(value: string, details: ColorPickerDetails) => void",
+              "required": false
+            }
+          ],
+          "controlled": [],
+          "parts": []
+        },
+        {
+          "name": "ColorPickerPanel",
+          "props": [
+            { "name": "alpha", "type": "boolean", "required": false },
+            { "name": "aria-describedby", "type": "string", "required": false },
+            { "name": "channelInputs", "type": "boolean", "required": false },
+            {
+              "name": "decoration",
+              "type": "ControlDecoration",
+              "required": false
+            },
+            { "name": "disabled", "type": "boolean", "required": false },
+            { "name": "form", "type": "string", "required": false },
+            { "name": "format", "type": "ColorFormat", "required": false },
+            {
+              "name": "formats",
+              "type": "readonly ColorFormat[]",
+              "required": false
+            },
+            { "name": "gamut", "type": "ColorGamut", "required": false },
+            { "name": "id", "type": "string", "required": false },
+            { "name": "invalid", "type": "boolean", "required": false },
+            { "name": "label", "type": "string", "required": true },
+            {
+              "name": "messages",
+              "type": "ColorPickerMessages",
+              "required": false
+            },
+            { "name": "name", "type": "string", "required": false },
+            {
+              "name": "onFormatChange",
+              "type": "(format: ColorFormat) => void",
+              "required": false
+            },
+            {
+              "name": "onValueChange",
+              "type": "(value: string, details: ColorPickerDetails) => void",
+              "required": true
+            },
+            {
+              "name": "onValueCommit",
+              "type": "(value: string, details: ColorPickerDetails) => void",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "readonly (string | { value: string; label: string; })[]",
+              "required": false
+            },
+            { "name": "readonly", "type": "boolean", "required": false },
+            { "name": "value", "type": "string", "required": true }
+          ],
+          "callbacks": [
+            {
+              "name": "onFormatChange",
+              "type": "(format: ColorFormat) => void",
+              "required": false
+            },
+            {
+              "name": "onValueChange",
+              "type": "(value: string, details: ColorPickerDetails) => void",
+              "required": true
+            },
+            {
+              "name": "onValueCommit",
+              "type": "(value: string, details: ColorPickerDetails) => void",
+              "required": false
             }
           ],
           "controlled": [],
@@ -3493,7 +3743,12 @@
       "aliases": [],
       "example": "import { ColorPicker } from '@wfe/components'\n\nexport function Example() {\n  return <ColorPicker label=\"Accent\" value=\"#2255aa\" onValueChange={() => {}} />\n}",
       "requiredParts": [],
-      "state": ["data-disabled", "data-readonly", "data-invalid"],
+      "state": [
+        "data-disabled",
+        "data-readonly",
+        "data-invalid",
+        "data-out-of-gamut"
+      ],
       "slots": [],
       "actions": [
         { "name": "setValue", "argument": "string", "reports": "onValueChange" }
@@ -6210,6 +6465,11 @@
               "required": false
             },
             {
+              "name": "mainRef",
+              "type": "((element: HTMLElement) => void)",
+              "required": false
+            },
+            {
               "name": "navigation",
               "type": "((controls: DashboardNavigation) => Element)",
               "required": false
@@ -6383,6 +6643,7 @@
             },
             { "name": "description", "type": "Element", "required": false },
             { "name": "fill", "type": "boolean", "required": false },
+            { "name": "flush", "type": "boolean", "required": false },
             { "name": "footer", "type": "Element", "required": false },
             { "name": "headerEnd", "type": "Element", "required": false },
             {
@@ -6848,6 +7109,7 @@
           "name": "DateTimePicker",
           "props": [
             { "name": "aria-describedby", "type": "string", "required": false },
+            { "name": "compact", "type": "boolean", "required": false },
             { "name": "dateFormat", "type": "string", "required": false },
             {
               "name": "decoration",
@@ -6954,7 +7216,8 @@
         "galleryId": "dates",
         "label": "Date, time and datetime",
         "href": "examples/shared/controls/Recipes.tsx"
-      }
+      },
+      "notes": "In the clock step, select the date above the time fields to return to the calendar. The selected date keeps focus."
     },
     {
       "name": "DecimalInput",
@@ -7151,11 +7414,16 @@
     {
       "name": "Diagram",
       "importPath": "@wfe/components/diagram",
-      "purpose": "Lay out and display nodes and their connections.",
+      "purpose": "Lay out, display and edit nodes and their connections.",
       "api": [
         {
           "name": "Diagram",
           "props": [
+            {
+              "name": "canConnect",
+              "type": "((connection: Readonly<{ source: Readonly<{ node: string; port: string; }>; target: Readonly<{ node: string; port: string; }>; }>) => boolean)",
+              "required": false
+            },
             {
               "name": "class",
               "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
@@ -7186,9 +7454,29 @@
               "default": "manual"
             },
             {
+              "name": "nodeKind",
+              "type": "((node: Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>) => string | undefined)",
+              "required": false
+            },
+            {
               "name": "nodes",
               "type": "readonly (Omit<DiagramInputNode<N>, \"height\" | \"width\"> & Partial<Pick<DiagramInputNode<N>, \"height\" | \"width\">>)[]",
               "required": true
+            },
+            {
+              "name": "onConnect",
+              "type": "((connection: Readonly<{ source: Readonly<{ node: string; port: string; }>; target: Readonly<{ node: string; port: string; }>; }>) => void)",
+              "required": false
+            },
+            {
+              "name": "onDisconnect",
+              "type": "((selection: Readonly<{ kind: \"edge\" | \"node\"; id: string; }>) => void)",
+              "required": false
+            },
+            {
+              "name": "onNodeMove",
+              "type": "((move: Readonly<{ nodeId: string; x: number; y: number; }>) => void)",
+              "required": false
             },
             {
               "name": "onSelectionChange",
@@ -7209,6 +7497,26 @@
           ],
           "callbacks": [
             {
+              "name": "canConnect",
+              "type": "((connection: Readonly<{ source: Readonly<{ node: string; port: string; }>; target: Readonly<{ node: string; port: string; }>; }>) => boolean)",
+              "required": false
+            },
+            {
+              "name": "onConnect",
+              "type": "((connection: Readonly<{ source: Readonly<{ node: string; port: string; }>; target: Readonly<{ node: string; port: string; }>; }>) => void)",
+              "required": false
+            },
+            {
+              "name": "onDisconnect",
+              "type": "((selection: Readonly<{ kind: \"edge\" | \"node\"; id: string; }>) => void)",
+              "required": false
+            },
+            {
+              "name": "onNodeMove",
+              "type": "((move: Readonly<{ nodeId: string; x: number; y: number; }>) => void)",
+              "required": false
+            },
+            {
               "name": "onSelectionChange",
               "type": "((selection: Readonly<{ kind: \"edge\" | \"node\"; id: string; }> | null) => void)",
               "required": false
@@ -7219,7 +7527,15 @@
         },
         {
           "name": "layoutDiagram",
-          "type": "<N, E>(nodes: readonly DiagramInputNode<N>[], edges: readonly Readonly<{ id: string; label: string; source: Readonly<{ node: string; port?: string | undefined; }>; target: Readonly<{ node: string; port?: string | undefined; }>; type?: \"bezier\" | \"step\" | \"straight\" | undefined; data: E; }>[], options?: Readonly<{ nodeGap?: number | undefined; rankGap?: number | undefined; }> | undefined) => Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>[]"
+          "type": "<N, E>(nodes: readonly DiagramInputNode<N>[], edges: readonly Readonly<{ id: string; label: string; source: Readonly<{ node: string; port?: string | undefined; }>; target: Readonly<{ node: string; port?: string | undefined; }>; type?: \"bezier\" | \"step\" | \"straight\" | undefined; data: E; }>[], options?: Readonly<{ nodeGap?: number | undefined; rankGap?: number | undefined; }> | undefined) => Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>[]"
+        },
+        {
+          "name": "createNodeMove",
+          "type": "(options: NodeMoveOptions) => NodeMove"
+        },
+        {
+          "name": "createPortConnection",
+          "type": "(options: PortConnectionOptions) => PortConnection"
         }
       ],
       "aliases": [],
@@ -7229,6 +7545,13 @@
         "data-diagram-node",
         "data-diagram-edge",
         "data-diagram-port-label",
+        "data-diagram-focus",
+        "data-diagram-port",
+        "data-port-direction",
+        "data-connectable",
+        "data-connect",
+        "data-movable",
+        "data-dragging",
         "data-fit-content",
         "data-side",
         "data-selected"
@@ -7239,13 +7562,29 @@
           "name": "select",
           "argument": "DiagramSelection | null",
           "reports": "onSelectionChange"
+        },
+        {
+          "name": "moveNode",
+          "argument": "DiagramNodeMove",
+          "reports": "onNodeMove"
+        },
+        {
+          "name": "connect",
+          "argument": "DiagramConnection",
+          "reports": "onConnect"
+        },
+        {
+          "name": "disconnect",
+          "argument": "DiagramSelection",
+          "reports": "onDisconnect"
         }
       ],
       "gallery": {
         "galleryId": "workflow",
         "label": "Workflow diagrams",
         "href": "examples/shared/diagrams/DiagramExamples.tsx"
-      }
+      },
+      "notes": "Enable node dragging in manual layout with `onNodeMove`. Set port directions and `onConnect` to enable wires, restrict targets with `canConnect`, and handle Delete with `onDisconnect`. [Diagram editing](diagrams.md#editing)"
     },
     {
       "name": "Dialog",
@@ -7322,6 +7661,7 @@
                   "required": false
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -7373,6 +7713,7 @@
                   "required": false
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -8918,6 +9259,7 @@
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
                 { "name": "id", "type": "string", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -10298,6 +10640,11 @@
               "required": false
             },
             {
+              "name": "onRename",
+              "type": "((request: EventCalendarRename<TData>) => void)",
+              "required": false
+            },
+            {
               "name": "onSelectionChange",
               "type": "((selection: EventCalendarSpan | null) => void)",
               "required": false
@@ -10318,6 +10665,12 @@
               "type": "EventCalendarSpan | null",
               "required": false
             },
+            {
+              "name": "snapStep",
+              "type": "number",
+              "required": false,
+              "default": 30
+            },
             { "name": "style", "type": "CSSProperties", "required": false },
             {
               "name": "timeZone",
@@ -10325,7 +10678,13 @@
               "required": false,
               "default": "UTC"
             },
-            { "name": "view", "type": "EventCalendarView", "required": false }
+            { "name": "view", "type": "EventCalendarView", "required": false },
+            {
+              "name": "weekLength",
+              "type": "number",
+              "required": false,
+              "default": 7
+            }
           ],
           "callbacks": [
             {
@@ -10351,6 +10710,11 @@
             {
               "name": "onRangeChange",
               "type": "((range: EventCalendarVisibleRange) => void)",
+              "required": false
+            },
+            {
+              "name": "onRename",
+              "type": "((request: EventCalendarRename<TData>) => void)",
               "required": false
             },
             {
@@ -10479,6 +10843,11 @@
       ],
       "actions": [
         {
+          "name": "renameEvent",
+          "argument": "EventCalendarRename",
+          "reports": "onRename"
+        },
+        {
           "name": "previous",
           "argument": "None",
           "reports": "onDateChange, then onRangeChange for new coverage"
@@ -10534,7 +10903,7 @@
         "label": "Event calendar",
         "href": "examples/components/gallery/EventCalendarExample.tsx"
       },
-      "notes": "Toolbar is optional. The default composition supplies a Toolbar and Content when children are absent. Development warnings identify mixed controlled pairs, a missing name, and missing or duplicate Content. Development warnings identify unavailable views, invalid dates or zones, duplicate IDs, and invalid or mixed endpoints. The agenda covers the named month. A week shows one day below 600 px. Timed events of at least 24 elapsed hours appear in the all-day strip. Space starts and commits a move on the focused event. Tab reaches the resize handles when present. With onCreate, releasing a drag over empty time or pressing Enter on a keyboard selection requests creation. The calendar calls onSelectionChange first if supplied. The application must accept a controlled span before creation. A single tap or click opens the selection bar."
+      "notes": "Toolbar is optional. The default composition supplies a Toolbar and Content when children are absent. Development warnings identify mixed controlled pairs, a missing name, and missing or duplicate Content. Development warnings identify unavailable views, invalid dates or zones, duplicate IDs, and invalid or mixed endpoints. The agenda covers the named month. A week shows one day below 600 px. Set weekLength to show one through seven consecutive days. Set snapStep in whole minutes for timed slots and edits. Timed events of at least 24 elapsed hours appear in the all-day strip. Space starts and commits a move on the focused event. Tab reaches the resize handles when present. With onCreate, releasing a drag over empty time or pressing Enter on a keyboard selection requests creation. The calendar calls onSelectionChange first if supplied. The application must accept a controlled span before creation. A single tap or click opens the selection bar. Pass `onRename` to edit a title with Enter or typing. Enter saves, Escape cancels, and F2 opens event details. See the Week scheduler gallery (`week-scheduler`) for ten-minute editing and undo."
     },
     {
       "name": "Field",
@@ -11118,6 +11487,7 @@
               "type": "Partial<ValueDisplayMessages>",
               "required": false
             },
+            { "name": "multiline", "type": "boolean", "required": false },
             {
               "name": "name",
               "type": "string | RemoveAttribute",
@@ -11514,7 +11884,9 @@
               "required": false,
               "default": 1
             },
+            { "name": "fieldWidth", "type": "1 | 2", "required": false },
             { "name": "footer", "type": "Element", "required": false },
+            { "name": "header", "type": "Element", "required": false },
             {
               "name": "id",
               "type": "string | RemoveAttribute",
@@ -11548,6 +11920,12 @@
             {
               "name": "onInput",
               "type": "InputEventHandlerUnion<HTMLDivElement, InputEvent> | InputEventHandlerUnion<HTMLFormElement, InputEvent>",
+              "required": false
+            },
+            { "name": "scrollBody", "type": "boolean", "required": false },
+            {
+              "name": "spacing",
+              "type": "\"fields\" | \"sections\"",
               "required": false
             }
           ],
@@ -11621,6 +11999,7 @@
             { "name": "framed", "type": "boolean", "required": false },
             { "name": "headerAction", "type": "Element", "required": false },
             { "name": "help", "type": "string", "required": false },
+            { "name": "hideHeader", "type": "boolean", "required": false },
             {
               "name": "id",
               "type": "string | RemoveAttribute",
@@ -11698,6 +12077,11 @@
           "name": "FormActions",
           "props": [
             {
+              "name": "align",
+              "type": "\"center\" | \"end\" | \"start\"",
+              "required": false
+            },
+            {
               "name": "aria-describedby",
               "type": "string | RemoveAttribute",
               "required": false
@@ -11718,6 +12102,7 @@
               "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
               "required": false
             },
+            { "name": "end", "type": "Element", "required": false },
             {
               "name": "id",
               "type": "string | RemoveAttribute",
@@ -11917,6 +12302,12 @@
               "required": false,
               "default": []
             },
+            {
+              "name": "snapStep",
+              "type": "number",
+              "required": false,
+              "default": 1
+            },
             { "name": "style", "type": "CSSProperties", "required": false },
             {
               "name": "timeZone",
@@ -11997,7 +12388,8 @@
         "galleryId": "gantt",
         "label": "Gantt",
         "href": "examples/components/gallery/GanttExample.tsx"
-      }
+      },
+      "notes": "Set snapStep in milliseconds for timed pointer edits. When supplied, it also sets the keyboard increment unless keyboardStep is given. Date-only intervals use local calendar days."
     },
     {
       "name": "Generator",
@@ -12007,6 +12399,7 @@
         {
           "name": "FormView",
           "props": [
+            { "name": "aria-label", "type": "string", "required": false },
             { "name": "aria-labelledby", "type": "string", "required": false },
             {
               "name": "bindings",
@@ -12019,9 +12412,16 @@
               "required": false
             },
             { "name": "description", "type": "D", "required": true },
+            { "name": "footer", "type": "Element", "required": false },
+            { "name": "id", "type": "string", "required": false },
             {
               "name": "messages",
               "type": "Partial<GeneratorMessages>",
+              "required": false
+            },
+            {
+              "name": "spacing",
+              "type": "\"fields\" | \"sections\"",
               "required": false
             }
           ],
@@ -12163,7 +12563,7 @@
         "label": "Decimal and repeated fields",
         "href": "examples/components/gallery/RepeatedFieldsExample.tsx"
       },
-      "notes": "FormView uses `control: 'decimal'` to edit exact decimal text in string fields. Use `control: 'reference'` to pick a record and store its ID in a string field. Supply a `FormReferenceSource` object or function in `bindings.references`. Set `minSearchLength` and `searchDelay` on the source to change the defaults. See [Forms](generator.md#forms).\n\nFormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. See [Repeated groups](generator.md#repeated-groups).\n\nPass `aria-labelledby` to FormView to take the form's accessible name from an existing heading, such as a Sheet title. The form then omits its own title heading. See [Forms](generator.md#forms)."
+      "notes": "FormView uses `control: 'decimal'` to edit exact decimal text in string fields. Use `control: 'reference'` to pick a record and store its ID in a string field. Supply a `FormReferenceSource` object or function in `bindings.references`. Set `pageSize`, `minSearchLength`, or `searchDelay` on the source to change the defaults. The default page size is 200. See [Forms](generator.md#forms).\n\nFormView supports fixed repeated lists, per-row field state, row-aware choices, and the accepted row in custom field props. Set `layout: 'compact'` on a repeat description to show one line per row in a wide container. Set `layout: 'inline'` to place the number and Remove row button at the ends of the line. See [Repeated groups](generator.md#repeated-groups).\n\nPass `aria-labelledby` to FormView to take the form's accessible name from an existing heading, such as a Sheet title. The form then omits its own title heading. See [Forms](generator.md#forms)."
     },
     {
       "name": "HoverCard",
@@ -12245,7 +12645,7 @@
             { "name": "glyph", "type": "IconDefinition", "required": false },
             {
               "name": "name",
-              "type": "\"calendar\" | \"check\" | \"chevron-down\" | \"chevron-left\" | \"chevron-right\" | \"controls\" | \"cross\" | \"filter\" | \"form\" | \"grid\" | \"key\" | \"layout\" | \"minus\" | \"navigation\" | \"people\" | \"refresh\" | \"view\"",
+              "type": "\"calendar\" | \"check\" | \"chevron-down\" | \"chevron-left\" | \"chevron-right\" | \"controls\" | \"cross\" | \"filter\" | \"form\" | \"grid\" | \"key\" | \"layout\" | \"minus\" | \"navigation\" | \"people\" | \"plus\" | \"refresh\" | \"view\"",
               "required": false
             }
           ],
@@ -12363,6 +12763,29 @@
         "label": "Image crop",
         "href": "examples/components/gallery/AttachmentExamples.tsx"
       }
+    },
+    {
+      "name": "InlineEdit",
+      "importPath": "@wfe/components",
+      "purpose": "Edit a text value inline and report the requested change.",
+      "api": [
+        {
+          "name": "createInlineEdit",
+          "type": "<T>(options: InlineEditOptions<T>) => InlineEdit<T>"
+        }
+      ],
+      "aliases": [],
+      "example": "import { createSignal, Show, untrack } from 'solid-js'\nimport {\n  Button, Input, createInlineEdit, type InlineEditSession,\n} from '@wfe/components'\nimport { nativeEvents } from '@wfe/components/events'\n\nexport function Example() {\n  const [label, setLabel] = createSignal('Draft')\n  let item!: HTMLButtonElement\n  const edit = createInlineEdit<void>({\n    getText: label,\n    onSave: (_, text) => setLabel(text),\n    restoreFocus: () => item.focus(),\n  })\n  function Editor(props: { session: InlineEditSession<void> }) {\n    const ref = edit.bindInput(untrack(() => props.session))\n    return <Input aria-label=\"Edit title\" defaultValue={props.session.text} ref={ref} />\n  }\n  return (\n    <>\n      <Button\n        hidden={!!edit.session()}\n        ref={[\n          (node) => { item = node },\n          nativeEvents({\n            click: () => edit.start(undefined),\n            keydown: (event) => edit.onKeyDown(event, undefined),\n          }),\n        ]}\n      >\n        {label()}\n      </Button>\n      <Show when={edit.session()} keyed>\n        {(session) => <Editor session={session} />}\n      </Show>\n    </>\n  )\n}",
+      "requiredParts": [],
+      "state": [],
+      "slots": [],
+      "actions": [],
+      "gallery": {
+        "galleryId": "spreadsheet",
+        "label": "Spreadsheet",
+        "href": "examples/components/gallery/SpreadsheetExample.tsx"
+      },
+      "notes": "Enter or typing starts a draft. Enter saves, Escape cancels, and focus returns to the item. Bind the shared Input in the keyed editor owner. [Inline editing](inputs.md#inline-editing)"
     },
     {
       "name": "Input",
@@ -12830,6 +13253,11 @@
               "type": "((card: HTMLDivElement) => void)",
               "required": false
             },
+            {
+              "name": "onRename",
+              "type": "((title: string) => void)",
+              "required": false
+            },
             { "name": "sortable", "type": "SortableScope", "required": true },
             { "name": "title", "type": "Element", "required": false }
           ],
@@ -12863,6 +13291,11 @@
               "name": "onOpen",
               "type": "((card: HTMLDivElement) => void)",
               "required": false
+            },
+            {
+              "name": "onRename",
+              "type": "((title: string) => void)",
+              "required": false
             }
           ],
           "controlled": [],
@@ -12893,15 +13326,24 @@
         "data-drop-target",
         "data-dragging",
         "data-drag-surface",
-        "data-openable"
+        "data-openable",
+        "data-title-editable",
+        "data-kanban-move-handle"
       ],
       "slots": [],
-      "actions": [],
+      "actions": [
+        {
+          "name": "renameCard",
+          "argument": "string",
+          "reports": "KanbanItem.onRename"
+        }
+      ],
       "gallery": {
         "galleryId": "kanban",
         "label": "Issue board",
         "href": "examples/shared/drag-and-drop/BoardExample.tsx"
-      }
+      },
+      "notes": "Arrow keys focus nearby cards or move handles before pickup. Pass `onRename` to enable inline title editing. Enter or typing starts a draft, Enter saves, Escape cancels, and F2 opens details if `onOpen` is supplied."
     },
     {
       "name": "LocaleProvider",
@@ -13966,6 +14408,7 @@
                   "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
                   "required": false
                 },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -14109,6 +14552,7 @@
                   "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
                   "required": false
                 },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -14717,7 +15161,11 @@
             },
             { "name": "multiple", "type": "true | false", "required": false },
             { "name": "name", "type": "string", "required": false },
-            { "name": "onLoadMore", "type": "() => void", "required": true },
+            {
+              "name": "onLoadMore",
+              "type": "(request: { offset: number; limit: number; }) => void",
+              "required": true
+            },
             {
               "name": "onOpenChange",
               "type": "((open: boolean) => void)",
@@ -14725,7 +15173,7 @@
             },
             {
               "name": "onSearch",
-              "type": "(query: string) => void",
+              "type": "(query: string, request: { limit: number; }) => void",
               "required": true
             },
             {
@@ -14737,6 +15185,12 @@
               "name": "options",
               "type": "readonly ReferenceSelectOption[]",
               "required": true
+            },
+            {
+              "name": "pageSize",
+              "type": "number",
+              "required": false,
+              "default": 200
             },
             {
               "name": "pending",
@@ -14777,7 +15231,11 @@
             }
           ],
           "callbacks": [
-            { "name": "onLoadMore", "type": "() => void", "required": true },
+            {
+              "name": "onLoadMore",
+              "type": "(request: { offset: number; limit: number; }) => void",
+              "required": true
+            },
             {
               "name": "onOpenChange",
               "type": "((open: boolean) => void)",
@@ -14785,7 +15243,7 @@
             },
             {
               "name": "onSearch",
-              "type": "(query: string) => void",
+              "type": "(query: string, request: { limit: number; }) => void",
               "required": true
             },
             {
@@ -14830,15 +15288,23 @@
           "argument": "ReferenceSelectOption | null in single mode, ReferenceSelectOption[] in multiple mode",
           "reports": "onValueChange"
         },
-        { "name": "search", "argument": "string", "reports": "onSearch" },
-        { "name": "loadMore", "argument": "void", "reports": "onLoadMore" }
+        {
+          "name": "search",
+          "argument": "query: string, request: { limit: number }",
+          "reports": "onSearch"
+        },
+        {
+          "name": "loadMore",
+          "argument": "request: { offset: number; limit: number }",
+          "reports": "onLoadMore"
+        }
       ],
       "gallery": {
         "galleryId": "reference-select",
         "label": "Reference select",
         "href": "examples/components/gallery/ReferenceSelectExample.tsx"
       },
-      "notes": "Set `multiple` to choose several records. Pass an array of options as `value`. The control shows a removable chip for each record, and Backspace in an empty search removes the last one. If you supply `name`, the form submits one value per selected record under that name. A search needs 3 characters after the control trims whitespace. The popup shows up to 10 rows before the list scrolls. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. See [Reference select](inputs.md#reference-select)."
+      "notes": "Set `multiple` to choose several records. Pass an array of options as `value`. The control shows a removable chip for each record. Backspace in an empty search removes the last one. If you supply `name`, the form submits one value per selected record under that name.\n\nSet `pageSize` to change the default of 200 records per request. The control passes the limit to `onSearch` and `onLoadMore`. It also passes the current option count to `onLoadMore` as the offset. The popup shows up to 10 rows before the list scrolls.\n\nA search needs 3 characters after the control trims whitespace. The control waits 150 milliseconds after the last edit before it calls `onSearch`. If the text is too short, the control cancels any queued search and shows one hint. Set `searchHintLabel` or `messages.searchHint` to format the hint with the minimum. The options stay visible during refresh. The control shows `Loading…` after 180 milliseconds if the request is still pending. A completed search with no matches shows `No results.`. Set `messages.emptyResults` to localize it. See [Reference select](inputs.md#reference-select)."
     },
     {
       "name": "Resizable",
@@ -16450,6 +16916,7 @@
                   "required": false
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -16501,6 +16968,7 @@
                   "required": false
                 },
                 { "name": "disabled", "type": "boolean", "required": false },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onClick",
                   "type": "EventHandlerUnion<ElementOf<T>, MouseEvent, EventHandler<ElementOf<T>, MouseEvent>>",
@@ -16680,6 +17148,11 @@
                 {
                   "name": "restoreFocus",
                   "type": "DialogFocusTarget",
+                  "required": false
+                },
+                {
+                  "name": "scroll",
+                  "type": "\"body\" | \"sheet\"",
                   "required": false
                 },
                 {
@@ -17549,6 +18022,52 @@
         "href": "examples/components/gallery/SliderExample.tsx"
       },
       "notes": "Slider and RangeSlider are controlled. Give each range thumb a distinct label."
+    },
+    {
+      "name": "SpanEdit",
+      "importPath": "@wfe/components",
+      "purpose": "Preview a span move or resize and report the requested change.",
+      "api": [
+        {
+          "name": "createSpanEdit",
+          "type": "<TSession, TPoint, TChange>(options: SpanEditOptions<TSession, TPoint, TChange>) => SpanEdit<TSession, TPoint, TChange>"
+        }
+      ],
+      "aliases": [],
+      "example": "import { createSignal } from 'solid-js'\nimport { Button, createSpanEdit } from '@wfe/components'\n\ntype Span = { start: number; end: number }\n\nexport function Example() {\n  const [span, setSpan] = createSignal<Span>({ start: 540, end: 600 })\n  const [point, setPoint] = createSignal(540)\n  const edit = createSpanEdit<Span, number, Span>({\n    snapStep: 10,\n    destination: point,\n    propose(original, target, step) {\n      const start = Math.round(target / step) * step\n      if (start === original.start) return undefined\n      return { start, end: start + original.end - original.start }\n    },\n    onChange: setSpan,\n  })\n  return (\n    <>\n      <output>{edit.preview()?.start ?? span().start}</output>\n      <Button\n        onClick={() => {\n          edit.begin(span())\n          setPoint(span().start + edit.step())\n        }}\n      >\n        Preview move\n      </Button>\n      <Button disabled={!edit.preview()} onClick={() => edit.commit(point())}>\n        Apply\n      </Button>\n      <Button disabled={!edit.session()} onClick={edit.cancel}>\n        Cancel\n      </Button>\n    </>\n  )\n}",
+      "requiredParts": [],
+      "state": [],
+      "slots": [],
+      "actions": [],
+      "gallery": {
+        "galleryId": "week-scheduler",
+        "label": "Week scheduler",
+        "href": "examples/components/gallery/WeekSchedulerExample.tsx"
+      },
+      "notes": "Use the shared drag engine to begin, commit or cancel an edit. Convert points to dates in the adapter and keep records in the application. [Span editing](drag-and-drop.md#span-editing)"
+    },
+    {
+      "name": "SpatialFocus",
+      "importPath": "@wfe/components",
+      "purpose": "Navigate nearby focus stops with arrow keys.",
+      "api": [
+        {
+          "name": "createSpatialFocus",
+          "type": "(options: SpatialFocusOptions) => SpatialFocus"
+        }
+      ],
+      "aliases": [],
+      "example": "import { Button, createSpatialFocus } from '@wfe/components'\n\nexport function Example() {\n  let region: HTMLDivElement | undefined\n  const focus = createSpatialFocus({\n    items: () =>\n      region\n        ? [...region.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]\n        : [],\n  })\n  return (\n    <div\n      ref={(element) => {\n        region = element\n      }}\n      onKeyDown={focus.onKeyDown}\n    >\n      <Button>First</Button>\n      <Button>Second</Button>\n    </div>\n  )\n}",
+      "requiredParts": [],
+      "state": [],
+      "slots": [],
+      "actions": [],
+      "gallery": {
+        "galleryId": "kanban",
+        "label": "Issue board",
+        "href": "examples/shared/drag-and-drop/BoardExample.tsx"
+      },
+      "notes": "Arrow keys focus nearby enabled items before pickup. [Spatial focus](drag-and-drop.md#spatial-focus)"
     },
     {
       "name": "StatusTile",
@@ -18587,6 +19106,11 @@
               "required": false
             },
             {
+              "name": "rangeEdits",
+              "type": "TableRangeEdits",
+              "required": false
+            },
+            {
               "name": "renderBody",
               "type": "(() => Element)",
               "required": false
@@ -18876,7 +19400,11 @@
             { "name": "title", "type": "string", "required": false },
             { "name": "titleVisible", "type": "boolean", "required": false },
             { "name": "toolbarActions", "type": "Element", "required": false },
-            { "name": "toolbarLayout", "type": "\"wrap\"", "required": false },
+            {
+              "name": "toolbarLayout",
+              "type": "\"nowrap\" | \"wrap\"",
+              "required": false
+            },
             {
               "name": "views",
               "type": "ReadOnlyTableViewsOptions",
@@ -18995,6 +19523,11 @@
             { "name": "headerEnabled", "type": "boolean", "required": false },
             { "name": "label", "type": "string", "required": false },
             {
+              "name": "layout",
+              "type": "\"form\" | \"workspace\"",
+              "required": false
+            },
+            {
               "name": "messages",
               "type": "Partial<TableMessages>",
               "required": false
@@ -19017,7 +19550,11 @@
             { "name": "resultsHeader", "type": "Element", "required": false },
             { "name": "style", "type": "CSSProperties", "required": false },
             { "name": "toggleLabel", "type": "string", "required": false },
-            { "name": "toolbarLayout", "type": "\"wrap\"", "required": false },
+            {
+              "name": "toolbarLayout",
+              "type": "\"nowrap\" | \"wrap\"",
+              "required": false
+            },
             {
               "name": "views",
               "type": "TableWorkspaceViewsOptions",
@@ -19675,6 +20212,10 @@
           "parts": []
         },
         {
+          "name": "createRangeEdits",
+          "type": "(options: TableRangeEditsOptions) => TableRangeEdits"
+        },
+        {
           "name": "createTable",
           "type": "<T, TMeta = unknown>(options: NativeTableOptions<T, TMeta>) => NativeTable<T, TMeta>"
         },
@@ -19842,6 +20383,11 @@
       "slots": [],
       "actions": [
         {
+          "name": "rangeEdit",
+          "argument": "TableRangeEditRequest",
+          "reports": "createRangeEdits.onChange"
+        },
+        {
           "name": "applyFilters",
           "argument": "void",
           "reports": "ReadOnlyTable.onApplyFilters"
@@ -19867,7 +20413,7 @@
         "label": "Table",
         "href": "examples/shared/controls/Recipes.tsx"
       },
-      "notes": "Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find the saved view picker and View actions. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx)"
+      "notes": "Table and ReadOnlyTable enable cell selection and copy by default. Pass `selection={false}` to use the browser's text selection. Use `loadMore` with the same window that renders the loaded rows. The application owns requests and appends new rows. Open the controls pane to find the saved view picker and View actions. Choice and reference filters match any selected value. A reference filter uses a searchable picker. Saved views store record IDs and restore their labels through the supplied lookup. Column `aggregation` defines the summary choices in Grouping. Saved views store the chosen summaries. [Group aggregates](tables.md#group-aggregates) · [Record filters](tables.md#record-filters) · [Load more rows example](../examples/components/gallery/TableLoadMoreExample.tsx) Pass `rangeEdits` from `createRangeEdits` to enable cell editing, paste, cut, clear and fill. [Spreadsheet example](../examples/components/gallery/SpreadsheetExample.tsx) · [Range edits](tables.md#range-edits)"
     },
     {
       "name": "TableColumnFilters",
@@ -20198,6 +20744,11 @@
             { "name": "headerEnabled", "type": "boolean", "required": false },
             { "name": "label", "type": "string", "required": false },
             {
+              "name": "layout",
+              "type": "\"form\" | \"workspace\"",
+              "required": false
+            },
+            {
               "name": "messages",
               "type": "Partial<TableMessages>",
               "required": false
@@ -20220,7 +20771,11 @@
             { "name": "resultsHeader", "type": "Element", "required": false },
             { "name": "style", "type": "CSSProperties", "required": false },
             { "name": "toggleLabel", "type": "string", "required": false },
-            { "name": "toolbarLayout", "type": "\"wrap\"", "required": false }
+            {
+              "name": "toolbarLayout",
+              "type": "\"nowrap\" | \"wrap\"",
+              "required": false
+            }
           ],
           "callbacks": [
             {
@@ -20400,6 +20955,7 @@
               "required": true
             },
             { "name": "trailing", "type": "TableEdge", "required": false },
+            { "name": "virtualize", "type": "boolean", "required": false },
             { "name": "width", "type": "number", "required": false }
           ],
           "callbacks": [],
@@ -20423,6 +20979,11 @@
             { "name": "id", "type": "string", "required": true },
             { "name": "leading", "type": "(() => Element)", "required": false },
             { "name": "onCell", "type": "(() => void)", "required": false },
+            {
+              "name": "ref",
+              "type": "((element: HTMLTableRowElement) => void)",
+              "required": false
+            },
             {
               "name": "renderCell",
               "type": "((cell: V) => Element)",
@@ -20457,7 +21018,7 @@
         "label": "Display-only table",
         "href": "examples/components/gallery/DisplayTableExample.tsx"
       },
-      "notes": "Register `grouping()` to show group rows and column summaries. Register `views()` to save the summary choices. [Group aggregates](tables.md#group-aggregates)"
+      "notes": "Register `grouping()` to show group rows and column summaries. Register `views()` to save the summary choices. [Group aggregates](tables.md#group-aggregates) Register `cellSelection({ rangeEdits })` from `@wfe/components/table/cell-selection` to request inline edits and range changes. [Range edits](tables.md#range-edits)"
     },
     {
       "name": "Tabs",
@@ -20497,6 +21058,7 @@
             { "name": "defaultValue", "type": "string", "required": false },
             { "name": "dir", "type": "\"ltr\" | \"rtl\"", "required": false },
             { "name": "disabled", "type": "boolean", "required": false },
+            { "name": "fill", "type": "boolean", "required": false },
             { "name": "id", "type": "string", "required": false },
             {
               "name": "onBlur",
@@ -20596,6 +21158,7 @@
                   "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
                   "required": false
                 },
+                { "name": "end", "type": "Element", "required": false },
                 {
                   "name": "id",
                   "type": "string | RemoveAttribute",
@@ -21114,7 +21677,7 @@
             { "name": "mode", "type": "ThemeMode", "required": false },
             {
               "name": "preset",
-              "type": "\"clean\" | \"clean-alt\" | \"default\" | \"laser\" | \"vanilla\"",
+              "type": "\"clean\" | \"clean-alt\" | \"clean-ui\" | \"default\" | \"laser\" | \"vanilla\"",
               "required": false
             },
             { "name": "primary", "type": "ThemePrimary", "required": false },
@@ -21767,6 +22330,7 @@
                   "type": "string | RemoveAttribute",
                   "required": false
                 },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "messages",
                   "type": "Partial<ToastMessages>",
@@ -21990,6 +22554,7 @@
               "type": "string | RemoveAttribute",
               "required": false
             },
+            { "name": "kind", "type": "ButtonKind", "required": false },
             { "name": "name", "type": "string", "required": false },
             {
               "name": "onBlur",
@@ -22415,6 +22980,7 @@
                   "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
                   "required": false
                 },
+                { "name": "kind", "type": "ButtonKind", "required": false },
                 {
                   "name": "onBlur",
                   "type": "EventHandlerUnion<ElementOf<T>, FocusEvent, EventHandler<ElementOf<T>, FocusEvent>>",
@@ -22675,6 +23241,29 @@
         "label": "Tree",
         "href": "examples/shared/controls/TreeExample.tsx"
       }
+    },
+    {
+      "name": "UndoStack",
+      "importPath": "@wfe/components",
+      "purpose": "Record accepted changes and replay them with undo and redo.",
+      "api": [
+        {
+          "name": "createUndoStack",
+          "type": "<T>(options: UndoStackOptions<T>) => UndoStack<T>"
+        }
+      ],
+      "aliases": [],
+      "example": "import { createSignal } from 'solid-js'\nimport { Button, createUndoStack } from '@wfe/components'\nimport { nativeEvents } from '@wfe/components/events'\n\nexport function Example() {\n  const [value, setValue] = createSignal(0)\n  const history = createUndoStack<number>({\n    apply(next) {\n      setValue(next)\n    },\n  })\n  return (\n    <section ref={nativeEvents({ keydown: history.onKeyDown })}>\n      <output>{value()}</output>\n      <Button\n        onClick={() => {\n          const before = value()\n          const after = before + 1\n          setValue(after)\n          history.record(before, after)\n        }}\n      >\n        Increase\n      </Button>\n      <Button disabled={!history.canUndo()} onClick={history.undo}>\n        Undo\n      </Button>\n      <Button disabled={!history.canRedo()} onClick={history.redo}>\n        Redo\n      </Button>\n    </section>\n  )\n}",
+      "requiredParts": [],
+      "state": [],
+      "slots": [],
+      "actions": [],
+      "gallery": {
+        "galleryId": "task-board",
+        "label": "Task board",
+        "href": "examples/components/gallery/TaskBoardExample.tsx"
+      },
+      "notes": "Record once after the application accepts a change or batch. [Undo and redo](drag-and-drop.md#undo-and-redo)"
     },
     {
       "name": "ValueDisplay",

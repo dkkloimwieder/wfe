@@ -33,6 +33,7 @@ export function CollapsibleSection(props: CollapsibleSectionProps) {
   )
   // The section face shares the action colors and typography of the theme.
   const presentation = buttonAttributes({
+    kind: 'embedded',
     get class() {
       return styledClasses('ui-section', props.class)
     },

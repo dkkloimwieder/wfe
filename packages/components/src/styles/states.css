@@ -17,7 +17,8 @@
     .ui-tabs-content,
     .table-scroll,
     .ui-log-viewport,
-    .ui-image-crop-area
+    .ui-image-crop-area,
+    .ui-color-area
   ):focus-visible,
 :where([data-ui]).table-workspace:focus-visible,
 :where([data-ui]).ui-resize-handle:focus-visible,
@@ -44,45 +45,18 @@
   outline-offset: var(--ui-focus-offset, 0px);
 }
 
-:where([data-ui]) :where(.ui-table) > tbody > tr[data-row] {
-  --_ui-table-row-selection-fill: transparent;
-  --_ui-table-row-focus-outline: initial;
-
-  &:where(
+:where([data-ui])
+  :where(.ui-table)
+  > tbody
+  > tr[data-row]:is(
+    :hover,
+    :focus-visible,
+    :has(:focus-visible, > [data-row-selected]),
     [aria-selected='true'],
-    [data-selected],
-    :has(> [data-row-selected])
+    [data-selected]
   ) {
-    --_ui-table-row-selection-fill: var(--ui-menu-item-fill, transparent);
-    background-color: var(--_ui-table-row-selection-fill);
-  }
-
-  &:where(:focus-visible, :has(:focus-visible)) {
-    --_ui-table-row-focus-outline: var(--ui-table-row-focus-outline);
-    background-color: var(
-      --ui-table-row-interaction-fill,
-      var(--_ui-table-row-selection-fill)
-    );
-    outline: var(--_ui-table-row-focus-outline, revert);
-    outline-offset: var(--ui-table-row-focus-outline-offset, revert);
-  }
-
-  &:hover {
-    background: var(
-      --ui-table-row-interaction-fill,
-      var(--ui-menu-item-fill, var(--ui-highlight, #f5f5f5))
-    );
-    outline: var(
-      --_ui-table-row-focus-outline,
-      var(
-        --ui-table-row-hover-outline,
-        var(--ui-focus-width, 1px) solid
-          var(--ui-accent, var(--ui-primary, #1971c2))
-      )
-    );
-    /* Leave room for the sticky header shadow inside the scroll area. */
-    outline-offset: calc(-2px - var(--ui-focus-width, 1px));
-  }
+  background-color: var(--ui-table-row-interaction-fill, var(--ui-highlight));
+  outline: none;
 }
 
 :where([data-ui]) .ui-code-cell-face[data-selected] {
@@ -235,17 +209,6 @@
   --_ui-tree-guide-visibility: var(--ui-laser-guide-visibility);
 }
 
-/* Sortable headers can share pointer feedback between the title and sort buttons. */
-:where([data-ui], [data-ui-tokens])
-  :where(
-    [data-ui-action='header']:has(> .column-sort-icon),
-    .column-heading:has(> [data-ui-action='header'] > .column-sort-icon)
-      > .column-move
-  ) {
-  --_ui-action-pointer-ring: var(--ui-table-sort-pointer-ring);
-  --_ui-action-pointer-fill: var(--ui-table-sort-pointer-fill);
-}
-
 /* The focus owner supplies state to its visible face or its row label. */
 :where([data-ui], [data-ui-tokens])
   :is(
@@ -253,12 +216,18 @@
     .ui-breadcrumbs-link,
     .ui-context-trigger,
     [data-ui-action],
-    .ui-time-clock-face,
     .ui-badge:is([role='button'], [tabindex]),
     .ui-gantt-bar,
+    .ui-kanban-item:is(
+      [data-drag-surface='card'],
+      [data-openable],
+      [data-title-editable]
+    ),
     .ui-event-calendar-event
   ):where(
     :not(
+      [data-ui-icon-quiet],
+      [data-ui-action='header'],
       .ui-disclosure-trigger,
       .choice-toggle,
       .ui-affix-trigger,
@@ -278,22 +247,26 @@
       )
     )
   ) {
-  --_ui-action-ring-color: var(
+  --_ui-state-ring-color: var(
     --ui-neutral-border-color,
     var(--ui-border, #e5e5e5)
   );
-  --_ui-action-ring-visible: 0;
+  --_ui-state-ring-visible: 0;
+  --_ui-action-ring-color: var(--_ui-state-ring-color);
+  --_ui-action-ring-visible: var(--_ui-state-ring-visible);
   --_ui-action-ring-layer: initial;
-  --_ui-action-ring-strength: 1;
   --_ui-action-selection-outline-style: initial;
-  --_ui-action-hover-image: var(--_ui-action-pointer-fill);
-  --_ui-action-pressed-image: var(
-    --_ui-action-hover-image,
-    var(--ui-inline-action-pressed-fill, none)
-  );
   --_ui-action-face-image: none;
   --_ui-action-face-surface: initial;
   --_ui-action-face-text: initial;
+
+  &:where(
+    :is(.ui-calendar [data-date], .ui-event-calendar-date)[aria-current='date'],
+    .ui-event-calendar-day[aria-current='date'] .ui-event-calendar-date
+  ) {
+    --_ui-state-ring-color: var(--ui-accent);
+    --_ui-state-ring-visible: 1;
+  }
 
   &:where(
     :not(
@@ -303,19 +276,10 @@
       [data-readonly]:not(.ui-event-calendar-event, .ui-gantt-bar)
     )
   ) {
-    &:where(
-      :is(:hover, :active):not(
-        :focus-visible,
-        :has(> .ui-diagram-node-title:focus-visible)
-      )
-    ) {
-      --_ui-action-ring-strength: var(--_ui-action-pointer-ring, 1);
-    }
-
     &:is(
       :active,
       [aria-pressed='true'],
-      [aria-expanded='true'],
+      [aria-expanded='true']:not(.ui-dashboard-divider-toggle),
       [aria-selected='true'],
       [aria-current]:not(
         [aria-current='false'],
@@ -329,28 +293,34 @@
       [data-range-start],
       [data-range-end]
     ) {
-      --_ui-action-ring-color: var(--ui-primary, #1971c2);
-      --_ui-action-ring-visible: var(--_ui-action-ring-strength);
+      --_ui-state-ring-color: var(--ui-primary, #1971c2);
+      --_ui-state-ring-visible: 1;
       --_ui-action-ring-layer: var(--_ui-action-ring-visible);
-      --_ui-action-face-image: var(--_ui-action-pressed-image);
+      --_ui-action-face-image: var(--ui-inline-action-pressed-fill, none);
       &:where([aria-selected='true']) {
         --_ui-action-face-surface: var(--_ui-action-selected-surface);
         --_ui-action-face-text: var(--_ui-action-selected-text);
         --_ui-action-face-image: var(
           --_ui-action-selected-image,
-          var(--_ui-action-pressed-image)
+          var(--ui-inline-action-pressed-fill, none)
         );
       }
     }
 
     &:is(:hover, :focus-visible, :has(> .ui-diagram-node-title:focus-visible)) {
-      --_ui-action-ring-color: var(--ui-accent, var(--ui-primary, #1971c2));
-      --_ui-action-ring-visible: var(--_ui-action-ring-strength);
-      --_ui-action-ring-layer: var(--_ui-action-ring-visible);
-      --_ui-action-face-image: var(
-        --_ui-action-hover-image,
-        var(--ui-action-hover-fill, none)
+      --_ui-action-ring-color: var(
+        --_ui-interaction-ring-color,
+        var(--ui-accent, var(--ui-primary, #1971c2))
       );
+      --_ui-action-ring-visible: var(--_ui-interaction-ring-visible, 1);
+      /* The hovered or focused action rises above a selected neighbor. */
+      --_ui-action-ring-layer: calc(2 * var(--_ui-action-ring-visible));
+      --_ui-action-face-image: var(--ui-action-hover-fill, none);
+    }
+
+    &:where(:focus-visible, :has(> .ui-diagram-node-title:focus-visible)) {
+      --_ui-interaction-ring-color: initial;
+      --_ui-interaction-ring-visible: initial;
     }
 
     &:where(.ui-tabs-trigger[aria-selected='true']) {
@@ -365,7 +335,9 @@
   &:where(
     .ui-button:not(.ui-calendar td button),
     [data-ui-action]:not(.ui-diagram-node),
-    .ui-badge
+    .ui-badge,
+    .ui-kanban-item,
+    .ui-diagram-node
   ) {
     @media (forced-colors: none) {
       background-image: var(
@@ -376,7 +348,10 @@
   }
 
   &:where(:not([data-ui-control-surface])) {
-    outline: calc(var(--ui-focus-width, 1px) * var(--_ui-action-ring-visible))
+    outline: calc(
+        var(--ui-action-ring-width, var(--ui-focus-width, 1px)) *
+          var(--_ui-action-ring-visible)
+      )
       var(
         --_ui-action-selection-outline-style,
         var(--_ui-action-outline-style, solid)
@@ -391,8 +366,142 @@
   }
 }
 
-/* Choice rows share selection and highlight paint. Presets can keep the
-   compact Select label treatment or paint the entire row. */
+/* The schedule faces use the shared action fill and selection colors. */
+@scope ([data-ui-tokens]) to ([data-ui-tokens]) {
+  :scope :is(.ui-gantt-bar, .ui-event-calendar-event) {
+    background-image: var(--_ui-action-face-image);
+  }
+
+  :scope .ui-event-calendar-event[data-appearance='hatched'],
+  :scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])
+    .ui-event-calendar-event[data-tone='warning']:not([data-appearance]) {
+    background-image: var(--_ui-action-face-image), var(--ui-hatch-pattern);
+  }
+
+  :scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])
+    .ui-gantt-bar
+    .ui-gantt-progress {
+    background-color: transparent;
+    background-image: var(--ui-hatch-pattern);
+  }
+
+  :scope:is(
+      [data-ui-preset='vanilla'],
+      [data-ui-preset='vanilla-alt'],
+      [data-ui-preset='default'],
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt'],
+      [data-ui-preset='clean-ui']
+    )
+    .ui-gantt-bar[aria-pressed='true'],
+  :scope:is(
+      [data-ui-preset='vanilla'],
+      [data-ui-preset='vanilla-alt'],
+      [data-ui-preset='default'],
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt'],
+      [data-ui-preset='clean-ui']
+    )
+    .ui-event-calendar-day
+    .ui-event-calendar-date[data-selected],
+  :scope:is(
+      [data-ui-preset='vanilla'],
+      [data-ui-preset='vanilla-alt'],
+      [data-ui-preset='default'],
+      [data-ui-preset='clean'],
+      [data-ui-preset='clean-alt'],
+      [data-ui-preset='clean-ui']
+    )
+    .ui-event-calendar-week-strip
+    > .ui-button[data-selected] {
+    background-color: var(--ui-choice-selected-row-surface);
+    color: var(--ui-choice-selected-row-text);
+  }
+
+  :scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])
+    .ui-gantt-bar:is([aria-pressed='true'], [data-critical])
+    .ui-gantt-progress {
+    filter: invert(1);
+  }
+
+  :scope .ui-gantt-bar[data-milestone] {
+    background: transparent;
+  }
+
+  :scope
+    .ui-gantt-bar[data-milestone]:is(:hover, :focus-visible)
+    .ui-gantt-milestone
+    path {
+    fill: var(--ui-table-row-interaction-fill);
+  }
+
+  :scope
+    .ui-gantt-bar[data-milestone]:is([aria-pressed='true'], [data-critical])
+    .ui-gantt-milestone
+    path {
+    fill: var(--ui-choice-selected-row-surface);
+  }
+
+  :scope
+    :is(
+      .ui-gantt-bar,
+      .ui-event-calendar-event,
+      .ui-event-calendar-date,
+      .ui-event-calendar-week-strip > .ui-button
+    ):focus-visible {
+    text-decoration-line: var(--ui-selection-focus-decoration);
+  }
+
+  :scope
+    :is(
+      .ui-event-calendar-day,
+      .ui-event-calendar-time-slot,
+      .ui-event-calendar-all-day > [role='gridcell']
+    ):focus-visible {
+    outline: none;
+    background-color: var(--ui-table-row-interaction-fill);
+  }
+}
+
+/* Keep the active day above ordinary cells, event chips and row paint. */
+:where([data-ui])
+  :is(
+    .ui-calendar td > .ui-button,
+    .ui-event-calendar-date:is(.ui-button, [data-ui-action])
+  ):is([data-selected], [aria-current='date']),
+:where([data-ui])
+  .ui-event-calendar-day[aria-current='date']
+  .ui-event-calendar-date {
+  position: relative;
+  z-index: 2;
+}
+:where([data-ui])
+  :is(
+    .ui-calendar td > .ui-button,
+    .ui-event-calendar-date:is(.ui-button, [data-ui-action])
+  ):is(:focus-visible, :hover),
+:where([data-ui])
+  .ui-event-calendar-day:focus-visible
+  .ui-event-calendar-date[data-ui-action] {
+  position: relative;
+  z-index: 3;
+}
+:where([data-ui])
+  .ui-event-calendar-day:focus-visible
+  .ui-event-calendar-date[data-ui-action] {
+  --_ui-action-ring-color: var(--ui-accent);
+  --_ui-action-ring-visible: 1;
+}
+
+:where([data-ui])
+  .ui-icon-button[data-ui-icon-quiet]:hover:where(
+    :not(:disabled, [aria-disabled='true'], [data-disabled])
+  )
+  > .ui-icon {
+  scale: 1.12;
+}
+
+/* Choice rows share selection and highlight paint. */
 :where([data-ui], [data-ui-tokens])
   :is(
     .popup-option,
@@ -414,8 +523,10 @@
   outline: none;
   text-align: start;
   text-decoration: none;
-  --_ui-action-ring-color: var(--ui-neutral-border-color);
-  --_ui-action-ring-visible: 0;
+  --_ui-state-ring-color: var(--ui-neutral-border-color);
+  --_ui-state-ring-visible: 0;
+  --_ui-action-ring-color: var(--_ui-state-ring-color);
+  --_ui-action-ring-visible: var(--_ui-state-ring-visible);
   --_ui-action-ring-layer: auto;
   --_ui-choice-row-surface: transparent;
   --_ui-choice-row-text: inherit;
@@ -457,14 +568,21 @@
       [aria-expanded='true']
     )
   ) {
-    --_ui-action-ring-color: var(--ui-accent, var(--ui-primary, #1971c2));
-    --_ui-action-ring-visible: 1;
+    --_ui-action-ring-color: var(
+      --_ui-interaction-ring-color,
+      var(--ui-accent, var(--ui-primary, #1971c2))
+    );
+    --_ui-action-ring-visible: var(--_ui-interaction-ring-visible, 1);
     --_ui-action-ring-layer: 1;
     --_ui-choice-row-surface: var(--ui-choice-row-hover-surface, transparent);
   }
 
   &:where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
     color: var(--_ui-choice-row-text);
+    &:where(:active, [aria-expanded='true']) {
+      --_ui-state-ring-color: var(--ui-accent, var(--ui-primary, #1971c2));
+      --_ui-state-ring-visible: 1;
+    }
     &:where(
       [data-selected],
       [data-checked],
@@ -475,7 +593,9 @@
         [aria-current='date']
       )
     ) {
-      --_ui-action-ring-color: var(--ui-primary, #1971c2);
+      --_ui-state-ring-color: var(--ui-primary, #1971c2);
+      --_ui-state-ring-visible: 1;
+      --_ui-action-ring-color: var(--_ui-state-ring-color);
       --_ui-action-ring-visible: 1;
       --_ui-action-ring-layer: 1;
       --_ui-choice-row-surface: var(
@@ -512,8 +632,21 @@
     }
 
     &:where(:hover, :focus-visible, :has(:focus-visible), [data-highlighted]) {
-      --_ui-action-ring-color: var(--ui-accent, var(--ui-primary, #1971c2));
+      --_ui-action-ring-color: var(
+        --_ui-interaction-ring-color,
+        var(--ui-accent, var(--ui-primary, #1971c2))
+      );
+      --_ui-action-ring-layer: 2;
     }
+
+    &:where(:hover) {
+      --_ui-action-ring-layer: 3;
+    }
+  }
+
+  &:where(:focus-visible, :has(:focus-visible)) {
+    --_ui-interaction-ring-color: initial;
+    --_ui-interaction-ring-visible: initial;
   }
 
   & :where(.ui-action-label, [data-slot$='-item-label']) {
@@ -536,10 +669,12 @@
     --_ui-choice-fallback-fill: var(--_ui-choice-label-fill);
     --_ui-choice-fallback-text: var(--_ui-choice-label-text);
   }
-  & :where(.ui-action-label, [data-slot$='-item-label']),
-  &:where(:not(:has(:where(.ui-action-label, [data-slot$='-item-label'])))) {
+  & {
     @media (forced-colors: none) {
-      outline: calc(var(--ui-focus-width, 1px) * var(--_ui-action-ring-visible))
+      outline: calc(
+          var(--ui-action-ring-width, var(--ui-focus-width, 1px)) *
+            var(--_ui-action-ring-visible)
+        )
         var(
           --ui-choice-row-outline-style,
           var(--_ui-action-outline-style, solid)
@@ -560,10 +695,695 @@
     ) {
       outline: var(--ui-focus-width, 1px) solid Highlight;
       outline-offset: calc(-1 * var(--ui-focus-width, 1px));
+
+      &:hover:where(:not(:focus-visible, :has(:focus-visible))) {
+        outline-width: calc(
+          var(--ui-focus-width, 1px) * var(--ui-hover-outline-opacity, 1)
+        );
+      }
     }
   }
 }
 
 :where([data-ui], [data-ui-tokens]) .ui-diagram-node-title:focus-visible {
   outline: none;
+}
+
+@media (forced-colors: none) {
+  :where([data-ui], [data-ui-tokens])
+    :is(.popup-option, .ui-menu-item, .ui-tree-item):is(
+      :focus-visible,
+      :has(:focus-visible),
+      [data-highlighted]
+    ) {
+    text-decoration-line: var(--ui-choice-row-focus-decoration, none);
+  }
+}
+
+@scope ([data-ui-tokens][data-ui-glow-outline]) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :scope[data-ui-tokens][data-ui-glow-outline]
+      :is(
+        [data-ui-button-kind='icon'],
+        [data-ui-action='header']:has(> .column-sort-icon),
+        .ui-disclosure-trigger:not(summary, .popup-trigger),
+        .choice-toggle,
+        .popup-trigger,
+        /* Text links glow as text, never as a box. */
+        .ui-button[data-variant='ghost'][data-ui-button-kind='text'],
+        .ui-breadcrumbs-link,
+        .ui-hover-card-link,
+        .ui-markdown-view a[href],
+        .ui-markdown-rich a[href],
+        .ui-sidebar-link,
+        .ui-dashboard-menu > :is(a[href], .ui-button),
+        .ui-dashboard-navigation a[href],
+        .ui-sidebar-group-panel > summary,
+        .ui-sidebar-context-trigger,
+        .ui-sidebar-context-parent,
+        [data-context-option]
+      ) {
+      --_ui-cue-tone: initial;
+      --_ui-cue-color: initial;
+      --_ui-cue-strength: 1;
+      --_ui-active-text-shadow: initial;
+      --_ui-active-icon-shadow: initial;
+      &:where(
+        :hover,
+        :focus-visible,
+        :active,
+        [aria-expanded='true']:not(.ui-dashboard-divider-toggle),
+        [aria-pressed='true'],
+        [aria-selected='true'],
+        [aria-current]:not(
+          [aria-current='false'],
+          [aria-current=''],
+          [aria-current='date']
+        ),
+        [data-active],
+        [data-checked],
+        [data-filtered='true'],
+        [data-highlighted],
+        [data-selected],
+        [data-ui-active='true'],
+        [aria-invalid='true'],
+        [data-invalid],
+        :has(> .column-sort-icon[data-sort]:not([data-sort='none'])),
+        details[data-ui-active='true'] > summary,
+        .ui-tree-item:focus-visible > button
+      ) {
+        --_ui-active-text-shadow: var(
+          --ui-laser-text-glow,
+          var(--_ui-cue-text-shadow)
+        );
+        --_ui-active-icon-shadow: var(
+          --ui-laser-icon-shadow,
+          var(--_ui-cue-icon-shadow)
+        );
+      }
+      &:where(
+        .ui-button:is(
+          [data-tone='primary'],
+          [data-tone='secondary'],
+          [data-tone='accent']
+        )
+      ) {
+        --_ui-cue-tone: var(--_button-color);
+      }
+
+      &:where(
+        :not(
+          :disabled,
+          [aria-disabled='true'],
+          [data-disabled],
+          [data-readonly]
+        )
+      ) {
+        &:where(
+          :hover,
+          :focus-visible,
+          [data-highlighted],
+          .ui-tree-item:focus-visible > button
+        ) {
+          --_ui-cue-color: var(--_ui-cue-tone, var(--ui-accent));
+        }
+
+        &:where(
+          :active,
+          [aria-expanded='true']:not(.ui-dashboard-divider-toggle),
+          [aria-pressed='true'],
+          [aria-selected='true'],
+          [aria-current]:not(
+            [aria-current='false'],
+            [aria-current=''],
+            [aria-current='date']
+          ),
+          [data-active],
+          [data-checked],
+          [data-filtered='true'],
+          [data-selected],
+          [data-ui-active='true'],
+          :has(> .column-sort-icon[data-sort]:not([data-sort='none'])),
+          details[data-ui-active='true'] > summary
+        ) {
+          --_ui-cue-color: var(--_ui-cue-tone, var(--ui-primary));
+        }
+
+        &:where(:focus-visible, .ui-tree-item:focus-visible > button) {
+          --_ui-cue-strength: var(--ui-laser-focus-glow-strength);
+        }
+
+        &:where([aria-invalid='true'], [data-invalid]) {
+          --_ui-cue-color: var(--ui-error);
+        }
+      }
+
+      --_ui-cue-text-scale: var(
+        --ui-laser-text-glow-strength,
+        var(--ui-laser-glow-strength, 1)
+      );
+      --_ui-cue-icon-scale: var(
+        --ui-laser-icon-glow-strength,
+        var(--ui-laser-glow-strength, 1)
+      );
+      --_ui-cue-text-shadow:
+        0 0 var(--ui-laser-text-glow-core-blur)
+          color-mix(
+            in srgb,
+            var(--_ui-cue-color) calc(100% * var(--_ui-cue-text-scale)),
+            transparent
+          ),
+        0 0 var(--ui-laser-text-glow-blur)
+          color-mix(
+            in srgb,
+            var(--_ui-cue-color)
+              calc(
+                var(--ui-laser-text-glow-opacity) * var(--_ui-cue-strength) *
+                  var(--_ui-cue-text-scale)
+              ),
+            transparent
+          );
+      --_ui-cue-icon-shadow: drop-shadow(
+          0 0 var(--ui-laser-icon-glow-core-blur)
+            color-mix(
+              in srgb,
+              var(--_ui-cue-color) calc(100% * var(--_ui-cue-icon-scale)),
+              transparent
+            )
+        )
+        drop-shadow(
+          0 0 var(--ui-laser-icon-glow-blur)
+            color-mix(
+              in srgb,
+              var(--_ui-cue-color)
+                calc(
+                  var(--ui-laser-icon-glow-opacity) * var(--_ui-cue-strength) *
+                    var(--_ui-cue-icon-scale)
+                ),
+              transparent
+            )
+        );
+      &:where(:not(.popup-trigger)) {
+        border-color: transparent;
+        background-image: none;
+        outline: 0 none;
+        outline-offset: 0;
+        box-shadow: none;
+
+        &:where(
+          [data-ui-button-kind='icon']:not(
+            [data-variant='filled'],
+            [data-variant='inverted']
+          )
+        ) {
+          background-color: transparent;
+        }
+
+        &:where(
+          .ui-sidebar-link,
+          .ui-dashboard-menu > :is(a[href], .ui-button),
+          .ui-dashboard-navigation a[href],
+          .ui-sidebar-group-panel > summary,
+          .ui-sidebar-context-trigger,
+          .ui-sidebar-context-parent,
+          [data-context-option]
+        ) {
+          --ui-choice-label-surface: transparent;
+          --ui-choice-label-text: inherit;
+          background: transparent;
+          text-decoration: none;
+
+          &
+            :where(
+              .ui-action-label,
+              .ui-section-label,
+              .ui-section-count,
+              .ui-sidebar-context-label,
+              [data-slot$='-item-label']
+            ) {
+            color: inherit;
+            text-shadow: inherit;
+          }
+
+          & :where(.ui-section-label) {
+            overflow: clip;
+            overflow-clip-margin: var(--_ui-scroll-glow-clearance);
+          }
+        }
+
+        &:where(
+          :not(
+            :disabled,
+            [aria-disabled='true'],
+            [data-disabled],
+            [data-readonly]
+          )
+        ) {
+          &:where(
+            .ui-sidebar-link,
+            .ui-dashboard-menu > :is(a[href], .ui-button),
+            .ui-dashboard-navigation a[href],
+            .ui-sidebar-group-panel > summary,
+            .ui-sidebar-context-trigger,
+            .ui-sidebar-context-parent,
+            [data-context-option],
+            :not(:has(svg, img, .column-sort-icon, .ui-popup-caret))
+          ) {
+            text-shadow: var(--_ui-active-text-shadow, none);
+          }
+        }
+      }
+
+      &:where(
+        :not(
+          :disabled,
+          [aria-disabled='true'],
+          [data-disabled],
+          [data-readonly]
+        )
+      ) {
+        & :is(svg, img, .column-sort-icon, .ui-popup-caret) {
+          color: var(--_ui-cue-color, inherit);
+          overflow: visible;
+          filter: var(--_ui-active-icon-shadow, none);
+        }
+      }
+    }
+
+    /* Text links keep their own color at rest and take the cue color in a state. */
+    :scope[data-ui-tokens][data-ui-glow-outline]
+      :is(
+        .ui-button[data-variant='ghost'][data-ui-button-kind='text'],
+        .ui-breadcrumbs-link,
+        .ui-hover-card-link,
+        .ui-markdown-view a[href],
+        .ui-markdown-rich a[href]
+      ):where(:not(:disabled, [aria-disabled='true'], [data-disabled])):where(
+        :hover,
+        :focus-visible,
+        [aria-current]:not([aria-current='false'], [aria-current=''])
+      ) {
+      color: var(--_ui-cue-color, inherit);
+    }
+
+    /* Foreground of the actual action, including text-symbol icons. */
+    :scope[data-ui-tokens][data-ui-glow-outline]
+      :is(
+        [data-ui-button-kind='icon'],
+        [data-ui-action='header']:has(> .column-sort-icon),
+        .choice-toggle,
+        .ui-sidebar-link,
+        .ui-dashboard-menu > :is(a[href], .ui-button),
+        .ui-dashboard-navigation a[href],
+        .ui-sidebar-group-panel > summary,
+        .ui-sidebar-context-trigger,
+        .ui-sidebar-context-parent,
+        [data-context-option]
+      ):where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+      color: var(--_ui-cue-color, var(--ui-text));
+    }
+  }
+}
+
+/* Persistent choices share the selected row face in the shaded presets. */
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :scope .ui-button[aria-pressed='true']:where(:not(.ui-chart-legend-button)),
+  :scope .ui-button.ui-step-list-button[aria-current='step'] {
+    &:where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
+      --_ui-table-header-action-surface: var(--ui-choice-selected-row-surface);
+      background: var(--ui-choice-selected-row-surface);
+      color: var(--ui-choice-selected-row-text);
+      border-color: var(--_ui-clean-panel-outline, var(--ui-control-border));
+    }
+  }
+
+  :scope
+    :is(
+      .ui-input-clear,
+      .clear-input,
+      .choice-toggle,
+      .ui-affix-trigger,
+      [data-ui-action='adornment']
+    ):where(:not(:disabled, [aria-disabled='true'], [data-disabled])):is(
+      :hover,
+      :focus-visible,
+      [aria-expanded='true']
+    ) {
+    color: var(--ui-text);
+    --_ui-field-adornment-caret-fill: currentColor;
+  }
+}
+
+/* Clean and Vanilla mark calendar days with fills, not rings. */
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :scope .ui-calendar td > .ui-button:hover {
+    background-color: var(--ui-table-row-interaction-fill);
+  }
+
+  :scope .ui-calendar[data-range] td > .ui-button[data-selected] {
+    background-color: var(--ui-cell-selection-surface);
+  }
+
+  :scope
+    .ui-calendar[data-range]
+    td
+    > .ui-button:is([data-range-start], [data-range-end]),
+  :scope .ui-calendar:not([data-range]) td > .ui-button[data-selected] {
+    background-color: var(--ui-choice-selected-row-surface);
+    color: var(--ui-choice-selected-row-text);
+  }
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  /* Muted text alone marks an unavailable day. */
+  :scope .ui-calendar td > .ui-button:disabled {
+    border-color: transparent;
+  }
+
+  /* Month grids sit on the panel without their own table face. */
+  :scope .ui-calendar .ui-table {
+    background: transparent;
+  }
+
+  /* The range trigger shows a field value: start-aligned, normal case. */
+  :scope .ui-date-range-picker > .ui-affix-trigger {
+    justify-content: start;
+    text-align: start;
+    text-transform: none;
+  }
+}
+
+/* Clean presets show icon-only buttons without a frame. */
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :scope
+    :is(
+      .ui-icon-button,
+      [data-ui-button-kind='icon']
+    ).ui-button[data-variant]:not(
+      .popup-trigger,
+      .ui-affix-trigger,
+      [data-variant='filled'],
+      [data-variant='inverted']
+    ) {
+    --ui-action-bar-border: transparent;
+    border-color: transparent;
+
+    &:where([data-tone='default'][data-variant='ghost']) {
+      --_ui-inline-action-text: var(--ui-text);
+    }
+  }
+}
+
+/* Clean and Vanilla use no state underlines; today and range ends already use fills. */
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :scope .ui-calendar :is([data-range-start], [data-range-end]),
+  :scope .ui-event-calendar-date[aria-current='date'],
+  :scope .ui-event-calendar-time-dates > [aria-current='date'],
+  :scope [data-ui-action='header']:focus-visible {
+    text-decoration: none;
+  }
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  /* Items in the overflow popup keep the week scheduler spacing. */
+  :scope [data-slot='event-calendar-more-content'] .ui-event-calendar-list {
+    display: grid;
+    gap: var(--ui-gap);
+  }
+
+  :scope
+    [data-slot='event-calendar-more-content']
+    .ui-event-calendar-list
+    :is(li, [role='listitem']) {
+    padding-block-end: 0;
+  }
+}
+
+/* Clean presets give radios and switches the checkbox face, and scroll areas no focus outline. */
+@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :scope :is(.ui-radio-control, .ui-switch-control) {
+    --_ui-toggle-checked-surface: var(--ui-checkbox-checked-fill);
+    --_ui-toggle-checked-border: var(--ui-checkbox-checked-fill);
+    --_ui-toggle-checked-text: var(--ui-checkbox-checked-mark);
+    --_ui-toggle-selected-shadow: var(--ui-checkbox-checked-shadow);
+  }
+
+  :scope .ui-form-repeat-field-viewport:focus-visible {
+    outline: none;
+  }
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    summary:is(:hover, :focus-visible),
+    .ui-button[data-ui-action='header']:focus-visible,
+    .ui-control-frame:has(:focus-visible),
+    :is(.ui-input-affix, .choice-control, .ui-input-group, .filter-input):has(
+      :focus-visible
+    ),
+    .popup-trigger:focus-visible,
+    .ui-calendar td > .ui-button:focus-visible,
+    .ui-form-repeat-field-viewport:focus-visible,
+    .md-editor-frame:has(.md-rich:focus-visible),
+    .ui-resize-handle:focus-visible,
+    .column-resize:focus-visible,
+    .ui-slider-thumb:focus-visible,
+    .ui-toggle:has(input:focus-visible)
+      :is(.ui-check-control, .ui-switch-control),
+    .ui-radio-item:has(input:focus-visible) .ui-radio-control {
+      background-image: var(--ui-action-hover-fill);
+    }
+  }
+}
+
+@media (forced-colors: none) {
+  :where([data-ui])
+    .ui-event-calendar-event[data-appearance='filled']:is(
+      :hover,
+      :focus-visible
+    ) {
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--ui-pane-surface) 8%, transparent),
+      color-mix(in srgb, var(--ui-pane-surface) 8%, transparent)
+    );
+  }
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='default'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :is(
+      .ui-button[aria-pressed='true'],
+      .ui-tabs-trigger[aria-selected='true'],
+      .ui-calendar td > .ui-button[data-selected],
+      .ui-event-calendar-date[data-selected],
+      .popup-option[data-selected],
+      .ui-menu-item[data-checked],
+      .ui-sidebar-link[aria-current]:not([aria-current='false']),
+      .ui-dashboard-menu a[aria-current]:not([aria-current='false'])
+    ):is(:hover, :focus-visible, [data-highlighted]) {
+      background-image: var(--ui-selected-hover-fill);
+    }
+  }
+}
+
+/* Vanilla: focus is one gray step darker than hover. */
+@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'])) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :is(button, a, summary, [role='button'], .ui-kanban-item):focus-visible {
+      --ui-action-hover-fill: linear-gradient(
+        var(--ui-action-focus-overlay),
+        var(--ui-action-focus-overlay)
+      );
+      --ui-selected-hover-fill: var(--ui-action-hover-fill);
+    }
+
+    /* A filled face is dark, so its own text color makes the shade. */
+    .ui-button[data-variant='filled'] {
+      --ui-action-hover-fill: linear-gradient(
+        color-mix(in srgb, var(--_button-contrast) 16%, transparent),
+        color-mix(in srgb, var(--_button-contrast) 16%, transparent)
+      );
+
+      &:focus-visible {
+        --ui-action-hover-fill: linear-gradient(
+          color-mix(in srgb, var(--_button-contrast) 24%, transparent),
+          color-mix(in srgb, var(--_button-contrast) 24%, transparent)
+        );
+      }
+    }
+
+    :is(
+        .ui-calendar [data-date],
+        .ui-event-calendar-date,
+        .ui-event-calendar-time-dates > *
+      )[aria-current='date']:not([data-selected]),
+    .ui-event-calendar-day[aria-current='date']
+      .ui-event-calendar-date:not([data-selected]) {
+      background-color: var(--ui-table-row-interaction-fill);
+    }
+
+    .ui-resize-handle:is(:hover, :focus-visible, [data-resizing])::after,
+    .column-resize:is(:hover, :active) .resize-grip {
+      background-color: var(--ui-muted-text);
+    }
+
+    /* Fields, dropdowns, headers and links shade too. The plain field face resets its image,
+       so these selectors carry the same weight as that reset. */
+    :scope[data-ui-tokens][data-ui-preset]
+      :is(
+        .ui-control-frame,
+        .ui-input-affix,
+        .ui-input-group,
+        .choice-control,
+        .filter-input,
+        .md-editor-frame,
+        .ui-file-input
+      ):has(
+        :is(input, select, textarea, button, [contenteditable]):focus-visible
+      ),
+    :scope[data-ui-tokens][data-ui-preset] .popup-trigger:focus-visible,
+    :scope[data-ui-tokens][data-ui-preset]
+      [data-ui-action='header']:is(button):is(:hover, :focus-visible):where(
+        :not(:disabled, [aria-disabled='true'])
+      ),
+    :scope[data-ui-tokens][data-ui-preset]
+      :is(
+        [data-ui-icon-quiet],
+        .ui-button.ui-disclosure-trigger,
+        .ui-image-crop-handle,
+        .ui-breadcrumbs-link,
+        .ui-hover-card-link
+      ):is(:hover, :focus-visible):where(
+        :not(:disabled, [aria-disabled='true'])
+      ),
+    a[href]:focus-visible:where(:not([class])),
+    :is(
+        input:not([type='checkbox'], [type='radio'], [type='range']),
+        select,
+        textarea
+      ):focus-visible:where(:not([class])) {
+      background-image: var(--ui-action-hover-fill);
+      background-size: auto;
+      background-position: 0 0;
+    }
+
+    /* The open tab always counts as highlighted, so it adds a shade only on hover or focus. */
+    .ui-tabs-trigger[aria-selected='true']:not(:hover, :focus-visible) {
+      --ui-selected-hover-fill: none;
+    }
+
+    /* The selected gray is already on these faces. */
+    .ui-gantt-bar[aria-pressed='true'],
+    :is(
+      .ui-calendar td > .ui-button,
+      .ui-event-calendar-date,
+      .ui-event-calendar-week-strip > .ui-button
+    )[data-selected] {
+      --ui-inline-action-pressed-fill: none;
+    }
+  }
+}
+
+@scope ([data-ui-tokens][data-ui-preset='vanilla']) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    /* Content covers the face of a scroll region, so keyboard focus there keeps a thin gray outline. */
+    :is(
+      .table-workspace,
+      .table-scroll,
+      .ui-tabs-content,
+      .ui-log-viewport,
+      .ui-tree,
+      table[data-table-selection]
+    ):focus-visible {
+      --ui-focus-ring: var(--ui-muted-text);
+      --ui-focus-width: var(--ui-border-width);
+      --ui-focus-offset: calc(-1 * var(--ui-border-width));
+    }
+
+    /* A shade cannot show on these small or pictured faces, so they keep a thin gray outline. */
+    .ui-toggle:has(input:focus-visible)
+      :is(.ui-check-control, .ui-switch-control),
+    .ui-radio-item:has(input:focus-visible) .ui-radio-control,
+    .ui-slider-thumb:focus-visible,
+    :is(.ui-color-area, .ui-image-crop-area):focus-visible {
+      --ui-focus-ring: var(--ui-muted-text);
+      --ui-focus-width: var(--ui-border-width);
+    }
+  }
+}
+
+@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+  @media (forced-colors: none) {
+    :is(
+      .ui-control-frame,
+      .ui-input-affix,
+      .ui-input-group,
+      .choice-control,
+      .filter-input,
+      .md-editor-frame,
+      .ui-file-input
+    ):has(:focus-visible),
+    .popup-trigger:focus-visible,
+    :is(.ui-input, .ui-native-select, .ui-textarea):not(
+        .ui-control-frame *,
+        .ui-input-affix *,
+        .ui-input-group *,
+        .choice-control *,
+        .filter-input *
+      ):focus-visible {
+      --ui-action-hover-fill: linear-gradient(
+        var(--ui-action-focus-overlay),
+        var(--ui-action-focus-overlay)
+      );
+      --_ui-outline-border: var(--ui-field-focus-border);
+      border-color: var(--ui-field-focus-border);
+    }
+
+    :is(
+      .popup-option,
+      .ui-menu-item,
+      .ui-tree-item,
+      .ui-sidebar-link,
+      .ui-dashboard-menu a[href],
+      .ui-dashboard-navigation a[href]
+    ):is(:focus-visible, [data-highlighted]) {
+      --_ui-choice-row-surface: var(--ui-choice-selected-row-surface);
+      background-image: linear-gradient(
+        var(--ui-action-focus-overlay),
+        var(--ui-action-focus-overlay)
+      );
+    }
+
+    :is(
+      .ui-toggle:has(input:focus-visible)
+        :is(.ui-check-control, .ui-switch-control),
+      .ui-radio-item:has(input:focus-visible) .ui-radio-control,
+      .ui-slider-thumb:focus-visible
+    ),
+    a[href]:not(
+        .ui-button,
+        .ui-sidebar-link,
+        .ui-dashboard-menu a,
+        .ui-dashboard-navigation a
+      ):is(:hover, :focus-visible),
+    :is(
+      .table-workspace,
+      .table-scroll,
+      .ui-tabs-content,
+      .ui-log-viewport,
+      .ui-tree,
+      table[data-table-selection]
+    ):focus-visible {
+      background-image: var(--ui-action-hover-fill);
+      text-decoration: none;
+    }
+
+    :is(a[href], summary):focus-visible {
+      text-decoration: none;
+    }
+
+    :is(.ui-input, .ui-textarea)::placeholder {
+      color: var(--ui-disabled-text);
+    }
+  }
 }

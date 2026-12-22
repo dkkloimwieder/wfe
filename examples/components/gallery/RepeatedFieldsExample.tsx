@@ -1,5 +1,12 @@
-import { createSignal } from 'solid-js'
-import { Input } from '@wfe/components'
+import { createSignal, Show } from 'solid-js'
+import {
+  Button,
+  FormActions,
+  FormGrid,
+  FormSection,
+  Input,
+  SummaryList,
+} from '@wfe/components'
 import { createForm } from '@wfe/form'
 import {
   FormView,
@@ -10,6 +17,9 @@ import {
   createReferenceSearch,
   findReferenceRecord,
 } from './ReferenceSelectExample'
+
+import { FormTable } from '../../shared/controls/FormTable'
+import type { NativeColumnDef } from '@wfe/components/table/core'
 
 type InvoiceLine = {
   id: string
@@ -45,7 +55,21 @@ const initial: Invoice = {
 const description = {
   id: 'gallery-invoice',
   title: 'Invoice form',
-  layout: { columns: 2 },
+  layout: {
+    groups: [
+      {
+        id: 'header',
+        title: 'Invoice details',
+        columns: 2,
+        fields: ['total', 'customerId'],
+      },
+      {
+        id: 'entries',
+        title: 'Invoice entries',
+        fields: ['lines', 'adjustments'],
+      },
+    ],
+  },
   fields: [
     {
       field: 'total',
@@ -100,9 +124,32 @@ function LineNote(props: CustomFieldProps<InvoiceLine, 'note'>) {
   )
 }
 
-export function RepeatedFieldsExample() {
+const previewColumns: readonly NativeColumnDef<InvoiceLine>[] = [
+  { id: 'item', header: 'Item', accessorKey: 'item' },
+  { id: 'amount', header: 'Amount', accessorKey: 'amount' },
+  {
+    id: 'billing',
+    header: 'Billing',
+    accessorFn: (row) =>
+      billingChoices.find((choice) => choice.value === row.billing)?.label ??
+      row.billing,
+  },
+  { id: 'note', header: 'Note', accessorKey: 'note' },
+]
+const billingChoices = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+  { value: 'once', label: 'One time' },
+]
+const reviewDescription = {
+  ...description,
+  submit: { id: 'preview', label: 'Preview' },
+} as const
+
+export function RepeatedFieldsExample(props: { review?: boolean } = {}) {
   const [values, setValues] = createSignal(initial)
   const [message, setMessage] = createSignal('')
+  const [preview, setPreview] = createSignal<Invoice>()
   const customers = createReferenceSearch()
   let lastAdjustment = 1
   const form = createForm({
@@ -111,6 +158,11 @@ export function RepeatedFieldsExample() {
     onValuesChange: setValues,
     validate: () => ({}),
     onSubmit: (value) => {
+      if (props.review) {
+        setPreview(value)
+        setMessage('')
+        return { ok: true }
+      }
       const customer = value.customerId
         ? ` Customer record ${value.customerId}.`
         : ''
@@ -119,43 +171,113 @@ export function RepeatedFieldsExample() {
     },
   })
   return (
-    <div class="example-stack">
-      <FormView
-        description={description}
-        bindings={{
-          form,
-          references: {
-            customerId: () => ({
-              ...customers,
-              selected: findReferenceRecord(values().customerId),
-            }),
-          },
-          repeated: {
-            lines: {
-              rowKey: (row) => row.id,
-              removeEnabled: (row) => row.id !== 'plan',
-              readOnly: (field, row) => field === 'amount' && row.id === 'plan',
-              disabled: (field, row) => field === 'note' && row.id === 'plan',
-              choices: {
-                billing: (row) =>
-                  row.id === 'plan'
-                    ? [
-                        { value: 'monthly', label: 'Monthly' },
-                        { value: 'yearly', label: 'Yearly' },
-                      ]
-                    : [{ value: 'once', label: 'One time' }],
+    <div class="example-stack" data-form-panels="">
+      <Show
+        when={preview()}
+        keyed
+        fallback={
+          <FormView
+            spacing="sections"
+            description={props.review ? reviewDescription : description}
+            bindings={{
+              form,
+              references: {
+                customerId: () => ({
+                  ...customers,
+                  selected: findReferenceRecord(values().customerId),
+                }),
               },
-              fields: { note: LineNote },
-            },
-            adjustments: {
-              rowKey: (row) => row.id,
-              createRow: () => ({ id: String(++lastAdjustment), reason: '' }),
-              maxRows: 2,
-            },
-          },
-        }}
-      />
-      <p role="status">{message()}</p>
+              repeated: {
+                lines: {
+                  rowKey: (row) => row.id,
+                  removeEnabled: (row) => row.id !== 'plan',
+                  readOnly: (field, row) =>
+                    field === 'amount' && row.id === 'plan',
+                  disabled: (field, row) =>
+                    field === 'note' && row.id === 'plan',
+                  choices: {
+                    billing: (row) =>
+                      billingChoices.filter((choice) =>
+                        row.id === 'plan'
+                          ? choice.value !== 'once'
+                          : choice.value === 'once',
+                      ),
+                  },
+                  fields: { note: LineNote },
+                },
+                adjustments: {
+                  rowKey: (row) => row.id,
+                  createRow: () => ({
+                    id: String(++lastAdjustment),
+                    reason: '',
+                  }),
+                  maxRows: 2,
+                },
+              },
+            }}
+          />
+        }
+      >
+        {(draft) => (
+          <FormGrid
+            spacing="sections"
+            data-form-panels=""
+            aria-label="Invoice preview"
+            role="region"
+            header={
+              <FormActions>
+                <Button onClick={() => setPreview(undefined)}>Edit</Button>
+                <Button
+                  tone="primary"
+                  onClick={() => {
+                    setMessage(`Posted invoice total ${draft.total}.`)
+                    setPreview(undefined)
+                  }}
+                >
+                  Post
+                </Button>
+              </FormActions>
+            }
+          >
+            <FormSection label="Invoice details" framed>
+              <SummaryList
+                items={[
+                  { label: 'Invoice total', value: draft.total },
+                  ...(draft.customerId
+                    ? [
+                        {
+                          label: 'Customer',
+                          value:
+                            findReferenceRecord(draft.customerId)?.label ??
+                            draft.customerId,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </FormSection>
+            <FormTable
+              label="Invoice lines"
+              rows={draft.lines}
+              rowId={(row) => row.id}
+              columns={previewColumns}
+            />
+            <Show when={draft.adjustments.length}>
+              <FormTable
+                label="Adjustments"
+                rows={draft.adjustments}
+                rowId={(row) => row.id}
+                columns={[
+                  { id: 'reason', header: 'Reason', accessorKey: 'reason' },
+                ]}
+              />
+            </Show>
+          </FormGrid>
+        )}
+      </Show>
+      <p role="status" aria-label="Invoice result">
+        {message()}
+      </p>
     </div>
   )
 }

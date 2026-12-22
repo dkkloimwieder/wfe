@@ -7,7 +7,11 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: var(--ui-gap, 8px);
+  padding: max(
+    var(--ui-kanban-board-padding, var(--ui-gap, 8px)),
+    var(--_ui-scroll-decoration-clearance, 0px),
+    var(--_ui-scroll-glow-clearance, 0px)
+  );
   box-sizing: border-box;
   overscroll-behavior: contain;
   background: var(--ui-kanban-board-surface, var(--ui-canvas-surface));
@@ -17,12 +21,15 @@
 :where([data-ui]) .ui-kanban-column {
   display: flex;
   flex-direction: column;
-  flex: 1 0 min(19rem, 85vw);
-  min-width: min(19rem, 85vw);
+  flex: 1 0 min(var(--ui-kanban-column-width, 19rem), 85vw);
+  min-width: min(var(--ui-kanban-column-width, 19rem), 85vw);
   min-height: 0;
   border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
-    solid var(--ui-border);
-  background: var(--ui-pane-surface, var(--ui-surface));
+    solid var(--ui-kanban-column-border, var(--ui-border));
+  background: var(
+    --ui-kanban-column-surface,
+    var(--ui-pane-surface, var(--ui-surface))
+  );
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
 }
 :where([data-ui]) .ui-kanban-column-header,
@@ -36,12 +43,21 @@
 }
 :where([data-ui]) .ui-kanban-column-header {
   flex: none;
+  min-block-size: var(--ui-event-calendar-time-header-height);
+  block-size: var(--ui-event-calendar-time-header-height);
+  background: var(--ui-kanban-column-surface, var(--ui-pane-surface));
+  border-block-end-color: var(--ui-kanban-column-border, var(--ui-border));
+  font-family: var(--ui-kanban-header-font, inherit);
+  font-size: var(--ui-kanban-header-font-size, inherit);
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;
 }
 :where([data-ui]) .ui-kanban-column-header h2 {
   font-size: inherit;
-  font-weight: var(--ui-kanban-heading-weight, var(--ui-heading-weight, 500));
+  font-weight: var(
+    --ui-kanban-header-weight,
+    var(--ui-kanban-heading-weight, var(--ui-heading-weight, 500))
+  );
   text-transform: var(--ui-system-text-transform, uppercase);
   margin: 0;
 }
@@ -55,7 +71,11 @@
   flex: 1;
   min-height: 5rem;
   overflow-y: auto;
-  padding: var(--ui-gap, 8px);
+  padding: max(
+    var(--ui-gap, 8px),
+    var(--_ui-scroll-decoration-clearance, 0px),
+    var(--_ui-scroll-glow-clearance, 0px)
+  );
   overscroll-behavior: contain;
 }
 :where([data-ui]) .ui-kanban-items > .ui-dnd-indicator {
@@ -69,8 +89,12 @@
   display: flex;
   flex-direction: column;
   flex: none;
-  gap: var(--ui-gap, 8px);
-  padding: var(--ui-cell-padding-x, 8px);
+  gap: var(--ui-kanban-card-gap, var(--ui-gap, 8px));
+  padding: var(--ui-kanban-card-padding, var(--ui-cell-padding-x, 8px));
+  border-color: var(--ui-kanban-card-border, var(--ui-border));
+  background: var(--ui-kanban-card-surface, var(--ui-surface));
+  font-size: var(--ui-kanban-card-font-size, inherit);
+  line-height: var(--ui-kanban-card-line-height, inherit);
 }
 @media (forced-colors: none) {
   :where([data-ui]) .ui-kanban-item.ui-card {
@@ -92,10 +116,10 @@
   padding-inline: 0;
 }
 :where([data-ui]) .ui-kanban-item-title {
-  text-transform: var(--ui-system-text-transform, uppercase);
+  text-transform: none;
   margin: 0;
   font-size: inherit;
-  font-weight: var(--ui-kanban-heading-weight, var(--ui-heading-weight, 500));
+  font-weight: var(--ui-schedule-title-weight);
 }
 :where([data-ui]) :is(.ui-kanban-item-title, .ui-kanban-item-description) {
   display: -webkit-box;
@@ -107,7 +131,8 @@
 }
 :where([data-ui]) :is(.ui-kanban-item-description, .ui-kanban-item-id) {
   color: var(--ui-muted-text);
-  font-size: var(--ui-small-font-size, 12px);
+  font-family: var(--ui-kanban-description-font, inherit);
+  font-size: var(--ui-kanban-description-size, var(--ui-small-font-size, 12px));
 }
 :where([data-ui]) .ui-kanban-item-id {
   font-variant-numeric: tabular-nums;
@@ -116,7 +141,9 @@
   flex: none;
   margin-inline-start: auto;
 }
-:where([data-ui]) .ui-kanban-item-actions .ui-icon-button {
+:where([data-ui])
+  .ui-kanban-item-actions
+  :is(.ui-icon-button, .ui-button[data-ui-button-kind='icon']) {
   --ui-control-height: var(--ui-table-control-height, 26px);
 }
 :where([data-ui]) .ui-kanban-item-meta {
@@ -135,18 +162,56 @@
 :where([data-ui]) .ui-kanban-item:where([data-dragging]) {
   cursor: grabbing;
 }
-:where([data-ui])
-  .ui-kanban-item:is(
-    [data-drag-surface='card'],
-    [data-openable]
-  ):focus-visible {
-  outline: var(--ui-focus-width, 1px) solid
-    var(--ui-focus-ring, var(--ui-primary));
-  outline-offset: 2px;
+:where([data-ui]) .ui-kanban-item[data-complete] {
+  border-color: var(--ui-kanban-complete-border, var(--ui-border));
+  color: var(--ui-muted-text);
 }
-:where([data-ui])
-  .ui-kanban-column[data-frameless]
-  > .ui-kanban-items
-  > .ui-kanban-item:focus-visible {
-  outline-offset: calc(-1 * var(--ui-focus-width, 1px));
+:where([data-ui]) .ui-kanban-item[data-complete] .ui-kanban-item-title {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:where([data-ui]) .ui-kanban-item .ui-progress {
+  height: var(--ui-kanban-progress-height, 6px);
+  accent-color: var(--ui-kanban-progress-color, var(--ui-primary));
+}
+:where([data-ui]) .ui-kanban-status {
+  display: block;
+  inline-size: var(--ui-status-indicator-size);
+  block-size: var(--ui-status-indicator-size);
+  background: color-mix(in oklab, var(--ui-text) 20%, var(--ui-pane-surface));
+}
+:where([data-ui]) .ui-kanban-status[data-active] {
+  background: var(--ui-text);
+}
+
+:where([data-ui]) .ui-kanban-item:has(.ui-progress) {
+  min-block-size: var(--ui-kanban-progress-card-height, auto);
+  justify-content: space-between;
+}
+@media (forced-colors: none) {
+  :where([data-ui]) .ui-kanban-item.ui-card[data-ui-section-active] {
+    border-width: var(
+      --ui-kanban-card-active-border-width,
+      var(--ui-kanban-card-border-width, var(--ui-border-width))
+    );
+    padding: var(
+      --ui-kanban-card-active-padding,
+      var(--ui-kanban-card-padding, var(--ui-cell-padding-x, 8px))
+    );
+  }
+  :where([data-ui]) .ui-kanban-item .ui-progress {
+    appearance: var(--ui-kanban-progress-appearance, auto);
+    border: 0;
+    background: var(--ui-kanban-progress-track, revert);
+  }
+  :where([data-ui]) .ui-kanban-item .ui-progress::-webkit-progress-bar {
+    background: var(--ui-kanban-progress-track, revert);
+  }
+  :where([data-ui]) .ui-kanban-item .ui-progress::-webkit-progress-value {
+    background: var(--ui-kanban-progress-color, revert);
+  }
+  :where([data-ui]) .ui-kanban-item .ui-progress::-moz-progress-bar {
+    background: var(--ui-kanban-progress-color, revert);
+  }
 }

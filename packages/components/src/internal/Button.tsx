@@ -19,9 +19,20 @@ export function Button(props: ButtonProps) {
   )
 }
 
-export type IconButtonProps = ButtonProps & { 'aria-label': string }
+export type IconButtonProps = Omit<ButtonProps, 'kind'> & {
+  'aria-label': string
+  /** Use a text-colored icon with no pointer ring or fill. */
+  quiet?: boolean
+}
 export function IconButton(props: IconButtonProps) {
+  const attributes = omit(props, 'quiet')
   return (
-    <Button {...props} class={styledClasses('ui-icon-button', props.class)} />
+    <Button
+      {...attributes}
+      kind="icon"
+      class={styledClasses('ui-icon-button', props.class)}
+      variant={props.quiet ? 'ghost' : props.variant}
+      data-ui-icon-quiet={props.quiet ? '' : undefined}
+    />
   )
 }

@@ -15,6 +15,20 @@ export const examples = [
   required('status-tiles'),
   required('grid'),
   required('inventory', ['development']),
+  {
+    id: 'mrp',
+    status: 'diagnostic',
+    reason: 'Read-only material planning example without a browser runner.',
+    types: 'examples/mrp/tsconfig.json',
+    modes: [],
+  },
+  {
+    id: 'scheduling',
+    status: 'diagnostic',
+    reason: 'Read-only production scheduling example without a browser runner.',
+    types: 'examples/scheduling/tsconfig.json',
+    modes: [],
+  },
   required('shell'),
   required('issue-tracker', ['development']),
   required('charts'),
@@ -167,8 +181,8 @@ export const hydrationReviews = [
 export const documents = [
   ...[
     ['docs/adoption.md', 3],
-    ['docs/charts.md', 2],
-    ['docs/components.md', 84],
+    ['docs/charts.md', 4],
+    ['docs/components.md', 88],
     ['packages/components/skills/wfe/references/intents.md', 17],
     ['packages/components/skills/wfe/references/recipes.md', 2],
     ['docs/contracts.md', 3],
@@ -203,11 +217,11 @@ export const documents = [
   },
   {
     path: 'docs/tables.md',
-    fences: 5,
+    fences: 6,
     status: 'covered',
-    excludedFences: [3],
+    excludedFences: [3, 4],
     reason:
-      'The selection fragment needs an existing table. Selection unit cases cover the full composition.',
+      'The selection and range-edit fragments need an existing table and application callbacks. The table and spreadsheet galleries supply them.',
   },
   {
     path: 'packages/components/src/components/README.md',

@@ -51,7 +51,7 @@ export function MarkdownView(props: MarkdownViewProps): JSX.Element {
     ),
   )
   const anchors = createMemo(() => {
-    const byBlock = new Map<Block, Map<number, string>>()
+    const byBlock = new Map<Block, Map<number, { id: string; slug: string }>>()
     const bySlug = new Map<string, string>()
     if (!props.anchors) return { byBlock, bySlug }
     const suffixes = new Map<string, number>()
@@ -71,7 +71,7 @@ export function MarkdownView(props: MarkdownViewProps): JSX.Element {
           offsets = new Map()
           byBlock.set(block, offsets)
         }
-        offsets.set(node.position?.start.offset ?? 0, id)
+        offsets.set(node.position?.start.offset ?? 0, { id, slug: unique })
       }
     }
     return { byBlock, bySlug }
@@ -211,16 +211,24 @@ export function MarkdownView(props: MarkdownViewProps): JSX.Element {
     header: boolean,
     block: Block,
   ): JSX.Element[] {
-    return Array.from({ length: tableWidth(table) }, (_, index) => (
-      <Dynamic
-        component={header ? 'th' : 'td'}
-        data-ui-text="prose"
-        scope={header ? 'col' : undefined}
-        data-column-alignment={table.align?.[index] ?? undefined}
-      >
-        {inline(row?.children[index]?.children ?? [], block)}
-      </Dynamic>
-    ))
+    const width = tableWidth(table)
+    return Array.from({ length: width }, (_, index) => {
+      const content = inline(row?.children[index]?.children ?? [], block)
+      return (
+        <Dynamic
+          component={header ? 'th' : 'td'}
+          data-ui-text="prose"
+          scope={header ? 'col' : undefined}
+          data-column-alignment={table.align?.[index] ?? undefined}
+        >
+          {index === 0 && width === 2 ? (
+            <span class="ui-markdown-table-label">{content}</span>
+          ) : (
+            content
+          )}
+        </Dynamic>
+      )
+    })
   }
 
   function heading(depth: number): (typeof headings)[number] {
@@ -247,18 +255,22 @@ export function MarkdownView(props: MarkdownViewProps): JSX.Element {
         return node.value
       case 'paragraph':
         return <p>{inline(node.children, block)}</p>
-      case 'heading':
+      case 'heading': {
+        const anchor = () =>
+          anchors()
+            .byBlock.get(block)
+            ?.get(node.position?.start.offset ?? 0)
         return (
           <Dynamic
             component={heading(node.depth)}
             data-ui-text="prose"
-            id={anchors()
-              .byBlock.get(block)
-              ?.get(node.position?.start.offset ?? 0)}
+            id={anchor()?.id}
+            data-markdown-anchor={anchor()?.slug}
           >
             {inline(node.children, block)}
           </Dynamic>
         )
+      }
       case 'blockquote':
         return (
           <blockquote>

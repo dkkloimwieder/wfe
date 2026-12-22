@@ -36,6 +36,7 @@ export function TrackerSheet(props: {
             {props.description}
           </Sheet.Description>
           <Sheet.CloseButton
+            kind="icon"
             class="ui-icon-button record-sheet-close"
             variant="ghost"
             aria-label="Close"

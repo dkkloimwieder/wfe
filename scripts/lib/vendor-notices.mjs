@@ -17,7 +17,7 @@ export const vendorNotices = {
     'vendor/match-sorter/LICENSE-remove-accents',
   ],
   icons: ['vendor/icons/LICENSE'],
-  dnd: ['vendor/dnd-kit/LICENSE'],
+  diagram: ['diagram/LICENSE'],
   markdown: ['vendor/markdown/LICENSE'],
 }
 export const vendorNoticePaths = Object.values(vendorNotices).flat()

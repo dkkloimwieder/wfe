@@ -1,26 +1,40 @@
-import { createMemo, createSignal, For, onSettled, Show } from 'solid-js'
+import { createMemo, createSignal, onSettled, Show } from 'solid-js'
+import type { Accessor } from 'solid-js'
+import { DashboardPanel } from '@wfe/components/dashboard'
 import {
   Button,
   Field,
   FieldError,
   HelpText,
   Input,
+  IconButton,
   Label,
   Textarea,
 } from '@wfe/components/fields'
 import { DecimalInput } from '@wfe/components/decimal-input'
-import { FormActions, FormGrid } from '@wfe/components/form-layout'
+import {
+  FormActions,
+  FormFieldColumns,
+  FormGrid,
+  FormSection,
+} from '@wfe/components/form-layout'
+import { Icon } from '@wfe/components/icon'
 import { InlineAlert } from '@wfe/components/display'
 import { SelectField } from '@wfe/components/select'
-import { SummaryList } from '@wfe/components/summary-list'
-import { useToaster } from '@wfe/components/toast'
+import type { NativeColumnDef } from '@wfe/components/table/core'
+import { FormTable } from '../shared/controls/FormTable'
+import { RecordFields } from './RecordFields'
+import { postingCommand } from './postingFields'
+import { fieldValues, recordFields } from './tableFields'
 import {
   choices,
   commandRefusal,
   commands,
   commandTitle,
+  defaultDestination,
+  inventoryLine,
   itemLabel,
-  locations,
+  postingLocations,
   quantityLabel,
   reasons,
   statuses,
@@ -30,7 +44,11 @@ import type { Inventory, InventoryRow, PostingDraft } from './store'
 type OperatorCommand = (typeof commands)[number]
 const reasonChoices = choices(reasons.map(({ name }) => name))
 const statusChoices = choices(statuses)
-const optionAttributes = { 'data-inventory-operator-options': '' }
+const additionalInventoryColumns: readonly NativeColumnDef<InventoryRow>[] = [
+  { id: 'id', header: 'Inventory number', accessorKey: 'id' },
+  { id: 'quantity', header: 'Quantity', accessorFn: quantityLabel },
+  { id: 'remove', header: 'Actions' },
+]
 
 function ScanField(props: {
   label: string
@@ -74,51 +92,63 @@ function ScanField(props: {
         }
       }}
     >
-      <Field invalid={Boolean(error())}>
-        <Label>{props.label}</Label>
-        <Input
-          type="text"
-          inputmode="text"
-          enterkeyhint="go"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck={false}
-          ref={(node) => {
-            input = node
-            props.inputRef?.(node)
-          }}
-          value={value()}
-          disabled={props.disabled}
-          onValueChange={(next) => {
-            setValue(next)
-            setError(undefined)
-          }}
-        />
-        <Show when={props.help}>
-          <HelpText>{props.help}</HelpText>
-        </Show>
-        <FieldError role="alert">{error()}</FieldError>
-      </Field>
+      <FormSection label={props.label} hideLabel framed>
+        <FormFieldColumns columns={[props.label]}>
+          {() => (
+            <Field invalid={Boolean(error())}>
+              <Label>{props.label}</Label>
+              <Input
+                type="text"
+                inputmode="text"
+                enterkeyhint="go"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck={false}
+                ref={(node) => {
+                  input = node
+                  props.inputRef?.(node)
+                }}
+                value={value()}
+                disabled={props.disabled}
+                onValueChange={(next) => {
+                  setValue(next)
+                  setError(undefined)
+                }}
+              />
+              <Show when={props.help}>
+                <HelpText>{props.help}</HelpText>
+              </Show>
+              <FieldError role="alert">{error()}</FieldError>
+            </Field>
+          )}
+        </FormFieldColumns>
+      </FormSection>
     </FormGrid>
   )
 }
 
 function InventorySummary(props: { row: InventoryRow }) {
+  const { id, item, revision, location, quantity, status, type } = recordFields
   return (
-    <SummaryList
-      aria-label="Inventory summary"
-      items={[
-        { label: 'Inventory number', value: props.row.id },
-        { label: 'Item', value: itemLabel(props.row.item) },
-        { label: 'Revision', value: props.row.revision },
+    <RecordFields
+      title="Inventory summary"
+      fields={fieldValues(
         {
-          label: 'Location',
-          value: `${props.row.location} · ${props.row.facility}`,
+          ...props.row,
+          item: itemLabel(props.row.item),
+          location: `${props.row.location} · ${props.row.facility}`,
+          quantity: quantityLabel(props.row),
         },
-        { label: 'Quantity', value: quantityLabel(props.row) },
-        { label: 'Status', value: props.row.status },
-        { label: 'Type', value: props.row.type },
-      ]}
+        [
+          id,
+          { ...item, label: 'Item' },
+          revision,
+          location,
+          quantity,
+          status,
+          type,
+        ],
+      )}
     />
   )
 }
@@ -128,26 +158,22 @@ function OperatorActions(props: {
   command: OperatorCommand
   store: Inventory
   reset: () => void
+  onPosted: (id: string) => void
 }) {
-  const toaster = useToaster()
   const [pending, setPending] = createSignal(false)
   const [destination, setDestination] = createSignal(() =>
-    props.command === 'Split' ? props.row.locationId : '',
+    defaultDestination(props.command, props.row),
   )
   const [reason, setReason] = createSignal('')
   const [memo, setMemo] = createSignal('')
   const [quantity, setQuantity] = createSignal<string>()
   const [additionalRows, setAdditionalRows] = createSignal<InventoryRow[]>([])
   const [error, setError] = createSignal<string>()
-  const needsQuantity = () =>
-    props.command === 'Adjust' || props.command === 'Split'
-  const needsLocation = () =>
-    props.command === 'Move' || props.command === 'Split'
-  const needsReason = () =>
-    props.command === 'Adjust' || props.command === 'Status'
-  const destinationChoices = createMemo(() =>
-    locations.filter(({ facilityId }) => facilityId === props.row.facilityId),
-  )
+  const config = () => postingCommand(props.command)
+  const needsQuantity = () => Boolean(config().quantity)
+  const needsLocation = () => config().destination === 'location'
+  const needsReason = () => config().operatorReasonRequired
+  const destinationChoices = createMemo(() => postingLocations(props.row))
   let addInput: HTMLInputElement | undefined
   let nextControl: HTMLElement | undefined
   let request: AbortController | undefined
@@ -178,30 +204,14 @@ function OperatorActions(props: {
 
   async function post() {
     if (pending()) return
-    if (needsReason() && !reason()) {
-      setError('Select a reason.')
-      return
-    }
     const row = props.row
     const draft: PostingDraft = {
       reason: reason(),
       businessTime: '',
       memo: memo(),
-      destination: props.command === 'Merge' ? row.id : destination(),
-      lines: needsQuantity()
-        ? [
-            {
-              id: row.id,
-              item: row.item,
-              revision: row.revision,
-              location: row.locationId,
-              type: row.type,
-              status: row.status,
-              now: quantityLabel(row),
-              quantity: quantity() ?? '',
-            },
-          ]
-        : [],
+      destination:
+        config().destination === 'inventory' ? row.id : destination(),
+      lines: needsQuantity() ? [inventoryLine(row, quantity())] : [],
     }
     const controller = new AbortController()
     request = controller
@@ -214,6 +224,7 @@ function OperatorActions(props: {
         [row, ...additionalRows()],
         draft,
         controller.signal,
+        'operator',
       )
     } finally {
       request = undefined
@@ -223,63 +234,13 @@ function OperatorActions(props: {
     if (typeof result === 'string') {
       setError(result)
     } else if (result) {
-      toaster.show({ title: result.id + ' posted', tone: 'success' })
-      props.reset()
+      props.onPosted(result.id)
     }
   }
 
-  return (
-    <>
-      <Show when={props.command === 'Merge'}>
-        <ScanField
-          label="Add inventory"
-          help={`Additional inventory will merge into ${props.row.id}.`}
-          disabled={pending()}
-          inputRef={(node) => {
-            addInput = node
-          }}
-          store={props.store}
-          scan={addRow}
-        />
-        <Show when={additionalRows().length > 0}>
-          <ul aria-label="Additional inventory" class="example-stack">
-            <For each={additionalRows()}>
-              {(row) => (
-                <li>
-                  <div class="example-actions">
-                    <span>
-                      {row.id} · {quantityLabel(row)}
-                    </span>
-                    <Button
-                      type="button"
-                      aria-label={`Remove ${row.id}`}
-                      disabled={pending()}
-                      onClick={() => {
-                        setAdditionalRows((rows) =>
-                          rows.filter((entry) => entry !== row),
-                        )
-                        setError(undefined)
-                        addInput?.focus()
-                      }}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </Show>
-      <FormGrid
-        as="form"
-        aria-label={`Post ${commandTitle(props.command).toLowerCase()}`}
-        columns={1}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void post()
-        }}
-      >
+  function CommandFields() {
+    return (
+      <>
         <Show when={needsQuantity()}>
           <Field required>
             <Label>
@@ -302,7 +263,7 @@ function OperatorActions(props: {
           </Field>
         </Show>
         <Show when={needsLocation() || props.command === 'Status'}>
-          <Field>
+          <Field required>
             <Label>{needsLocation() ? 'Target location' : 'New status'}</Label>
             <SelectField
               ref={props.command === 'Split' ? undefined : rememberControl}
@@ -311,7 +272,6 @@ function OperatorActions(props: {
                 needsLocation() ? 'Select a location' : 'Select a status'
               }
               choices={needsLocation() ? destinationChoices() : statusChoices}
-              contentProps={optionAttributes}
               value={destination()}
               required
               disabled={pending()}
@@ -323,13 +283,12 @@ function OperatorActions(props: {
           </Field>
         </Show>
         <Show when={needsReason()}>
-          <Field>
+          <Field required>
             <Label>Reason</Label>
             <SelectField
               label="Reason"
               placeholder="Select a reason"
               choices={reasonChoices}
-              contentProps={optionAttributes}
               value={reason()}
               required
               disabled={pending()}
@@ -340,31 +299,103 @@ function OperatorActions(props: {
             />
           </Field>
         </Show>
-        <Field>
-          <Label>Memo (optional)</Label>
-          <Textarea
-            rows={4}
-            value={memo()}
-            disabled={pending()}
-            onValueChange={setMemo}
+      </>
+    )
+  }
+
+  function MemoField() {
+    return (
+      <Field>
+        <Label>Memo (optional)</Label>
+        <Textarea
+          rows={4}
+          value={memo()}
+          disabled={pending()}
+          onValueChange={setMemo}
+        />
+      </Field>
+    )
+  }
+
+  return (
+    <>
+      <Show when={props.command === 'Merge'}>
+        <ScanField
+          label="Add inventory"
+          help={`Additional inventory will merge into ${props.row.id}.`}
+          disabled={pending()}
+          inputRef={(node) => {
+            addInput = node
+          }}
+          store={props.store}
+          scan={addRow}
+        />
+        <Show when={additionalRows().length > 0}>
+          <FormTable
+            label="Additional inventory"
+            rows={additionalRows()}
+            columns={additionalInventoryColumns}
+            rowId={(row) => row.id}
+            renderCell={(cell) => {
+              const row = cell.row.original
+              return cell.column.id === 'remove' && row ? (
+                <IconButton
+                  quiet
+                  aria-label={`Remove ${row.id}`}
+                  disabled={pending()}
+                  onClick={() => {
+                    setAdditionalRows((rows) =>
+                      rows.filter((entry) => entry !== row),
+                    )
+                    setError(undefined)
+                    addInput?.focus()
+                  }}
+                >
+                  <Icon name="cross" />
+                </IconButton>
+              ) : (
+                String(cell.getValue() ?? '')
+              )
+            }}
           />
-        </Field>
+        </Show>
+      </Show>
+      <FormGrid
+        as="form"
+        aria-label={`Post ${commandTitle(props.command).toLowerCase()}`}
+        data-form-panels=""
+        spacing="sections"
+        columns={1}
+        onSubmit={(event) => {
+          event.preventDefault()
+          void post()
+        }}
+      >
+        <FormSection label="Posting details" framed>
+          <FormFieldColumns
+            columns={props.command === 'Merge' ? ['memo'] : ['command', 'memo']}
+          >
+            {(column: Accessor<string>) => (
+              <Show when={column() === 'command'} fallback={<MemoField />}>
+                <CommandFields />
+              </Show>
+            )}
+          </FormFieldColumns>
+        </FormSection>
         <Show when={error()}>
           <InlineAlert announce="assertive" tone="error">
             {error()}
           </InlineAlert>
         </Show>
-        <FormActions class="inventory-operator-actions">
+        <FormActions
+          primary={{
+            type: 'submit',
+            disabled: pending(),
+            children: pending() ? 'Posting…' : 'Post',
+          }}
+        >
           <Button type="button" disabled={pending()} onClick={props.reset}>
             Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant="filled"
-            tone="accent"
-            disabled={pending()}
-          >
-            {pending() ? 'Posting…' : 'Post'}
           </Button>
         </FormActions>
       </FormGrid>
@@ -375,37 +406,61 @@ function OperatorActions(props: {
 export function Operator(props: {
   command: OperatorCommand
   store: Inventory
+  pageRef: (node: HTMLElement) => void
 }) {
   const [row, setRow] = createSignal<InventoryRow>()
+  const [posted, setPosted] = createSignal<string>()
 
   return (
-    <FormGrid class="everything-form inventory-operator" columns={1}>
-      <Show
-        when={row()}
-        keyed
-        fallback={
-          <ScanField
-            label="Inventory number"
-            store={props.store}
-            scan={(record) => {
-              setRow(record)
-              return undefined
-            }}
-          />
-        }
+    <DashboardPanel
+      flush
+      ref={props.pageRef}
+      role="group"
+      aria-label={commandTitle(props.command)}
+    >
+      <FormGrid
+        columns={1}
+        data-form-panels=""
+        spacing="sections"
+        fieldWidth={row() ? 2 : 1}
       >
-        {(record) => (
-          <>
-            <InventorySummary row={record} />
-            <OperatorActions
-              row={record}
-              command={props.command}
+        <Show when={posted()}>
+          <InlineAlert announce="polite" tone="success">
+            {posted()} posted
+          </InlineAlert>
+        </Show>
+        <Show
+          when={row()}
+          keyed
+          fallback={
+            <ScanField
+              label="Inventory number"
               store={props.store}
-              reset={() => setRow(undefined)}
+              scan={(record) => {
+                setPosted(undefined)
+                setRow(record)
+                return undefined
+              }}
             />
-          </>
-        )}
-      </Show>
-    </FormGrid>
+          }
+        >
+          {(record) => (
+            <>
+              <InventorySummary row={record} />
+              <OperatorActions
+                row={record}
+                command={props.command}
+                store={props.store}
+                reset={() => setRow(undefined)}
+                onPosted={(id) => {
+                  setPosted(id)
+                  setRow(undefined)
+                }}
+              />
+            </>
+          )}
+        </Show>
+      </FormGrid>
+    </DashboardPanel>
   )
 }

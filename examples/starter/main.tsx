@@ -4,9 +4,8 @@ import { Button, ButtonLink, InlineAlert } from '@wfe/components'
 import { DashboardShell } from '@wfe/components/layout'
 import { DefaultAppearance } from '../shared/appearance/DefaultAppearance'
 import {
-  defaults,
+  defaultsForPreset,
   galleryThemeOptions,
-  layersForPreset,
 } from '../shared/appearance/galleryConfig'
 import { schemeMode, schemes } from '../shared/appearance/appearance'
 import { DemoSchemePicker } from '../shared/settings/DemoSchemePicker'
@@ -47,11 +46,7 @@ function App() {
   const mode = () => appearance.resolveMode(scheme())
   const options = () => {
     const preset = appearance.preset()
-    return galleryThemeOptions({
-      ...defaults,
-      preset,
-      layers: layersForPreset(preset),
-    })
+    return galleryThemeOptions(defaultsForPreset(preset))
   }
   function toggleConsole() {
     const next = !consoleOpen()

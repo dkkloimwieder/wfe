@@ -598,7 +598,7 @@ export function mountChartRenderer<
   const dismissTooltip = () => {
     const binding = cursorBinding()
     if (!focusedPoint && !pinnedKey && !cursorSession?.getState()) return
-    const restoreFocus = Boolean(
+    const restoreFocus = interactionIsPinned() || Boolean(
       tooltipInstance?.contains(container.ownerDocument.activeElement),
     )
     pinnedKey = null
@@ -610,11 +610,15 @@ export function mountChartRenderer<
     if (
       restoreFocus &&
       element &&
+      element !== container.ownerDocument.activeElement &&
       'focus' in element &&
       typeof element.focus === 'function'
     ) {
       suppressNextSurfaceFocus = true
       element.focus()
+      if (container.ownerDocument.activeElement !== element) {
+        suppressNextSurfaceFocus = false
+      }
     }
   }
 
@@ -832,6 +836,7 @@ export function mountChartRenderer<
     ) {
       return
     }
+    event.preventDefault()
     dismissTooltip()
   }
 

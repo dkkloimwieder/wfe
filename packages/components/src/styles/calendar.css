@@ -6,12 +6,25 @@
 :where([data-ui]) .ui-calendar {
   width: 18rem;
   max-width: 100%;
+  overflow: clip;
+  overflow-clip-margin: var(--_ui-scroll-decoration-clearance, 0px);
 }
 :where([data-ui]) .ui-calendar-navigation {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-gap, 8px);
+  /* The square arrow buttons share the space of the icon text slot and gap. */
+  gap: max(
+    var(--ui-focus-offset, 0px),
+    calc(
+      var(--ui-gap, 8px) + 1ch + 2 *
+        (
+          var(--ui-control-padding-x, 10px) +
+            var(--ui-control-border-width, var(--ui-border-width, 1px))
+        ) -
+        var(--ui-control-height, 32px)
+    )
+  );
 }
 :where([data-ui]) .ui-calendar table {
   width: 100%;
@@ -20,9 +33,19 @@
   table-layout: fixed;
 }
 :where([data-ui]) .ui-calendar .ui-table :is(th, td) {
-  padding: 1px;
+  /* Reserve both halves of the gap so adjacent days can show their rings. */
+  padding: var(--ui-control-padding-y);
   text-align: center;
   border: 0;
+}
+:where([data-ui]) .ui-calendar th {
+  font-family: var(--ui-event-calendar-time-font, inherit);
+  font-size: var(--ui-event-calendar-time-font-size, var(--ui-small-font-size));
+  font-weight: var(
+    --ui-event-calendar-time-heading-weight,
+    var(--ui-heading-weight)
+  );
+  text-transform: var(--ui-system-text-transform);
 }
 :where([data-ui]) .ui-calendar td button {
   width: 100%;
@@ -32,7 +55,9 @@
 :where([data-ui]) .ui-calendar [data-outside] {
   color: var(--ui-muted-text, #999999);
 }
-:where([data-ui]) .ui-date-popup,
+:where([data-ui]) .ui-date-popup {
+  padding: var(--ui-layout-inset);
+}
 :where([data-ui]):is(.ui-attachment-list, .ui-image-crop) {
   padding: var(--ui-gap, 8px);
 }
@@ -106,6 +131,12 @@
 :where([data-ui]) .ui-datetime-time-stage {
   display: grid;
   gap: var(--ui-gap, 8px);
+}
+:where([data-ui]) .ui-datetime-date {
+  justify-self: center;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 :where([data-ui]) .ui-datetime-stages > [hidden],
 :where([data-ui]) .ui-datetime-popup > .ui-field-error[hidden] {

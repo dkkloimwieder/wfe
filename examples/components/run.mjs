@@ -68,7 +68,8 @@ import { runGalleryStress } from './gallery/stress.mjs'
 const smoke = process.argv.includes('--browser-smoke')
 const gate = process.argv.includes('--gate')
 const workload = !smoke && process.env.BENCH_WORKLOAD === '1'
-const captureDiagnostics = smoke || workload
+const captureDiagnostics =
+  smoke || workload || process.env.BENCH_DEVELOPMENT === '1'
 
 if (process.argv.includes('--gallery-stress')) {
   await runGalleryStress()

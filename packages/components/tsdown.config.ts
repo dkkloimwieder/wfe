@@ -1,4 +1,3 @@
-import { vendorTransforms } from '../../scripts/vendor-transforms.mjs'
 import { cp, mkdir, readdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { defineConfig } from 'tsdown'
@@ -12,6 +11,8 @@ async function copyAssets(outDir: string) {
   await mkdir(resolve(outDir, 'tree'), { recursive: true })
   await cp('src/tree/LICENSE', resolve(outDir, 'tree/LICENSE'))
   await cp('src/tree/provenance.json', resolve(outDir, 'tree/provenance.json'))
+  await mkdir(resolve(outDir, 'diagram'), { recursive: true })
+  await cp('src/diagram/LICENSE', resolve(outDir, 'diagram/LICENSE'))
   for (const file of await readdir('src/vendor', { recursive: true })) {
     if (!/\/LICENSE[^/]*$/.test(file)) continue
     const destination = resolve(outDir, 'vendor', file)
@@ -37,6 +38,12 @@ const shared = {
     './src/calendar/index.ts',
     './src/context-menu/index.ts',
     './src/chart/index.ts',
+    './src/chart/canvas.ts',
+    './src/chart/statistics.ts',
+    './src/chart/hierarchy.ts',
+    './src/chart/flow.ts',
+    './src/chart/spatial.ts',
+    './src/chart/geo.ts',
     './src/diagram/index.ts',
     './src/gantt/index.ts',
     './src/event-calendar/index.ts',
@@ -120,7 +127,7 @@ export default defineConfig([
   // tsdown cleans once before any config writes; only the client owns cleanup.
   {
     ...shared,
-    plugins: [vendorTransforms(), solid()],
+    plugins: [solid()],
     outDir: 'dist',
     clean: true,
     dts: true,
@@ -130,16 +137,12 @@ export default defineConfig([
     ...shared,
     outDir: 'dist',
     dts: false,
-    plugins: [vendorTransforms()],
     inputOptions: { transform: { jsx: 'preserve' } },
     outExtensions: () => ({ js: '.jsx' }),
   },
   {
     ...shared,
-    plugins: [
-      vendorTransforms(),
-      solid({ solid: { generate: 'ssr', hydratable: true } }),
-    ],
+    plugins: [solid({ solid: { generate: 'ssr', hydratable: true } })],
     outDir: 'dist/server',
     dts: false,
     hooks: { 'build:done': () => copyAssets('dist/server') },

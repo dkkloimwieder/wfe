@@ -143,6 +143,12 @@
       }
     },
     {
+      "files": ["scripts/check-decoration.mjs"],
+      "env": {
+        "browser": true
+      }
+    },
+    {
       "files": ["scripts/reproduce-action-disposal.mjs"],
       "globals": {
         "window": "readonly",

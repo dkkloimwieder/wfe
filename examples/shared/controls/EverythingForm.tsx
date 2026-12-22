@@ -132,6 +132,7 @@ export function EverythingForm() {
   return (
     <form
       class="example-stack everything-form"
+      data-form-panels=""
       aria-label="Everything form"
       novalidate
       ref={[

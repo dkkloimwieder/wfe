@@ -1,0 +1,26 @@
+.workspace-help-panel {
+  flex: none;
+  inline-size: 100%;
+  max-inline-size: 88ch;
+  margin-inline: auto;
+}
+.workspace-help-panel .ui-markdown-view a[href] {
+  text-decoration: none;
+}
+.workspace-help-panel:has(> article[data-section]) {
+  margin-block-end: 100dvh;
+}
+.workspace-help-panel h2:not(:first-child) {
+  margin-block-start: var(--ui-layout-inset);
+}
+/* Keep wrapping toolbars and section headers stable when the link appears. */
+.workspace-help-slot {
+  display: flex;
+  align-items: center;
+  flex: none;
+  inline-size: var(--ui-control-height);
+  block-size: var(--ui-control-height);
+}
+.ui-field-group-header > .workspace-help-slot {
+  block-size: 0;
+}

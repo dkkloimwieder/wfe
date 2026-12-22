@@ -42,6 +42,26 @@ export type HoverCardProps = LocalePreferences &
 
 /** A native link with an interactive preview on hover and keyboard focus. */
 export function HoverCard(props: HoverCardProps) {
+  return <HoverPreview {...props} />
+}
+
+export type PreviewGroup = {
+  inTransit?: (event: PointerEvent) => boolean
+}
+
+type PreviewProps = Omit<HoverCardProps, 'href' | 'children'> & {
+  href?: string
+  children?: JSX.Element
+  button?: JSX.ButtonHTMLAttributes<HTMLButtonElement>
+  corner?: Pick<
+    PopoverCore.PopoverRootProps,
+    'getAnchorRect' | 'shift' | 'flip' | 'gutter' | 'overflowPadding'
+  >
+  group?: PreviewGroup
+}
+
+/** Internal button variant for controls that also have a primary action. */
+export function HoverPreview(props: PreviewProps) {
   const [local, setLocal] = createSignal(
     untrack(() => props.defaultOpen ?? false),
   )
@@ -57,6 +77,7 @@ export function HoverCard(props: HoverCardProps) {
         open={opened()}
         onOpenChange={request}
         placement={props.placement ?? 'bottom-start'}
+        {...props.corner}
         fitViewport
       >
         <HoverCardParts {...props} request={request} />
@@ -68,7 +89,7 @@ export function HoverCard(props: HoverCardProps) {
   )
 }
 
-type PartProps = HoverCardProps & { request: (open: boolean) => void }
+type PartProps = PreviewProps & { request: (open: boolean) => void }
 type AnchorEvent<E extends Event> = E & {
   currentTarget: HTMLAnchorElement
   target: Element
@@ -90,6 +111,7 @@ function HoverCardParts(props: PartProps) {
   let keyboardFocus = false
   let restoreOnEscape = false
   let recoveringFocus = false
+  let crossing = false
 
   function cancelOpen() {
     clearTimeout(openTimer)
@@ -121,6 +143,9 @@ function HoverCardParts(props: PartProps) {
   }
   function hover(event: PointerEvent) {
     if (event.pointerType === 'touch') return
+    // Crossing another trigger en route to an open preview must not replace it.
+    crossing = !popover.isOpen() && !!props.group?.inTransit?.(event)
+    if (crossing) return
     hovering = true
     cancelClose()
     if (popover.isOpen() || openTimer !== undefined) return
@@ -136,24 +161,29 @@ function HoverCardParts(props: PartProps) {
         delay,
       )
   }
-  function hoverOutside(event: PointerEvent, target: EventTarget | null) {
-    if (event.pointerType === 'touch' || !hovering) return
+  function inTransit(event: PointerEvent) {
     const trigger = popover.triggerRef()
     const card = content()
-    if (
-      inside(target) ||
-      (trigger &&
-        card &&
-        pointerInTooltipSafeArea(
-          event,
-          popper.currentPlacement(),
-          trigger,
-          card,
-        ))
-    ) {
+    return (
+      !!trigger &&
+      !!card &&
+      pointerInTooltipSafeArea(
+        event,
+        popper.currentPlacement(),
+        trigger,
+        card,
+        !!props.corner,
+      )
+    )
+  }
+  function hoverOutside(event: PointerEvent, target: EventTarget | null) {
+    if (event.pointerType === 'touch' || !hovering) return
+    if (inside(target) || inTransit(event)) {
       cancelClose()
       return
     }
+    const trigger = popover.triggerRef()
+    const card = content()
     const active = trigger?.ownerDocument.activeElement
     if (keyboardFocus || (card && ownsFocus(card, active))) return
     if (!popover.isOpen()) {
@@ -167,11 +197,16 @@ function HoverCardParts(props: PartProps) {
     () => popover.isOpen() && popover.triggerRef(),
     (trigger) => {
       if (!trigger) return
+      const group = props.group
+      if (group) group.inTransit = inTransit
       const document = trigger.ownerDocument
       const move = (event: PointerEvent) =>
         untrack(() => hoverOutside(event, event.target))
       document.addEventListener('pointermove', move, true)
-      return () => document.removeEventListener('pointermove', move, true)
+      return () => {
+        if (group?.inTransit === inTransit) delete group.inTransit
+        document.removeEventListener('pointermove', move, true)
+      }
     },
   )
 
@@ -239,11 +274,16 @@ function HoverCardParts(props: PartProps) {
     }
   }
 
+  const button = untrack(() => props.button)
   const triggerProps = merge(() => props.triggerProps ?? {})
   const triggerEvents = ownedElementEvents(
     merge(triggerProps, {
       onPointerEnter(event: AnchorEvent<PointerEvent>) {
         if (!callHandler(event, triggerProps.onPointerEnter)) hover(event)
+      },
+      onPointerMove(event: AnchorEvent<PointerEvent>) {
+        if (!callHandler(event, triggerProps.onPointerMove) && crossing)
+          hover(event)
       },
       onPointerLeave(event: AnchorEvent<PointerEvent>) {
         callHandler(event, triggerProps.onPointerLeave)
@@ -275,25 +315,48 @@ function HoverCardParts(props: PartProps) {
 
   return (
     <>
-      <a
-        {...omit(triggerProps, 'class', 'ref', ...nativeEventProps)}
-        data-ui=""
-        data-slot="hover-card-trigger"
-        class={styledClasses('ui-hover-card-link', triggerProps.class)}
-        href={props.href}
-        dir={triggerProps.dir ?? scope.reading.preferredDir()}
-        aria-haspopup="dialog"
-        aria-expanded={popover.isOpen() ? 'true' : 'false'}
-        aria-controls={popover.isOpen() ? id : undefined}
-        ref={[
-          popover.setTriggerRef,
-          scope.setTrigger,
-          triggerEvents,
-          untrack(() => triggerProps.ref),
-        ]}
-      >
-        {props.children}
-      </a>
+      {button ? (
+        <button
+          {...omit(button, 'ref', 'children', 'onClick')}
+          aria-haspopup="dialog"
+          aria-expanded={popover.isOpen() ? 'true' : 'false'}
+          aria-controls={popover.isOpen() ? id : undefined}
+          ref={[
+            popover.setTriggerRef,
+            scope.setTrigger,
+            triggerEvents,
+            untrack(() => button.ref),
+          ]}
+          onClick={(event) => {
+            if (callHandler(event, button.onClick)) return
+            cancelOpen()
+            cancelClose()
+            props.request(true)
+          }}
+        >
+          {button.children}
+        </button>
+      ) : (
+        <a
+          {...omit(triggerProps, 'class', 'ref', ...nativeEventProps)}
+          data-ui=""
+          data-slot="hover-card-trigger"
+          class={styledClasses('ui-hover-card-link', triggerProps.class)}
+          href={props.href}
+          dir={triggerProps.dir ?? scope.reading.preferredDir()}
+          aria-haspopup="dialog"
+          aria-expanded={popover.isOpen() ? 'true' : 'false'}
+          aria-controls={popover.isOpen() ? id : undefined}
+          ref={[
+            popover.setTriggerRef,
+            scope.setTrigger,
+            triggerEvents,
+            untrack(() => triggerProps.ref),
+          ]}
+        >
+          {props.children}
+        </a>
+      )}
       <PopoverCore.Portal mount={scope.mount()}>
         {popupPortalFrame(
           {

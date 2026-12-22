@@ -35,6 +35,7 @@
       "timeZone": "UTC",
       "locale": "en-US",
       "keyboardStep": 3600000,
+      "snapStep": 1,
       "height": "480px",
       "label": "Schedule"
     }
@@ -46,5 +47,6 @@
     "data-critical",
     "data-row",
     "data-narrow"
-  ]
+  ],
+  "notes": "Set snapStep in milliseconds for timed pointer edits. When supplied, it also sets the keyboard increment unless keyboardStep is given. Date-only intervals use local calendar days."
 }

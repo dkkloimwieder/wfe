@@ -66,7 +66,7 @@
     line-height: var(--ui-line-height);
   }
 
-  /* A choice row supplies the backing when it has no label hook. */
+  /* Choice rows use the same backing as other actions. */
   :where(:scope)
     :where(
       :is(
@@ -74,11 +74,17 @@
         .ui-breadcrumbs-link,
         .ui-context-trigger,
         [data-ui-action],
-        .ui-time-clock-face,
         .ui-gantt-bar,
+        .ui-kanban-item:is(
+          [data-drag-surface='card'],
+          [data-openable],
+          [data-title-editable]
+        ),
         .ui-event-calendar-event,
         .ui-badge:is([role='button'], [tabindex])
       ):not(
+        [data-ui-icon-quiet],
+        [data-ui-action='header'],
         .ui-disclosure-trigger,
         .choice-toggle,
         .ui-affix-trigger,
@@ -103,16 +109,7 @@
         .ui-dashboard-navigation a[href],
         .ui-dashboard-menu a[href],
         .ui-sidebar-link
-      ):not(:has(.ui-action-label, [data-slot$='-item-label'])),
-      :is(
-          .ui-menu-item,
-          .popup-option,
-          .ui-tree-item,
-          .ui-dashboard-navigation a[href],
-          .ui-dashboard-menu a[href],
-          .ui-sidebar-link
-        )
-        :is(.ui-action-label, [data-slot$='-item-label']),
+      ),
       [data-ui-control-surface]
     ) {
     position: relative;
@@ -176,7 +173,7 @@
           transparent 0.75px
         );
         background-image: var(--ui-dot-pattern);
-        background-size: var(--ui-canvas-pattern-size);
+        background-size: var(--ui-decoration-pattern-size);
         opacity: var(
           --_ui-invalid-backing-opacity,
           var(
@@ -226,37 +223,70 @@
     --_ui-input-role: var(--ui-accent);
   }
 
-  /* Header actions keep room for the ring below the band above them. The
-     ring may cover the first body row, which sits under the sticky header. */
+  /* Keep a field's active decoration above the floating row action's halo. */
   :scope
-    .table-scroll
-    > table
-    > thead
-    > tr
-    > th:has(.column-move, .column-sort, [data-ui-action='header']) {
-    padding-top: calc(var(--ui-action-decoration-ring, 6px) + 1px);
+    .ui-form-repeat-fields
+    > .ui-field:where(
+      :hover,
+      :focus-within,
+      [data-invalid],
+      :has([data-invalid], [aria-invalid='true'])
+    ) {
+    z-index: 1;
   }
-  /* An action that truncates its label clips only past its decoration. */
-  :scope .column-move {
-    overflow: clip;
-    overflow-clip-margin: 12px;
-  }
+
   /* The wide context switcher keeps room for its tilted ring. */
-  :scope .ui-dashboard-navigation > .ui-sidebar-context:not([data-compact]) {
-    padding-block: var(--ui-control-padding-y, 4px);
+  :scope
+    .ui-dashboard-navigation-body
+    > .ui-sidebar-context:not([data-compact]) {
+    padding: var(--ui-control-padding-y, 4px);
   }
-  /* A command list keeps room for the option rings inside its scroll area. */
-  :scope .ui-command-list {
-    padding: var(--ui-gap, 8px);
+  /* The scroll area, its sticky header and the page edge clip what they hold.
+     Each keeps room for the ring of a control beside that edge. */
+  :scope {
+    --_ui-ring-clearance: calc(
+      var(--ui-action-decoration-ring, 6px) + 2 * var(--ui-border-width, 1px)
+    );
   }
-  /* The listbox reserves the same clearance as the option's paint limit. */
-  :scope :is(.popup-listbox, .ui-command-list) .popup-option {
-    overflow: clip;
-    overflow-clip-margin: var(--_ui-scroll-decoration-clearance);
+  :scope .table-scroll:has(> .ui-table > tbody :is(.ui-button, .ui-checkbox)) {
+    padding-block-end: var(--_ui-ring-clearance);
   }
-  /* The round clock face has a round ring. */
-  :scope .ui-time-clock-face::before {
-    border-radius: 50%;
+  :scope .ui-table > thead > tr > .table-row-control:has(.ui-checkbox) {
+    padding-block: var(--_ui-ring-clearance);
+  }
+  :scope .table-workspace-summary:has(.ui-button) {
+    padding-block: var(--_ui-ring-clearance);
+  }
+  /* The next choice in a tight list never covers the active ring. */
+  :scope :is(.ui-toggle, .ui-radio-item):is(:hover, :has(input:focus-visible)) {
+    z-index: 1;
+  }
+  /* The sticky axis covers what reaches above the first row. */
+  :scope .ui-gantt-body {
+    margin-block-start: var(--ui-control-padding-y, 4px);
+  }
+  /* Expand the scrollport beyond the popup frame so outward rings can paint
+     over it. The extra padding keeps the options in their usual positions. */
+  @media (forced-colors: none) {
+    :scope .popup-listbox {
+      --_ui-listbox-clearance: var(--_ui-scroll-decoration-clearance);
+      position: relative;
+      z-index: 1;
+    }
+  }
+  /* Keep the outward paint in the choice row's pointer target. */
+  :scope
+    :where(
+      .ui-menu-item,
+      .popup-option,
+      .ui-tree-item,
+      .ui-dashboard-navigation a[href],
+      .ui-dashboard-menu a[href],
+      .ui-sidebar-link
+    ):where(
+      :hover:not(:disabled, [aria-disabled='true'], [data-disabled])
+    )::before {
+    pointer-events: auto;
   }
   /* A content entry panel meets its container edge, so it keeps room for
      the surface decoration. */
@@ -298,7 +328,7 @@
       ) {
       --_ui-outline-color: var(--_button-color);
     }
-    :scope .ui-button[data-variant='outline'] {
+    :scope .ui-button[data-variant='outline']:not([data-ui-action='header']) {
       --_ui-outline-color: var(--ui-button-border);
       --_ui-outline-opacity: var(--ui-action-outline-opacity);
       border-color: color-mix(
@@ -319,7 +349,10 @@
   }
 
   /* Table titles share action decoration without becoming interactive controls. */
-  :scope :is(.table-workspace-header, .table-workspace-summary) {
+  :scope
+    :is(.table-workspace-header, .table-workspace-summary):where(
+      :not(.table-workspace[data-table-layout='form'] *)
+    ) {
     background-color: var(--ui-pane-surface);
     --_ui-dots: var(--ui-neutral-dot-color, var(--ui-muted-text));
     --ui-dot-pattern: radial-gradient(
@@ -334,7 +367,7 @@
       transparent 0.75px
     );
     background-image: var(--ui-dot-pattern);
-    background-size: var(--ui-canvas-pattern-size);
+    background-size: var(--ui-decoration-pattern-size);
   }
   :scope .table-workspace-title-face {
     color: var(--ui-sidebar-neutral);
@@ -495,7 +528,7 @@
       transparent 0.75px
     );
     background-image: var(--ui-dot-pattern);
-    background-size: var(--ui-canvas-pattern-size);
+    background-size: var(--ui-decoration-pattern-size);
     opacity: var(
       --_ui-invalid-backing-opacity,
       var(--_ui-field-decoration-opacity, 0)
@@ -600,9 +633,12 @@
     --ui-input-decoration-dot-color: var(--ui-accent);
     --ui-input-decoration-border-color: var(--ui-accent);
   }
+  :scope
+    [data-ui-section-decoration][data-ui-section-hover]:where(:hover)::before {
+    opacity: var(--ui-hover-outline-opacity, 1);
+  }
   :scope [data-ui-section-decoration][data-ui-section-always]::before,
   :scope [data-ui-section-decoration][data-ui-section-active]::before,
-  :scope [data-ui-section-decoration][data-ui-section-hover]:hover::before,
   :scope
     [data-ui-section-decoration][data-ui-section-focus]:focus-within::before,
   :scope
@@ -656,7 +692,7 @@
       transparent 0.75px
     );
     background-image: var(--ui-dot-pattern);
-    background-size: var(--ui-canvas-pattern-size);
+    background-size: var(--ui-decoration-pattern-size);
     pointer-events: var(--_ui-decoration-events);
   }
   :scope .ui-gantt-progress {
@@ -673,22 +709,9 @@
       transparent 0.75px
     );
     background-image: var(--ui-dot-pattern);
-    background-size: var(--ui-canvas-pattern-size);
+    background-size: var(--ui-decoration-pattern-size);
   }
   @media (forced-colors: none) {
-    :scope .ui-calendar[data-range] {
-      isolation: isolate;
-    }
-    :scope
-      .ui-calendar[data-range]
-      td:has(> .ui-button:is([data-range-start], [data-range-end])) {
-      position: relative;
-      z-index: 1;
-    }
-    :scope .ui-calendar[data-range] td:focus-within {
-      position: relative;
-      z-index: 2;
-    }
     :scope .ui-slider-thumb {
       position: relative;
       --_ui-check-rest-fill: var(--ui-dot-pattern);
@@ -705,7 +728,7 @@
         transparent 0.75px
       );
       background-image: var(--_ui-check-rest-fill);
-      background-size: var(--ui-canvas-pattern-size);
+      background-size: var(--ui-decoration-pattern-size);
     }
   }
   @media (prefers-reduced-motion: reduce) {

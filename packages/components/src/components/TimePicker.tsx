@@ -282,6 +282,7 @@ export function TimePicker(props: TimePickerProps) {
             }}
           />
           <Button
+            kind="icon"
             data-slot="time-picker-clear-button"
             type="button"
             class="ui-input-clear"
@@ -297,6 +298,7 @@ export function TimePicker(props: TimePickerProps) {
             <Icon name="cross" />
           </Button>
           <Popover.Trigger
+            kind="icon"
             data-slot="time-picker-trigger"
             type="button"
             class="ui-date-trigger"

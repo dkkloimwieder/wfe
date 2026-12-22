@@ -104,9 +104,17 @@ export async function reviewTabs(page, api) {
   await configure({ value: 'notes' })
   await expect(page.locator('#tabs-outside')).toBeFocused()
   await page.setViewportSize({ width: 390, height: 844 })
-  assert.equal(
-    await root.evaluate((node) => node.scrollWidth <= node.clientWidth),
-    true,
-  )
+  for (const control of await root
+    .getByRole('button')
+    .or(root.getByRole('tab'))
+    .all()) {
+    const bounds = await control.boundingBox()
+    assert.ok(
+      bounds &&
+        bounds.x >= 0 &&
+        bounds.x + bounds.width <= page.viewportSize().width,
+      `Tab controls remain reachable at phone width: ${await control.textContent()}`,
+    )
+  }
   await page.setViewportSize({ width: 1280, height: 720 })
 }

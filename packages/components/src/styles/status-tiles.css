@@ -39,3 +39,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+  :is(.ui-status-tile-label, .ui-status-tile-detail) {
+    font-size: var(--ui-small-font-size);
+    color: var(--ui-muted-text);
+  }
+}

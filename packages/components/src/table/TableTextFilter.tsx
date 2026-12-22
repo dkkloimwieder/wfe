@@ -62,6 +62,7 @@ export function TableFilterFrame(
         )}
         <Show when={props.clearable !== false}>
           <Button
+            kind="icon"
             type="button"
             class="ui-input-clear"
             data-ui-action="adornment"

@@ -23,6 +23,10 @@ async function expectNodesSeparated(root) {
 
 export async function reviewDiagram(page, kind) {
   const root = page.locator(`[data-diagram-example="${kind}"]`)
+  if (kind === 'workflow')
+    await root
+      .getByRole('button', { name: 'Simple workflow', exact: true })
+      .click()
   const firstName = kind === 'workflow' ? 'Request received' : 'Accounts'
   const secondName = kind === 'workflow' ? 'Review request' : 'Orders'
   const canvas = root.locator('.ui-diagram-surface')

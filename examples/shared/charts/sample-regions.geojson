@@ -1,0 +1,102 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "R-N",
+        "name": "North",
+        "kind": "region",
+        "value": 1200,
+        "detail": "Receipts R-101 to R-108"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-86.5, 40],
+            [-85.5, 43],
+            [-86, 46],
+            [-81, 47],
+            [-80.5, 43],
+            [-81, 40],
+            [-86.5, 40]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "R-E",
+        "name": "East",
+        "kind": "region",
+        "value": 900,
+        "detail": "Receipts R-109 to R-114"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-81, 40],
+            [-80.5, 43],
+            [-81, 47],
+            [-77, 46],
+            [-75.5, 43],
+            [-76, 40],
+            [-81, 40]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "R-W",
+        "name": "West",
+        "kind": "region",
+        "value": 600,
+        "detail": "Receipts R-115 to R-119"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-91, 40],
+            [-92, 43],
+            [-90, 46],
+            [-86, 46],
+            [-85.5, 43],
+            [-86.5, 40],
+            [-91, 40]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "R-S",
+        "name": "South",
+        "kind": "region",
+        "value": 300,
+        "detail": "Receipts R-120 to R-122"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-91, 40],
+            [-86.5, 40],
+            [-81, 40],
+            [-76, 40],
+            [-77, 37],
+            [-82, 35.5],
+            [-87, 36],
+            [-91, 40]
+          ]
+        ]
+      }
+    }
+  ]
+}

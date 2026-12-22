@@ -25,6 +25,12 @@ const EventCalendarExample = lazy(() =>
   })),
 )
 
+const WeekSchedulerExample = lazy(() =>
+  import('./WeekSchedulerExample').then(({ WeekSchedulerExample }) => ({
+    default: WeekSchedulerExample,
+  })),
+)
+
 const MarkdownExample = lazy(() =>
   import('./MarkdownExample').then(({ MarkdownExample }) => ({
     default: MarkdownExample,
@@ -57,6 +63,18 @@ const BoardExample = lazy(() =>
   ),
 )
 
+const TaskBoardExample = lazy(() =>
+  import('./TaskBoardExample').then(({ TaskBoardExample }) => ({
+    default: TaskBoardExample,
+  })),
+)
+
+const SpreadsheetExample = lazy(() =>
+  import('./SpreadsheetExample').then(({ SpreadsheetExample }) => ({
+    default: SpreadsheetExample,
+  })),
+)
+
 const ThemeReview = lazy(() =>
   import('./ThemeReview').then(({ ThemeReview }) => ({ default: ThemeReview })),
 )
@@ -64,44 +82,55 @@ const ThemeReview = lazy(() =>
 const IconsExample = lazy(() =>
   import('./IconsExample').then((module) => ({ default: module.IconsExample })),
 )
-const FinancialExample = lazy(() =>
-  import('../../shared/charts/Financial').then((module) => ({
-    default: module.FinancialCharts,
-  })),
-)
-const StatisticsExample = lazy(() =>
-  import('../../shared/charts/Statistics').then((module) => ({
-    default: module.Statistics,
-  })),
-)
 const DescriptionExample = lazy(() =>
   import('../../shared/charts/DescriptionExample').then((module) => ({
     default: module.ChartDescriptions,
   })),
 )
-const FocusContextExample = lazy(() =>
-  import('../../shared/charts/FocusContext').then((module) => ({
-    default: module.FocusContext,
+const LargeDataExample = lazy(() =>
+  import('../../shared/charts/LargeData').then((module) => ({
+    default: module.LargeData,
   })),
 )
-const TimeSeriesExample = lazy(() =>
-  import('../../shared/charts/TimeSeries').then((module) => ({
-    default: module.TimeSeries,
+
+const DistributionChartsExample = lazy(() =>
+  import('../../shared/charts/DistributionCharts').then((module) => ({
+    default: module.DistributionCharts,
   })),
 )
-const ChartLayersExample = lazy(() =>
-  import('../../shared/charts/Grammar').then((module) => ({
-    default: () => <module.ChartGrammar family="layers" />,
+const BarChartsExample = lazy(() =>
+  import('../../shared/charts/BarCharts').then((module) => ({
+    default: module.BarCharts,
   })),
 )
-const ChartDataExample = lazy(() =>
-  import('../../shared/charts/Grammar').then((module) => ({
-    default: () => <module.ChartGrammar family="data" />,
+const LineChartsExample = lazy(() =>
+  import('../../shared/charts/LineCharts').then((module) => ({
+    default: module.LineCharts,
   })),
 )
-const ChartPolarExample = lazy(() =>
-  import('../../shared/charts/Grammar').then((module) => ({
-    default: () => <module.ChartGrammar family="polar" />,
+const PartChartsExample = lazy(() =>
+  import('../../shared/charts/PartCharts').then((module) => ({
+    default: module.PartCharts,
+  })),
+)
+const RelationChartsExample = lazy(() =>
+  import('../../shared/charts/RelationCharts').then((module) => ({
+    default: module.RelationCharts,
+  })),
+)
+const PolarChartsExample = lazy(() =>
+  import('../../shared/charts/PolarCharts').then((module) => ({
+    default: module.PolarCharts,
+  })),
+)
+const FlowChartsExample = lazy(() =>
+  import('../../shared/charts/FlowCharts').then((module) => ({
+    default: module.FlowCharts,
+  })),
+)
+const MapChartsExample = lazy(() =>
+  import('../../shared/charts/MapCharts').then((module) => ({
+    default: module.MapCharts,
   })),
 )
 
@@ -109,20 +138,25 @@ export const lazyComponentViews = {
   tree: TreeExample,
   workflow: WorkflowExample,
   erd: ErdExample,
-  'chart-financial': FinancialExample,
-  'chart-statistics': StatisticsExample,
+  'chart-bars': BarChartsExample,
+  'chart-lines': LineChartsExample,
+  'chart-parts': PartChartsExample,
+  'chart-distribution': DistributionChartsExample,
+  'chart-relation': RelationChartsExample,
+  'chart-radial': PolarChartsExample,
+  'chart-flow': FlowChartsExample,
+  'chart-maps': MapChartsExample,
+  'chart-large-data': LargeDataExample,
   'chart-descriptions': DescriptionExample,
-  'chart-focus-context': FocusContextExample,
-  'chart-time-series': TimeSeriesExample,
-  'chart-layers': ChartLayersExample,
-  'chart-data': ChartDataExample,
-  'chart-polar': ChartPolarExample,
   'event-calendar': EventCalendarExample,
+  'week-scheduler': WeekSchedulerExample,
   markdown: MarkdownExample,
   'markdown-editor': MarkdownEditorExample,
   'drag-and-drop': DragExample,
   gantt: GanttExample,
   kanban: BoardExample,
+  'task-board': TaskBoardExample,
+  spreadsheet: SpreadsheetExample,
   themes: ThemeReview,
   icons: IconsExample,
 }

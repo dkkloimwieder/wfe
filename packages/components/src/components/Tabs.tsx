@@ -7,6 +7,7 @@ import {
   createContext,
   createEffect,
   omit,
+  Show,
   useContext,
   untrack,
 } from 'solid-js'
@@ -29,11 +30,16 @@ export type TabsRootProps = Omit<
   activationMode?: 'automatic' | 'manual'
   disabled?: boolean
   panelMount?: TabsPanelMount
+  /** Let the active panel use the available space in a bounded container. */
+  fill?: boolean
 } & (
     | { value: string; defaultValue?: never }
     | { value?: never; defaultValue: string }
   )
-export type TabsListProps = JSX.HTMLAttributes<HTMLDivElement>
+export type TabsListProps = JSX.HTMLAttributes<HTMLDivElement> & {
+  /** Actions shown at the end of the tab row, outside the tab list. */
+  end?: JSX.Element
+}
 export type TabsTriggerProps = Omit<
   JSX.ButtonHTMLAttributes<HTMLButtonElement>,
   'id' | 'value' | 'disabled' | 'type'
@@ -70,7 +76,7 @@ export function TabsRoot(props: TabsRootProps) {
         throw new Error('Tabs requires a nonempty value')
     },
   )
-  const attributes = omit(props, 'class', 'panelMount', 'onValueChange')
+  const attributes = omit(props, 'class', 'panelMount', 'onValueChange', 'fill')
   return (
     <MountContext value={() => props.panelMount ?? 'retain'}>
       <Root
@@ -79,6 +85,7 @@ export function TabsRoot(props: TabsRootProps) {
         dir={props.dir ?? locale.dir()}
         ref={[untrack(() => props.ref), composition]}
         data-ui=""
+        data-fill={props.fill ? '' : undefined}
         class={styledClasses('ui-tabs', props.class)}
         onChange={(next) => {
           props.onValueChange?.(next)
@@ -88,12 +95,20 @@ export function TabsRoot(props: TabsRootProps) {
   )
 }
 export function TabsList(props: TabsListProps) {
-  return (
+  const list = () => (
     <List
       data-slot="tabs-list"
-      {...props}
+      {...omit(props, 'end')}
       class={styledClasses('ui-tabs-list', props.class)}
     />
+  )
+  return (
+    <Show when={props.end} fallback={list()}>
+      <div class="ui-tabs-header">
+        {list()}
+        <div class="ui-tabs-end">{props.end}</div>
+      </div>
+    </Show>
   )
 }
 export function TabsTrigger(props: TabsTriggerProps) {

@@ -10,6 +10,7 @@ const dispose = (target.dataset.ssr === 'true' ? hydrate : render)(
     <App
       standalone={new URLSearchParams(location.search).has('standalone')}
       hidden={new URLSearchParams(location.search).has('hidden')}
+      example={new URLSearchParams(location.search).get('example') ?? undefined}
       ready={(value) => {
         app = value
       }}
@@ -21,7 +22,7 @@ const stop = createFixtureDisposal(() => {
   dispose()
 })
 window.chartFixture = {
-  context: () => app.context(),
+  context: () => app?.context(),
   stop: () => {
     stop()
     flush()

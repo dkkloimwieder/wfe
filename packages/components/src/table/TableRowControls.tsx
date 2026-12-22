@@ -38,7 +38,10 @@ export type TableRowActionContext = {
   getMenuTrigger: () => HTMLButtonElement | undefined
 }
 
-export const tableRowControlWidth =
+/** The selection cell is square, so the checkbox has equal space on every side. */
+export const tableRowControlWidth = 'var(--ui-row-height, 32px)'
+/** One icon button and the cell padding on each side of it. */
+export const tableRowActionWidth =
   'calc(var(--ui-table-control-height, 26px) + 2 * var(--ui-cell-padding-x, 8px))'
 
 export function isTableRowSelected(selection: TableRowSelection, id: string) {
@@ -100,6 +103,7 @@ export function TableRowActionMenu(props: {
     return (
       <DropdownMenuRoot>
         <DropdownMenuTrigger
+          kind="icon"
           variant="ghost"
           class="table-row-menu-trigger"
           aria-label={props.messages.rowActions(props.rowId)}

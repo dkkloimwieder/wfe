@@ -17,13 +17,14 @@ import {
   accentColors,
 } from './palette'
 import {
+  pagePatternControls,
   presetDefaults,
   resolveTokenBlocks,
   resolveTokenSources,
   tokenAttributes,
   tokenBlocks,
 } from './tokens'
-import type { TokenChoices } from './tokens'
+import type { ThemePagePattern, TokenChoices } from './tokens'
 import type { SurfaceLayers, TableDividers, Decorations } from './appearance'
 
 export type ThemeMode = 'light' | 'dark' | 'monochrome'
@@ -49,13 +50,17 @@ export type ThemeOptions = {
   mode?: ThemeMode
   /** Dotted decoration and its randomized geometry. Sketchy turns it on by default. */
   decoration?: boolean
-  /** Neon glow on hover, selection and checked controls. Laser turns it on by default. */
+  /** Enables the preset's glow effects. Laser turns them on by default. */
   glow?: boolean
   primary?: ThemePrimary
   secondary?: ThemeSecondary
   accent?: ThemeAccent
   layers?: Partial<SurfaceLayers>
   dividers?: Partial<TableDividers>
+  pagePattern?: ThemePagePattern
+  pagePatternSpacing?: number
+  pagePatternWidth?: number
+  pagePatternDarkness?: number
   decorations?: Partial<Omit<Decorations, 'secondary'>>
 }
 export type ThemeProps = ThemeOptions & {
@@ -75,12 +80,21 @@ export const themeTokenBlocks = /* @__PURE__ */ tokenBlocks({
   densities: UI_DENSITIES,
 })
 
+function patternSizeChoice(
+  value: number | undefined,
+  { min, max, step }: { min: number; max: number; step: number },
+) {
+  if (value === undefined || !Number.isFinite(value)) return undefined
+  return Math.min(max, Math.max(min, Math.round(value / step) * step))
+}
+
 /** The choices that select token blocks, with preset defaults applied. */
 export function themeChoices(options: ThemeOptions = {}): TokenChoices {
   const preset = options.preset ?? 'default'
+  const defaults = presetDefaults[preset]
   return {
     preset,
-    mode: options.mode ?? presetDefaults[preset].mode,
+    mode: options.mode ?? defaults.mode,
     density: options.density ?? 'default',
     primary: options.primary,
     secondary: options.secondary,
@@ -88,6 +102,21 @@ export function themeChoices(options: ThemeOptions = {}): TokenChoices {
     canvas: options.layers?.canvas,
     pane: options.layers?.pane,
     content: options.layers?.content,
+    pagePattern:
+      options.pagePattern ??
+      ('pagePattern' in defaults ? defaults.pagePattern : undefined),
+    pagePatternSpacing: patternSizeChoice(
+      options.pagePatternSpacing,
+      pagePatternControls.spacing,
+    ),
+    pagePatternWidth: patternSizeChoice(
+      options.pagePatternWidth,
+      pagePatternControls.width,
+    ),
+    pagePatternDarkness: patternSizeChoice(
+      options.pagePatternDarkness,
+      pagePatternControls.darkness,
+    ),
     rowDivider: options.dividers?.rows,
     columnDivider: options.dividers?.columns,
     dotColor: options.decorations?.dotColor,
@@ -107,6 +136,10 @@ export function themeDecoration(options: ThemeOptions = {}) {
 /** Whether the glow layer applies, with the preset default. */
 export function themeGlow(options: ThemeOptions = {}) {
   return options.glow ?? presetDefaults[options.preset ?? 'default'].glow
+}
+
+function hasGlowingOutline({ preset, mode }: TokenChoices) {
+  return preset === 'laser' && mode !== 'monochrome'
 }
 
 /** Continuous decoration values have no block. They stay inline on the root. */
@@ -132,7 +165,10 @@ export function themeAttributes(options: ThemeOptions = {}) {
   ][])
     if (value !== undefined) attributes[tokenAttributes[key]] = String(value)
   if (themeDecoration(options)) attributes['data-ui-decoration'] = ''
-  if (themeGlow(options)) attributes['data-ui-glow'] = ''
+  if (themeGlow(options)) {
+    attributes['data-ui-glow'] = ''
+    if (hasGlowingOutline(choices)) attributes['data-ui-glow-outline'] = ''
+  }
   return { attributes, style: decorationStyle(options) as JSX.CSSProperties }
 }
 
@@ -232,6 +268,10 @@ export function Theme(props: ThemeProps) {
           data-ui-canvas={choices().canvas}
           data-ui-pane={choices().pane}
           data-ui-content={choices().content}
+          data-ui-page-pattern={choices().pagePattern}
+          data-ui-page-pattern-spacing={choices().pagePatternSpacing}
+          data-ui-page-pattern-width={choices().pagePatternWidth}
+          data-ui-page-pattern-darkness={choices().pagePatternDarkness}
           data-ui-row-divider={choices().rowDivider}
           data-ui-column-divider={choices().columnDivider}
           data-ui-dot-color={choices().dotColor}
@@ -239,6 +279,9 @@ export function Theme(props: ThemeProps) {
           data-ui-input-decoration={choices().inputDecoration}
           data-ui-decoration={themeDecoration(props) ? '' : undefined}
           data-ui-glow={themeGlow(props) ? '' : undefined}
+          data-ui-glow-outline={
+            themeGlow(props) && hasGlowingOutline(choices()) ? '' : undefined
+          }
           id={props.id}
           class={styledClasses('ui-theme', props.class)}
           data-ui-portal-root=""

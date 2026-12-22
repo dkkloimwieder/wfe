@@ -11,21 +11,30 @@
     .ui-dialog-content,
     .ui-popover,
     .ui-dashboard-header,
-    .ui-dashboard-navigation,
+    .ui-dashboard-navigation-body,
     .ui-dashboard-context,
     .ui-dashboard-main:not(
       :where([data-scroll='content'] > *, [data-main-padding='none'] > *)
     ),
-    .ui-dashboard-panel[data-fill],
-    .ui-dashboard-footer,
+    .ui-dashboard-panel:is([data-fill], [data-flush]),
+    .ui-dashboard-footer-content,
     .ui-entry-panel:not(:where([data-size='content'])),
+    .ui-form-repeat-entry-scrollport,
+    .ui-form-repeat-field-viewport,
+    .ui-form-layout-scroll,
     .header-filter-popup-body,
-    .table-workspace-controls-body
+    .column-move-menu-body,
+    .table-workspace-controls-body,
+    .ui-menu,
+    .ui-command-list,
+    .ui-tree,
+    .ui-dashboard-menu
   ) {
   --_ui-scroll-padding: 0px;
   --_ui-scroll-padding-inline: var(--_ui-scroll-padding);
   --_ui-scroll-gutter: max(
     var(--_ui-scroll-decoration-clearance, 0px),
+    var(--_ui-scroll-glow-clearance, 0px),
     calc(var(--ui-focus-width, 1px) + var(--ui-focus-offset, 0px))
   );
   padding-block: max(var(--_ui-scroll-padding), var(--_ui-scroll-gutter));
@@ -34,6 +43,30 @@
     var(--_ui-scroll-gutter)
   );
   scroll-padding: var(--_ui-scroll-gutter);
+}
+
+/* A decorated list reserves space for the rings on two adjacent rows. */
+[data-ui-tokens] {
+  --_ui-choice-row-gap: calc(2 * var(--_ui-scroll-decoration-clearance, 0px));
+}
+[data-ui-tokens]
+  :where(.ui-menu, .ui-command-list, .ui-tree, .ui-dashboard-menu) {
+  --_ui-scroll-gutter: max(
+    var(--_ui-scroll-decoration-clearance, 0px),
+    var(--_ui-scroll-glow-clearance, 0px)
+  );
+}
+[data-ui-tokens] .table-workspace-controls-body {
+  --_ui-scroll-padding: var(--ui-layout-inset);
+}
+[data-ui-tokens] .ui-dashboard-menu {
+  gap: var(
+    --ui-navigation-gap,
+    var(--_ui-sidebar-gap, var(--ui-control-padding-y))
+  );
+}
+[data-ui-tokens] .ui-menu-item {
+  margin-block-start: var(--ui-option-margin-y);
 }
 
 /* Layout surfaces */
@@ -47,10 +80,54 @@
   ) {
   background: var(--ui-pane-surface);
 }
+[data-ui-tokens] .ui-dashboard-panel {
+  --_ui-form-panel-surface: var(--ui-pane-surface);
+}
+[data-ui-tokens],
 [data-ui-tokens] .ui-dashboard-main {
-  background: var(--ui-main-surface, var(--ui-canvas-surface));
+  --_ui-page-canvas-surface: var(--ui-main-surface, var(--ui-canvas-surface));
+}
+[data-ui-tokens] .ui-dashboard-main,
+:where([data-ui]) .ui-entry-panel:not(:where([data-size='content'])) {
+  background-color: var(
+    --_ui-page-pattern-surface,
+    var(--_ui-page-canvas-surface)
+  );
+}
+:where([data-ui])
+  :is(
+    .table-workspace-results,
+    .table-scroll:has(> .ui-table):where(
+        :not(.table-workspace-content > .table-scroll)
+      )
+  ) {
+  background-color: var(
+    --ui-table-results-surface,
+    var(
+      --_ui-page-pattern-surface,
+      var(
+        --_ui-page-canvas-surface,
+        var(--ui-main-surface, var(--ui-canvas-surface))
+      )
+    )
+  );
+}
+[data-ui-tokens] .ui-dashboard-main,
+:where([data-ui]) .ui-entry-panel:not(:where([data-size='content'])),
+:where([data-ui])
+  :is(
+    .table-workspace-results,
+    .table-scroll:has(> .ui-table):where(
+        :not(.table-workspace-content > .table-scroll)
+      )
+  ) {
   background-image: var(--ui-canvas-pattern);
   background-size: var(--ui-canvas-pattern-size);
+  background-attachment: scroll;
+}
+[data-ui-tokens]
+  .ui-dashboard-main:has(> :where(.ui-dashboard-panel[data-flush])) {
+  background: var(--ui-pane-surface);
 }
 
 /* Shape */
@@ -59,16 +136,33 @@
 }
 [data-ui-tokens]
   :is(
-    .ui-card,
+    .ui-card:where(:not(.ui-dashboard-panel[data-flush])),
     .ui-field-set,
     .ui-entry-panel-surface,
     .ui-collapsible,
-    .ui-accordion
+    .ui-accordion,
+    .ui-resizable,
+    .ui-gantt,
+    .ui-event-calendar,
+    .table-workspace:not([data-table-layout='form']),
+    .table-workspace-results.ui-form-repeat-surface,
+    .table-scroll:not(.table-workspace-content > .table-scroll),
+    .ui-log-viewport
   ) {
   border-radius: var(--ui-panel-radius, var(--ui-radius));
 }
 [data-ui-tokens] .ui-entry-panel-surface::after {
   border-radius: inherit;
+}
+/* The table inside a rounded form table frame follows the inner curve, so its
+   square header and row fills do not paint over the frame corners. */
+[data-ui-tokens]
+  .table-workspace-results.ui-form-repeat-surface
+  > .table-workspace-content {
+  border-radius: max(
+    0rem,
+    calc(var(--ui-panel-radius, var(--ui-radius)) - var(--ui-border-width, 1px))
+  );
 }
 [data-ui-tokens] .ui-field-set:disabled {
   border-color: var(--ui-disabled-border);
@@ -79,12 +173,404 @@
 [data-ui-tokens]
   :is(
     .ui-card,
-    .ui-field-set,
+    .ui-field-set:where(
+      :not(.ui-form-repeat[data-layout='inline'], .ui-form-section-surface)
+    ),
     .ui-entry-panel-surface,
-    .ui-kanban-column-header,
+    .ui-kanban-column,
     .ui-dashboard-panel
-  ) {
+  ):where(:not(.ui-dashboard-panel[data-flush])) {
   box-shadow: var(--ui-panel-shadow);
+}
+
+/* Hover belongs to the hit target. A nested control or theme owns its own ring. */
+@property --_ui-interaction-ring-color {
+  syntax: '*';
+  inherits: false;
+}
+@property --_ui-interaction-ring-visible {
+  syntax: '*';
+  inherits: false;
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  /* On pointer hover, use the ring the action already has from selection,
+     pressing or expansion. Keyboard focus still supplies the accent ring. */
+  :where(:hover) {
+    --_ui-interaction-ring-color: var(--_ui-state-ring-color);
+    --_ui-interaction-ring-visible: var(--_ui-state-ring-visible);
+  }
+
+  :scope[data-ui-glow] {
+    --_ui-field-hover-glow: none;
+    --_ui-card-hover-glow: var(--ui-panel-shadow);
+  }
+
+  :scope :is(.ui-tree, .ui-inline-alert, .ui-resizable) {
+    box-shadow: var(--ui-panel-shadow);
+  }
+
+  :scope .ui-inline-alert {
+    background: var(--ui-panel-surface);
+    border-color: var(--_ui-clean-panel-outline);
+    color: var(--_ui-alert-tone, var(--ui-text));
+  }
+
+  :scope .ui-dialog-content:not(.ui-sheet) {
+    --_ui-scroll-padding: var(--ui-layout-inset);
+    align-content: start;
+  }
+
+  :scope
+    .ui-diagram-port[data-connectable]:hover:not([data-connect='available']) {
+    --_ui-diagram-port-border: var(--ui-diagram-port-border, var(--ui-border));
+  }
+
+  :scope .ui-resize-handle:hover:not(:focus-visible, [data-resizing])::after {
+    background-color: var(--ui-border);
+  }
+
+  :scope .column-resize:hover:not(:active) .resize-grip {
+    background-color: var(--ui-control-border);
+    width: var(--_ui-resize-grip-rest-width);
+  }
+
+  :scope
+    :is(
+      .popup-content,
+      .header-filter-popup,
+      .column-move-menu,
+      .ui-dialog-content,
+      .ui-popover,
+      .ui-menu,
+      .ui-tooltip,
+      .ui-toast,
+      [data-ui-chart-tooltip]
+    ) {
+    --ui-panel-surface: var(--ui-popup-surface);
+
+    box-shadow: var(--ui-panel-shadow);
+  }
+
+  :scope .ui-dialog-content.ui-sheet {
+    --_ui-form-panel-surface: var(--ui-popup-surface);
+    background: var(--_ui-form-panel-surface);
+  }
+
+  :scope :is(.ui-chart, [data-ui-chart-tooltip]) {
+    --ts-chart-tooltip-shadow: var(--ui-panel-shadow);
+  }
+
+  @media (forced-colors: none) {
+    :scope
+      .ui-native-select:not([multiple]):is(
+        :not([size]),
+        [size='0'],
+        [size='1']
+      )::picker(select) {
+      box-shadow: var(--ui-panel-shadow);
+    }
+
+    /* Panels and individual footer buttons cast the same shadow on the page. */
+    :scope
+      :is(
+        .ui-gantt,
+        .ui-event-calendar,
+        [data-form-panels]
+          > :where(
+            header,
+            h2,
+            .ui-tabs-header,
+            .ui-tabs-list,
+            .ui-form-layout-header
+          )
+      ) {
+      box-shadow: var(--ui-panel-shadow);
+
+      &:where(:not(.ui-button)) {
+        border: var(--ui-panel-border);
+        background-color: var(--ui-panel-surface);
+      }
+
+      &:where(:not(.ui-button, .ui-gantt, .ui-event-calendar)) {
+        padding: var(--ui-layout-inset);
+      }
+    }
+
+    :scope
+      :is(
+        .ui-card:not(:where(:has(> [data-form-panels]:only-child))),
+        .ui-entry-panel-surface,
+        .ui-field-set,
+        :where(
+            .ui-form-layout[data-form-panels]
+              .ui-form
+              > .ui-form-layout
+              > .ui-form-grid
+          )
+          > .ui-form-repeat-group,
+        .ui-collapsible,
+        .ui-resizable,
+        .ui-dialog-content:not(:where(.ui-sheet:has(> [data-form-panels]))),
+        .ui-popover
+      ) {
+      &
+        :is(
+          .ui-card:where(:not(.ui-kanban-item, .ui-button, [data-panel])),
+          .ui-field-set,
+          [data-form-panels]
+            > :where(
+              header,
+              h2,
+              .ui-tabs-header,
+              .ui-tabs-list,
+              .ui-form-layout-header
+            ),
+          .ui-collapsible,
+          .ui-tree,
+          .ui-inline-alert,
+          .ui-resizable,
+          .ui-gantt,
+          .ui-event-calendar,
+          .ui-diagram-surface,
+          .table-workspace
+        ) {
+        background-color: transparent;
+        border: 0;
+        box-shadow: none;
+      }
+
+      & .table-workspace-results:where(.ui-form-repeat-surface) {
+        border: 0;
+        box-shadow: none;
+      }
+
+      & .ui-collapsible:not(.ui-section) {
+        border-block-end: var(--ui-divider-width) solid var(--ui-border);
+      }
+
+      & :is(.ui-accordion, [data-panel]) > .ui-collapsible:last-child {
+        border-block-end: 0;
+      }
+
+      & .ui-entry-panel-surface::after {
+        background: transparent;
+      }
+
+      & .ui-resizable {
+        --ui-resizable-border: 0;
+      }
+
+      & .ui-resizable > :is(.ui-resizable-pane, .ui-resize-handle),
+      & :is(.ui-dashboard, .ui-dashboard-main, .ui-entry-panel) {
+        background: transparent;
+      }
+
+      &
+        .table-workspace
+        .table-workspace-content
+        > .table-scroll
+        > .ui-table
+        > thead {
+        background: var(--_ui-form-panel-surface, var(--ui-panel-surface));
+      }
+    }
+
+    :scope:not([data-ui-decoration])
+      :is(
+        .ui-card:not(:where(:has(> [data-form-panels]:only-child))),
+        .ui-entry-panel-surface,
+        .ui-field-set,
+        :where(
+            .ui-form-layout[data-form-panels]
+              .ui-form
+              > .ui-form-layout
+              > .ui-form-grid
+          )
+          > .ui-form-repeat-group,
+        .ui-dialog-content:not(:where(.ui-sheet:has(> [data-form-panels]))),
+        .ui-popover
+      )
+      :is(
+        .ui-card:not(
+          .ui-kanban-item,
+          .ui-button,
+          [data-panel],
+          [data-fill],
+          [data-flush]
+        ),
+        .ui-field-set,
+        [data-form-panels]
+          > :where(
+            header,
+            h2,
+            .ui-tabs-header,
+            .ui-tabs-list,
+            .ui-form-layout-header
+          )
+      ) {
+      padding: 0;
+    }
+  }
+
+  :scope :is(.ui-summary-list, .table-workspace-summary, summary) .ui-button {
+    font-family: var(--ui-font-family);
+  }
+
+  /* Schedules share the panel face, table header surfaces and work-week grid. */
+  :scope :is(.ui-gantt, .ui-event-calendar) {
+    --ui-table-row-divider: var(
+      --ui-event-calendar-time-divider,
+      var(--ui-border)
+    );
+    --ui-table-column-divider: var(
+      --ui-event-calendar-time-divider,
+      var(--ui-border)
+    );
+  }
+
+  :scope
+    :is(
+      .table-workspace-header:is(.ui-gantt-toolbar, .ui-event-calendar-toolbar),
+      .ui-gantt-axis,
+      .ui-event-calendar-weekdays,
+      .ui-event-calendar-time-dates,
+      .ui-event-calendar-agenda-heading,
+      .ui-event-calendar-selection-tools
+    ) {
+    background-color: var(--ui-table-head-surface);
+  }
+
+  :scope .ui-event-calendar-fields {
+    --ui-table-header-action-border-width: var(--ui-control-border-width);
+    --ui-table-header-action-surface: var(--ui-field-rest-fill);
+  }
+
+  :scope .ui-gantt-axis {
+    border-block-end-color: var(
+      --ui-event-calendar-time-header-border,
+      var(--ui-border)
+    );
+  }
+
+  :scope :is(.ui-event-calendar-weekdays, .ui-event-calendar-agenda-heading) {
+    box-shadow: 0 var(--ui-border-width)
+      var(--ui-event-calendar-time-header-border, var(--ui-border));
+  }
+
+  :scope .ui-event-calendar-now {
+    border-block-start-color: var(--ui-text);
+  }
+
+  :scope .ui-event-calendar-selection-tools {
+    margin: 0;
+    border: 0;
+    border-block-start: var(--ui-panel-border);
+    box-shadow: none;
+  }
+
+  :scope
+    :is(
+      .ui-gantt-axis,
+      .ui-gantt-row-label,
+      .ui-event-calendar-weekday,
+      .ui-event-calendar-agenda-heading,
+      .ui-event-calendar-date,
+      .ui-event-calendar-more
+    ) {
+    color: var(--ui-muted-text);
+    text-transform: var(--ui-system-text-transform);
+  }
+
+  :scope .ui-gantt-axis-track > span {
+    top: 50%;
+    translate: 0 -50%;
+    padding-inline: var(--ui-control-padding-y);
+  }
+
+  :scope :is(.ui-gantt-bar, .ui-event-calendar-event) {
+    font-size: var(--ui-compact-content-size);
+  }
+
+  :scope
+    :is(.ui-gantt-bar, .ui-event-calendar-event):where(
+      :not([data-appearance], [data-milestone])
+    ) {
+    justify-content: flex-start;
+    text-align: start;
+    border-radius: var(--ui-panel-radius);
+    font-weight: var(--ui-label-weight);
+  }
+
+  :scope .ui-event-calendar-day[data-outside] .ui-event-calendar-date {
+    color: var(--ui-disabled-text);
+    --ui-button-color: var(--ui-disabled-text);
+  }
+
+  :scope
+    :is(
+      .ui-event-calendar-date,
+      .ui-event-calendar-more,
+      .ui-event-calendar-week-strip > .ui-button
+    ) {
+    --ui-button-color: var(--ui-muted-text);
+  }
+
+  :scope .ui-event-calendar-more > .ui-badge {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  :scope .ui-event-calendar-timed-more > .ui-event-calendar-more {
+    background-color: var(--ui-pane-surface);
+    border-color: transparent;
+  }
+
+  :scope
+    .ui-event-calendar-event-label:has(.ui-event-calendar-event-time)
+    + .ui-event-calendar-event-time {
+    display: none;
+  }
+
+  :scope .ui-gantt-bar[data-milestone] .ui-gantt-milestone path {
+    fill: var(--ui-diagram-node-surface, var(--ui-pane-surface));
+    stroke: var(--ui-diagram-node-border, var(--ui-border));
+    stroke-width: var(--ui-border-width);
+  }
+
+  :scope
+    :is(.ui-gantt-bar, .ui-event-calendar-event)
+    .ui-event-calendar-event-time {
+    text-transform: var(--ui-system-text-transform);
+  }
+
+  :scope
+    :is(
+      .ui-entry-panel-title,
+      .ui-dashboard-panel-header > :is(h1, h2, h3, h4, h5, h6),
+      .ui-status-tile-label,
+      .ui-field-group-title,
+      .ui-form-section > .ui-label,
+      .ui-form-section > .ui-field-group-header > .ui-label,
+      .ui-form-repeat-group > .ui-label,
+      .ui-collapsible:not(.ui-section) > summary,
+      .ui-gantt-axis,
+      .ui-gantt-row-label,
+      .ui-event-calendar-weekday,
+      .ui-event-calendar-agenda-heading,
+      .ui-event-calendar-date,
+      .ui-event-calendar-more,
+      :is(.ui-gantt-toolbar, .ui-event-calendar-toolbar)
+        .table-workspace-title-text
+    ) {
+    font-family: var(--ui-mono-font-family);
+    font-size: var(--ui-compact-label-size);
+    font-weight: 400;
+    letter-spacing: var(--ui-compact-label-tracking);
+  }
 }
 
 :where([data-ui-tokens])
@@ -131,32 +617,11 @@
   initial-value: 0px;
 }
 
-/* Choice lists. The option spacing sits above each option and at the list
-   end, so Select and the virtual ReferenceSelect list share one geometry. */
-[data-ui-tokens] .popup-listbox {
-  --_ui-choice-list-clearance: var(--_ui-scroll-decoration-clearance, 0px);
-  --_ui-choice-list-padding-end: max(
-    var(--ui-option-margin-y),
-    var(--_ui-choice-list-clearance)
-  );
-  scroll-padding: var(--ui-listbox-padding, auto);
-  padding-block: var(--_ui-choice-list-clearance)
-    var(--_ui-choice-list-padding-end);
-  padding-inline: max(
-    var(--ui-menu-inline-inset, var(--_ui-choice-list-padding)),
-    var(--_ui-choice-list-clearance)
-  );
-  /* Ten rows with their spacing fit before the list scrolls. */
-  max-height: calc(
-    10 * (var(--ui-row-height, 32px) + var(--ui-option-margin-y)) +
-      var(--_ui-choice-list-clearance) + var(--_ui-choice-list-padding-end)
-  );
-}
 [data-ui-tokens] .popup-option {
-  margin-block: var(--ui-option-margin-y, 0) 0;
+  margin-block: var(--ui-option-margin-y) 0;
 }
 [data-ui-tokens] .ui-tree-item {
-  margin-block: var(--ui-option-margin-y, 0);
+  margin-block-start: max(var(--ui-option-margin-y), var(--_ui-choice-row-gap));
 }
 
 [data-ui-tokens] .ui-switch-thumb {
@@ -306,7 +771,7 @@
         );
         --_ui-field-trigger-fill: var(--ui-field-hover-fill, none);
         --_ui-field-hover: var(--_ui-field-halo);
-        --_ui-field-decoration-opacity: 1;
+        --_ui-field-decoration-opacity: var(--ui-hover-outline-opacity, 1);
       }
     }
 
@@ -431,7 +896,8 @@
   ):is(:focus-visible, :has(:focus-visible)):not(
     :where(.ui-input-affix, .ui-input-group, .filter-input, .choice-control) *
   ) {
-  outline: var(--ui-focus-width, 1px) solid var(--ui-focus-ring, #1971c2);
+  outline: var(--ui-field-focus-width, var(--ui-focus-width, 1px)) solid
+    var(--ui-focus-ring, #1971c2);
   outline-offset: var(
     --ui-field-frame-focus-offset,
     var(--ui-focus-offset, 0px)
@@ -527,7 +993,7 @@
           --ui-check-hover-fill,
           var(--_ui-check-rest-fill, none)
         );
-        --_ui-field-decoration-opacity: 1;
+        --_ui-field-decoration-opacity: var(--ui-hover-outline-opacity, 1);
       }
     }
 
@@ -586,5 +1052,172 @@
         );
       }
     }
+  }
+}
+
+@scope ([data-ui-tokens]) to ([data-ui-tokens]) {
+  /* A panel on the canvas owns the frame. Its sections share the same face. */
+  :scope [data-form-panels],
+  :scope [data-form-panels] > .ui-form-grid,
+  :scope .ui-form-layout[data-form-panels] .ui-form,
+  :scope
+    .ui-form-layout[data-form-panels]
+    .ui-form
+    > .ui-form-layout
+    > .ui-form-grid,
+  :scope
+    .ui-form-grid:has(
+      > :is(.ui-form-section[data-framed], .ui-field-group.ui-field-set)
+    ) {
+    row-gap: calc(var(--ui-layout-inset) + var(--ui-gap));
+  }
+
+  :scope
+    .ui-card:not(.ui-entry-panel-surface):has(> [data-form-panels]:only-child) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :scope
+    .ui-dashboard-main:has(
+      > .ui-dashboard-panel[data-flush] > [data-form-panels]:only-child
+    ) {
+    background-color: var(
+      --_ui-page-pattern-surface,
+      var(--_ui-page-canvas-surface)
+    );
+    background-image: var(--ui-canvas-pattern);
+    background-size: var(--ui-canvas-pattern-size);
+  }
+
+  :scope .ui-dashboard-panel[data-flush]:has(> [data-form-panels]:only-child) {
+    background: transparent;
+  }
+
+  /* Headers span the page. The form body keeps its own inset, and tabbed
+     tables can run edge to edge. */
+  :scope
+    .ui-dashboard-panel[data-flush]:has(
+      > .ui-tabs[data-form-panels]:only-child,
+      > .ui-form-layout[data-form-panels]:only-child > .ui-form-layout-header
+    ) {
+    padding: 0;
+  }
+
+  :scope
+    .ui-dashboard-panel[data-flush]
+    > .ui-form-layout[data-form-panels]
+    > .ui-form-layout-header
+    + .ui-form-grid {
+    padding: var(--ui-layout-inset);
+  }
+
+  :scope .ui-tabs[data-form-panels] {
+    row-gap: 0;
+  }
+
+  /* An edge-to-edge table shares the tab bar and page edges, so it draws
+     no outline of its own. */
+  :scope
+    .ui-tabs[data-form-panels]
+    > .ui-tabs-content[data-padding='none']
+    > .table-workspace {
+    border: 0;
+  }
+
+  :scope
+    :where(
+      .ui-form-layout[data-form-panels]
+        .ui-form
+        > .ui-form-layout
+        > .ui-form-grid
+    )
+    > .ui-form-field-columns {
+    box-sizing: content-box;
+    gap: var(--ui-field-gap);
+  }
+
+  /* The repeat group owns the frame and padding. Match the field and
+     action-halo surfaces to that same panel face. */
+  :scope
+    :where(
+      .ui-form-layout[data-form-panels]
+        .ui-form
+        > .ui-form-layout
+        > .ui-form-grid
+    )
+    > .ui-form-repeat-group
+    > .ui-form-repeat-surface {
+    --ui-form-repeat-surface: var(--ui-panel-surface, var(--ui-pane-surface));
+  }
+
+  :scope
+    :where(
+      .ui-form-layout[data-form-panels]
+        .ui-form
+        > .ui-form-layout
+        > .ui-form-grid
+    )
+    > .ui-form-repeat-group
+    .ui-form-repeat-fields-panel {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :scope
+    :where(
+      .ui-form-layout[data-form-panels]
+        .ui-form
+        > .ui-form-layout
+        > .ui-form-grid
+    )
+    > :is(.ui-form-field-columns, .ui-form-repeat-group) {
+    padding: var(--ui-layout-inset);
+    border: var(
+      --ui-panel-border,
+      var(--ui-border-width) solid var(--ui-border)
+    );
+    border-radius: var(--ui-panel-radius);
+    background-color: var(--ui-panel-surface, var(--ui-pane-surface));
+    box-shadow: var(--ui-panel-shadow);
+  }
+
+  :scope
+    [data-form-panels]
+    > :where(.ui-tabs-header, .ui-tabs-list, .ui-form-layout-header) {
+    margin-block-end: 0;
+    border: 0;
+    box-shadow: none;
+    padding: var(--ui-layout-inset);
+    background-color: var(--ui-panel-surface, var(--ui-pane-surface));
+    border-block-end: var(
+      --ui-panel-border,
+      var(--ui-border-width) solid var(--ui-border)
+    );
+  }
+  :scope
+    .ui-tabs[data-form-panels]
+    > .ui-tabs-content[data-padding='none']
+    > .table-workspace {
+    box-shadow: none;
+  }
+}
+
+@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+  :is(
+    .popup-content,
+    .header-filter-popup,
+    .column-move-menu,
+    .ui-dialog-content,
+    .ui-popover,
+    .ui-menu,
+    .ui-tooltip,
+    .ui-toast
+  ) {
+    --ui-panel-surface: var(--ui-popup-surface);
+    box-shadow: var(--ui-panel-shadow);
   }
 }

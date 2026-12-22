@@ -13,14 +13,6 @@
 }
 :where([data-ui]) .ui-event-calendar-toolbar {
   grid-area: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ui-gap);
-  padding: var(--ui-gap);
-}
-:where([data-ui]) .ui-event-calendar-toolbar > .table-workspace-title {
-  flex: 1 0 auto;
-  text-align: start;
 }
 :where([data-ui]) [data-slot='event-calendar-title'] > [aria-hidden='true'] {
   display: none;
@@ -35,7 +27,7 @@
 }
 :where([data-ui]) .ui-event-calendar-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--ui-gap);
 }
 :where([data-ui]) .ui-event-calendar-fields {
@@ -79,13 +71,31 @@
   min-block-size: 0;
   overflow: auto;
 }
+:where([data-ui]) .ui-event-calendar-viewport:has(> .ui-event-calendar-grid) {
+  scroll-padding-block: calc(
+      var(--ui-header-height) + var(--_ui-scroll-decoration-clearance, 0px)
+    )
+    var(--_ui-scroll-decoration-clearance, 0px);
+}
 :where([data-ui]) .ui-event-calendar-grid {
+  --_ui-month-date-clearance: var(--_ui-scroll-decoration-clearance, 0px);
+  --_ui-month-date-gutter: calc(4 * var(--_ui-month-date-clearance) / 3);
+  --_ui-month-header-height: calc(
+    var(--_ui-event-line) + var(--_ui-month-date-gutter)
+  );
   display: grid;
   grid-template-rows: auto repeat(
       6,
-      minmax(calc(3 * var(--_ui-event-line)), 1fr)
+      minmax(
+        calc(var(--_ui-month-header-height) + 2 * var(--_ui-event-line)),
+        1fr
+      )
     );
-  min-block-size: 100%;
+  /* Put ring clearance in the scroll area so it does not replace event lanes. */
+  min-block-size: calc(100% + 6 * var(--_ui-month-date-gutter));
+  margin-inline: var(--_ui-month-date-clearance);
+  overflow: clip;
+  overflow-clip-margin: var(--_ui-month-date-clearance);
 }
 :where([data-ui]) :is(.ui-event-calendar-weekdays, .ui-event-calendar-week) {
   display: grid;
@@ -94,16 +104,24 @@
 :where([data-ui]) .ui-event-calendar-weekdays {
   position: sticky;
   inset-block-start: 0;
-  z-index: 3;
-  background: var(--ui-surface);
+  z-index: 4;
+  background: var(--ui-table-head-surface, var(--ui-pane-surface));
   box-shadow: 0 var(--ui-border-width) var(--ui-table-row-divider);
 }
 :where([data-ui]) .ui-event-calendar-weekday {
   display: grid;
   place-items: center;
-  min-block-size: var(--ui-header-height);
-  font-size: var(--ui-small-font-size);
-  font-weight: var(--ui-heading-weight);
+  min-block-size: var(
+    --ui-event-calendar-time-header-height,
+    var(--ui-header-height)
+  );
+  font-family: var(--ui-event-calendar-time-font, inherit);
+  font-size: var(--ui-event-calendar-time-font-size, var(--ui-small-font-size));
+  font-weight: var(
+    --ui-event-calendar-time-heading-weight,
+    var(--ui-heading-weight)
+  );
+  text-transform: var(--ui-system-text-transform);
 }
 :where([data-ui]) .ui-event-calendar-day {
   position: relative;
@@ -120,7 +138,8 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  min-block-size: var(--_ui-event-line);
+  min-block-size: var(--_ui-month-header-height);
+  padding-block: calc(var(--_ui-month-date-gutter) / 2);
 }
 :where([data-ui]) .ui-event-calendar-date {
   --ui-control-height: var(--_ui-event-line);
@@ -154,7 +173,10 @@
   position: absolute;
   z-index: 1;
   inset-inline-start: var(--ui-table-cell-padding-y, var(--ui-border-width));
-  inset-block-start: calc((1 + var(--_ui-event-lane)) * var(--_ui-event-line));
+  inset-block-start: calc(
+    var(--_ui-month-header-height) + var(--_ui-event-lane) *
+      var(--_ui-event-line)
+  );
   inline-size: calc(
     var(--_ui-event-span) *
       (100% + var(--ui-divider-width, var(--ui-border-width))) - 2 *
@@ -165,9 +187,39 @@
       var(--ui-table-cell-padding-y, var(--ui-border-width))
   );
 }
+:where([data-ui])
+  :is(.ui-event-calendar-chip, .ui-event-calendar-timed-chip):is(
+    :hover,
+    :focus-within
+  ) {
+  /* The next event never covers the ring or glow of the active event. */
+  z-index: 2;
+}
 :where([data-ui]) .ui-event-calendar-event {
   justify-content: flex-start;
   text-align: start;
+}
+:where([data-ui]) .ui-event-calendar-event[hidden] {
+  display: none;
+}
+:where([data-ui]) .ui-event-calendar-title-editor {
+  --ui-control-height: var(--_ui-event-line, var(--ui-table-control-height));
+  position: relative;
+  min-inline-size: 0;
+}
+:where([data-ui])
+  :is(
+    .ui-event-calendar-chip,
+    .ui-event-calendar-timed-chip,
+    .ui-event-calendar-editable
+  ):has(.ui-event-calendar-title-editor) {
+  /* Keep the editor above adjacent chips and below the sticky time header. */
+  z-index: 3;
+}
+:where([data-ui])
+  .ui-event-calendar-editable:has(.ui-event-calendar-title-editor)
+  > .ui-event-calendar-edit-handle {
+  display: none;
 }
 :where([data-ui]) .ui-event-calendar-event[data-tone='success'] {
   --_ui-schedule-color: var(--ui-success, #37734c);
@@ -225,32 +277,22 @@
 :where([data-ui])
   [data-slot='event-calendar-more-content']
   .ui-event-calendar-list {
-  inline-size: 100%;
-  max-block-size: min(calc(6 * var(--ui-control-height)), 50dvh);
+  /* The scroll area reaches into the popup padding, so event rings and glows
+     paint in full and the events keep their position. */
+  inline-size: calc(100% + 2 * var(--_ui-paint-clearance));
+  max-block-size: calc(
+    min(6 * var(--ui-control-height), 50dvh) + 2 * var(--_ui-paint-clearance)
+  );
+  margin: calc(-1 * var(--_ui-paint-clearance));
+  padding: var(--_ui-paint-clearance);
   overflow: auto;
 }
 @container event-calendar (max-width: 600px) {
-  :where([data-ui]) .ui-event-calendar-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  :where([data-ui]) .ui-event-calendar-toolbar > .table-workspace-title {
-    grid-area: 1 / 1;
-  }
   :where([data-ui]) [data-compact-title] > span:first-child {
     display: none;
   }
   :where([data-ui]) [data-compact-title] > [aria-hidden='true'] {
     display: inline;
-  }
-  :where([data-ui]) .ui-event-calendar-actions {
-    grid-area: 1 / 2;
-    flex-wrap: nowrap;
-  }
-  :where([data-ui]) .ui-event-calendar-fields {
-    display: flex;
-    grid-column: 1 / -1;
-    gap: var(--ui-gap);
   }
   :where([data-ui]) .ui-event-calendar-jump {
     flex: 1;
@@ -274,7 +316,9 @@
     grid-template-rows: auto repeat(6, auto);
   }
   :where([data-ui]) .ui-event-calendar-day-header {
-    min-block-size: calc(1.5 * var(--_ui-event-line));
+    min-block-size: calc(
+      var(--_ui-month-header-height) + 0.5 * var(--_ui-event-line)
+    );
     align-content: start;
   }
   :where([data-ui]) .ui-event-calendar-date {
@@ -311,8 +355,27 @@
 }
 
 :where([data-ui]) .ui-event-calendar-time-grid {
-  --_ui-time-slot: calc(2 * var(--_ui-event-line));
-  --_ui-time-axis: calc(3 * var(--_ui-event-line));
+  --_ui-time-slot: var(
+    --ui-event-calendar-time-slot,
+    calc(2 * var(--_ui-event-line))
+  );
+  --_ui-time-axis: var(
+    --ui-event-calendar-time-axis,
+    calc(3 * var(--_ui-event-line))
+  );
+  --_ui-event-time-surface: var(
+    --ui-event-calendar-time-surface,
+    var(--ui-surface)
+  );
+  --_ui-event-time-divider: var(
+    --ui-event-calendar-time-divider,
+    var(--ui-table-row-divider)
+  );
+  --_ui-event-time-column-divider: var(
+    --ui-event-calendar-time-divider,
+    var(--ui-table-column-divider)
+  );
+  background-color: var(--_ui-event-time-surface);
   --_ui-time-local-axis: min(calc(2.5 * var(--_ui-event-line)), 55%);
   --_ui-time-columns-template: var(--_ui-time-axis)
     repeat(var(--_ui-time-days), minmax(0, 1fr));
@@ -326,24 +389,46 @@
 }
 :where([data-ui]) .ui-event-calendar-time-grid[data-divergent] {
   --_ui-time-columns-template: 0 repeat(var(--_ui-time-days), minmax(0, 1fr));
+  /* Leave room for each day's local labels when the hour scales differ. */
+  --_ui-time-slot: calc(2 * var(--_ui-event-line));
 }
 :where([data-ui]) .ui-event-calendar-time-header {
   position: sticky;
   z-index: 3;
   inset-block-start: 0;
-  background: var(--ui-surface);
-  box-shadow: 0 var(--ui-border-width) var(--ui-table-row-divider);
+  background: var(--ui-table-head-surface, var(--ui-pane-surface));
+  box-shadow: 0 var(--ui-border-width) var(--_ui-event-time-divider);
 }
 :where([data-ui]) .ui-event-calendar-time-row {
   display: grid;
   grid-template-columns: var(--_ui-time-columns-template);
 }
 :where([data-ui]) .ui-event-calendar-time-dates {
-  border-block-end: var(--ui-border-width) solid var(--ui-table-row-divider);
+  border-block-end: var(--ui-border-width) solid
+    var(--ui-event-calendar-time-header-border, var(--ui-table-row-divider));
+}
+:where([data-ui]) .ui-event-calendar-time-dates .ui-event-calendar-weekday {
+  min-block-size: var(
+    --ui-event-calendar-time-header-height,
+    var(--ui-header-height)
+  );
+  font-family: var(--ui-event-calendar-time-font, inherit);
+  font-size: var(--ui-event-calendar-time-font-size, var(--ui-small-font-size));
+  font-weight: var(
+    --ui-event-calendar-time-heading-weight,
+    var(--ui-heading-weight)
+  );
+}
+:where([data-ui])
+  .ui-event-calendar-time-dates[data-weekday-header]
+  .ui-event-calendar-weekday {
+  justify-items: start;
+  padding-inline: var(--ui-event-calendar-time-inset, var(--ui-gap));
+  text-transform: var(--ui-system-text-transform, uppercase);
 }
 :where([data-ui]) .ui-event-calendar-week-strip {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--_ui-time-days, 7), minmax(0, 1fr));
   gap: var(--ui-gap);
   padding: var(--ui-gap);
 }
@@ -356,9 +441,13 @@
   display: grid;
   align-content: start;
   padding: var(--ui-table-cell-padding-y, var(--ui-border-width))
-    var(--ui-control-padding-x);
-  border-inline-end: var(--ui-border-width) solid var(--ui-table-column-divider);
-  font-size: var(--ui-small-font-size);
+    var(--ui-event-calendar-time-axis-padding, var(--ui-control-padding-x));
+  border-inline-end: var(--ui-border-width) solid
+    var(--_ui-event-time-column-divider);
+  font-family: var(--ui-event-calendar-time-font, inherit);
+  font-size: var(--ui-event-calendar-time-font-size, var(--ui-small-font-size));
+  font-variant-numeric: tabular-nums;
+  text-align: var(--ui-event-calendar-time-axis-align, start);
   color: var(--ui-muted-text);
 }
 :where([data-ui])
@@ -368,6 +457,9 @@
 }
 :where([data-ui]) .ui-event-calendar-all-day {
   min-block-size: calc(var(--_ui-all-day-lines) * var(--_ui-event-line));
+}
+:where([data-ui]) .ui-event-calendar-all-day[hidden] {
+  display: none;
 }
 :where([data-ui]) .ui-event-calendar-all-day > [role='gridcell'] {
   position: relative;
@@ -421,8 +513,13 @@
   block-size: calc(var(--_ui-time-length) * var(--_ui-time-slot));
   min-inline-size: 0;
   box-sizing: border-box;
-  border-block-start: var(--ui-border-width) solid var(--ui-table-row-divider);
-  border-inline-end: var(--ui-border-width) solid var(--ui-table-column-divider);
+  border-block-start: var(--ui-border-width) solid
+    var(--ui-event-calendar-subhour-divider, var(--_ui-event-time-divider));
+  border-inline-end: var(--ui-border-width) solid
+    var(--_ui-event-time-column-divider);
+}
+:where([data-ui]) .ui-event-calendar-time-slot[data-hour-start] {
+  border-block-start-color: var(--_ui-event-time-divider);
 }
 :where([data-ui]) .ui-event-calendar-hour {
   block-size: var(--_ui-time-slot);
@@ -464,18 +561,27 @@
   white-space: nowrap;
 }
 :where([data-ui]) .ui-event-calendar-timed-chip {
-  --_ui-time-inset: var(--ui-table-cell-padding-y, var(--ui-border-width));
+  --_ui-time-inset: var(
+    --ui-event-calendar-time-inset,
+    var(--ui-table-cell-padding-y, var(--ui-border-width))
+  );
+  --_ui-time-block-inset: var(--ui-event-calendar-time-block-inset, 0px);
   --_ui-time-column-size: calc(100% / var(--_ui-time-columns));
   position: absolute;
   z-index: 1;
-  inset-block-start: calc(var(--_ui-time-top) * var(--_ui-time-slot));
+  inset-block-start: calc(
+    var(--_ui-time-top) * var(--_ui-time-slot) + var(--_ui-time-block-inset)
+  );
   inset-inline-start: calc(
     var(--_ui-time-column) * var(--_ui-time-column-size) + var(--_ui-time-inset)
   );
   inline-size: calc(var(--_ui-time-column-size) - 2 * var(--_ui-time-inset));
   block-size: max(
     var(--ui-border-width),
-    calc(var(--_ui-time-length) * var(--_ui-time-slot) - var(--_ui-time-inset))
+    calc(
+      var(--_ui-time-length) * var(--_ui-time-slot) - var(--_ui-time-inset) -
+        var(--_ui-time-block-inset)
+    )
   );
 }
 :where([data-ui]) .ui-event-calendar-timed-chip[data-has-overflow] {
@@ -581,7 +687,8 @@
   ) {
   inset-inline: var(--_ui-preview-inset);
   inset-block-start: calc(
-    (1 + var(--_ui-preview-lane, 0)) * var(--_ui-event-line)
+    var(--_ui-month-header-height) + var(--_ui-preview-lane, 0) *
+      var(--_ui-event-line)
   );
 }
 :where([data-ui])
@@ -612,7 +719,8 @@
 }
 :where([data-ui]) .ui-event-calendar-preview.ui-event-calendar-timed-chip {
   inset-block-start: calc(
-    var(--ui-border-width) + var(--_ui-time-top) * var(--_ui-time-slot)
+    var(--ui-border-width) + var(--_ui-time-top) * var(--_ui-time-slot) +
+      var(--_ui-time-block-inset)
   );
   inline-size: min(
     var(--_ui-preview-source-width, 100%),
@@ -620,7 +728,10 @@
   );
   block-size: max(
     var(--ui-border-width),
-    calc(var(--_ui-time-length) * var(--_ui-time-slot) - var(--_ui-time-inset))
+    calc(
+      var(--_ui-time-length) * var(--_ui-time-slot) - var(--_ui-time-inset) -
+        var(--_ui-time-block-inset)
+    )
   );
 }
 :where([data-ui]) .ui-event-calendar-preview-column {
@@ -702,4 +813,136 @@
 :where([data-ui]) .ui-event-calendar-timed-chip .ui-event-calendar-resize-grip {
   inset-inline: auto;
   rotate: 90deg;
+}
+
+/* The Week scheduler's three faces also paint Gantt and the other calendar views. */
+@scope ([data-ui]) to ([data-ui-tokens]) {
+  :is(.ui-event-calendar-event, .ui-event-calendar-appearance)[data-appearance],
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    .ui-gantt-bar:not([data-milestone]),
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    .ui-event-calendar-event:not([data-appearance]) {
+    border: var(--ui-border-width) solid
+      var(--ui-event-calendar-event-border, var(--ui-text));
+    background-color: var(--ui-pane-surface);
+    color: var(--ui-text);
+  }
+
+  :is(
+    .ui-event-calendar-event,
+    .ui-event-calendar-appearance
+  )[data-appearance='filled'],
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    .ui-gantt-bar[data-critical]:not([data-milestone]),
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    .ui-event-calendar-event:is([data-tone='success'], [data-tone='error']):not(
+      [data-appearance]
+    ) {
+    background-color: var(--ui-text);
+    color: var(--ui-pane-surface);
+  }
+
+  :is(
+    .ui-event-calendar-event,
+    .ui-event-calendar-appearance
+  )[data-appearance='hatched'],
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    .ui-event-calendar-event[data-tone='warning']:not([data-appearance]) {
+    background-image:
+      var(--_ui-action-face-image, none), var(--ui-hatch-pattern);
+  }
+}
+:where([data-ui]) .ui-event-calendar-appearance {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: middle;
+}
+@scope ([data-ui]) to ([data-ui-tokens]) {
+  .ui-event-calendar-timed-chip .ui-event-calendar-event {
+    padding: 0 var(--ui-event-calendar-time-padding, var(--ui-gap));
+    align-items: flex-start;
+
+    & .ui-event-calendar-event-label {
+      flex: 1;
+      max-inline-size: 100%;
+      padding-inline: 0;
+      padding-block: var(
+        --ui-event-calendar-time-padding-y,
+        var(--ui-control-padding-y)
+      );
+      max-block-size: 100%;
+      font-size: var(--ui-event-calendar-event-font-size, inherit);
+      line-height: 1.25;
+      font-weight: var(--ui-schedule-title-weight);
+    }
+
+    &:has(.ui-event-calendar-event-title[data-short]) {
+      align-items: center;
+
+      & .ui-event-calendar-event-label {
+        padding-block: 0;
+      }
+    }
+  }
+}
+:where([data-ui]) .ui-event-calendar-event-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@scope ([data-ui]) to ([data-ui-tokens]) {
+  .ui-event-calendar-event[data-appearance] .ui-event-calendar-event-time,
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    :is(.ui-event-calendar-event-label, .ui-gantt-bar-label)
+    > .ui-event-calendar-event-time {
+    display: block;
+    max-inline-size: 100%;
+    margin-inline-start: 0;
+    padding: 0;
+  }
+
+  .ui-event-calendar-event[data-appearance] .ui-event-calendar-event-time,
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    :is(.ui-gantt-bar, .ui-event-calendar-event)
+    .ui-event-calendar-event-time {
+    font-family: var(--ui-mono-font-family, monospace);
+    font-size: var(--ui-compact-label-size);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-muted-text);
+  }
+
+  .ui-event-calendar-event[data-appearance='filled']
+    .ui-event-calendar-event-time,
+  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+    :is(
+      .ui-gantt-bar:is([data-critical], [aria-pressed='true']),
+      .ui-event-calendar-event:is(
+          [data-tone='success'],
+          [data-tone='error']
+        ):not([data-appearance])
+    )
+    .ui-event-calendar-event-time {
+    color: color-mix(in oklab, var(--ui-pane-surface) 70%, var(--ui-text));
+  }
+}
+@media (forced-colors: active) {
+  :where([data-ui])
+    :is(
+      .ui-event-calendar-event,
+      .ui-event-calendar-appearance
+    )[data-appearance='filled'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+:where([data-ui]) .ui-event-calendar-event-title[data-short] {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

@@ -97,6 +97,7 @@ export function LinkEditor(props: LinkEditorProps) {
       placement="bottom-start"
     >
       <Popover.Trigger
+        kind="icon"
         aria-label={props.messages.link}
         title={props.messages.link}
         aria-keyshortcuts="Control+K Meta+K"

@@ -165,6 +165,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           }
         >
           <Popover.Trigger
+            kind="embedded"
             as={Button}
             class="ui-affix-trigger"
             {...target}
@@ -255,6 +256,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
           </Popover.Portal>
         </Popover>
         <Button
+          kind="icon"
           class="ui-input-clear"
           data-ui-action="adornment"
           aria-label={props.clearLabel ?? messages.clearDate(props.label)}

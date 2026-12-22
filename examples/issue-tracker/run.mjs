@@ -15,6 +15,7 @@ import {
 import {
   cancelRemove,
   chooseSavedView,
+  chooseSidebarAction,
   expectRecordLayout,
   expectRecordRows,
   expectSheetCloseFocus,
@@ -118,8 +119,10 @@ try {
   await expect(rows().locator('[data-column="assignee"] button')).toHaveText(
     Array(3).fill(/Alex Chen/),
   )
-  await page.getByRole('button', { name: /^Change current user:/ }).click()
-  await page.getByRole('button', { name: /Person Jordan Lee/ }).click()
+  await button('Account menu for Alex Chen').click()
+  await page
+    .getByRole('menuitemradio', { name: 'Jordan Lee', exact: true })
+    .click()
   await expect(rows()).toHaveCount(2)
   await expect(rows().locator('[data-column="assignee"] button')).toHaveText(
     Array(2).fill(/Jordan Lee/),
@@ -248,7 +251,7 @@ try {
   await expect(page.getByRole('tablist')).toHaveCount(0)
   check('Table, peek and page property changes save immediately')
 
-  await button('Appearance').click()
+  await chooseSidebarAction(page, 'Appearance')
   const themePicker = choiceControl(page, { name: 'Theme', exact: true })
   for (const id of [...reviewPresetIds.slice(1), 'default']) {
     await selectValue(themePicker, id)
@@ -259,7 +262,7 @@ try {
     await expectRecordLayout(detail, issueLayout('right'))
     await expectRecordRows(detail)
   }
-  await button('Appearance').click()
+  await chooseSidebarAction(page, 'Appearance')
   check('Attribute values and badges use the correct borders in every preset')
 
   await button('More', detail).click()

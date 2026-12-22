@@ -1,7 +1,7 @@
 .ui-color-picker {
   display: flex;
   gap: 0;
-  max-inline-size: var(--ui-field-max-width, 30rem);
+  max-inline-size: var(--ui-field-max-width);
 }
 .ui-color-picker > .ui-input {
   flex: 1;
@@ -9,8 +9,7 @@
 }
 .ui-color-picker > .ui-color-trigger {
   flex: none;
-  min-inline-size: var(--ui-control-height, 32px);
-  padding: var(--ui-control-padding-y, 4px);
+  padding: var(--ui-control-padding-y);
   border-inline-start: 0;
   border-color: var(--ui-control-border);
   background: var(
@@ -18,27 +17,176 @@
     var(--ui-control-surface, var(--ui-surface))
   );
 }
-.ui-color-swatch {
-  display: block;
+.ui-color-popup {
+  inline-size: min(
+    var(--ui-choice-popup-max-width),
+    calc(100dvw - 2 * var(--ui-layout-inset))
+  );
+}
+.ui-color-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-gap);
+  inline-size: min(100%, var(--ui-choice-popup-max-width));
+  min-inline-size: 0;
+  --_ui-color-direction: to right;
+}
+.ui-color-panel:dir(rtl) {
+  --_ui-color-direction: to left;
+}
+.ui-color-area {
+  position: relative;
+  aspect-ratio: 5 / 3;
+  border: var(--ui-border-width) solid var(--ui-control-border);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.ui-color-area[data-space='hsv'] {
+  background:
+    linear-gradient(to top, black, transparent),
+    linear-gradient(var(--_ui-color-direction), white, transparent),
+    var(--ui-color-hue);
+}
+.ui-color-area canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.ui-color-area:dir(rtl) canvas {
+  scale: -1 1;
+}
+.ui-color-area-thumb {
+  position: absolute;
+  box-sizing: border-box;
   inline-size: 1em;
   block-size: 1em;
-  border: var(--ui-border-width, 1px) solid var(--ui-control-border);
-  border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
+  translate: -50% -50%;
+  pointer-events: none;
+  border: var(--ui-border-width) solid
+    light-dark(var(--ui-surface), var(--ui-text));
+  outline: var(--ui-border-width) solid
+    light-dark(var(--ui-text), var(--ui-surface));
 }
-.ui-color-popup {
-  inline-size: min(20rem, calc(100vw - 2rem));
+.ui-color-area:dir(rtl) .ui-color-area-thumb {
+  translate: 50% -50%;
+}
+.ui-color-tools,
+.ui-color-presets,
+.ui-color-channels {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap);
+}
+.ui-color-bars {
+  display: grid;
+  gap: var(--ui-gap);
+  flex: 1;
+  min-inline-size: 0;
+  --ui-slider-thumb-fill: var(--ui-picker-color);
+}
+.ui-color-bars .ui-slider-track {
+  block-size: var(--ui-slider-thumb-size);
+}
+.ui-color-bars .ui-slider-rail {
+  block-size: var(--ui-gap);
+}
+.ui-color-bars .ui-slider-fill {
+  display: none;
+}
+.ui-color-hue .ui-slider-rail {
+  background: linear-gradient(
+    var(--_ui-color-direction),
+    red,
+    yellow,
+    lime,
+    cyan,
+    blue,
+    magenta,
+    red
+  );
+}
+.ui-color-panel[data-format='oklch'] .ui-color-hue .ui-slider-rail {
+  background: linear-gradient(
+    var(--_ui-color-direction) in oklch increasing hue,
+    oklch(70% 0.2 0),
+    oklch(70% 0.2 120),
+    oklch(70% 0.2 240),
+    oklch(70% 0.2 360)
+  );
+}
+.ui-color-swatch,
+.ui-color-area-thumb,
+.ui-color-alpha .ui-slider-rail {
+  --_ui-color-checks: repeating-conic-gradient(
+    var(--ui-surface) 0 25%,
+    var(--ui-muted-text) 0 50%
+  );
+  background:
+    var(
+      --_ui-color-overlay,
+      linear-gradient(var(--ui-picker-color), var(--ui-picker-color))
+    ),
+    var(--_ui-color-checks) 0 0 / var(--ui-gap) var(--ui-gap);
+}
+.ui-color-alpha .ui-slider-rail {
+  --_ui-color-overlay: linear-gradient(
+    var(--_ui-color-direction),
+    transparent,
+    var(--ui-color-opaque)
+  );
+}
+.ui-color-swatch {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 1em;
+  aspect-ratio: 1;
+  border: var(--ui-border-width) solid var(--ui-control-border);
+}
+.ui-color-tools > .ui-color-swatch {
+  inline-size: var(--ui-control-height);
+}
+.ui-color-formats.ui-toggle-group {
+  flex-wrap: nowrap;
+  gap: var(--ui-gap);
+}
+.ui-color-formats .ui-button {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline: var(--ui-control-padding-y);
+}
+.ui-color-presets,
+.ui-color-channels {
+  flex-wrap: wrap;
+}
+.ui-color-presets .ui-button {
+  inline-size: var(--ui-control-height);
+  block-size: var(--ui-control-height);
+  padding: var(--ui-control-padding-y);
+}
+.ui-color-presets .ui-color-swatch {
+  inline-size: 100%;
 }
 .ui-color-channel {
+  flex: 1 1 4.5em;
+  min-inline-size: 0;
   display: grid;
-  grid-template-columns: 5em minmax(0, 1fr) 3ch;
-  gap: var(--ui-gap);
-  align-items: center;
+  gap: var(--ui-control-padding-y);
+  color: var(--ui-muted-text);
+  font-size: var(--ui-small-font-size);
 }
-.ui-color-channel > input {
-  padding: 0;
-  accent-color: var(--ui-primary);
+.ui-color-channel .ui-input {
+  min-inline-size: 0;
 }
-.ui-color-channel > output {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
+@media (forced-colors: active) {
+  .ui-color-area,
+  .ui-color-swatch,
+  .ui-color-bars .ui-slider-rail {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+  .ui-color-area:focus-visible {
+    outline-color: Highlight;
+  }
 }

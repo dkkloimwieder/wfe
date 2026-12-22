@@ -98,6 +98,7 @@ export function dateTimeField(props: ScalarRendererProps<'datetime'>) {
       timeView={props.field.timeView ?? 'clock'}
       locale={props.field.locale}
       timeZone={props.field.timeZone}
+      compact={props.field.compact}
       disambiguation={props.field.disambiguation}
       min={props.field.min}
       max={props.field.max}
@@ -123,9 +124,14 @@ export function timeField(props: ScalarRendererProps<'time'>) {
   )
 }
 
-export function selectField(props: ScalarRendererProps<'select'>) {
+export function selectField(
+  props: ScalarRendererProps<'select'> & {
+    triggerRef?: (node: HTMLButtonElement) => void
+  },
+) {
   return (
     <SelectField
+      ref={(node) => props.triggerRef?.(node)}
       label={props.label}
       choices={props.choices}
       value={String(props.value)}
@@ -150,10 +156,11 @@ export function referenceField(props: ScalarRendererProps<'reference'>) {
       value={props.selectedReference}
       pending={source().pending}
       hasMore={source().hasMore}
+      pageSize={source().pageSize}
       minSearchLength={source().minSearchLength}
       searchDelay={source().searchDelay}
-      onSearch={(query) => source().onSearch(query)}
-      onLoadMore={() => source().onLoadMore()}
+      onSearch={(query, request) => source().onSearch(query, request)}
+      onLoadMore={(request) => source().onLoadMore(request)}
       onValueChange={(option) => props.setValue(option?.value ?? '')}
     />
   )

@@ -6,6 +6,8 @@ import type {
   DiagramInputNode,
 } from './types'
 
+export const defaultRankGap = 120
+
 /** Deterministic left-to-right layout. Cycles share a column; source records remain unchanged. */
 export function layoutDiagram<N, E>(
   nodes: readonly DiagramInputNode<N>[],
@@ -13,7 +15,7 @@ export function layoutDiagram<N, E>(
   options: DiagramLayoutOptions = {},
 ): DiagramNode<N>[] {
   const nodeGap = options.nodeGap ?? 48
-  const rankGap = options.rankGap ?? 120
+  const rankGap = options.rankGap ?? defaultRankGap
   if (![nodeGap, rankGap].every((gap) => Number.isFinite(gap) && gap >= 0))
     throw new Error('Diagram layout gaps must be finite nonnegative numbers')
   // Reuse graph validation, including named ports, without requiring input coordinates.

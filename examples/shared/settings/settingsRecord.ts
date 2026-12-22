@@ -70,6 +70,7 @@ function decodeValue<Role extends string>(
   value: unknown,
   roles: readonly Role[],
 ): Settings<Role>[SettingsKey] | undefined {
+  if (key === 'showHelp') return typeof value === 'boolean' ? value : undefined
   if (key === 'theme') return isThemePreset(value) ? value : undefined
   if (key === 'scheme') {
     if (value === 'light' || value === 'dark' || value === 'system')

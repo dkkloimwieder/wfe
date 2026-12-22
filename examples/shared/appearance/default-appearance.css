@@ -14,8 +14,11 @@ body[data-component-preview] {
 }
 #resizable-review {
   height: 12rem;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
-    solid var(--ui-border);
+  border: var(
+    --ui-resizable-border,
+    var(--ui-docked-container-border-width, var(--ui-border-width, 1px)) solid
+      var(--ui-border)
+  );
 }
 #resizable-review .ui-resizable-pane:not([hidden]) {
   display: grid;
@@ -49,6 +52,9 @@ body[data-component-preview] {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-gap, 8px);
+}
+.example-actions > .example-stack {
+  flex-basis: 100%;
 }
 
 .everything-form {

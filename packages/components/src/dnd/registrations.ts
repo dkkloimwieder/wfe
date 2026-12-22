@@ -1,14 +1,10 @@
 import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
-import {
-  Draggable,
-  Droppable,
-  PointerSensor,
-  KeyboardSensor,
-  PointerActivationConstraints,
-} from '../vendor/dnd-kit/dom/src/core/index'
 import { getDragDropInternal } from './internal'
-import type { CollisionDetector } from '../vendor/dnd-kit/abstract/src/core/index'
-import type { Registration } from './internal'
+import type {
+  CollisionPolicy,
+  Registration,
+  SourceRegistration,
+} from './internal'
 import type {
   DragDropScope,
   DraggableOptions,
@@ -34,127 +30,114 @@ export function createDraggableRegistration<D>(
   },
 ): DraggableRegistration {
   const internal = getDragDropInternal(scope)
-  const { allowPointer, spaceOnly } = sensorOptions ?? {}
-  const keyboard = spaceOnly
-    ? KeyboardSensor.configure({
-        keyboardCodes: {
-          start: ['Space'],
-          end: ['Space'],
-          cancel: ['Escape'],
-          up: ['ArrowUp'],
-          down: ['ArrowDown'],
-          left: ['ArrowLeft'],
-          right: ['ArrowRight'],
-        },
-      })
-    : KeyboardSensor
-  const [element, setElement] = createSignal<HTMLElement>()
-  const [handle, setHandle] = createSignal<HTMLElement>()
+  const [element, setElement] = createSignal<HTMLElement | undefined>(
+    undefined,
+    {
+      ownedWrite: true,
+    },
+  )
+  const [handle, setHandle] = createSignal<HTMLElement | undefined>(undefined, {
+    ownedWrite: true,
+  })
   let alive = true
-  let registration: Registration<D> | undefined
-  let entity: Draggable | undefined
-  let previousKeyboard: boolean | undefined
-  let previousActivation = ''
+  let registration: SourceRegistration<D> | undefined
+  let unbind: (() => void) | undefined
+
   function remove() {
     const previous = registration
-    const previousEntity = entity
-    if (!previous) return
     registration = undefined
-    entity = undefined
+    unbind?.()
+    unbind = undefined
+    if (!previous) return
     if (internal.sources.get(previous.item.id) === previous)
       internal.sources.delete(previous.item.id)
-    try {
-      internal.invalidate()
-    } finally {
-      previousEntity?.destroy()
-    }
+    internal.invalidate()
   }
 
   createEffect(
     () => ({
-      manager: internal.manager(),
+      ready: internal.ready(),
       element: element(),
-      handle: handle(),
+      handle: handle() ?? element(),
+      explicitHandle: !!handle(),
       id: options.id,
       label: options.label,
       data: options.data,
       disabled: !!options.disabled,
       keyboard: options.keyboard !== false,
-      distance: options.activation?.distance,
-      delay: options.activation?.delay,
-      tolerance: options.activation?.tolerance,
+      activation: options.activation && {
+        distance: options.activation.distance,
+        delay: options.activation.delay,
+        tolerance: options.activation.tolerance,
+      },
     }),
     (next) => {
       if (!alive || !internal.alive()) return
-      const activation = JSON.stringify([
-        next.distance,
-        next.delay,
-        next.tolerance,
-      ])
       if (
         registration &&
         (registration.item.id !== next.id ||
           registration.element !== next.element ||
-          previousKeyboard !== next.keyboard ||
-          previousActivation !== activation)
+          registration.handle !== next.handle ||
+          registration.explicitHandle !== next.explicitHandle ||
+          registration.keyboard !== next.keyboard ||
+          JSON.stringify(registration.activation) !==
+            JSON.stringify(next.activation))
       )
         remove()
-      if (!next.manager || !next.element?.isConnected) {
+      if (
+        !next.ready ||
+        !next.element?.isConnected ||
+        !next.handle?.isConnected
+      ) {
         remove()
         return
       }
       if (!registration) {
         if (internal.sources.has(next.id))
           throw new Error(`Duplicate draggable id: ${next.id}`)
-        registration = {
+        const source: SourceRegistration<D> = {
           item: { id: next.id, label: next.label, data: next.data },
           element: next.element,
+          handle: next.handle,
+          explicitHandle: next.explicitHandle,
           disabled: next.disabled,
+          keyboard: next.keyboard,
+          spaceOnly: sensorOptions?.spaceOnly,
+          activation: next.activation,
         }
-        internal.sources.set(next.id, registration)
-        previousKeyboard = next.keyboard
-        previousActivation = activation
-        const constraints = []
-        if (next.distance !== undefined)
-          constraints.push(
-            new PointerActivationConstraints.Distance({ value: next.distance }),
-          )
-        if (next.delay !== undefined)
-          constraints.push(
-            new PointerActivationConstraints.Delay({
-              value: next.delay,
-              tolerance: next.tolerance ?? 5,
-            }),
-          )
-        const pointer =
-          constraints.length || allowPointer
-            ? PointerSensor.configure({
-                activationConstraints: constraints.length
-                  ? constraints
-                  : undefined,
-                preventActivation: allowPointer
-                  ? (event) => !allowPointer(event)
-                  : undefined,
-              })
-            : PointerSensor
-        entity = new Draggable(
-          {
-            id: next.id,
-            register: false,
-            element: next.element,
-            handle: next.handle,
-            disabled: next.disabled,
-            sensors: next.keyboard ? [pointer, keyboard] : [pointer],
-          },
-          next.manager,
-        )
-        registration.entity = entity
-        entity.register()
+        registration = source
+        internal.sources.set(next.id, source)
+        const activator = source.handle
+        const pointerdown = (event: PointerEvent) => {
+          if (event.defaultPrevented || !event.isPrimary || event.button !== 0)
+            return
+          if (sensorOptions?.allowPointer) {
+            if (!sensorOptions.allowPointer(event)) return
+          } else if (
+            !source.explicitHandle &&
+            event.target instanceof Element
+          ) {
+            const control = event.target.closest(
+              'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [contenteditable]:not([contenteditable="false"])',
+            )
+            if (control && control !== activator && activator.contains(control))
+              return
+          }
+          internal.startPointer(source, event)
+        }
+        const keydown = (event: KeyboardEvent) => {
+          if (event.target === activator && source.keyboard)
+            internal.startKeyboard(source, event)
+        }
+        activator.addEventListener('pointerdown', pointerdown)
+        activator.addEventListener('keydown', keydown)
+        unbind = () => {
+          activator.removeEventListener('pointerdown', pointerdown)
+          activator.removeEventListener('keydown', keydown)
+        }
       }
       registration.item = { id: next.id, label: next.label, data: next.data }
       registration.disabled = next.disabled
-      entity!.disabled = next.disabled
-      entity!.handle = next.handle
       internal.invalidate()
     },
   )
@@ -183,42 +166,38 @@ export function createDroppable<D>(
   return createDroppableRegistration(scope, options)
 }
 
-/** Internal composition seam; engine collision policies stay out of the public API. */
+/** Internal composition seam; collision policies stay out of the public API. */
 export function createDroppableRegistration<D>(
   scope: DragDropScope<D>,
   options: DroppableOptions<D>,
-  collisionDetector?: CollisionDetector,
+  collision: CollisionPolicy = 'default',
 ): DroppableRegistration {
   const internal = getDragDropInternal(scope)
   const activeSourceId = createMemo(() => scope.operation()?.source.id)
-  const [element, setElement] = createSignal<HTMLElement>()
+  const [element, setElement] = createSignal<HTMLElement | undefined>(
+    undefined,
+    {
+      ownedWrite: true,
+    },
+  )
   let alive = true
   let registration: Registration<D> | undefined
-  let entity: Droppable | undefined
   function remove() {
     const previous = registration
-    const previousEntity = entity
-    if (!previous) return
     registration = undefined
-    entity = undefined
+    if (!previous) return
     if (internal.targets.get(previous.item.id) === previous)
       internal.targets.delete(previous.item.id)
-    try {
-      internal.invalidate()
-    } finally {
-      previousEntity?.destroy()
-    }
+    internal.invalidate()
   }
 
   createEffect(
     () => {
-      const sourceId = activeSourceId()
+      const id = activeSourceId()
       const active =
-        sourceId === undefined
-          ? undefined
-          : internal.sources.get(sourceId)?.item
+        id === undefined ? undefined : internal.sources.get(id)?.item
       return {
-        manager: internal.manager(),
+        ready: internal.ready(),
         element: element(),
         id: options.id,
         label: options.label,
@@ -237,7 +216,7 @@ export function createDroppableRegistration<D>(
           registration.element !== next.element)
       )
         remove()
-      if (!next.manager || !next.element?.isConnected) {
+      if (!next.ready || !next.element?.isConnected) {
         remove()
         return
       }
@@ -248,28 +227,14 @@ export function createDroppableRegistration<D>(
           item: { id: next.id, label: next.label, data: next.data },
           element: next.element,
           disabled: next.disabled,
+          collision,
         }
         internal.targets.set(next.id, registration)
-        entity = new Droppable(
-          {
-            id: next.id,
-            register: false,
-            element: next.element,
-            disabled: next.disabled,
-            collisionPriority: next.priority,
-            collisionDetector,
-          },
-          next.manager,
-        )
-        registration.entity = entity
-        entity.register()
       }
       registration.item = { id: next.id, label: next.label, data: next.data }
       registration.disabled = next.disabled
       registration.accepts = next.accepts
-      entity!.disabled = next.disabled
-      entity!.collisionPriority = next.priority
-      entity!.accept = (source) => internal.validate(source.id, next.id)
+      registration.priority = next.priority
       internal.invalidate()
     },
   )

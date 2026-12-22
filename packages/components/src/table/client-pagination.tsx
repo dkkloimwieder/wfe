@@ -19,6 +19,8 @@ import type { TableClientPagination } from './createTableClientPagination'
 export { TablePagination } from './TablePagination'
 export type { TablePaginationProps, TablePageSize } from './TablePagination'
 export type { TableClientPagination } from './createTableClientPagination'
+export { defaultTablePageSizes } from './createTableClientPagination'
+export { createTableClientPagination } from './createTableClientPagination'
 
 export function nativePagination<T, M>(
   props: Pick<
@@ -85,7 +87,9 @@ export function clientPagination<
   C extends DisplayColumn,
   V extends DisplayCell<C>,
 >(
-  configuration: TableClientPagination & { messages?: Partial<TableMessages> },
+  configuration: TableClientPagination & {
+    messages?: Partial<TableMessages>
+  } = {},
 ): TableFeature<C, V> {
   return (table) => {
     const messages = resolveTableMessageGroup(

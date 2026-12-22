@@ -1,3 +1,4 @@
+import { dragActivationDistance } from '../dnd/internal'
 import {
   createEffect,
   createMemo,
@@ -7,6 +8,7 @@ import {
   untrack,
 } from 'solid-js'
 import type { Accessor } from 'solid-js'
+import { createSpanEdit } from '../createSpanEdit'
 import type { DragDirection } from '../dnd/keyboard'
 import {
   getElementDirection,
@@ -53,13 +55,9 @@ type Pickup = {
   anchor: EditPoint
   startSlot?: number
   sourceWidth?: number
-  revision: unknown
-  last?: {
-    point: EditPoint
-    input: EventCalendarInput
-    proposal?: EventCalendarEdit
-  }
 }
+
+type Destination = { point: EditPoint; input: EventCalendarInput }
 
 type SelectionDraft = { anchor: EditPoint; point: EditPoint }
 
@@ -67,6 +65,7 @@ interface Options {
   root: () => HTMLElement | undefined
   view: Accessor<EventCalendarView>
   zone: Accessor<string>
+  snapStep: Accessor<number>
   revision: Accessor<unknown>
   intervals: Accessor<readonly RecordInterval<unknown>[]>
   messages: Required<EventCalendarMessages>
@@ -102,9 +101,6 @@ export function createCalendarInteraction(options: Options) {
   const [keyboardPoint, setKeyboardPoint] = createSignal<EditPoint>()
   const [draft, setDraft] = createSignal<SelectionDraft>()
   const [tapTools, setTapTools] = createSignal(false)
-  const [pickup, setPickup] = createSignal<Pickup | undefined>(undefined, {
-    ownedWrite: true,
-  })
   const [selectionAnchor, setSelectionAnchor] = createSignal<
     EditPoint | undefined
   >(undefined, { ownedWrite: true })
@@ -120,13 +116,35 @@ export function createCalendarInteraction(options: Options) {
       .root()
       ?.querySelector<HTMLElement>('[data-slot="event-calendar-viewport"]') ??
     undefined
+  const spanEdit = createSpanEdit<Pickup, Destination, EventCalendarEdit>({
+    revision,
+    get snapStep() {
+      return options.snapStep()
+    },
+    destination: () => {
+      const operation = scope()?.operation()
+      if (operation?.input !== 'pointer' && operation?.input !== 'keyboard')
+        return
+      const point =
+        operation.input === 'keyboard' ? keyboardPoint() : pointerPoint()
+      return point ? { point, input: operation.input } : undefined
+    },
+    propose,
+    samePoint: (a, b) => a.input === b.input && samePoint(a.point, b.point),
+    canEdit: options.canEdit,
+    onChange: (proposal) => {
+      announce(options.messages.editRequested(proposal.previous.label))
+      options.change(proposal)
+    },
+  })
   const slotCache = createMemo(() => ({
     zone: options.zone(),
+    step: spanEdit.step(),
     dates: new Map<string, readonly TimeSlot[]>(),
   }))
 
   function slots(day: string) {
-    const { dates, zone } = slotCache()
+    const { dates, zone, step } = slotCache()
     const found = dates.get(day)
     if (found) return found
     const date = parseDate(day)
@@ -140,6 +158,7 @@ export function createCalendarInteraction(options: Options) {
         end: zonedBoundary(tomorrow, zone),
       },
       zone,
+      step,
     )
     dates.set(day, result)
     return result
@@ -223,26 +242,11 @@ export function createCalendarInteraction(options: Options) {
       anchor,
       startSlot,
       sourceWidth: source.node()?.getBoundingClientRect().width,
-      revision: options.revision(),
     }
   }
 
-  function propose(
-    current: Pickup,
-    point: EditPoint,
-    input: EventCalendarInput,
-  ) {
-    if (
-      current.revision !== options.revision() ||
-      samePoint(current.anchor, point)
-    )
-      return
-    if (
-      current.last &&
-      samePoint(current.last.point, point) &&
-      current.last.input === input
-    )
-      return current.last.proposal
+  function propose(current: Pickup, { point, input }: Destination) {
+    if (samePoint(current.anchor, point)) return
     const { event, kind } = current.source
     if (options.view() === 'agenda' && current.anchor.slot && !point.slot) {
       const anchorSlot = slotAt(current.anchor.day, current.anchor.slot.start)
@@ -265,14 +269,9 @@ export function createCalendarInteraction(options: Options) {
       point,
       current.startSlot,
     )
-    const proposal =
-      next && !sameSpan(next, event)
-        ? { id: event.id, previous: event, next, kind, input }
-        : undefined
-    const accepted =
-      proposal && options.canEdit(proposal) ? proposal : undefined
-    current.last = { point, input, proposal: accepted }
-    return accepted
+    return next && !sameSpan(next, event)
+      ? { id: event.id, previous: event, next, kind, input }
+      : undefined
   }
 
   function stepPoint(
@@ -459,11 +458,8 @@ export function createCalendarInteraction(options: Options) {
     input: EventCalendarInput,
   ) {
     const label = current.source.event.label
-    const proposal = point && propose(current, point, input)
-    if (proposal) {
-      announce(options.messages.editRequested(label))
-      options.change(proposal)
-    } else if (point && !samePoint(current.anchor, point)) {
+    const proposal = spanEdit.commit(point && { point, input })
+    if (!proposal && point && !samePoint(current.anchor, point)) {
       announce(options.messages.editRejected(label))
     } else if (!point) {
       announce(options.messages.editCanceled(label))
@@ -539,7 +535,7 @@ export function createCalendarInteraction(options: Options) {
           }
           remember(next.source)
           setKeyboardPoint(next.anchor)
-          setPickup(next)
+          spanEdit.begin(next)
           announce(
             next.source.kind === 'move'
               ? `${options.messages.move} ${next.source.event.label}${operation.input === 'keyboard' ? `. ${options.messages.editHelp}` : ''}`
@@ -548,7 +544,7 @@ export function createCalendarInteraction(options: Options) {
         },
         navigate({ direction }) {
           const point = keyboardPoint()
-          const current = pickup()
+          const current = spanEdit.session()
           const next =
             point &&
             current &&
@@ -561,13 +557,12 @@ export function createCalendarInteraction(options: Options) {
         onDrop(operation) {
           if (operation.input !== 'pointer' && operation.input !== 'keyboard')
             return
-          const current = pickup()
+          const current = spanEdit.session()
           const anchor = selectionAnchor()
           const point =
             operation.input === 'keyboard'
               ? keyboardPoint()
               : hit(operation.point)
-          setPickup(undefined)
           setSelectionAnchor(undefined)
           if (current) complete(current, point, operation.input)
           else if (point && anchor) {
@@ -577,8 +572,8 @@ export function createCalendarInteraction(options: Options) {
           }
         },
         onCancel() {
-          const current = pickup()
-          setPickup(undefined)
+          const current = spanEdit.session()
+          spanEdit.cancel()
           setSelectionAnchor(undefined)
           if (current && alive) {
             announce(options.messages.editCanceled(current.source.event.label))
@@ -601,7 +596,9 @@ export function createCalendarInteraction(options: Options) {
         data: { kind: 'selection' },
         keyboard: false,
         get activation() {
-          return options.creates() ? { distance: 5 } : undefined
+          return options.creates()
+            ? { distance: dragActivationDistance }
+            : undefined
         },
         get disabled() {
           return !canSelect()
@@ -643,18 +640,6 @@ export function createCalendarInteraction(options: Options) {
     },
     { equals: (a, b) => a === b || Boolean(a && b && samePoint(a, b)) },
   )
-  const candidate = createMemo(() => {
-    const current = pickup()
-    const operation = scope()?.operation()
-    if (
-      !current ||
-      (operation?.input !== 'pointer' && operation?.input !== 'keyboard')
-    )
-      return
-    const point =
-      operation.input === 'keyboard' ? keyboardPoint() : pointerPoint()
-    return point ? propose(current, point, operation.input) : undefined
-  })
   const selectionDraft = createMemo(() => {
     const anchor = selectionAnchor()
     if (anchor) {
@@ -735,12 +720,12 @@ export function createCalendarInteraction(options: Options) {
     canSelect,
     retryEditRuntime,
     draft,
-    candidate,
-    sourceWidth: () => pickup()?.sourceWidth,
+    candidate: spanEdit.preview,
+    sourceWidth: () => spanEdit.session()?.sourceWidth,
     dragReady: () => Boolean(scope()),
-    dragging: (faceId: string) => pickup()?.source.faceId === faceId,
+    dragging: (faceId: string) => spanEdit.session()?.source.faceId === faceId,
     cancelKeyboardMove(node: HTMLElement) {
-      const current = pickup()
+      const current = spanEdit.session()
       const drag = scope()
       if (
         current?.source.kind === 'move' &&

@@ -37,11 +37,7 @@ export function ContextMenuExample() {
       >
         <ContextMenu.Trigger
           aria-label="Project record"
-          style={{
-            padding: '1rem',
-            border:
-              'var(--_ui-flat-control-border-width, 1px) solid var(--ui-border)',
-          }}
+          class="example-context-record"
         >
           <Card>
             <h3>Project Atlas</h3>

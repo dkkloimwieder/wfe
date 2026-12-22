@@ -1,4 +1,8 @@
 import { GalleryExample } from './Preview'
+import {
+  defaultPageBackground,
+  PageBackgroundControls,
+} from './PageBackgroundExample'
 import { UserViewSettings } from './BlocksUserState'
 import {
   For,
@@ -11,7 +15,13 @@ import {
   onSettled,
   untrack,
 } from 'solid-js'
-import { Breadcrumbs, Button, Icon, InlineAlert } from '@wfe/components'
+import {
+  Breadcrumbs,
+  Button,
+  DropdownMenu,
+  Icon,
+  InlineAlert,
+} from '@wfe/components'
 import {
   DashboardShell,
   SidebarGroup,
@@ -20,6 +30,7 @@ import {
 import { DefaultAppearance } from '../../shared/appearance/DefaultAppearance'
 import { AppearanceReview } from '../../shared/appearance/AppearanceReview'
 import { DemoThemePicker } from '../../shared/settings/DemoThemePicker'
+import { AccountMenu } from '../../shared/navigation/AccountMenu'
 import { useGalleryAppearance } from './galleryAppearance'
 import { schemeIndex } from '../../shared/settings/demoAppearance'
 import {
@@ -56,6 +67,9 @@ function GalleryContent() {
     'flyout' | 'expand'
   >('flyout')
   const [appearanceOpen, setAppearanceOpen] = createSignal(false)
+  const [pageBackground, setPageBackground] = createSignal(
+    defaultPageBackground,
+  )
   const [openGroups, setOpenGroups] = createSignal<Record<string, boolean>>({
     // Open the initial group. Later navigation reveals groups explicitly.
     [entryFor(untrack(() => route().id)).group]: true,
@@ -209,41 +223,44 @@ function GalleryContent() {
         navigationCollapsed={collapsed()}
         onNavigationCollapsedChange={setCollapsed}
         header={
-          <>
-            <Breadcrumbs aria-label="Gallery location">
-              <Breadcrumbs.List>
-                <Breadcrumbs.Item>
-                  <span data-ui-text="system">Gallery</span>
-                </Breadcrumbs.Item>
-                <Breadcrumbs.Item>
-                  <Breadcrumbs.Separator />
-                  <span data-ui-text="system">{entry().group}</span>
-                </Breadcrumbs.Item>
-                <Breadcrumbs.Item>
-                  <Breadcrumbs.Separator />
-                  <h1
-                    ref={(node) => {
-                      heading = node
-                    }}
-                    tabindex={-1}
-                  >
-                    <Breadcrumbs.Current data-ui-text="system">
-                      {entry().label}
-                    </Breadcrumbs.Current>
-                  </h1>
-                </Breadcrumbs.Item>
-              </Breadcrumbs.List>
-            </Breadcrumbs>
-            <Button
-              aria-expanded={appearanceOpen() ? 'true' : 'false'}
-              aria-controls="gallery-appearance"
-              onClick={() => setAppearanceOpen(!appearanceOpen())}
+          <Breadcrumbs aria-label="Gallery location">
+            <Breadcrumbs.List>
+              <Breadcrumbs.Item>
+                <span data-ui-text="system">Gallery</span>
+              </Breadcrumbs.Item>
+              <Breadcrumbs.Item>
+                <Breadcrumbs.Separator />
+                <span data-ui-text="system">{entry().group}</span>
+              </Breadcrumbs.Item>
+              <Breadcrumbs.Item>
+                <Breadcrumbs.Separator />
+                <h1
+                  ref={(node) => {
+                    heading = node
+                  }}
+                  tabindex={-1}
+                >
+                  <Breadcrumbs.Current data-ui-text="system">
+                    {entry().label}
+                  </Breadcrumbs.Current>
+                </h1>
+              </Breadcrumbs.Item>
+            </Breadcrumbs.List>
+          </Breadcrumbs>
+        }
+        navigationHeader={(controls) => (
+          <AccountMenu name="Gallery" sidebar compact={controls.compact()}>
+            <DropdownMenu.Item
+              onSelect={() => {
+                setAppearanceOpen((open) => !open)
+                controls.close()
+              }}
             >
               Appearance
-            </Button>
-          </>
-        }
-        footer={null}
+            </DropdownMenu.Item>
+          </AccountMenu>
+        )}
+        navigationFooter="WAMN INDUSTRIES"
         navigation={(controls) => (
           <>
             <For
@@ -417,6 +434,12 @@ function GalleryContent() {
               )}
             </For>
           </div>
+          <Show when={route().id === 'page-background'}>
+            <PageBackgroundControls
+              settings={pageBackground()}
+              onChange={setPageBackground}
+            />
+          </Show>
           <a href={directHref()} data-ui-text="system">
             Direct link
           </a>
@@ -438,6 +461,7 @@ function GalleryContent() {
                   id={id}
                   state={route().state}
                   appearance={appearance}
+                  pageBackground={pageBackground()}
                   onNavigate={(id) => change({ id, state: 'normal' })}
                 />
               </div>

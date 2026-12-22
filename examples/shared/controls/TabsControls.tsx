@@ -15,12 +15,21 @@ export const tabsLifecycle = {
   read: () => ({ requests: [] as string[], mounts: 0, cleanups: 0 }),
   stop: () => {},
 }
-function Draft(props: { label: string }) {
+function Draft(props: {
+  label: string
+  inputRef: (input: HTMLInputElement) => void
+}) {
   mounts++
   onCleanup(() => {
     cleanups++
   })
-  return <Input aria-label={props.label} defaultValue="Original draft" />
+  return (
+    <Input
+      ref={props.inputRef}
+      aria-label={props.label}
+      defaultValue="Original draft"
+    />
+  )
 }
 let mounts = 0
 let cleanups = 0
@@ -30,6 +39,8 @@ export function TabsControls() {
   const [value, setValue] = createSignal('details')
   const [dir, setDir] = createSignal<'ltr' | 'rtl'>('ltr')
   const [activeValue, setActiveValue] = createSignal('draft')
+  let retainedInput: HTMLInputElement | undefined
+  let disposableInput: HTMLInputElement | undefined
   let preventKeys = false
   const [orientation, setOrientation] = createSignal<'horizontal' | 'vertical'>(
     'horizontal',
@@ -71,6 +82,14 @@ export function TabsControls() {
       >
         <Tabs.List
           aria-label="Record sections"
+          end={
+            <Button
+              disabled={disabled() || value() !== 'details'}
+              onClick={() => retainedInput?.focus()}
+            >
+              Edit draft
+            </Button>
+          }
           onKeyDown={(event) => {
             if (preventKeys) event.preventDefault()
           }}
@@ -90,7 +109,12 @@ export function TabsControls() {
           <Tabs.Trigger value={'odd " \\ key'}>Other</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="details">
-          <Draft label="Retained tab draft" />
+          <Draft
+            label="Retained tab draft"
+            inputRef={(node) => {
+              retainedInput = node
+            }}
+          />
         </Tabs.Content>
         <Tabs.Content value="notes">Record notes</Tabs.Content>
         <Tabs.Content value={'odd " \\ key'}>Other content</Tabs.Content>
@@ -101,13 +125,28 @@ export function TabsControls() {
         onValueChange={setActiveValue}
         panelMount="active"
       >
-        <Tabs.List aria-label="Disposable sections">
+        <Tabs.List
+          aria-label="Disposable sections"
+          end={
+            <Button
+              disabled={activeValue() !== 'draft'}
+              onClick={() => disposableInput?.focus()}
+            >
+              Edit draft
+            </Button>
+          }
+        >
           <Tabs.Trigger value="draft">Draft</Tabs.Trigger>
           <Tabs.Trigger value="summary">Summary</Tabs.Trigger>
           <Tabs.Trigger value="flush">Flush</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="draft">
-          <Draft label="Disposable tab draft" />
+          <Draft
+            label="Disposable tab draft"
+            inputRef={(node) => {
+              disposableInput = node
+            }}
+          />
         </Tabs.Content>
         <Tabs.Content value="summary">Summary content</Tabs.Content>
         <Tabs.Content value="flush" padding="none">

@@ -1,5 +1,8 @@
 import { nativeSelectionMirror } from './nativeSelectionMirror'
 import type { TableSelection, TableSelectionCell } from './createTableSelection'
+import type { InlineEdit } from '../createInlineEdit'
+import type { TableRangeEdits } from './createRangeEdits'
+import { isCompositionKey } from '../internal/textComposition'
 
 const interactive =
   'button, a, input, textarea, select, label, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="checkbox"], [role="switch"], [role="slider"], [role="separator"], [role="combobox"], [role="link"], [role="menuitem"], [role="radio"], [role="spinbutton"], [data-table-selection-ignore]'
@@ -7,6 +10,8 @@ const interactive =
 export function tableSelectionEvents(
   table: HTMLTableElement,
   selection: TableSelection,
+  rangeEdits?: TableRangeEdits,
+  inlineEdit?: InlineEdit<TableSelectionCell>,
 ) {
   const viewport = table.closest<HTMLElement>('.table-scroll') ?? table
   const workspace = table.closest('.table-workspace')
@@ -217,41 +222,47 @@ export function tableSelectionEvents(
       !target.closest(interactive)
     )
   }
-  function reveal() {
-    const focus = selection.range?.focus
-    if (!focus) return false
+  function mounted(focus: TableSelectionCell) {
     for (const cell of table.querySelectorAll<HTMLTableCellElement>(
       'td[data-column]',
     )) {
-      const value = point(cell)
-      if (value?.row === focus.row && value.column === focus.column) {
-        const box = cell.getBoundingClientRect(),
-          frame = viewport.getBoundingClientRect()
-        const left = frame.left + viewport.clientLeft,
-          right = left + viewport.clientWidth
-        let top = frame.top + viewport.clientTop
-        const bottom = top + viewport.clientHeight
-        const header = table.tHead
-        if (header && window.getComputedStyle(header).position === 'sticky')
-          top = Math.max(top, header.getBoundingClientRect().bottom)
-        const x =
-          box.width > right - left || box.left < left
-            ? box.left - left
-            : Math.max(0, box.right - right)
-        const y =
-          box.height > bottom - top || box.top < top
-            ? box.top - top
-            : Math.max(0, box.bottom - bottom)
-        if (x || y) viewport.scrollBy(x, y)
-        return true
-      }
+      if (
+        point(cell)?.row === focus.row &&
+        cell.dataset.column === focus.column
+      )
+        return cell
     }
-    return false
+    return undefined
+  }
+  function reveal() {
+    const focus = selection.range?.focus
+    if (!focus) return false
+    const cell = mounted(focus)
+    if (!cell) return false
+    const box = cell.getBoundingClientRect(),
+      frame = viewport.getBoundingClientRect()
+    const left = frame.left + viewport.clientLeft,
+      right = left + viewport.clientWidth
+    let top = frame.top + viewport.clientTop
+    const bottom = top + viewport.clientHeight
+    const header = table.tHead
+    if (header && window.getComputedStyle(header).position === 'sticky')
+      top = Math.max(top, header.getBoundingClientRect().bottom)
+    const x =
+      box.width > right - left || box.left < left
+        ? box.left - left
+        : Math.max(0, box.right - right)
+    const y =
+      box.height > bottom - top || box.top < top
+        ? box.top - top
+        : Math.max(0, box.bottom - bottom)
+    if (x || y) viewport.scrollBy(x, y)
+    return true
   }
   function key(event: KeyboardEvent) {
     if (
       event.defaultPrevented ||
-      event.isComposing ||
+      isCompositionKey(event) ||
       event.altKey ||
       !eventOwned(event)
     )
@@ -263,7 +274,17 @@ export function tableSelectionEvents(
       ArrowRight: [0, 1],
     }
     const delta = arrows[event.key]
-    if (delta && !event.ctrlKey && !event.metaKey) {
+    if (
+      rangeEdits &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      (event.key === 'Delete' || event.key === 'Backspace') &&
+      selection.range
+    ) {
+      event.preventDefault()
+      rangeEdits.clear()
+      paint()
+    } else if (delta && !event.ctrlKey && !event.metaKey) {
       event.preventDefault()
       keyboardOrigin = selection.range?.focus
       keyboardReveal = true
@@ -289,6 +310,9 @@ export function tableSelectionEvents(
       event.preventDefault()
       stop()
       selection.clear()
+    } else if (inlineEdit && selection.range) {
+      const cell = selection.range.focus
+      if (mounted(cell) && inlineEdit.onKeyDown(event, cell)) mirror.release()
     }
   }
   function copy(event: ClipboardEvent) {
@@ -302,20 +326,54 @@ export function tableSelectionEvents(
       !selection.range ||
       (!document.getSelection()?.isCollapsed && !mirror.owns())
     )
-      return
+      return false
     const active = document.activeElement
-    if (!active || !(active === viewport || owned(active))) return
+    if (!active || !(active === viewport || owned(active))) return false
     let text: string | undefined
     try {
       text = selection.copyText()
     } catch {
       if (mirror.owns()) event.preventDefault()
       mirror.release()
-      return
+      return false
     }
-    if (text === undefined) return
+    if (text === undefined) return false
     event.clipboardData.setData('text/plain', text)
     event.preventDefault()
+    return true
+  }
+  function cut(event: ClipboardEvent) {
+    if (rangeEdits && copy(event)) {
+      rangeEdits.cut()
+      paint()
+    }
+  }
+  function paste(event: ClipboardEvent) {
+    const active = document.activeElement
+    if (
+      !rangeEdits ||
+      event.defaultPrevented ||
+      !event.clipboardData?.types.includes('text/plain') ||
+      !(
+        eventOwned(event) ||
+        (event.target instanceof Node && mirror.holds(event.target))
+      ) ||
+      !active ||
+      !(active === viewport || owned(active)) ||
+      active.closest(interactive) ||
+      !selection.range
+    )
+      return
+    event.preventDefault()
+    rangeEdits.paste(event.clipboardData.getData('text/plain'))
+    paint()
+  }
+  function doubleClick(event: MouseEvent) {
+    if (!inlineEdit || event.defaultPrevented || !eventOwned(event)) return
+    const target = document.elementFromPoint(event.clientX, event.clientY)
+    if (target?.closest(interactive)) return
+    const cell = point(target)
+    if (cell && inlineEdit.start(cell)) mirror.release()
   }
   const handlers = {
     pointerdown: down,
@@ -324,6 +382,7 @@ export function tableSelectionEvents(
     pointercancel: finish,
     lostpointercapture: finish,
     keydown: key,
+    dblclick: doubleClick,
     contextmenu,
     focusin: (event: FocusEvent) => {
       if (event.target === table) paint()
@@ -333,6 +392,10 @@ export function tableSelectionEvents(
     viewport.addEventListener(name, handler as EventListener)
   document.addEventListener('pointerdown', outside, true)
   document.addEventListener('copy', copy)
+  if (rangeEdits) {
+    document.addEventListener('cut', cut)
+    document.addEventListener('paste', paste)
+  }
   table.setAttribute('data-table-selection', '')
   paint()
   return {
@@ -344,6 +407,10 @@ export function tableSelectionEvents(
       mirror.dispose()
       document.removeEventListener('pointerdown', outside, true)
       document.removeEventListener('copy', copy)
+      if (rangeEdits) {
+        document.removeEventListener('cut', cut)
+        document.removeEventListener('paste', paste)
+      }
       for (const [name, handler] of Object.entries(handlers))
         viewport.removeEventListener(name, handler as EventListener)
       table.removeAttribute('data-table-selection')

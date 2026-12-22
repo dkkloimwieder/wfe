@@ -9,6 +9,8 @@
     "EventCalendar": {
       "timeZone": "UTC",
       "firstDayOfWeek": 1,
+      "weekLength": 7,
+      "snapStep": 30,
       "defaultView": "month",
       "enabledViews": ["month", "week", "day", "agenda"]
     }
@@ -60,6 +62,11 @@
   ],
   "actions": [
     {
+      "name": "renameEvent",
+      "argument": "EventCalendarRename",
+      "reports": "onRename"
+    },
+    {
       "name": "previous",
       "argument": "None",
       "reports": "onDateChange, then onRangeChange for new coverage"
@@ -110,5 +117,5 @@
       "reports": "canEdit for each candidate, then onChange on commit"
     }
   ],
-  "notes": "Toolbar is optional. The default composition supplies a Toolbar and Content when children are absent. Development warnings identify mixed controlled pairs, a missing name, and missing or duplicate Content. Development warnings identify unavailable views, invalid dates or zones, duplicate IDs, and invalid or mixed endpoints. The agenda covers the named month. A week shows one day below 600 px. Timed events of at least 24 elapsed hours appear in the all-day strip. Space starts and commits a move on the focused event. Tab reaches the resize handles when present. With onCreate, releasing a drag over empty time or pressing Enter on a keyboard selection requests creation. The calendar calls onSelectionChange first if supplied. The application must accept a controlled span before creation. A single tap or click opens the selection bar."
+  "notes": "Toolbar is optional. The default composition supplies a Toolbar and Content when children are absent. Development warnings identify mixed controlled pairs, a missing name, and missing or duplicate Content. Development warnings identify unavailable views, invalid dates or zones, duplicate IDs, and invalid or mixed endpoints. The agenda covers the named month. A week shows one day below 600 px. Set weekLength to show one through seven consecutive days. Set snapStep in whole minutes for timed slots and edits. Timed events of at least 24 elapsed hours appear in the all-day strip. Space starts and commits a move on the focused event. Tab reaches the resize handles when present. With onCreate, releasing a drag over empty time or pressing Enter on a keyboard selection requests creation. The calendar calls onSelectionChange first if supplied. The application must accept a controlled span before creation. A single tap or click opens the selection bar. Pass `onRename` to edit a title with Enter or typing. Enter saves, Escape cancels, and F2 opens event details. See the Week scheduler gallery (`week-scheduler`) for ten-minute editing and undo."
 }

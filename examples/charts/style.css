@@ -9,8 +9,7 @@ body {
   gap: var(--ui-gap, 6px);
   padding: var(--ui-gap, 6px);
 }
-.chart-preview header,
-.chart-review-panel {
+.chart-preview > header {
   padding: var(--ui-cell-padding-x, 8px);
   background: var(--ui-surface);
   border: var(--ui-border-width, 1px) solid var(--ui-border);
@@ -27,23 +26,8 @@ body {
   flex-wrap: wrap;
   gap: var(--ui-gap, 6px);
 }
-.chart-review-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ui-gap, 6px);
-  min-width: 0;
-}
 .chart-preview [data-custom-tooltip] {
   display: grid;
   gap: var(--ui-gap, 6px);
   box-shadow: var(--ui-panel-shadow);
-}
-@media (max-width: 48rem) {
-  .chart-review-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.chart-review-generated {
-  grid-column: 1 / -1;
 }

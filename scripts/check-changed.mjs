@@ -47,7 +47,8 @@ const galleryComponents = new Map(
     SummaryList: '^gallery: blocks-user-detail stays contained',
     Switch: '^booleans:',
     Tabs: `^tabs:|${sketchyTabs}`,
-    TimeSelection: '^gallery: linked time range',
+    TimeSelection:
+      '^gallery: picker clock faces|^gallery: .*time picker near the window edge',
     ValueDisplay: '^gallery: blocks-user-account stays contained',
     choiceContent: '^choices:',
     dialogRoot: '^dialogs:',
@@ -60,7 +61,8 @@ const galleryStyles = new Map(
   Object.entries({
     buttons: '^fields: (?:button|icon)|^overlay buttons:',
     calendar: '^gallery: calendar ranges',
-    charts: '^gallery: chart-(?:layers|data|polar) stays contained',
+    charts:
+      '^gallery: chart-(?:bars|lines|parts|distribution|relation|radial|flow|maps|large-data|descriptions)(?: stays contained|.* interactions)',
     'choice-selection': '^choices:|^gallery: reference search',
     clock: '\\bTimeClock\\b',
     'color-picker': inputDecoration,

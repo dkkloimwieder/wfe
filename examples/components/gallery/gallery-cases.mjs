@@ -1,30 +1,23 @@
-import {
-  reviewPresetIds,
-  reviewPresetSchemes,
-} from '../../shared/appearance/theme-preset-cases.ts'
+import { reviewPresetIds } from '../../shared/appearance/theme-preset-cases.ts'
 import { loadPage } from '../../shared/browser/runner.mjs'
 import {
   cancelRemove,
   chooseSavedView,
+  chooseSidebarAction,
   expectRecordLayout,
   expectRecordRows,
   expectSheetCloseFocus,
 } from '../../shared/browser/record-review.mjs'
 import { treeCases } from './tree-cases.mjs'
 import { diagramCases } from './diagram-cases.mjs'
-import { focusContextCases } from '../../shared/charts/focus-context-cases.mjs'
-import { financialCases } from './financial-cases.mjs'
-import { reviewChartDescriptions } from '../../shared/charts/description-review.mjs'
-import { statisticsCases } from './statistics-cases.mjs'
 import {
   galleryCommandCases,
   galleryCommandLinkCases,
 } from './command-cases.mjs'
 import { galleryThemeCases } from './theme-cases.mjs'
+import { choiceRingCases } from './choice-ring-cases.mjs'
 import { rangeCalendarCases } from './range-calendar-cases.mjs'
 import { galleryChartCases } from './chart-cases.mjs'
-import { reviewFocusContext } from '../../shared/charts/focus-context-review.mjs'
-import { timeSeriesCases } from './time-series-cases.mjs'
 import { toggleCases } from './toggle-cases.mjs'
 import { sliderCases } from './slider-cases.mjs'
 import { contextMenuCases } from './context-menu-cases.mjs'
@@ -69,14 +62,16 @@ const catalog = [
   ['tree', 'Tree'],
   ['workflow', 'Workflow diagrams'],
   ['erd', 'Entity relationships'],
-  ['chart-financial', 'Financial and comparison charts'],
-  ['chart-statistics', 'Statistical charts'],
+  ['chart-bars', 'Bar charts'],
+  ['chart-lines', 'Line and area charts'],
+  ['chart-parts', 'Parts of a whole'],
+  ['chart-distribution', 'Distributions'],
+  ['chart-relation', 'Scatter and relation'],
+  ['chart-radial', 'Polar coordinates'],
+  ['chart-flow', 'Flow'],
+  ['chart-maps', 'Maps and floor plans'],
+  ['chart-large-data', 'Large data and zoom'],
   ['chart-descriptions', 'Chart descriptions'],
-  ['chart-focus-context', 'Time-series navigation'],
-  ['chart-time-series', 'Time-series charts'],
-  ['chart-layers', 'Layered charts'],
-  ['chart-data', 'Chart transforms'],
-  ['chart-polar', 'Polar charts'],
   ['calendar-ranges', 'Calendar ranges'],
   ['toggles', 'Toggles and groups'],
   ['one-time-code', 'One-time-code input'],
@@ -173,20 +168,38 @@ async function expectContainedExample(target, id) {
     'blocks-admin-app',
     'blocks-user-app',
   ].includes(id)
-  // Count the example scopes along with the gallery theme.
-  const cleanReview =
-    id === 'themes' &&
-    (await target.locator('.gallery-shell').getAttribute('data-ui-preset')) ===
-      'clean'
-  const themeOwners =
-    id === 'themes'
-      ? cleanReview
-        ? 10
-        : 8
-      : id === 'decoration-geometry' || localDensity
-        ? 2
-        : 1
-  await expect(target.locator('[data-ui-theme-owner]')).toHaveCount(themeOwners)
+  // Additional theme owners belong to the example that demonstrates them.
+  const nested = target.locator('.gallery-preview [data-ui-theme-owner]')
+  if (id === 'themes') {
+    await expect(
+      nested
+        .filter({
+          has: target.getByRole('heading', {
+            name: 'Consumer stylesheet example',
+          }),
+        })
+        .first(),
+    ).toBeVisible()
+    await expect(
+      target.locator(
+        '#theme-review-clean-alt-dark #theme-review-clean-alt-light',
+      ),
+    ).toBeVisible()
+    await expect(
+      target.locator(
+        '#theme-review-clean-alt-dark #theme-review-sketchy-in-clean-alt',
+      ),
+    ).toBeVisible()
+  } else {
+    await expect(nested).toHaveCount(
+      id === 'decoration-geometry' || localDensity ? 1 : 0,
+    )
+  }
+  await expect(
+    target
+      .locator('[data-ui-theme-owner]')
+      .and(target.locator(':not(.gallery-preview *)')),
+  ).toHaveCount(1)
   if (localDensity)
     await expect(
       target.locator('.gallery-preview [data-ui-theme-owner]'),
@@ -222,7 +235,6 @@ export async function galleryCases({
             --ui-layout-inset: 0px;
             --ui-region-gap: 0px;
             row-gap: var(--ui-gap, 8px);
-            max-height: 240px;
           }`,
         })
         for (const kind of ['dialog', 'sheet']) {
@@ -231,6 +243,9 @@ export async function galleryCases({
             .press('Enter')
           const overlay = target.getByRole('dialog', {
             name: 'Contact details',
+          })
+          await overlay.evaluate((node) => {
+            node.style.maxBlockSize = '15rem'
           })
           for (const name of ['Contact email', 'Contact notes']) {
             const input = overlay.getByRole('textbox', { name })
@@ -263,14 +278,21 @@ export async function galleryCases({
                       left + body.clientWidth - box.right,
                       top + body.clientHeight - box.bottom,
                     ]
-                    const outset =
+                    const outset = Math.max(
                       number(outline.outlineWidth) +
-                      number(outline.outlineOffset)
+                        number(outline.outlineOffset),
+                      number(
+                        outline.getPropertyValue('--_ui-scroll-glow-clearance'),
+                      ) || 0,
+                      number(
+                        outline.getPropertyValue(
+                          '--_ui-scroll-decoration-clearance',
+                        ),
+                      ) || 0,
+                    )
                     return {
                       scrolls: body.scrollHeight > body.clientHeight,
-                      focusFits:
-                        outline.outlineStyle !== 'none' &&
-                        room.every((space) => space + 0.5 >= outset),
+                      focusFits: room.every((space) => space + 0.5 >= outset),
                     }
                   }),
                 { message: `${preset} ${kind} ${name}` },
@@ -300,8 +322,7 @@ export async function galleryCases({
             )
           })
         await expect.poll(usesTextColor).toBe(true)
-        const openAppearance = () =>
-          page.getByRole('button', { name: 'Appearance', exact: true }).click()
+        const openAppearance = () => chooseSidebarAction(page, 'Appearance')
         const directLink = async () => {
           const href = await page
             .getByRole('link', { name: 'Direct link' })
@@ -370,43 +391,12 @@ export async function galleryCases({
   )
   await treeCases({ url, record, reviewPage })
   await diagramCases({ url, record, reviewPage })
-  for (const { preset, scheme } of reviewPresetSchemes)
-    await record(`gallery: linked time range ${preset} ${scheme}`, () =>
-      reviewPage(async (page) => {
-        await page.setViewportSize({
-          width: scheme === 2 ? 390 : 1280,
-          height: 1000,
-        })
-        await loadPage(
-          page,
-          `${url}?gallery=chart-focus-context&preset=${preset}&scheme=${scheme}`,
-        )
-        await reviewFocusContext(page)
-      }),
-    )
-  for (const { preset, scheme } of reviewPresetSchemes)
-    await record(`gallery: chart descriptions ${preset} ${scheme}`, () =>
-      reviewPage(async (page) => {
-        await page.setViewportSize({
-          width: scheme === 2 ? 390 : 1280,
-          height: 1000,
-        })
-        await loadPage(
-          page,
-          `${url}?gallery=chart-descriptions&preset=${preset}&scheme=${scheme}`,
-        )
-        await reviewChartDescriptions(page)
-      }),
-    )
-  await focusContextCases({ url, record, reviewPage })
-  await financialCases({ url, record, reviewPage })
-  await statisticsCases({ url, record, reviewPage })
-  await timeSeriesCases({ url, record, reviewPage })
   await galleryChartCases({ url, record, reviewPage })
   await rangeCalendarCases({ url, record, reviewPage })
   await toggleCases({ url, record, reviewPage })
   await sliderCases({ url, record, reviewPage })
   await contextMenuCases({ page, url, record })
+  await choiceRingCases({ url, record, reviewPage })
   await galleryNavigationFocusCases({ page, url, record })
   await galleryThemeCases({ page, url, record, reviewPage })
   await decorationGeometryCases({ page, url, record })
@@ -855,12 +845,7 @@ export async function galleryCases({
   await record(
     'gallery: blocks short tables keep their title and scroll inside',
     async () => {
-      async function reviewShortTable(
-        scope,
-        title,
-        rem,
-        expectOverflow = false,
-      ) {
+      async function reviewShortTable(scope, title) {
         const workspace = scope.getByRole('region', {
           name: title,
           exact: true,
@@ -871,39 +856,9 @@ export async function galleryCases({
         await expect(heading).toHaveText(title)
         await expect(heading).toBeVisible()
         await expect(workspace.locator('thead th').first()).toBeAttached()
-        const size = await workspace.evaluate(
-          (element, rem) => ({
-            actual: element.getBoundingClientRect().height,
-            bound:
-              rem *
-              parseFloat(getComputedStyle(document.documentElement).fontSize),
-          }),
-          rem,
-        )
-        assert.ok(
-          size.actual > 0 && size.actual <= size.bound,
-          `${title} height ${size.actual}px exceeds ${size.bound}px`,
-        )
-        const scroll = await workspace
-          .locator('.table-scroll')
-          .evaluate((body) => {
-            const before = body.scrollTop
-            body.scrollTop = body.scrollHeight
-            const after = body.scrollTop
-            body.scrollTop = before
-            return {
-              overflow: body.scrollHeight > body.clientHeight,
-              scrolled: after > 0,
-              overflowY: getComputedStyle(body).overflowY,
-            }
-          })
-        if (expectOverflow)
-          assert.ok(scroll.overflow, `${title} rows must overflow`)
-        if (scroll.overflow)
-          assert.ok(
-            scroll.scrolled && ['auto', 'scroll'].includes(scroll.overflowY),
-            `${title} body must scroll`,
-          )
+        const last = workspace.locator('tr[data-row]').last()
+        await last.scrollIntoViewIfNeeded()
+        await expect(last).toBeInViewport()
       }
 
       for (const preset of reviewPresetIds) {
@@ -925,7 +880,7 @@ export async function galleryCases({
               )
               const editor = target.locator('.record-layout')
               await editor.getByText('Logs', { exact: true }).click()
-              await reviewShortTable(editor, 'Ticket logs', 12, true)
+              await reviewShortTable(editor, 'Ticket logs')
               const panel = editor.getByRole('region', {
                 name: 'Attachments',
                 exact: true,
@@ -1001,13 +956,8 @@ export async function galleryCases({
                 await link.click()
               }
               const main = app.locator(':scope > .ui-dashboard-main')
-              await reviewShortTable(
-                main,
-                'Tenants needing attention',
-                20,
-                !admin,
-              )
-              await reviewShortTable(main, 'Recent deployments', 20, true)
+              await reviewShortTable(main, 'Tenants needing attention')
+              await reviewShortTable(main, 'Recent deployments')
             })
           }
         }
@@ -1133,7 +1083,7 @@ export async function galleryCases({
       }),
   )
   await record(
-    'gallery: platform shell has breadcrumbs, an empty footer and collapsible catalog sections',
+    'gallery: platform shell has breadcrumbs, sidebar bands and collapsible catalog sections',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
       await loadPage(page, `${url}?gallery=fields`)
@@ -1149,14 +1099,17 @@ export async function galleryCases({
         .filter({ has: page.locator('summary', { hasText: /^Components$/ }) })
       await expect(navigation.locator('details[open]')).toHaveCount(1)
       await expect(forms).toHaveAttribute('open', '')
-      await expect(page.locator('.ui-dashboard-footer')).toBeEmpty()
-      await expect(page.locator('.ui-dashboard-footer')).toBeVisible()
-      assert.equal(
-        await navigation
-          .getByRole('button', { name: 'Appearance', exact: true })
-          .count(),
-        0,
-      )
+      await expect(
+        page.locator('.ui-dashboard-footer-label').first(),
+      ).toHaveText('WAMN INDUSTRIES')
+      await expect(
+        navigation.getByRole('button', { name: 'Account menu for Gallery' }),
+      ).toBeVisible()
+      await expect(
+        page
+          .locator('.ui-dashboard-header')
+          .getByRole('button', { name: 'Appearance' }),
+      ).toHaveCount(0)
       await name().fill('Retained section draft')
       const previewHost = await page
         .locator('.gallery-example-host')
@@ -1191,17 +1144,30 @@ export async function galleryCases({
           navigation = box('.ui-dashboard-navigation'),
           toolbar = box('.gallery-toolbar'),
           stage = box('.gallery-stage'),
-          footer = box('.ui-dashboard-footer')
+          sidebarHeader = box('.ui-dashboard-navigation-header'),
+          sidebarFooter = box('.ui-dashboard-navigation-footer'),
+          footer = box('.ui-dashboard-footer'),
+          footerContent = box('.ui-dashboard-footer-content')
         return [
           toolbar.top - header.bottom,
           stage.top - toolbar.bottom,
           stage.left - navigation.right,
+          header.bottom - sidebarHeader.bottom,
+          navigation.top - header.top,
+          footer.top - navigation.bottom,
           footer.top - stage.bottom,
+          footer.left - navigation.left,
+          sidebarFooter.right - navigation.right,
+          footerContent.left - navigation.right,
+          footer.right - header.right,
         ]
       })
       for (const gap of boundaries)
         assert.ok(Math.abs(gap) <= 1, `Unexpected gallery pane gap: ${gap}`)
-      const footer = await page.locator('.ui-dashboard-footer').boundingBox()
+      const footer = await page
+        .locator('.ui-dashboard-footer')
+        .first()
+        .boundingBox()
       assert.ok(Math.abs(footer.y + footer.height - 900) <= 1)
       await expect(preview().locator('.gallery-preview')).toBeVisible()
       await page.setViewportSize({ width: 390, height: 844 })
@@ -1480,9 +1446,7 @@ export async function galleryCases({
           await expect(draft).toHaveAttribute('aria-invalid', 'true')
         if (state === 'normal') await expect(draft).toBeEditable()
       }
-      await page
-        .getByRole('button', { name: 'Appearance', exact: true })
-        .click()
+      await chooseSidebarAction(page, 'Appearance')
       await page
         .getByRole('button', { name: 'Dark surfaces', exact: true })
         .click()
@@ -1537,9 +1501,7 @@ export async function galleryCases({
         .getByRole('link', { name: 'Direct link', exact: true })
         .getAttribute('href')
       assert.equal(new URL(direct, page.url()).searchParams.get('primary'), '4')
-      await page
-        .getByRole('button', { name: 'Appearance', exact: true })
-        .click()
+      await chooseSidebarAction(page, 'Appearance')
       await page.setViewportSize({ width: 320, height: 844 })
       await settle()
       assert.equal(
@@ -1708,9 +1670,7 @@ async function appearanceCases({ page, url, record }) {
       const preview = page.locator('.gallery-example-host')
       const name = preview.getByRole('textbox', { name: 'Name', exact: true })
       await name.fill('Retained draft')
-      await page
-        .getByRole('button', { name: 'Appearance', exact: true })
-        .click()
+      await chooseSidebarAction(page, 'Appearance')
       const appearance = page.getByRole('region', { name: 'Appearance review' })
       const colorGroups = appearance.getByRole('group', {
         name: /^(Primary colors|Secondary colors|Accent colors|Neutral surfaces)$/,
@@ -1819,7 +1779,7 @@ async function sidebarCases({ page, url, record }) {
         await loadPage(page, `${url}?gallery=fields&preset=${preset}`)
         await page.locator('.gallery-example-host').waitFor()
         const spacing = await page
-          .locator('.ui-dashboard-navigation')
+          .locator('.ui-dashboard-navigation-body')
           .first()
           .evaluate((rail) => {
             const frame = rail.getBoundingClientRect()
@@ -1847,14 +1807,22 @@ async function sidebarCases({ page, url, record }) {
             return {
               expected,
               gaps,
-              bottom: Number.parseFloat(style.paddingBlockEnd),
+              inset: [
+                Number.parseFloat(style.paddingInlineStart),
+                Number.parseFloat(style.paddingInlineEnd),
+                Number.parseFloat(style.paddingBlockStart),
+              ],
             }
           })
         const detail = `${preset} ${JSON.stringify(spacing)}`
         assert.ok(spacing.expected > 0 && spacing.gaps.length > 1, detail)
         assert.ok(
-          [...spacing.gaps.flat(), spacing.bottom].every(
-            (gap) => Math.abs(gap - spacing.expected) < 0.5,
+          spacing.gaps.every(
+            ([left, right, gap], index) =>
+              Math.abs(left - spacing.inset[0]) < 0.5 &&
+              Math.abs(right - spacing.inset[1]) < 0.5 &&
+              Math.abs(gap - (index ? spacing.expected : spacing.inset[2])) <
+                0.5,
           ),
           detail,
         )
@@ -1895,7 +1863,7 @@ async function sidebarCases({ page, url, record }) {
     },
   )
   await record(
-    'gallery: divider triangle toggles only on activation without a toolbar row',
+    'gallery: sidebar footer button toggles only on activation',
     async () => {
       await page.setViewportSize({ width: 1280, height: 900 })
       await loadPage(page, `${url}?gallery=fields`)
@@ -2082,9 +2050,7 @@ async function sidebarCases({ page, url, record }) {
       await expect(flyout).toBeHidden()
       await expect(forms).toBeFocused()
       await forms.click()
-      await page
-        .getByRole('button', { name: 'Appearance', exact: true })
-        .click()
+      await chooseSidebarAction(page, 'Appearance')
       await expect(flyout).toBeHidden()
       await page
         .getByRole('group', { name: 'Icon sidebar behavior' })

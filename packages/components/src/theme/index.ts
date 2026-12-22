@@ -20,8 +20,9 @@ export type {
   ThemeSecondary,
 } from './Theme'
 export * from './appearance'
-export { themePresets, tokenSelector } from './tokens'
+export { pagePatternControls, themePresets, tokenSelector } from './tokens'
 export type {
+  ThemePagePattern,
   TokenBlock,
   TokenChoices,
   TokenCondition,

@@ -7,7 +7,7 @@ import type { JSX } from '@solidjs/web'
 
 /** Share only the identical scope; callers retain their typed family primitive. */
 export function popupRoot(
-  render: () => JSX.Element,
+  render: (scope: ReturnType<typeof createPopupScope>) => JSX.Element,
   family: PopupFamily,
   anchor?: () => HTMLElement | undefined,
   preferences?: LocalePreferences,
@@ -15,7 +15,7 @@ export function popupRoot(
   const scope = createPopupScope(family, anchor, preferences)
   return (
     <PopupScope value={scope}>
-      <LocaleContext value={scope.reading}>{render()}</LocaleContext>
+      <LocaleContext value={scope.reading}>{render(scope)}</LocaleContext>
     </PopupScope>
   )
 }
@@ -26,12 +26,7 @@ export function popupPortalFrame(
   family: PopupFamily,
 ) {
   return (
-    <div
-      data-slot={`${family}-portal`}
-      data-ui=""
-      class="ui-popup-portal"
-      style={{ display: 'contents' }}
-    >
+    <div data-slot={`${family}-portal`} data-ui="" class="ui-popup-portal">
       {props.children}
     </div>
   )

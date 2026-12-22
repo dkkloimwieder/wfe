@@ -4,6 +4,7 @@ import {
 } from './messageDefaults'
 import type { DatePickerMessages } from '../components/dateMessages'
 import { ownsFocus } from '../internal/ownedFocus'
+import { positionNativePopup } from '../internal/popupPlacement'
 import { Icon } from '../components/Icon'
 import {
   Show,
@@ -79,17 +80,6 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
   let control: HTMLInputElement | HTMLButtonElement | undefined
   let waitingForControl: MutationObserver | undefined
 
-  function position() {
-    if (!trigger || !popup) return
-    const anchor = trigger.getBoundingClientRect()
-    const box = popup.getBoundingClientRect()
-    popup.style.left = `${Math.max(8, Math.min(anchor.left, innerWidth - box.width - 8))}px`
-    const top =
-      anchor.bottom + 4 + box.height <= innerHeight - 8
-        ? anchor.bottom + 4
-        : anchor.top - box.height - 4
-    popup.style.top = `${Math.max(8, Math.min(top, innerHeight - box.height - 8))}px`
-  }
   function close(restoreFocus = false) {
     if (!popup?.matches(':popover-open')) return
     popup.hidePopover()
@@ -113,7 +103,6 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
     else {
       const node = popup
       popup.showPopover()
-      position()
       const target = filterControl()
       if (target) target.focus({ preventScroll: true })
       else {
@@ -124,7 +113,6 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
           if (!target) return
           waitingForControl?.disconnect()
           if (!node.matches(':popover-open')) return
-          position()
           if (node.ownerDocument.activeElement === previousFocus)
             target.focus({ preventScroll: true })
         })
@@ -140,7 +128,7 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
     },
   )
   createEffect(open, (opened) => {
-    if (!opened || !popup) return
+    if (!opened || !popup || !trigger) return
     const node = popup
     const document = node.ownerDocument
     const onFocusIn = (event: FocusEvent) => {
@@ -153,12 +141,10 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
       )
         close()
     }
-    window.addEventListener('resize', position)
-    document.addEventListener('scroll', position, true)
+    const stopPositioning = positionNativePopup(trigger, node)
     document.addEventListener('focusin', onFocusIn)
     return () => {
-      window.removeEventListener('resize', position)
-      document.removeEventListener('scroll', position, true)
+      stopPositioning()
       document.removeEventListener('focusin', onFocusIn)
     }
   })
@@ -171,6 +157,7 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
   return (
     <span class="header-filter">
       <Button
+        kind="icon"
         type="button"
         class="header-filter-trigger"
         data-header-filter={props.columnId}
@@ -235,6 +222,7 @@ export const TableHeaderFilter: TableHeaderFilterComponent = (
         aria-label={messages.filter(props.columnLabel)}
       >
         <Button
+          kind="icon"
           type="button"
           class="header-filter-close"
           aria-label={messages.closeFilter(props.columnLabel)}

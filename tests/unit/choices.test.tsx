@@ -449,7 +449,7 @@ describe('reference select', () => {
     flush()
     await vi.advanceTimersByTimeAsync(100)
     flush()
-    expect(onSearch.mock.calls).toEqual([['']])
+    expect(onSearch.mock.calls).toEqual([['', { limit: 200 }]])
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(h.getByRole('option', { name: 'Ada' })).toBeDefined()
   })
@@ -478,7 +478,7 @@ describe('reference select', () => {
     flush()
     await vi.advanceTimersByTimeAsync(100)
     flush()
-    expect(onSearch.mock.calls).toEqual([['']])
+    expect(onSearch.mock.calls).toEqual([['', { limit: 200 }]])
     fireEvent.click(h.getByRole('option', { name: 'Ada' }))
     flush()
     expect(input).toHaveProperty('value', 'Ada')
@@ -495,7 +495,45 @@ describe('reference select', () => {
     await vi.advanceTimersByTimeAsync(100)
     flush()
     expect(h.getByRole('option', { name: 'Grace' })).toBeDefined()
-    expect(onSearch.mock.calls).toEqual([[''], [''], ['Gra']])
+    expect(onSearch.mock.calls).toEqual([
+      ['', { limit: 200 }],
+      ['', { limit: 200 }],
+      ['Gra', { limit: 200 }],
+    ])
+  })
+
+  test('passes the app page size and uses the current result count as the next offset', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const [options, setOptions] = createSignal<(typeof ada)[]>([])
+    const onSearch = vi.fn(() => setOptions([ada, grace]))
+    const onLoadMore = vi.fn()
+    const h = render(() => (
+      <ReferenceSelect
+        aria-label="Customer"
+        options={options()}
+        hasMore={options().length > 0}
+        pageSize={50}
+        searchDelay={20}
+        onSearch={onSearch}
+        onLoadMore={onLoadMore}
+        onValueChange={vi.fn()}
+      />
+    ))
+    fireEvent.input(h.getByRole('combobox'), { target: { value: 'customer' } })
+    flush()
+    await vi.advanceTimersByTimeAsync(20)
+    flush()
+    expect(onSearch.mock.calls).toEqual([['customer', { limit: 50 }]])
+
+    const list = h.getByRole('listbox')
+    Object.defineProperties(list, {
+      clientHeight: { value: 40 },
+      scrollHeight: { value: 100 },
+    })
+    list.scrollTop = 60
+    fireEvent.scroll(list)
+    fireEvent.scroll(list)
+    expect(onLoadMore.mock.calls).toEqual([[{ offset: 2, limit: 50 }]])
   })
 
   test('shows the minimum on an empty open and after a short edit', async () => {

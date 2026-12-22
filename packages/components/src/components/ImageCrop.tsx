@@ -354,6 +354,7 @@ export function ImageCrop(props: ImageCropProps) {
             onKeyDown={(event) => keydown(event, false)}
           >
             <Button
+              kind="icon"
               type="button"
               class="ui-icon-button ui-image-crop-handle"
               data-slot="image-crop-resize"

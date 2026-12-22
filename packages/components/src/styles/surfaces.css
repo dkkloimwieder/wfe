@@ -35,3 +35,7 @@
   color: var(--ui-popup-text, var(--ui-text, #262626));
   box-shadow: var(--ui-popup-shadow, var(--_ui-popup-shadow, none));
 }
+:where([data-ui]) .ui-dialog-content:not(:where(.ui-sheet)) {
+  --_ui-form-panel-surface: var(--ui-popup-surface, var(--ui-surface, #fcfcfd));
+  background: var(--_ui-form-panel-surface);
+}

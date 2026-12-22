@@ -5,6 +5,7 @@
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-command-list {
+  --_ui-scroll-padding: var(--ui-gap, 8px);
   min-block-size: 0;
   max-block-size: min(24rem, 55dvh);
   overflow: auto;

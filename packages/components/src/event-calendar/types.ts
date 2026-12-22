@@ -2,6 +2,7 @@ import type { JSX } from '@solidjs/web'
 import type { DisplayTone } from '../components/Display'
 import type { ClassValue } from '../internal/classes'
 import type { DatePickerMessages } from '../components/dateMessages'
+import type { SpanEditKind } from '../createSpanEdit'
 
 /** A Gregorian calendar date in YYYY-MM-DD form. */
 export type EventCalendarDate = string
@@ -11,11 +12,15 @@ export type EventCalendarSpan =
   | { allDay: true; start: EventCalendarDate; end: EventCalendarDate }
   | { allDay: false; start: Date; end: Date }
 
+export type EventCalendarAppearance = 'outline' | 'filled' | 'hatched'
+
 export type EventCalendarEvent<TData = unknown> = EventCalendarSpan & {
   id: string
   /** The event title. The field name matches Gantt. */
   label: string
   tone?: DisplayTone
+  /** Optional monochrome treatment for the event face. */
+  appearance?: EventCalendarAppearance
   data?: TData
   readOnly?: boolean
   /** Defaults to true. A non-resizable event can still move. */
@@ -29,7 +34,7 @@ export interface EventCalendarEdit<TData = unknown> {
   id: string
   previous: Readonly<EventCalendarEvent<TData>>
   next: EventCalendarSpan
-  kind: 'move' | 'resize-start' | 'resize-end'
+  kind: SpanEditKind
   input: EventCalendarInput
 }
 
@@ -38,12 +43,18 @@ export interface EventCalendarCreate {
   input: EventCalendarInput
 }
 
+export interface EventCalendarRename<TData = unknown> {
+  id: string
+  previous: Readonly<EventCalendarEvent<TData>>
+  label: string
+}
+
 /** All range ends are exclusive. */
 export interface EventCalendarVisibleRange {
   view: EventCalendarView
   date: EventCalendarDate
   timeZone: string
-  /** Full displayed weeks, including days outside the named month. */
+  /** Displayed dates, including outside days in the month grid. */
   visible: { start: EventCalendarDate; end: EventCalendarDate }
   active: { start: EventCalendarDate; end: EventCalendarDate }
   timed: { start: Date; end: Date }
@@ -85,6 +96,8 @@ export interface EventCalendarMessages {
   timeKeyboardHelp?: string
   selectionHelp?: string
   editHelp?: string
+  renameHelp?: string
+  editTitle?: string
   readOnly?: string
   selectRange?: string
   clearSelection?: string
@@ -117,6 +130,14 @@ export interface EventCalendarProps<
   locale?: string
   /** Sunday is 0. Defaults to Monday. */
   firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6
+  /** Consecutive days shown in Week, starting at firstDayOfWeek. Defaults to 7. */
+  weekLength?: number
+  /** Display only weekday names in the timed view header. */
+  weekdayHeader?: 'weekday' | 'date'
+  /** Hide the empty all-day strip for calendars dedicated to timed events. */
+  showAllDay?: boolean
+  /** Timed selection and edit step in whole minutes. Defaults to 30. */
+  snapStep?: number
   timeZone?: string
   now?: Date
   messages?: Partial<EventCalendarMessages>
@@ -135,6 +156,8 @@ export interface EventCalendarProps<
   defaultSelection?: EventCalendarSpan | null
   onSelectionChange?: (selection: EventCalendarSpan | null) => void
   onActivate?: (event: EventCalendarEvent<TData>) => void
+  /** Request a title change from the focused event. */
+  onRename?: (request: EventCalendarRename<TData>) => void
   onCreate?: (request: EventCalendarCreate) => void
   onChange?: (request: EventCalendarEdit<TData>) => void
   canEdit?: (request: EventCalendarEdit<TData>) => boolean
@@ -146,5 +169,6 @@ export interface EventCalendarProps<
 }
 
 export interface EventCalendarToolbarProps extends EventCalendarPartProps {
+  resultsHeaderAction?: JSX.Element
   children?: JSX.Element
 }

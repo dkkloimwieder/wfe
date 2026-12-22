@@ -1,11 +1,14 @@
 @scope (.ui-theme) to (.ui-theme) {
   :scope .ui-form {
     inline-size: 100%;
+  }
+
+  :scope .ui-form:not([data-form-width='full']) {
     margin-inline: auto;
   }
 
   :scope
-    .ui-form:not(
+    .ui-form:not([data-form-width='full']):not(
       :has(.ui-form-grid[data-columns='2'], .ui-form-grid[data-columns='3'])
     ) {
     max-inline-size: var(--ui-form-max-width, 30rem);

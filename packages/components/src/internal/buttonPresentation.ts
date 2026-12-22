@@ -19,20 +19,28 @@ export function isButtonTone(value: unknown): value is ButtonTone {
 export function isButtonVariant(value: unknown): value is ButtonVariant {
   return BUTTON_VARIANTS.some((variant) => variant === value)
 }
+export type ButtonKind = 'text' | 'icon' | 'embedded'
+
 export type ButtonAppearanceProps = {
+  /** Use the action minimum, a square icon face, or embedded control sizing. */
+  kind?: ButtonKind
   class?: JSX.ButtonHTMLAttributes<HTMLButtonElement>['class']
   variant?: ButtonVariant
   tone?: ButtonTone
 }
 
 type PresentationAttributes = ButtonAppearanceProps & {
+  'data-ui-button-kind'?: ButtonKind
   'data-variant'?: ButtonVariant
   'data-tone'?: ButtonTone | 'default'
 }
 
 export function buttonAttributes<T extends PresentationAttributes>(props: T) {
   // Preserve presentation when an overlay delegates to Button through `as`.
-  return merge(omit(props, 'variant', 'tone'), {
+  return merge(omit(props, 'kind', 'variant', 'tone'), {
+    get 'data-ui-button-kind'() {
+      return props.kind ?? props['data-ui-button-kind'] ?? 'text'
+    },
     get class() {
       return styledClasses('ui-button', props.class)
     },

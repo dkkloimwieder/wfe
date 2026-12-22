@@ -15,6 +15,8 @@ import { dateFormatter } from '../utils/intlFormat'
 import type { useCalendarContext } from './EventCalendar'
 import type { CalendarPlacement } from './month'
 import { formatZonedRange } from './period'
+import { createInlineEdit } from '../createInlineEdit'
+import { InlineEditInput } from '../internal/InlineEditInput'
 
 type Calendar = ReturnType<typeof useCalendarContext>
 type Placement = CalendarPlacement<unknown>
@@ -48,10 +50,35 @@ function EventFace(
   const event = () => props.placement.event
   const { messages } = props.calendar
   const readOnly = () => props.calendar.readOnly() || event().readOnly
+  const renamable = () => props.calendar.hasRename() && !readOnly()
+  let face: HTMLElement | undefined
+  let focusScope: Element | undefined
+  let renamedId: string | undefined
+  const edit = createInlineEdit<void>({
+    getText: () => event().label,
+    canEdit: renamable,
+    onSave: (_, label) => {
+      focusScope =
+        face?.closest('[data-slot="event-calendar-more-content"]') ??
+        face?.closest('[data-slot="event-calendar-root"]') ??
+        undefined
+      renamedId = event().id
+      props.calendar.rename(event(), label)
+    },
+    restoreFocus: () => {
+      const target = face?.isConnected
+        ? face
+        : Array.from(
+            focusScope?.querySelectorAll<HTMLElement>('[data-event-id]') ?? [],
+          ).find((node) => node.dataset.eventId === renamedId && !node.hidden)
+      target?.focus({ preventScroll: true })
+    },
+  })
   const actionable = () =>
     Boolean(props.interaction) ||
     props.calendar.view() === 'month' ||
-    props.calendar.hasActivation()
+    props.calendar.hasActivation() ||
+    renamable()
   let touch = false
   let lastTap: number | undefined
   function activate() {
@@ -76,6 +103,10 @@ function EventFace(
     if (second) activate()
   }
   function keydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+    if (edit.onKeyDown(event, undefined)) {
+      props.interaction?.cancelKeyboardMove(event.currentTarget)
+      return
+    }
     if (
       !event.defaultPrevented &&
       !event.isComposing &&
@@ -135,73 +166,104 @@ function EventFace(
       .join(', ')
   }
   return (
-    <Dynamic
-      component={actionable() ? 'button' : 'span'}
-      type={actionable() ? 'button' : undefined}
-      role={actionable() ? undefined : 'group'}
-      class="ui-event-calendar-event"
-      data-slot="event-calendar-event"
-      data-event-id={event().id}
-      data-ui-text="value"
-      data-readonly={readOnly() ? '' : undefined}
-      data-tone={event().tone ?? 'neutral'}
-      data-all-day={event().allDay ? '' : undefined}
-      data-continues-before={props.placement.continuesBefore ? '' : undefined}
-      data-continues-after={props.placement.continuesAfter ? '' : undefined}
-      ref={props.ref}
-      aria-label={label()}
-      tabindex={props.tabindex ?? (actionable() ? undefined : 0)}
-      aria-keyshortcuts={
-        props.interaction
-          ? props.calendar.hasActivation()
-            ? 'Space Enter F2'
-            : 'Space'
-          : undefined
-      }
-      aria-describedby={
-        props.interaction ? props.calendar.editHelpId : undefined
-      }
-      onBlur={
-        props.interaction
-          ? (event: FocusEvent & { currentTarget: HTMLElement }) =>
-              props.interaction?.cancelKeyboardMove(event.currentTarget)
-          : undefined
-      }
-      onClick={actionable() ? click : undefined}
-      onDblClick={
-        props.interaction
-          ? () => {
-              if (!touch) activate()
-            }
-          : undefined
-      }
-      onKeyDown={props.interaction ? keydown : undefined}
-    >
-      <Show when={readOnly()}>
-        <Icon glyph={iconLock} class="ui-gantt-lock" />
-      </Show>
-      <Show when={props.placement.continuesBefore}>
-        <Icon glyph={iconChevronLeft} class="ui-event-calendar-continuation" />
-      </Show>
-      <span class="ui-event-calendar-event-label" data-value>
-        {props.calendar.renderEvent(event(), {
-          view: props.calendar.view(),
-          day: props.day,
-          continuesBefore: props.placement.continuesBefore,
-          continuesAfter: props.placement.continuesAfter,
-        })}
-      </span>
-      <Show when={time()}>
-        {(text) => (
-          <span class="ui-event-calendar-event-time" aria-hidden="true">
-            {text()}
-          </span>
+    <>
+      <Dynamic
+        component={actionable() ? 'button' : 'span'}
+        type={actionable() ? 'button' : undefined}
+        role={actionable() ? undefined : 'group'}
+        class="ui-event-calendar-event"
+        data-slot="event-calendar-event"
+        data-event-id={event().id}
+        data-ui-text="value"
+        data-readonly={readOnly() ? '' : undefined}
+        data-tone={event().tone ?? 'neutral'}
+        data-appearance={event().appearance}
+        data-all-day={event().allDay ? '' : undefined}
+        data-continues-before={props.placement.continuesBefore ? '' : undefined}
+        data-continues-after={props.placement.continuesAfter ? '' : undefined}
+        hidden={!!edit.session()}
+        ref={(node: HTMLElement) => {
+          face = node
+          props.ref?.(node)
+        }}
+        aria-label={label()}
+        tabindex={props.tabindex ?? (actionable() ? undefined : 0)}
+        aria-keyshortcuts={
+          props.interaction
+            ? renamable() || props.calendar.hasActivation()
+              ? 'Space Enter F2'
+              : 'Space'
+            : renamable()
+              ? props.calendar.hasActivation()
+                ? 'Enter F2'
+                : 'Enter'
+              : undefined
+        }
+        aria-describedby={
+          props.interaction ? props.calendar.editHelpId : undefined
+        }
+        aria-description={renamable() ? messages.renameHelp : undefined}
+        onBlur={
+          props.interaction
+            ? (event: FocusEvent & { currentTarget: HTMLElement }) =>
+                props.interaction?.cancelKeyboardMove(event.currentTarget)
+            : undefined
+        }
+        onClick={actionable() ? click : undefined}
+        onDblClick={
+          props.interaction || renamable()
+            ? () => {
+                if (!touch && !props.calendar.hasActivation())
+                  edit.start(undefined)
+                else if (!touch) activate()
+              }
+            : undefined
+        }
+        onKeyDown={props.interaction || renamable() ? keydown : undefined}
+      >
+        <Show when={readOnly()}>
+          <Icon glyph={iconLock} class="ui-gantt-lock" />
+        </Show>
+        <Show when={props.placement.continuesBefore}>
+          <Icon
+            glyph={iconChevronLeft}
+            class="ui-event-calendar-continuation"
+          />
+        </Show>
+        <span class="ui-event-calendar-event-label" data-value>
+          {props.calendar.renderEvent(event(), {
+            view: props.calendar.view(),
+            day: props.day,
+            continuesBefore: props.placement.continuesBefore,
+            continuesAfter: props.placement.continuesAfter,
+          })}
+        </span>
+        <Show when={time()}>
+          {(text) => (
+            <span class="ui-event-calendar-event-time" aria-hidden="true">
+              {text()}
+            </span>
+          )}
+        </Show>
+        <Show when={props.placement.continuesAfter}>
+          <Icon
+            glyph={iconChevronRight}
+            class="ui-event-calendar-continuation"
+          />
+        </Show>
+      </Dynamic>
+      <Show when={edit.session()} keyed>
+        {(session) => (
+          <div class="ui-event-calendar-title-editor" data-calendar-editable="">
+            <InlineEditInput
+              edit={edit}
+              session={session}
+              label={messages.editTitle}
+            />
+          </div>
         )}
       </Show>
-      <Show when={props.placement.continuesAfter}>
-        <Icon glyph={iconChevronRight} class="ui-event-calendar-continuation" />
-      </Show>
-    </Dynamic>
+    </>
   )
 }
 

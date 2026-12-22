@@ -55,8 +55,9 @@ export async function reviewContainerLayout(page, { hydrated = false } = {}) {
   await draft.fill('Retained navigation')
   const navigation = dashboard.locator(':scope > .ui-dashboard-navigation')
   const retained = await navigation.elementHandle()
+  const body = navigation.locator('.ui-dashboard-navigation-body')
   await draft.focus()
-  const scroll = await navigation.evaluate((node) => {
+  const scroll = await body.evaluate((node) => {
     node.scrollTop = 30
     return node.scrollTop
   })
@@ -72,7 +73,7 @@ export async function reviewContainerLayout(page, { hydrated = false } = {}) {
   await toggle.click()
   await expect(draft).toBeVisible()
   await expect(draft).toHaveValue('Retained navigation')
-  assert.equal(await navigation.evaluate((node) => node.scrollTop), scroll)
+  assert.equal(await body.evaluate((node) => node.scrollTop), scroll)
   assert.equal(
     await navigation.evaluate((node, original) => node === original, retained),
     true,

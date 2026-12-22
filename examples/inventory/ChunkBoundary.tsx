@@ -1,6 +1,7 @@
 import { createEffect, createSignal, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { Button } from '@wfe/components/fields'
+import { FormActions } from '@wfe/components/form-layout'
 import { InlineAlert } from '@wfe/components/display'
 import { createChunk } from './chunk'
 import type { ChunkResult } from './chunk'
@@ -21,7 +22,7 @@ function manifestFile(manifest: unknown, key: string): string | undefined {
   return undefined
 }
 
-async function retryImport<T>(file: string): Promise<T> {
+async function retryImport(file: string): Promise<unknown> {
   let url: URL
   if (import.meta.env.DEV) {
     url = new URL(file, import.meta.url)
@@ -45,21 +46,41 @@ async function retryImport<T>(file: string): Promise<T> {
   }
   // A failed module URL can stay in the browser's module map.
   url.searchParams.set('retry', String(++retryId))
-  // The caller pairs the retry file with the typed loader for the same module.
-  return (await import(/* @vite-ignore */ url.href)) as T
+  return import(/* @vite-ignore */ url.href)
 }
 
-export function inventoryChunk<T>(file: string, load: () => Promise<T>) {
-  return createChunk(load, () => retryImport<T>(file))
+export function inventoryChunk<
+  Name extends string,
+  Module extends Record<Name, (...args: never[]) => unknown>,
+>(descriptor: {
+  file: string
+  load: () => Promise<Module>
+  exports: readonly Name[]
+}) {
+  function isExpectedModule(value: unknown): value is Pick<Module, Name> {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      descriptor.exports.every(
+        (name) =>
+          Object.hasOwn(value, name) &&
+          typeof Reflect.get(value, name) === 'function',
+      )
+    )
+  }
+  return createChunk<Pick<Module, Name>>(descriptor.load, async () => {
+    const module = await retryImport(descriptor.file)
+    if (!isExpectedModule(module))
+      throw new Error('Inventory chunk exports do not match the current page.')
+    return module
+  })
 }
 
 export function ChunkLoading(props: { label: string }) {
   return (
-    <div class="inventory-chunk-state">
-      <InlineAlert announce="polite" aria-label={`${props.label} loading`}>
-        Loading {props.label}
-      </InlineAlert>
-    </div>
+    <InlineAlert announce="polite" aria-label={`${props.label} loading`}>
+      Loading {props.label}
+    </InlineAlert>
   )
 }
 
@@ -97,7 +118,7 @@ export function ChunkBoundary<T>(props: {
       when={result()}
       keyed
       fallback={
-        <div class="inventory-chunk-pending">
+        <div class="inventory-chunk example-actions">
           <ChunkLoading label={props.label} />
           <Show when={props.cancel}>
             <Button onClick={props.cancel}>Cancel</Button>
@@ -109,11 +130,11 @@ export function ChunkBoundary<T>(props: {
         current.loaded ? (
           props.children(current.module)
         ) : (
-          <div class="inventory-chunk-state">
+          <div class="inventory-chunk example-stack">
             <InlineAlert announce="assertive" tone="error">
               Could not load {props.label}.
             </InlineAlert>
-            <div class="inventory-chunk-actions">
+            <FormActions>
               <Button
                 onClick={() => {
                   if (props.reloadOnRetry) location.reload()
@@ -128,7 +149,7 @@ export function ChunkBoundary<T>(props: {
               <Show when={attempt() > 0}>
                 <Button onClick={() => location.reload()}>Reload page</Button>
               </Show>
-            </div>
+            </FormActions>
           </div>
         )
       }
