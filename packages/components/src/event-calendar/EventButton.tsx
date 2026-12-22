@@ -200,9 +200,13 @@ function EventFace(
               : undefined
         }
         aria-describedby={
-          props.interaction ? props.calendar.editHelpId : undefined
+          [
+            props.interaction ? props.calendar.editHelpId : undefined,
+            renamable() ? props.calendar.renameHelpId : undefined,
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined
         }
-        aria-description={renamable() ? messages.renameHelp : undefined}
         onBlur={
           props.interaction
             ? (event: FocusEvent & { currentTarget: HTMLElement }) =>

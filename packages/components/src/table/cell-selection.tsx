@@ -5,6 +5,8 @@ import {
 import { TableControlSection } from './TableControlSection'
 import { Button } from '../components/NativeFields'
 import { Show, createEffect, createSignal, untrack } from 'solid-js'
+import type { SourceAccessor, Setter } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import type { DisplayColumn, DisplayCell } from './DisplayTable'
 import type { TableFeature, TableFeatureContext } from './tableFeature'
 import { tableSelectionEvents } from './tableSelectionEvents'
@@ -13,7 +15,7 @@ import {
   type TableSelection,
 } from './createTableSelection'
 import type { TableMessages } from './messages'
-import { createInlineEdit } from '../createInlineEdit'
+import { createInlineEdit, type InlineEdit } from '../createInlineEdit'
 import type { TableSelectionCell } from './createTableSelection'
 import type { TableRangeEdits } from './createRangeEdits'
 
@@ -59,6 +61,18 @@ export function cellSelection<
   }
 }
 
+type CellSelection = {
+  selection: SourceAccessor<TableSelection | undefined>
+  inlineEdit: InlineEdit<TableSelectionCell> | undefined
+  element: SourceAccessor<HTMLTableElement | undefined>
+  elementRef: Setter<HTMLTableElement | undefined>
+  display: {
+    readonly tabIndex: number
+    readonly description: string | undefined
+  }
+  beforeTable: () => JSX.Element
+}
+
 export function createCellSelection<C extends DisplayColumn>(
   table: TableFeatureContext<C>,
   configuration: {
@@ -67,7 +81,7 @@ export function createCellSelection<C extends DisplayColumn>(
     rangeEdits?: TableRangeEdits
     rows?: () => readonly string[]
   },
-) {
+): CellSelection {
   const messages = resolveTableMessageGroup(
     cellSelectionMessages,
     () => configuration.messages,

@@ -17,6 +17,7 @@ import type {
   DividerLevel,
   monochrome,
   neutralColor,
+  pagePatternControls,
   PaletteColor,
   paletteColorName,
   presetDefaults,
@@ -38,6 +39,7 @@ import type {
   themeGlow,
   ThemeMode,
   ThemeOptions,
+  ThemePagePattern,
   ThemePreset,
   themePresets,
   ThemePrimary,
@@ -72,6 +74,7 @@ export type ExportedTypes = Assert<
     DividerLevel: DividerLevel
     monochrome: typeof monochrome
     neutralColor: typeof neutralColor
+    pagePatternControls: typeof pagePatternControls
     PaletteColor: PaletteColor
     paletteColorName: typeof paletteColorName
     presetDefaults: typeof presetDefaults
@@ -93,6 +96,7 @@ export type ExportedTypes = Assert<
     themeGlow: typeof themeGlow
     ThemeMode: ThemeMode
     ThemeOptions: ThemeOptions
+    ThemePagePattern: ThemePagePattern
     ThemePreset: ThemePreset
     themePresets: typeof themePresets
     ThemePrimary: ThemePrimary

@@ -29,8 +29,11 @@ import type {
   FormReferenceSource,
 } from '@wfe/generator/form'
 import { referencePage } from '../shared/controls/referencePage'
-import { postingHeaderColumns, postingLineFields } from './postingFields'
-import type { PostingLineFields } from './postingFields'
+import {
+  postingHeaderColumns,
+  postingLineFields,
+} from '../shared/inventory/postingFields'
+import type { PostingLineFields } from '../shared/inventory/postingFields'
 import { commandTitle } from './routes'
 import { PostingPreview } from './PostingPreview'
 import {
@@ -48,14 +51,14 @@ import {
   reasons,
   responseTime,
   statuses,
-} from './store'
+} from '../shared/inventory/store'
 import type {
   Command,
   Inventory,
   InventoryRow,
   PostingDraft,
   PostingLine,
-} from './store'
+} from '../shared/inventory/store'
 
 const postingRenderers = {
   custom: customField,

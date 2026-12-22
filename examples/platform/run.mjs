@@ -1053,12 +1053,37 @@ await withArtifactRun(
           await handle.press('ArrowRight')
           await expect(handle).toHaveAttribute('aria-valuenow', '50')
           await contained()
+          await expect(page.locator('.platform-example')).toHaveAttribute(
+            'data-ui-preset',
+            'clean-alt',
+          )
+          const restingFill = await orgSort.evaluate(
+            (node) => getComputedStyle(node).backgroundImage,
+          )
           await orgSort.focus()
           await orgSort.press('Enter')
           await expect(org).toHaveAttribute('aria-sort', 'ascending')
           await expect(orgSort).toBeFocused()
-          await expect(orgSort).toHaveCSS('outline-style', 'solid')
+          await expect(orgSort).toHaveCSS('outline-style', 'none')
+          await expect
+            .poll(() =>
+              orgSort.evaluate((node) => ({
+                focusVisible: node.matches(':focus-visible'),
+                fill: getComputedStyle(node).backgroundImage,
+              })),
+            )
+            .toEqual({
+              focusVisible: true,
+              fill: expect.stringMatching(/linear-gradient/),
+            })
+          assert.notEqual(
+            await orgSort.evaluate(
+              (node) => getComputedStyle(node).backgroundImage,
+            ),
+            restingFill,
+          )
           await expect(orgSort).toHaveCSS('overflow', 'visible')
+          await contained()
         },
       )
       await record(

@@ -17,7 +17,7 @@ export interface RecordTooltipField<T> {
 export function recordTooltip<T>(
   title: (row: T) => ChartValue,
   fields: readonly RecordTooltipField<T>[],
-): ChartTooltipOptions<T> & { use: typeof tooltip } {
+): Required<Pick<ChartTooltipOptions<T>, 'content'>> & { use: typeof tooltip } {
   return {
     use: tooltip,
     content(points, context) {

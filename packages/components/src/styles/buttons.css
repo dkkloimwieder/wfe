@@ -10,7 +10,7 @@
         --_ui-inline-action-border-width,
         var(
           --_ui-flat-control-border-width,
-          var(--ui-control-border-width, var(--ui-border-width, 1px))
+          var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
         )
       )
     )
@@ -27,7 +27,8 @@
   );
   color: inherit;
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
-  padding: var(--ui-control-padding-y, 4px) var(--ui-control-padding-x, 10px);
+  padding: var(--ui-control-padding-y, 0.25rem)
+    var(--ui-control-padding-x, 0.625rem);
   cursor: pointer;
 }
 :where([data-ui]) button[hidden],
@@ -53,8 +54,8 @@
 }
 :where([data-ui]) .ui-button:where([data-ui-button-kind='icon']) {
   box-sizing: border-box;
-  inline-size: var(--ui-control-height, 32px);
-  block-size: var(--ui-control-height, 32px);
+  inline-size: var(--ui-control-height, 2rem);
+  block-size: var(--ui-control-height, 2rem);
   flex: none;
   padding: 0;
 }
@@ -184,7 +185,7 @@
 }
 
 :where([data-ui]) .ui-button:not(.column-sort, .column-move, .header-rename) {
-  min-block-size: var(--ui-control-height, 32px);
+  min-block-size: var(--ui-control-height, 2rem);
 }
 
 @scope ([data-ui-tokens]) to ([data-ui-tokens]) {
@@ -202,7 +203,7 @@
   }
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
   .ui-button {
     gap: var(--ui-gap);
     padding-block: 0;

@@ -73,7 +73,7 @@ Cases cycle through the shards in registration order.
 NODE_ENV=production BENCH_SHARD=2/3 node examples/components/run.mjs --gate
 ```
 
-Run Theme Explorer only for milestone releases with `node examples/theme-explorer/run.mjs`.
+Run Theme Explorer for milestone releases with `node examples/theme-explorer/run.mjs` or include it in serial qualification with `pnpm test:qualification --milestone`.
 
 The coverage inventory lists example runners, type projects, Markdown fences, and type contracts. Its test detects missing entries and changed fence counts. The documentation compiler reports each source path and fence number. [Coverage inventory](../scripts/coverage-inventory.mjs)
 
@@ -94,7 +94,7 @@ node scripts/qualify.mjs --plan
 | Stage group                           | Coverage                                                                                                                                               |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Commit gate                           | Starts with `pnpm check`, which already includes the unit suite.                                                                                       |
-| Standalone checks                     | Run the direct source tests, analytics server tests, Theme and Theme Explorer browser tests, import guards, and vendor bundle audit.                   |
+| Standalone checks                     | Run the direct source tests, analytics server tests, Theme browser tests, import guards, and vendor bundle audit.                                      |
 | Example builds and browser tests      | Cover source, built-package, and development modes where the inventory classifies them as required.                                                    |
 | Popup disposal heap                   | Runs the focused popup disposal case and measures objects retained after 200 editing cycles.                                                           |
 | Hydration                             | Test retained server markup, state updates, focus, interaction, and cleanup.                                                                           |
@@ -139,7 +139,7 @@ pnpm check:decoration --app gallery --popups
 pnpm check:decoration --state focus --scheme dark
 ```
 
-The theme shrinks a ring that a clipping edge or another layer covers, so a cut ring causes no error. The check hovers or focuses the outermost visible controls of each kind in the gallery, the inventory application, and the issue tracker. It reads how far the theme pulled each ring inward and lists every kind that loses more than one pixel. It ignores a control beside an edge that can still scroll. `--popups` also opens up to eight menus, dialogs, and sheets on each page. The check uses the running previews or starts its own servers. A full run takes several minutes, and it exits with an error when it finds a cut ring. [Check source](../scripts/check-decoration.mjs)
+The theme shrinks a ring that a clipping edge or another layer covers, so a cut ring causes no error. The check hovers or focuses the outermost visible controls of each kind in the gallery, the inventory application, and the issue tracker. It reads how far the theme pulled each ring inward and lists every kind that loses more than one pixel. It ignores a control beside an edge that can still scroll. `--popups` also opens up to eight menus, dialogs, and sheets on each page. The check uses the running previews or starts its own servers. The command exits with an error when it finds a cut ring. [Check source](../scripts/check-decoration.mjs)
 
 Set `NATIVE_TAB_MODE` to `loopback`, `fetch`, or `fulfill` to compare how Chromium opens a native link. Use `BENCH_OUTPUT` for a fresh report path. Use `DISPOSAL_OUTPUT` for a fresh directory for the disposal reproduction.
 

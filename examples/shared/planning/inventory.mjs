@@ -1,20 +1,12 @@
-import { registerHooks } from 'node:module'
-import { fixtureId } from '../../inventory/fixtures.ts'
+import { fixtureId } from '../inventory/fixtures.ts'
+import {
+  createInventory,
+  items,
+  itemRecords,
+  locationDirectory,
+  units,
+} from '../inventory/store.ts'
 
-// The inventory store uses extensionless imports.
-const hooks = registerHooks({
-  resolve(specifier, context, next) {
-    if (
-      context.parentURL?.endsWith('/inventory/store.ts') &&
-      specifier.startsWith('./')
-    )
-      return next(specifier + '.ts', context)
-    return next(specifier, context)
-  },
-})
-const { createInventory, items, itemRecords, locationDirectory, units } =
-  await import('../../inventory/store.ts')
-hooks.deregister()
 const inventory = createInventory()
 
 function copy(table, rows) {

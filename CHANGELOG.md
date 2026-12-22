@@ -1,76 +1,43 @@
 # Changelog
 
-## Unreleased
+## v0.0.24 (2026-12-21)
 
-- Inventory Trace Timeline uses shared Gantt inventory rows, instant cards, and dependency arrows. Sequential uses equal transaction-time columns and Actual uses the shared elapsed-time axis with regular time ticks and range navigation. Cards show spawned-record details or changes and full transaction detail on hover and focus.
+- Vanilla Alt (`vanilla-alt`) adds rounded dashboard panels, neutral state fills, system typography, and compact labels.
+- Clean UI (`clean-ui`) adds a neutral gray palette with the shared Clean presentation.
+- Theme supports adjustable page patterns. Clean Alt uses dots by default. Example applications start in Clean Alt and save appearance preferences.
+- Sketchy keeps its decoration visible around controls. Vanilla and the Clean presets use state fills and text. Laser uses state glow.
+- DashboardShell extends the sidebar beside the main header and content. The account menu moves to the sidebar, above the full-width footer.
+- Text actions use a shared minimum width, and icon actions use square controls.
+- ColorPicker and ColorPickerPanel support opacity, multiple color formats, Display P3, numeric channels, presets, and keyboard editing.
+- Select, Combobox and ReferenceSelect size lists to their options. ReferenceSelect opens on text clicks and requests 200 records per page by default.
+- Popover uses the same theme gap to its button as menus and tooltips. The event calendar toolbar fits narrow screens.
+- Date, time and numeric fields improve keyboard and validation feedback. DateTimePicker supports a compact presentation.
+- FormView supports responsive field columns, framed sections and inline repeated rows. FormActions places the filled primary action after secondary actions.
+- Table workspaces center their titles and support a title action. Main record lists truncate long cell text. Set `cellWrap="normal"` to wrap ReadOnlyTable cells.
+- Table cells, Kanban cards and calendar events share inline editing. Table range edits request paste, clear, cut and fill in batches.
+- Generic drag targets, sortable lists, boards, table columns, diagrams and schedule editing share the Solid Primitives drag engine.
+- Spatial focus moves between board cards and diagram nodes. The shared undo stack records accepted edits and supports scoped shortcuts.
+- Diagram supports manual node moves, port wiring, link removal, junctions, refitting and details on nodes and labeled edges.
+- Gantt supports hidden periods, row shading, compact bars, summaries, dependency highlighting and interactive details. Instant cards support sequential and elapsed-time layouts.
+- EventCalendar supports shortened weeks, configurable snapping, inline titles and shared span edits. Gantt and EventCalendar accept actions beside their range titles.
+- Charts add shared legend, label, popup and mark defaults, eight series colors, and sequential and diverging ramps.
+- Chart entries support statistical, hierarchy, spatial, polar, flow and geographic plots. The chart gallery groups examples by chart question.
+- Charts support controlled zoom, pan, selection, Canvas rendering, source-row reduction and indexed point focus.
+- Inventory trace adds backward, forward and combined navigation in the tree, timeline, graph and flat table. Posting forms validate before preview and confirmation.
+- MRP and scheduling examples share saved planning data, workspace components, timeline and trace controls, and in-app help.
 
-- Diagram fits the measured canvas with the shared layout inset and supports refitting when the application changes `fitKey`. Node tooltips align to the start of the node and tall tooltips scroll within the viewport.
+### Breaking changes
 
-- Inventory Trace starts in All directions and has a shared Backward, Forward and All toggle for every view. The tree and flat table show each reached transaction once with detail for the reached records. Graph nodes show full detail for new inventory and changed fields for existing inventory. Transaction lines have one label and unlabeled split or merge branches. The shared diagram supports junctions and full transaction detail on hover and keyboard focus of line labels. Flat table rows expand to show the same detail. All detail labels are muted and uppercase. Transaction date/time and Recorded date/time identify the two ledger timestamps.
-
-- Vanilla Alt (`vanilla-alt`) adds a plain dashboard style with neutral surfaces, rounded borders, gray state fills, the system UI font, uppercase system labels, 0.75rem body text, 2.25rem controls and 2.75rem table rows in light, dark and monochrome modes.
-
-- Charts use rounded inferred domains, consistent Cartesian and facet guides, labeled color ramps, solid box outliers, measured polar guides and fitted tapered-row labels. The gallery uses one WAMN operations data module, readable compact charts, a closed region map and a warehouse plan with rack occupancy and aisle-only moves.
-
-- The Charts menu groups examples by chart question, from Bar charts through Chart descriptions. Generated charts and the platform dashboard use shared colors, legend and popup defaults. `ChartViewBindings.renderTooltipDetails` shows application-owned details for the original pinned record. Chart qualification retains controlled-update, keyboard, popup, disposal and hydration coverage outside the gallery. The sequential chart ramp replaces the unused legacy heatmap tokens.
-
-- The Bar charts, Line and area charts, and Parts of a whole galleries use WAMN Industries operations data. Charts share record popups with units, comparison and interval marks, tapered rows, calendar coordinates, and measured center labels. Grid lines use a subtler theme color, grouped bars pack around the band center, and color legends have a responsive maximum width.
-
-- The chart gallery includes distributions, scatter and relation, polar coordinates, material and inventory flow, and maps and floor plans. Geographic projections support the shared zoom and pan control. Canvas scatter composites overlapping translucent points, and chart and diagram navigation buttons use the normal toolbar size.
-
-- Charts use eight shared series colors, sequential and diverging ramps, common mark sizes, measured value and series labels, and static or toggle legends with series highlighting. The shared popup opens by default and supports pinned details. Statistics, hierarchy, flow, spatial and geographic primitives have separate package entries.
-
-- Charts support controlled zoom, pan and range or box selection, an opt-in Canvas renderer, source-row reduction and indexed point focus. The Large data and zoom gallery includes a 200,000-row time series, Canvas scatter and density plots, and a live line.
-
-- A click in the text of Combobox and ReferenceSelect opens the list. A ReferenceSelect with no options yet shows how many characters to type.
-
-- Vanilla marks hover, focus, pressing and selection with neutral gray fills in place of accent and primary outlines. Checkboxes, radios, switches, slider thumbs, color and crop areas, and scroll regions keep a thin gray keyboard focus outline.
-
-- Sketchy decoration paints in full on table links, row actions, table footers, the sidebar switcher, Gantt bars and calendar events. Table cells that hold a control no longer clip it, and the row action column is as wide as its button and padding. Tooltips leave the same gap as menus around the button. `pnpm check:decoration` finds cut decoration on demand.
-
-- Diagram uses local path and viewport geometry. Drag-and-drop, sortable lists, boards and table columns share the Solid Primitives drag engine and adapter. Diagram port wiring, Gantt and event calendar editing use the same adapter.
-
-- Clean, Clean Alt and Clean UI use fills and text for hover, focus, pressing and selection. Sketchy also paints its state outlines. Clean headers and popups use white and black pane surfaces.
-
-- The Gantt and Event calendar galleries in Clean Alt and Clean UI use the Week scheduler's page layout, neutral item faces, diagonal hatch and compact action buttons. Schedule fields share one outlined panel with the grid, Gantt progress uses the hatch, and dependency lines use the diagram edge paint.
-
-- Both Open inventory pages leave twice the layout inset around a centered column capped at 100rem. Transaction date, Reason, and Memo share a wrapping row. Transaction date hides the time zone and inline clear button. Item and Location have a 12rem minimum, and the other Lines fields have an 8rem minimum. Lines and Transaction date each use one framed panel with the same padding. Fields scroll up to the inner padding edge. The round 1.5rem add and remove buttons sit 0.75em from the Lines panel outline. Both glyphs are bold, and a soft panel-colored halo fades the fields beside them. The borderless remove button has a black cross in light mode and a white cross in dark mode. Clean Alt and Clean UI use the two-layer panel shadow for these buttons, popups, page sections, and the bottom Preview, Edit, and Post buttons. Validation messages sit above the scrollbar. Lot and Note are optional and appear in preview. The preview omits section headings, and the bottom actions align with the panel edge.
-
-- Inventory detail forms use separate framed sections on the page background in every preset, with full-width tabs and tables. Unused table space shows the page background and pattern.
-
-- EventCalendar and Gantt share span-edit previews, snapping and cancellation. The Week scheduler gallery demonstrates ten-minute bookings, overlaps, inline titles, undo and booked hours.
-
-- Kanban cards and Diagram nodes support spatial arrow-key focus. Diagram supports node moves, port connections and link removal, with undo, redo and a simulated run in the Workflow gallery.
-
-- Shared inline editing supports Table cells, Kanban card titles and EventCalendar titles. Table range edits request paste, clear, cut and fill as one batch, with one-step undo in the Spreadsheet gallery.
-
-- `createUndoStack` supports accepted edits and move batches with Undo, Redo and scoped keyboard shortcuts. The Task board gallery demonstrates a two-card limit and simulated task progress.
-- The Clean UI (`clean-ui`) preset uses the ui-sdk neutral palette in light and dark modes with the shared Clean styles and WFE color choices.
-- Theme supports adjustable page patterns with spacing, width and darkness, and Clean Alt pages use faint dots by default, with a Clean Alt preview in the gallery.
-- ColorPicker and the inline ColorPickerPanel support opacity, OKLCH, Display P3, numeric channels, presets, and keyboard editing.
-
-- Inventory posting forms open in Edit mode. Preview validates the form and shows the entered transaction details and lines. Edit returns to the draft, and Post confirms it.
-
-- Laser frames are plain border-color lines at rest. Hover, selection, open and focus add a full-color stroke with two tight neon halos. Icon actions, text links and sidebar items never get a frame: their text or glyph turns accent on hover and primary when current or selected, and glows.
-
-- FormView supports clamped, responsive `layout.fieldColumns`. Inventory posting drawers put Date and Reason beside Memo and stack them in that order in narrow panels.
-
-- Text actions use the shared minimum width. Icon actions, including collapsed sidebar groups, use square controls. Embedded controls keep their layout sizing.
-
-- Calendar day rings stay visible on all sides. Select the date above the clock to return to the calendar.
-- `ReferenceSelect` requests 200 records per page by default. Set `pageSize` to change the request limit.
-- Table rows use background shading for hover and selection. Main list cells truncate to one line. Table titles stay centered on the control row as the workspace narrows, and selection commands use the action palette.
-- Form action bars align at the end, with secondary actions followed by the filled primary action. Required empty numeric inputs show validation feedback after interaction.
-- Time picker and date-time picker clocks show keyboard focus with a thicker hand. The popup keeps its frame.
-- Sketchy Select and ReferenceSelect match Clean Alt spacing and keep their rings outside the options.
-- Select, Combobox and ReferenceSelect lists grow to fit their longest option, up to 30em, and align to the field’s start edge when there is room in the viewport.
-- DashboardShell places the sidebar beside the main header and content. The gallery, inventory, and issue tracker use a sidebar account menu for Appearance and user actions. One full-width app footer sits below the sidebar and main content. Its sidebar column holds the collapse button and its main column holds the application label. Panel frames use the shared panel radius. Vanilla Alt breadcrumbs use the body size.
+- ColorPicker channel message keys `red`, `green`, and `blue` become `redChannel`, `greenChannel`, and `blueChannel`. Set `alpha={false}` for opaque values.
+- Replace `--ui-chart-heatmap-1` through `--ui-chart-heatmap-4` with the five `--ui-chart-sequential-*` tokens.
+- A scope without Theme needs the `data-ui-traits` root attribute. Use `themeAttributes(options)`, which returns it with the other attributes.
+- ChartLegend hides a single item. Render a separate label for a single series.
 
 ## v0.0.23 (2026-12-13)
 
 - Shared state styles live in `states.css`, `decoration.css` and `disclosure.css`. Controls are neutral at rest, primary when selected, and accent on hover and focus. `scripts/check-theme.mjs --strict` fails when a component sets its own decoration, disclosure or choice-row paint.
 - Select, Combobox, multi-select, Command, menus, the tree and sidebar links use one choice-row rule.
-- The temporary Clean Alt preset uses a black and gray palette with 1px borders. Light and dark modes share seven neutral roles, and light mirrors dark. Selected rows are inverted, row hover is a fill, checkboxes and carets use the text color, and every caret is one triangle.
+- The temporary Clean Alt preset uses a black and gray palette with 1px borders. Selected rows are inverted, row hover is a fill, checkboxes and carets use the text color, and every caret is one triangle.
 - Table sort is two small triangles at the end of the header cell in every preset. Disabled actions look disabled at rest.
 - Invalid fields show the error color at the same width on all four sides.
 - `ReferenceSelect` searches when the list opens and closes after a pick. It shows the search hint when the query is too short.
@@ -121,12 +88,12 @@
 - Read-only field values and native selects center one line of text in the control height, as inputs do.
 - Set `bindings.validation` on `FormView` to supply errors from the current values. A field shows its error after the user leaves the field or tries to submit. Submit shows every error, focuses the first invalid field, and does not call the form. Form-level errors use the shared error alert.
 - Set `empty: 'blank'` on a decimal field of type `string` to store empty text as `''` without an input error.
-- Inventory posting forms require a reason, a transaction date/time, and the action value. Each error shows under its field after the user leaves the field or presses Post. Quantities start blank.
+- Inventory posting forms require a reason, a business time, and the action value. Each error shows under its field after the user leaves the field or presses Post. Quantities start blank.
 - In the Clean preset, an open field and the summary of an active collapsible section show the pressed fill. An invalid toggle group shows the field error underline, and a disabled slider thumb uses the disabled fill.
 - In `NumberInput` and `DecimalInput`, Escape restores a changed draft first. If there is no draft to restore, Escape reaches the parent, for example to close a table filter popover.
 - Set `controls: true` on the `cellSelection` feature to add the selection section to the controls pane and the selection count to the footer. A table core registers `cellSelection` to draw cell selection on drag.
 - The inventory, transaction, effects, and posting preview tables use cell selection again. A drag draws the selection outline and no longer selects page text.
-- Inventory records open on Details, with posting actions at the end of the tab strip. The app header and the History, Trace, and Effects tables no longer show posting commands. Open inventory is the first item in the Inventory table’s Actions menu and needs no row selection.
+- Inventory record actions appear at the top of the Details tab. The app header and the History, Trace, and Effects tables no longer show posting commands. Open inventory appears only on the Inventory table.
 - Trace inventory runs the trace before the table controls open. A status after the button names the result, or says that no related records were found. Trace shows the traced record first and then records by distance, with Depth and Direction after Inventory number.
 - In the plain presets, a framed field such as an input with buttons, a number input or a date picker has the same height as a select or a value display. The frame border is part of the control height.
 - A `Select` trigger inside a compound control, such as a table filter field, is a part of that control. Only the outer frame paints the field border and decoration.

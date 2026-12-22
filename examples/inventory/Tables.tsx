@@ -1,4 +1,4 @@
-import { postingCommands } from './postingFields'
+import { postingCommands } from '../shared/inventory/postingFields'
 import type { Navigate } from './routes'
 import { formatDate } from '../shared/issue-workflow/formatDate'
 import {
@@ -46,7 +46,7 @@ import {
   facilityChoices,
   itemRecords,
   statuses,
-} from './store'
+} from '../shared/inventory/store'
 import {
   referenceField,
   referenceSource,
@@ -58,7 +58,7 @@ import type {
   InventoryRow,
   RegisterRow,
   TraceTransaction,
-} from './store'
+} from '../shared/inventory/store'
 import { TraceDetail } from './TraceDetail'
 
 export type OpenPosting = (

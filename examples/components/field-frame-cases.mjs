@@ -96,7 +96,7 @@ export async function fieldFrameCases({ page, url, record }) {
             page.getByRole('combobox', { name, exact: true })
 
           const expectFrameFocus = async (frame) => {
-            if (preset === 'vanilla-alt') {
+            if (preset !== 'default') {
               await expect(frame).toHaveCSS('outline-width', '0px')
             } else {
               await expect(frame).toHaveCSS('outline-style', 'solid')
@@ -113,7 +113,7 @@ export async function fieldFrameCases({ page, url, record }) {
             await input.press('Tab')
             await expect(clear).toBeFocused()
             await expectFrameFocus(frame)
-            if (preset !== 'vanilla-alt')
+            if (preset === 'default')
               assert.ok(
                 await frame.evaluate(
                   (node) => parseFloat(getComputedStyle(node).outlineWidth) > 0,

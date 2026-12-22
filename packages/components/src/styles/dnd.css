@@ -33,10 +33,10 @@
   max-height: calc(100dvh - 24px);
   overflow: hidden;
   overflow-wrap: anywhere;
-  padding: var(--ui-gap, 8px);
+  padding: var(--ui-gap, 0.5rem);
   color: var(--ui-text);
   background: var(--ui-surface);
-  border: var(--ui-border-width, 1px) solid var(--ui-dnd-color);
+  border: var(--ui-border-width, 0.0625rem) solid var(--ui-dnd-color);
 }
 .ui-dnd-indicator {
   background: var(--ui-dnd-color);
@@ -67,5 +67,5 @@
   pointer-events: auto;
   touch-action: none;
   user-select: none;
-  cursor: grabbing !important;
+  cursor: grabbing;
 }

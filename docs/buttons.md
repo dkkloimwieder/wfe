@@ -42,6 +42,7 @@ Outline is the default variant. Omitting `tone` uses the theme's button color ro
 This differs from explicit `tone="neutral"`, which uses the neutral text and surface roles.
 The internal `data-tone="default"` marker represents the omitted-tone behavior. `"default"` is not a supported `ButtonTone` prop value.
 Variants share dimensions, theme radii, focus, disabled behavior, events, and the default `type="button"`.
+Use `kind="embedded"` for a button within another control. Text actions use the shared minimum width. IconButton uses a square face.
 
 Neutral outline uses the existing surface, text, and button border.
 Colored outlines use their selected role for text and borders at rest.
@@ -57,7 +58,7 @@ Filled changes its fill on hover. Inverted changes its fill and text on hover. B
 `--ui-primary-hover` and `--ui-primary-inverted-hover` let the application supply primary hover colors.
 `--ui-button-filled-hover` and `--ui-button-inverted-hover` provide neutral hover colors.
 The defaults mix existing colors. Custom themes must preserve readable contrast in both states.
-All variants retain the shared focus outline. Forced colors use system button colors and a visible border.
+All variants use the [shared control states](theme.md#shared-control-states). Forced colors use system button colors.
 
 `ButtonLink` renders a native anchor with the same appearance as `Button`.
 Supply `href` and use the same `variant`, `tone`, and structured `class` properties.
@@ -103,8 +104,7 @@ The renderer does not import the expanded catalog.
 A namespace lookup by a runtime string can retain the entire collection. Import the required definitions by name instead.
 Build tools must enable tree shaking. Native browser module loading does not remove exports.
 
-Existing `Icon name="refresh"` calls remain supported.
-The shared renderer retains the 17 legacy definitions for compatibility, including when callers pass `glyph`.
+Use `Icon name="refresh"` for the built-in refresh glyph. Use `glyph` for definitions from the catalog.
 Selective imports remove unused definitions from the expanded catalog.
 Use `glyph` or `name`, never both. `IconDefinition` also accepts application-owned geometry.
 Icons are decorative and cannot receive focus. Put an accessible name on the surrounding button or link.

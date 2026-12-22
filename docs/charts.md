@@ -2,7 +2,7 @@
 
 ## Charts
 
-`Chart` renders application records as responsive plots. Compose marks, scales, transforms, labels and controls with `defineChart`. The mark order is the paint order. Each mark can have its own data. SVG is the default renderer.
+`Chart` renders application records as responsive plots. Compose marks, scales, transforms, labels and controls with `defineChart`. A mark describes how records map to visible shapes. The mark order is the paint order. Each mark can have its own data. SVG is the default renderer.
 
 ## Choose a chart
 
@@ -13,7 +13,7 @@ Open the listed gallery ID with `?gallery=<id>` to see an example using WAMN Ind
 | How do categories compare?                                    | `barY`, `barX`, `group`, `stack`, `normalize`                                                                      | `chart-bars`                           |
 | How do actual and planned values compare?                     | `overlapBarY`, `bulletX`, `dot`, `link`, `ruleX/Y`                                                                 | `chart-bars`                           |
 | How has a value changed between two periods?                  | Dumbbell, slope and diverging bars with `dot`, `lineY`, `link`, `barX/Y`                                           | `chart-bars`                           |
-| What contributes to a total or change?                        | `waterfall`, `waterfallConnectors`, `cumulative`, `mosaicX/Y`; Pareto and waterfall                                | `chart-bars`                           |
+| What contributes to a total or change?                        | `waterfall`, `waterfallConnectors`, `cumulative`, `mosaicX/Y`                                                      | `chart-bars`                           |
 | How does a measure change over time?                          | `lineY` with straight, step or smooth curves, `areaY`, `stack`, `seriesLabels`                                     | `chart-lines`                          |
 | What is the observed variation over time?                     | `bandY`, `lineY`, `referenceLabel`, `intervalY` for caps, candlestick and OHLC                                     | `chart-lines`                          |
 | Where are gaps, unusual values or good days?                  | `calendarRows`, `cell`, `ruleY`, `symbolDots` and sparklines                                                       | `chart-lines`                          |
@@ -42,6 +42,7 @@ Open the listed gallery ID with `?gallery=<id>` to see an example using WAMN Ind
 | `@wfe/generator/chart`             | `ChartView`, `ChartDescription`, `ChartViewBindings`                                                              |
 
 Import `@wfe/components/styles.css` once in the application. Import only the chart entries you need.
+The core chart entry exports `ChartProps`, `ChartSpec`, `ChartMark`, `ChartPoint`, `ChartValue` and `ChartTooltipContext`. Type your input records and let the mark builders infer their channels.
 
 ```tsx
 import { createMemo } from 'solid-js'
@@ -91,9 +92,9 @@ Each preset defines eight categorical colors. Vanilla Alt uses blue and neutral 
 | `status.success`, `status.warning`, `status.error` | Existing success, warning and error roles for meaning such as passing or failing |
 | `grid`, `axis`, `label`, `reference`, `band`       | Grid, axis text, label ink, reference line and focus band paint                  |
 
-`chartTheme.palette` uses the eight slots. Slot one follows the primary role in color modes. Slots two through eight have the same hue order in light and dark. When a primary choice shares a palette hue, the conflicting slot becomes blue. Monochrome uses gray steps and line dash patterns. Use the status roles for status values.
+`chartTheme.palette` uses the eight slots. Slot one follows the primary role in color modes. Except in Vanilla Alt, slots two through eight use orange, teal, yellow, pink, green, violet and red in both color modes. When the primary choice shares a palette hue, the conflicting slot becomes blue. Monochrome uses gray steps and line dash patterns. Use the status roles for status values.
 
-Sequential ramps encode ordered magnitude. Diverging ramps encode departure from a midpoint. Use the CSS variable ramps as discrete color ranges. Scales that interpolate color values require concrete color stops. Authored `theme.palette`, `color.range`, `fill` and `stroke` take precedence. See [theme tokens](theme.md).
+Sequential ramps encode ordered magnitude. Diverging ramps encode departure from a midpoint. Use the CSS variable ramps as discrete color ranges. Scales that interpolate color values require concrete color stops. Authored `theme.palette`, `color.range`, `fill` and `stroke` take precedence. See [theme tokens](theme.md). Legend and popup swatch geometry uses `--ui-chart-swatch-size`, `--ui-chart-swatch-line-size`, and `--ui-chart-swatch-line-width`. The color legend uses `--ui-chart-color-legend-width`.
 
 ## Shape and state defaults
 
@@ -103,10 +104,10 @@ Sequential ramps encode ordered magnitude. Diverging ramps encode departure from
 | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
 | Line                                                  | 2 px, round joins and caps                                                      |
 | Line point, scatter dot                               | Radius 4 px and 3.5 px respectively                                             |
-| Area                                                  | 12% opacity; stacked areas use 85%                                              |
+| Area                                                  | 12% opacity. Stacked areas use 85%.                                             |
 | Cartesian bar                                         | At most 24 px thick, with a 3 px radius at the data end and square baseline     |
 | Grouped and stacked bars, arc slices, tiles and cells | Shared 2 px separation where parts meet                                         |
-| Grid                                                  | 1 px solid, on the value axis by default; the zero baseline uses the axis color |
+| Grid                                                  | 1 px solid on the value axis by default. The zero baseline uses the axis color. |
 | Reference rule                                        | 1.5 px and a `6 4` dash pattern                                                 |
 
 Radial bars cap categorical thickness and retain square sector ends by default. Intervals such as histogram bins keep their authored extent. Authored options take precedence.
@@ -143,7 +144,7 @@ Pass `renderTooltipDetails(context)` to Chart to show more content while pinned.
 
 ## Coordinates and scales
 
-Use `scaleBand` and `scalePoint` for categories. Use `scaleLinear`, `scaleLog`, `scaleSymlog`, `scaleSqrt`, `scalePow`, `scaleTime` and `scaleUtc` for continuous coordinates. Log values must be on one side of zero. `scaleUtc` uses UTC and `scaleTime` uses the host timezone. Numbers and valid `Date` objects are scale inputs.
+Use `scaleBand` and `scalePoint` for categories. Charts round inferred numeric domains to guide boundaries. Supply a scale instance to keep explicit domain bounds. Use `scaleLinear`, `scaleLog`, `scaleSymlog`, `scaleSqrt`, `scalePow`, `scaleTime` and `scaleUtc` for continuous coordinates. Log values must be on one side of zero. `scaleUtc` uses UTC and `scaleTime` uses the host timezone. Numbers and valid `Date` objects are scale inputs.
 
 Flip Cartesian axes with horizontal mark builders. Add named second value axes only for the same measure in another unit, such as count and cumulative percent of that total. The Pareto example uses this policy.
 
@@ -157,7 +158,7 @@ For maps, use `geoShape` with imported GeoJSON and a projection such as `geoMerc
 
 Channels map source fields to positions and appearance. Transforms prepare records before marks render. `groupBy`, `binX/Y`, `binXY`, `binTimeX/Y`, `stackRowsX/Y`, `rollingWindow`, `normalize`, `select`, `mosaicX/Y`, `waterfall`, `cumulative`, `fold` and `rank` are available through the core chart entry. Derived rows expose `source` and `sourceIndexes` for their immediate input. Composed transforms can contain nested lineage. `select` returns original records.
 
-Numeric bins omit missing values and include the final upper endpoint. Box summaries interpolate quartiles at `(n - 1) * p`. Whiskers end at observed values within 1.5 interquartile ranges of the box; outlier dots retain their records. `densityRows` samples Gaussian densities for envelopes. An empirical CDF displays the fraction at or below a measurement. Equal measurements share one jump. Observed minimum and maximum values describe the supplied records. Regression intervals and other uncertainty estimates use their own statistical assumptions.
+Numeric bins omit missing values and include the final upper endpoint. Box summaries interpolate quartiles at `(n - 1) * p`. Whiskers end at observed values within 1.5 interquartile ranges of the box. Outlier dots retain their records. `densityRows` samples Gaussian densities for envelopes. An empirical CDF displays the fraction at or below a measurement. Equal measurements share one jump. Observed minimum and maximum values describe the supplied records. Regression intervals and other uncertainty estimates use their own statistical assumptions.
 
 `intervalY` accepts `x`, `low`, `high` and optional `open` and `close` with `mode: 'candle'` or `'ohlc'`. `taperedRows` uses proportional widths for a funnel and proportional areas for a pyramid. `calendarRows` derives UTC Monday week and weekday categories with source references. `sankeyFlow(nodes, links, options)` draws proportional filled ribbons and adjacent node labels. Supply node keys, labels, link endpoints and quantities.
 
@@ -196,7 +197,7 @@ export function History(props: { rows: readonly Reading[] }) {
       scales: {
         x: {
           scale: scaleUtc().domain(extent.x),
-          viewport: { domain: zoom.window().x! },
+          viewport: { domain: zoom.window().x ?? extent.x },
         },
         y: { scale: scaleLinear },
       },
@@ -220,12 +221,9 @@ Hold Ctrl or Command and turn the wheel to zoom at the pointer. The plain wheel 
 
 Use `reduceSeries(rows, { x, y, window, width, series?, mapX? })` for sorted time series. It binary-searches the visible window and keeps the first, minimum, maximum and last records per CSS pixel column. Null gaps and rows immediately outside each edge are retained. Use `series` to reduce groups independently and `mapX` for a nonlinear scale. Keyboard navigation visits the retained points.
 
-The following sizes are guidance. Actual cost depends on data, viewport, hardware, marks and interaction.
+The large-data gallery switches between scatter points and aggregated spatial marks at 20,000 visible rows. Use `hexbin` or `densityContour` to aggregate points, and filter records to the visible window.
 
-- Reduce long lines before drawing. A one-million-point line can update like a 10,000-point line after reduction. In a representative comparison, a raw 100,000-point line took about 17 times longer to update.
-- SVG works well for about 2,000 scatter points. Canvas works well for about 20,000 and remains usable up to about 50,000.
-- Above that range use `hexbin` or `densityContour`. Filter to the visible window and switch to points when the count is small enough. The large-data gallery switches at 20,000 visible rows.
-- Pass `pointIndex` as `spatialIndex` for nearest-point scatter focus. Its spatial index checks the requested distance and uses source order to resolve ties.
+Pass `pointIndex` as `spatialIndex` for nearest-point scatter focus. Its spatial index checks the requested distance and uses source order to resolve ties.
 
 Canvas is opt-in. It reads theme paint from the owning scope and repaints when the theme changes.
 

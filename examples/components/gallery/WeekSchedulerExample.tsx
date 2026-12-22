@@ -98,6 +98,7 @@ export function WeekSchedulerExample() {
       setEvents(next)
       const changed = next.find((event, index) => event !== previous[index])
       if (changed) setDate(dayKey(changed.start))
+      return true
     },
   })
 

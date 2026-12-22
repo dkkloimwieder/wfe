@@ -331,6 +331,7 @@
   --ui-input-disclosure-arrow-visibility: hidden;
   --ui-input-decoration-dot-color: var(--ui-neutral-dot-color);
   --ui-input-decoration-border-color: var(--ui-neutral-border-color);
+  --ui-form-repeat-surface: initial;
   --ui-toggle-checked-surface: initial;
   --ui-toggle-checked-border: initial;
   --ui-toggle-checked-text: initial;
@@ -414,6 +415,7 @@
   --ui-laser-icon-elevation: initial;
   --ui-laser-icon-glow-blur: initial;
   --ui-laser-icon-glow-opacity: initial;
+  --ui-choice-row-focus-surface: initial;
   --ui-laser-glow-spread: initial;
   --ui-laser-glow-outer-blur: initial;
   --ui-laser-glow-outer-opacity: initial;
@@ -1092,6 +1094,30 @@
   --ui-laser-icon-shadow: none;
   --ui-laser-text-glow: none;
   --ui-popup-shadow: none;
+  --ui-focus-width: var(--_ui-forced-border-width, 0px);
+  --ui-selection-outline-style: none;
+  --ui-choice-row-outline-style: none;
+  --ui-action-hover-overlay: color-mix(
+    in srgb,
+    var(--ui-text) 12%,
+    transparent
+  );
+  --ui-action-hover-fill: linear-gradient(
+    var(--ui-action-hover-overlay),
+    var(--ui-action-hover-overlay)
+  );
+  --ui-choice-row-hover-surface: var(--ui-highlight);
+  --ui-choice-selected-row-surface: color-mix(
+    in srgb,
+    var(--ui-text) 16%,
+    var(--ui-pane-surface)
+  );
+  --ui-choice-selected-row-text: var(--ui-text);
+  --ui-choice-row-focus-surface: color-mix(
+    in srgb,
+    var(--ui-text) 28%,
+    var(--ui-pane-surface)
+  );
 }
 
 /* Laser glowing outlines */
@@ -1263,6 +1289,10 @@
     in srgb,
     var(--ui-primary) 12%,
     var(--ui-surface)
+  );
+  --ui-action-hover-fill: linear-gradient(
+    var(--ui-action-hover-overlay),
+    var(--ui-action-hover-overlay)
   );
   --ui-action-hover-overlay: rgb(0 0 0 / 6%);
   --ui-inline-action-pressed-fill: linear-gradient(

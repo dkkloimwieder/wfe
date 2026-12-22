@@ -31,9 +31,7 @@ Set `startOnSpace: true` to let a plain Space start a replacement draft.
 
 Render an `Input` while a session is present, keyed by the session.
 Set its `defaultValue` to `session.text` and create its input ref with
-`edit.bindInput(session)` inside the editor's owner. The ref focuses the
-input, selects existing text or places the caret after replacement text,
-and handles Enter to save, Escape to cancel, and blur to save.
+`edit.bindInput(session)` inside the editor's owner. The ref focuses the input. It selects existing text or places the caret after replacement text. Enter saves, Escape cancels, and blur saves.
 Enter and Escape return focus through `restoreFocus`. The application
 accepts changes by updating its records.
 
@@ -145,7 +143,6 @@ During native submission, `FormView` focuses the first intrinsic error and preve
 It uses the shared input marker, including markers inside custom fields. Disabled fields, readonly fields, and inputs associated with another form do not block.
 Ordinary required checks and business validation still belong to the application when `FormView` uses `novalidate`.
 Calling the application coordinator directly uses accepted values and bypasses this view-level draft guard.
-The form coordinator and its request behavior remain unchanged.
 
 The records example keeps its custom Quantity field as a thin wrapper around `NumberInput` to demonstrate extension and cleanup.
 The dispatch example uses a generated nullable number for Declared value.
@@ -619,7 +616,7 @@ export function ColorExample() {
 | `name`, `form`                    | Submit the accepted color through a hidden input. Use `form` to identify a form elsewhere on the page.                                                                                                                                                                                                                                                                                |
 | `disabled`, `readonly`, `invalid` | A surrounding Field can supply these states. Disabled controls and controls inside a disabled fieldset skip submission. Read-only controls keep their value and block edits. Read-only and disabled fields keep the popup closed. Invalid marks the control for assistive technology.                                                                                                 |
 | `decoration`                      | Chooses the shared control decoration.                                                                                                                                                                                                                                                                                                                                                |
-| `messages`                        | Overrides the opener, title, invalid text, part and format labels, channel names, and eyedropper feedback. `colorName(value)` names a swatch or area color. `areaValueText(horizontal, vertical, name)` describes the area. `numberInput` supplies numeric validation messages.                                                                                                       |
+| `messages`                        | Overrides the opener, title, invalid text, part and format labels, channel names, and eyedropper feedback. Use `redChannel`, `greenChannel`, and `blueChannel` for RGB channel labels. `colorName(value)` names a swatch or area color. `areaValueText(horizontal, vertical, name)` describes the area. `numberInput` supplies numeric validation messages.                           |
 
 ### Editing
 

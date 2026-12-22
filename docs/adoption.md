@@ -128,7 +128,7 @@ Use the [qualified fixture configuration](../examples/hydration/vite.config.ts) 
 
 ## Build with Rolldown
 
-`@wfe/components` loads some code on demand, including code for dragging table columns and calendar events.
+`@wfe/components` loads some code on demand, including table filter editors and event calendar editing.
 If you use Rolldown to build one IIFE or UMD file, set `output.codeSplitting` to `false`.
 
 ## Ownership and callbacks

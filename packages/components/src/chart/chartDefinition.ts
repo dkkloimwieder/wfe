@@ -27,7 +27,8 @@ function scaleKind(scale: ChartPositionScaleOptions['scale'] | undefined) {
   if (sample && typeof sample === 'function') {
     if ('bandwidth' in sample) return 'categorical'
     if ('domain' in sample && typeof sample.domain === 'function') {
-      const first = (sample.domain() as unknown[])[0]
+      const domain: unknown = Reflect.apply(sample.domain, sample, [])
+      const first: unknown = Array.isArray(domain) ? domain[0] : undefined
       if (typeof first === 'number') return 'numeric'
       if (first instanceof Date) return 'temporal'
       if (typeof first === 'string') return 'categorical'

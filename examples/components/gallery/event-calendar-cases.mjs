@@ -213,9 +213,13 @@ export async function eventCalendarCases({
           name: 'Release schedule',
         })
         await calendar.evaluate((node) =>
-          node.style.setProperty('block-size', '400px'),
+          node.style.setProperty('block-size', '80rem'),
         )
-        await expect(more).not.toHaveAttribute('aria-label', originalOverflow)
+        await expect
+          .poll(async () =>
+            Number.parseInt(await more.getAttribute('aria-label'), 10),
+          )
+          .toBeLessThan(Number.parseInt(originalOverflow, 10))
         await calendar.evaluate((node) =>
           node.style.removeProperty('block-size'),
         )
@@ -1266,10 +1270,22 @@ export async function eventCalendarCases({
               ).toHaveCount(0)
               await before.focus()
               await expect(before).toHaveAttribute('aria-keyshortcuts', /Space/)
+              await expect(before).toHaveAccessibleDescription(
+                /press Space.*Press Enter or type/,
+              )
               await page.keyboard.press('Space')
               await page.keyboard.press('Escape')
               await expect(before).toBeFocused()
               await before.press('Enter')
+              const title = compact.getByRole('textbox', {
+                name: 'Edit event title',
+              })
+              await expect(title).toBeFocused()
+              await expect(title).toHaveValue('Release sign-off')
+              await title.press('Escape')
+              await expect(title).toHaveCount(0)
+              await expect(before).toBeFocused()
+              await before.press('F2')
               const sheet = page.getByRole('dialog', {
                 name: 'Release sign-off',
               })
@@ -1332,6 +1348,9 @@ export async function eventCalendarCases({
               ],
               ['Agenda', 'ship', 'ArrowUp'],
             ]) {
+              // The multi-day event needs a visible lane in the Month grid.
+              if (view === 'Month')
+                await page.setViewportSize({ width: 1440, height: 1200 })
               await switchView(page, review, view)
               const event = eventFace(review, id)
               if (view === 'Agenda') {
@@ -1504,6 +1523,8 @@ export async function eventCalendarCases({
     reviewPage(async (page) => {
       const review = await open(page)
       await recipe(page, review, 'Edit the schedule')
+      // Expose the second lane so the pointer can grab the middle of the bar.
+      await page.setViewportSize({ width: 1440, height: 1200 })
       await switchView(page, review, 'Month')
       const root = calendarRoot(review)
       const event = eventFace(review, 'training')
@@ -1966,21 +1987,27 @@ export async function eventCalendarCases({
 }
 
 async function expectLabelFits(label) {
-  const { current, before, height, scrollHeight } = await label.evaluate(
-    (node) => {
+  await expect(label).toBeVisible()
+  const { current, before, height, scrollHeight, contained } =
+    await label.evaluate((node) => {
+      const face = node.closest('.ui-gantt-bar, .ui-event-calendar-event')
       const shape = () => {
-        const { width, height } = node.parentElement.getBoundingClientRect()
+        const { width, height } = face.getBoundingClientRect()
         return [width, height]
       }
       const current = shape()
       const height = node.clientHeight
       const scrollHeight = node.scrollHeight
+      const bounds = node.getBoundingClientRect()
+      const bar = face.getBoundingClientRect()
+      const contained =
+        bounds.top >= bar.top - 1 && bounds.bottom <= bar.bottom + 1
       node.style.lineHeight = '1.1'
       const before = shape()
       node.style.removeProperty('line-height')
-      return { current, before, height, scrollHeight }
-    },
-  )
+      return { current, before, height, scrollHeight, contained }
+    })
   expect(current).toEqual(before)
   expect(scrollHeight).toBeLessThanOrEqual(height)
+  expect(contained).toBe(true)
 }

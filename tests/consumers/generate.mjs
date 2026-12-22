@@ -194,6 +194,8 @@ const exportsByEntry = entries.map(({ declaration, specifier }) =>
 )
 inspectSymbols(exportsByEntry.flat())
 const row = '{ id: string; value: string }'
+const chartRow = '{ id: string; value: number }'
+const chartLink = '{ source: string; target: string; value: number }'
 const displayColumn = `import('@wfe/components/table/core').CoreColumn<${row}>`
 const displayTypes = `${displayColumn}, import('@wfe/components/table/core').CoreCell<${row}>`
 const generatorType = (name) => `import('@wfe/generator').${name}`
@@ -217,6 +219,30 @@ const argumentsByName = {
   ChartLayerDescription: row,
   ChartViewBindings: row,
   NormalizeDatum: "{ id: string; value: number }, 'fraction'",
+  BinTimeDatum: `${chartRow}, undefined, { value: { reduce: 'count' } }, 'x'`,
+  BinXYDatum: `${chartRow}, undefined, { value: { reduce: 'count' } }`,
+  BoxXDatum: `${chartRow}, { y: 'id' }`,
+  BoxYDatum: `${chartRow}, { x: 'id' }`,
+  CreateChartZoomOptions: 'number, number',
+  CreateDotLayoutOptions: "'x', 'middle'",
+  DodgeOptions: "'middle'",
+  FocusGuideLabelFormatContext: `${chartRow}, string, number`,
+  FocusGuideLabelOptions: `${chartRow}, number, string, number`,
+  FocusGuideOptions: `${chartRow}, 'id', 'value'`,
+  FoldDatum: `${chartRow}, readonly ['value']`,
+  GeoShapeOptions: "{ type: 'Point'; coordinates: [number, number] }",
+  KeyedSelection: `${chartRow}, string`,
+  KeyedSelectionChange: `${chartRow}, string`,
+  KeyedSelectionOptions: `${chartRow}, string`,
+  MosaicXDatum: chartRow,
+  MosaicYDatum: chartRow,
+  RankDatum: `${chartRow}, 'rank'`,
+  SankeyAlignmentNode: `${chartRow}, ${chartLink}`,
+  SankeyDiagramOptions: `${chartRow}, ${chartLink}, 'id', 'source', 'target', 'value', readonly [import('@wfe/components/chart').ChartMark]`,
+  SankeyNodeAligner: `${chartRow}, ${chartLink}`,
+  WaterfallDatum: chartRow,
+  WaterfallStepDatum: chartRow,
+  WaterfallTotalDatum: chartRow,
   PieDatum: '{ id: string; value: number }',
   StackRowsXDatum: "{ id: string; value: number }, string, 'series'",
   StackRowsYDatum: "{ id: string; value: number }, string, 'series'",

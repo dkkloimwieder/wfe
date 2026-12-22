@@ -13,16 +13,27 @@ export const chartPageIds = [
   'descriptions',
 ]
 
+export async function expectLargeDataCharts(page) {
+  // The large data sets load in order, yielding between chart mounts. Wait for
+  // each chart so the interaction and disposal cases cover the whole page.
+  for (const name of [
+    'Sensor temperature history',
+    'Sensor history overview',
+    'Cooling load scatter',
+    'Cooling load density',
+    'Live temperature',
+  ]) {
+    await expect(page.getByRole('img', { name, exact: true })).toBeVisible()
+  }
+}
+
 /** The same public chart examples are reviewed in the gallery and after SSR. */
 export async function reviewChartPage(page, { hydration = false, id } = {}) {
   const panels = page.locator('.chart-example')
   await expect(panels.first()).toBeVisible()
   const surfaces = panels.locator('.ts-chart[role="img"]')
   await expect(surfaces.first()).toBeVisible()
-  if (id === 'large-data')
-    await expect(
-      page.getByRole('img', { name: 'Cooling load density', exact: true }),
-    ).toBeVisible()
+  if (id === 'large-data') await expectLargeDataCharts(page)
   if (hydration) {
     expect(
       await page.evaluate(() => {

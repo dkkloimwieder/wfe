@@ -118,14 +118,19 @@ import type {
   createDragDrop,
   createDraggable,
   createDroppable,
+  createInlineEdit,
   createNativeTable,
+  createRangeEdits,
   createSortable,
   createSortableContainer,
   createSortableItem,
   createSortableTarget,
+  createSpanEdit,
+  createSpatialFocus,
   createTable,
   createTableFilterDraft,
   createTableSelection,
+  createUndoStack,
   cropImage,
   CropImageOptions,
   CropRectangle,
@@ -154,6 +159,7 @@ import type {
   DecimalInputProps,
   DecorationGeometry,
   defaultDecorationGeometry,
+  defaultTablePageSizes,
   Dialog,
   DialogCloseButtonProps,
   DialogContentProps,
@@ -258,6 +264,9 @@ import type {
   ImageCropProps,
   InlineAlert,
   InlineAlertProps,
+  InlineEdit,
+  InlineEditOptions,
+  InlineEditSession,
   Input,
   InputGroup,
   InputGroupProps,
@@ -404,6 +413,11 @@ import type {
   SortableMove,
   SortableOptions,
   SortableScope,
+  SpanEdit,
+  SpanEditKind,
+  SpanEditOptions,
+  SpatialFocus,
+  SpatialFocusOptions,
   Spinner,
   SpinnerProps,
   StatusTile,
@@ -430,6 +444,7 @@ import type {
   SwitchRootProps,
   SwitchThumbProps,
   Table,
+  TableCellEdit,
   TableCellWrap,
   TableChoice,
   TableChoiceEditor,
@@ -472,6 +487,9 @@ import type {
   TablePageSize,
   TablePagination,
   TablePaginationProps,
+  TableRangeEditRequest,
+  TableRangeEdits,
+  TableRangeEditsOptions,
   TableReferenceFilterConfig,
   TableRow,
   TableRowAction,
@@ -513,6 +531,7 @@ import type {
   ThemeDensity,
   ThemeMode,
   ThemeOptions,
+  ThemePagePattern,
   ThemePreset,
   ThemePrimary,
   ThemeProps,
@@ -561,6 +580,9 @@ import type {
   uiDensity,
   UIDensity,
   uiScope,
+  UndoDirection,
+  UndoStack,
+  UndoStackOptions,
   Updater,
   useLocale,
   useToaster,
@@ -695,14 +717,19 @@ export type ExportedTypes = Assert<
     createDragDrop: typeof createDragDrop
     createDraggable: typeof createDraggable
     createDroppable: typeof createDroppable
+    createInlineEdit: typeof createInlineEdit
     createNativeTable: typeof createNativeTable
+    createRangeEdits: typeof createRangeEdits
     createSortable: typeof createSortable
     createSortableContainer: typeof createSortableContainer
     createSortableItem: typeof createSortableItem
     createSortableTarget: typeof createSortableTarget
+    createSpanEdit: typeof createSpanEdit
+    createSpatialFocus: typeof createSpatialFocus
     createTable: typeof createTable
     createTableFilterDraft: typeof createTableFilterDraft
     createTableSelection: typeof createTableSelection
+    createUndoStack: typeof createUndoStack
     cropImage: typeof cropImage
     CropImageOptions: CropImageOptions
     CropRectangle: CropRectangle
@@ -731,6 +758,7 @@ export type ExportedTypes = Assert<
     DecimalInputProps: DecimalInputProps
     DecorationGeometry: DecorationGeometry
     defaultDecorationGeometry: typeof defaultDecorationGeometry
+    defaultTablePageSizes: typeof defaultTablePageSizes
     Dialog: typeof Dialog
     DialogCloseButtonProps: DialogCloseButtonProps
     DialogContentProps: DialogContentProps
@@ -835,6 +863,9 @@ export type ExportedTypes = Assert<
     ImageCropProps: ImageCropProps
     InlineAlert: typeof InlineAlert
     InlineAlertProps: InlineAlertProps
+    InlineEdit: InlineEdit<unknown>
+    InlineEditOptions: InlineEditOptions<unknown>
+    InlineEditSession: InlineEditSession<unknown>
     Input: typeof Input
     InputGroup: typeof InputGroup
     InputGroupProps: InputGroupProps
@@ -981,6 +1012,11 @@ export type ExportedTypes = Assert<
     SortableMove: SortableMove
     SortableOptions: SortableOptions
     SortableScope: SortableScope
+    SpanEdit: SpanEdit<unknown, unknown, unknown>
+    SpanEditKind: SpanEditKind
+    SpanEditOptions: SpanEditOptions<unknown, unknown, unknown>
+    SpatialFocus: SpatialFocus
+    SpatialFocusOptions: SpatialFocusOptions
     Spinner: typeof Spinner
     SpinnerProps: SpinnerProps
     StatusTile: typeof StatusTile
@@ -1007,6 +1043,7 @@ export type ExportedTypes = Assert<
     SwitchRootProps: SwitchRootProps
     SwitchThumbProps: SwitchThumbProps
     Table: typeof Table
+    TableCellEdit: TableCellEdit
     TableCellWrap: TableCellWrap
     TableChoice: TableChoice
     TableChoiceEditor: typeof TableChoiceEditor
@@ -1049,6 +1086,9 @@ export type ExportedTypes = Assert<
     TablePageSize: TablePageSize
     TablePagination: typeof TablePagination
     TablePaginationProps: TablePaginationProps
+    TableRangeEditRequest: TableRangeEditRequest
+    TableRangeEdits: TableRangeEdits
+    TableRangeEditsOptions: TableRangeEditsOptions
     TableReferenceFilterConfig: TableReferenceFilterConfig
     TableRow: typeof TableRow
     TableRowAction: TableRowAction
@@ -1090,6 +1130,7 @@ export type ExportedTypes = Assert<
     ThemeDensity: ThemeDensity
     ThemeMode: ThemeMode
     ThemeOptions: ThemeOptions
+    ThemePagePattern: ThemePagePattern
     ThemePreset: ThemePreset
     ThemePrimary: ThemePrimary
     ThemeProps: ThemeProps
@@ -1138,6 +1179,9 @@ export type ExportedTypes = Assert<
     uiDensity: typeof uiDensity
     UIDensity: UIDensity
     uiScope: typeof uiScope
+    UndoDirection: UndoDirection
+    UndoStack: UndoStack<unknown>
+    UndoStackOptions: UndoStackOptions<unknown>
     Updater: Updater<unknown>
     useLocale: typeof useLocale
     useToaster: typeof useToaster

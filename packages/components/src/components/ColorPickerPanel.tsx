@@ -154,7 +154,9 @@ function EyeDropperButton(props: { state: ColorPickerState }) {
         aria-label={props.state.label('eyedropper')}
         disabled={props.state.disabled()}
         aria-disabled={props.state.readonly() ? 'true' : undefined}
-        onClick={pick}
+        onClick={(event) => {
+          void pick(event)
+        }}
         data-out-of-gamut={props.state.out()}
       >
         <Icon glyph={iconPipette} />

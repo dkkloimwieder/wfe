@@ -147,7 +147,7 @@
   display: contents;
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='outlined']) to ([data-ui-tokens]) {
   :scope :is(.gantt-example, .event-calendar-example) {
     overflow: visible;
   }

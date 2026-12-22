@@ -2,6 +2,8 @@
 // Resolve only public package exports through the workspace node_modules links.
 import type {
   clientPagination,
+  createTableClientPagination,
+  defaultTablePageSizes,
   nativePagination,
   TableClientPagination,
   TablePageSize,
@@ -13,6 +15,8 @@ import type { AllTyped, Assert } from '../../assertions.js'
 export type ExportedTypes = Assert<
   AllTyped<{
     clientPagination: typeof clientPagination
+    createTableClientPagination: typeof createTableClientPagination
+    defaultTablePageSizes: typeof defaultTablePageSizes
     nativePagination: typeof nativePagination
     TableClientPagination: TableClientPagination
     TablePageSize: TablePageSize

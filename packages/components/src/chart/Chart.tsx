@@ -3,11 +3,12 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  isHydrating,
   onCleanup,
   omit,
   untrack,
 } from 'solid-js'
-import { For, Portal, Show, type JSX } from '@solidjs/web'
+import { For, isServer, Portal, Show, type JSX } from '@solidjs/web'
 import { chartTheme } from './theme'
 import { chartDefinition, type ChartAxisTypography } from './chartDefinition'
 import { Button } from '../components/NativeFields'
@@ -125,7 +126,10 @@ export function Chart<
   const adapter = untrack(() =>
     createChartRendererAdapter(options(), { defaultTheme: chartTheme }),
   )
-  const markup = untrack(() => adapter.prerender())
+  // The server markup is retained during hydration. A client-only mount can
+  // render directly into the host instead of building the full scene twice.
+  const markup =
+    isServer || isHydrating() ? untrack(() => adapter.prerender()) : ''
   createEffect(
     () => ({ container: container(), options: options() }),
     (next) => {
@@ -175,6 +179,7 @@ export function Chart<
         attributeFilter: [
           'data-ui-mode',
           'data-ui-preset',
+          'data-ui-traits',
           'data-ui-density',
           'class',
           'style',

@@ -1,7 +1,7 @@
 /* Table primitives and controls; workspace layout stays in table-workspace.css. */
 :where([data-ui]) .toolbar {
   display: flex;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   flex-wrap: wrap;
   margin: 10px 0 6px;
   align-items: end;
@@ -14,7 +14,10 @@
   position: relative;
   container-type: inline-size;
   overflow: auto;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border, #e5e5e5);
   background: var(--ui-table-surface, var(--ui-surface, #fcfcfd));
 }
@@ -66,7 +69,7 @@
 :where([data-ui]) :where(.ui-table > :is(thead, tbody, tfoot) > tr) > td,
 :where([data-ui]) .ui-log-viewport-row {
   padding: var(--ui-table-cell-padding-y, 1px) var(--ui-cell-padding-x, 8px);
-  border-top: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
+  border-top: var(--ui-divider-width, var(--ui-border-width, 0.0625rem)) solid
     var(--ui-table-row-divider, var(--ui-border, #e5e5e5));
   text-align: left;
   vertical-align: middle;
@@ -82,15 +85,15 @@
   > :where(tr)
   > td,
 :where([data-ui]) :where(.ui-table) > tbody > :where(tr) > th {
-  border-bottom: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
-    var(--ui-table-row-divider, var(--ui-border, #e5e5e5));
+  border-bottom: var(--ui-divider-width, var(--ui-border-width, 0.0625rem))
+    solid var(--ui-table-row-divider, var(--ui-border, #e5e5e5));
 }
 :where([data-ui])
   :where(.ui-table > :is(thead, tbody, tfoot))
   > tr
   > :is(th, td):not(:last-child) {
-  border-inline-end: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
-    var(--ui-table-column-divider, var(--ui-border, #e5e5e5));
+  border-inline-end: var(--ui-divider-width, var(--ui-border-width, 0.0625rem))
+    solid var(--ui-table-column-divider, var(--ui-border, #e5e5e5));
 }
 :where([data-ui]) [data-column-alignment='left'] {
   --ui-column-alignment: left;
@@ -140,7 +143,7 @@
   &:focus-visible {
     outline: none;
     background-image: var(--ui-action-hover-fill);
-    text-decoration-line: var(--ui-selection-focus-decoration, underline);
+    text-decoration-line: var(--ui-selection-focus-decoration, none);
   }
 }
 :where([data-ui]) [data-ui-action='header']:disabled {
@@ -150,7 +153,7 @@
 :where([data-ui]) :is(.column-sort, .header-sort) {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   padding: 0;
   border: 0;
   background: transparent;
@@ -185,13 +188,13 @@
   .column-header
   .column-heading
   > :is(.column-sort, .header-sort) {
-  gap: min(var(--ui-gap, 8px), var(--_ui-sort-clearance));
+  gap: min(var(--ui-gap, 0.5rem), var(--_ui-sort-clearance));
   padding-inline-end: var(--_ui-sort-padding-end);
 }
 :where([data-ui]) .column-heading {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-height: var(--ui-header-height, 22px);
 }
 :where([data-ui]) .column-header .column-heading:has(.column-sort-icon) {
@@ -201,7 +204,7 @@
     calc(8px + var(--ui-cell-padding-x, 8px)),
     var(--_ui-sort-clearance)
   );
-  gap: min(var(--ui-gap, 8px), var(--_ui-sort-clearance));
+  gap: min(var(--ui-gap, 0.5rem), var(--_ui-sort-clearance));
 }
 :where([data-ui]) .column-heading .column-move {
   float: none;
@@ -276,7 +279,7 @@
 :where([data-ui]) .table-row-actions {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   vertical-align: middle;
   white-space: nowrap;
 }
@@ -306,7 +309,7 @@
 }
 :where([data-ui]) .table-filter {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-width: 0;
 }
 :where([data-ui]) .column-title {
@@ -319,7 +322,10 @@
   gap: 8px;
   padding: 10px;
   margin-top: 10px;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-panel-radius, var(--ui-radius));
   background: var(--ui-surface, #fcfcfd);
@@ -335,7 +341,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   width: 100%;
 }
 :where([data-ui]) .column-display-option > .ui-select-field {
@@ -362,7 +368,10 @@
   container-type: inline-size;
   margin: 10px 0 0;
   padding: 8px 10px 10px;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-panel-radius, var(--ui-radius));
   background: var(--ui-surface, #fcfcfd);
@@ -376,11 +385,11 @@
   display: flex;
   align-items: end;
   flex-wrap: wrap;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .grouping-controls label {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .grouping-levels {
   list-style: none;
@@ -391,9 +400,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
-  gap: var(--ui-gap, 8px);
-  padding: var(--ui-gap, 8px) 0;
-  border-top: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  gap: var(--ui-gap, 0.5rem);
+  padding: var(--ui-gap, 0.5rem) 0;
+  border-top: var(--ui-border-width, 0.0625rem) solid var(--ui-border, #e5e5e5);
 }
 :where([data-ui]) .grouping-level-label {
   min-width: 0;
@@ -404,10 +413,10 @@
 :where([data-ui]) :is(.grouping-level-move, .grouping-level-actions) {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .grouping-level-move button {
-  min-width: var(--ui-control-height, 32px);
+  min-width: var(--ui-control-height, 2rem);
 }
 :where([data-ui]) .grouping-levels li > label,
 :where([data-ui]) .grouping-level-actions {
@@ -439,7 +448,7 @@
 :where([data-ui]) .group-heading {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   font-size: var(--ui-small-font-size, 12px);
   font-weight: var(--ui-font-weight, 400);
   white-space: nowrap;
@@ -447,7 +456,7 @@
 :where([data-ui]) .group-heading .sub-table-toggle {
   --_ui-table-disclosure-inline-size: auto;
   min-inline-size: min(100%, var(--ui-disclosure-width));
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   justify-content: flex-start;
   text-align: start;
   font-size: inherit;
@@ -468,7 +477,7 @@
   text-align: right;
   max-inline-size: max(
     0px,
-    calc(100% - var(--ui-disclosure-width) - 2 * var(--ui-gap, 8px))
+    calc(100% - var(--ui-disclosure-width) - 2 * var(--ui-gap, 0.5rem))
   );
 }
 :where([data-ui])
@@ -492,7 +501,7 @@
   display: flex;
   align-items: baseline;
   justify-content: var(--ui-column-justify, flex-start);
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   font-size: var(--ui-small-font-size, 12px);
   font-weight: var(--ui-font-weight, 400);
   overflow-wrap: anywhere;
@@ -547,7 +556,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
-  border-top: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-top: var(--ui-border-width, 0.0625rem) solid var(--ui-border, #e5e5e5);
   padding-top: 8px;
 }
 :where([data-ui]) .summary-help {
@@ -755,7 +764,7 @@
 }
 :where([data-ui]) .table-formatting {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui])
@@ -785,16 +794,16 @@
     inset var(--_selection-right) 0 var(--_selection-border);
 }
 :where([data-ui]) td[data-selection-edges~='top'] {
-  --_selection-top: var(--ui-border-width, 1px);
+  --_selection-top: var(--ui-border-width, 0.0625rem);
 }
 :where([data-ui]) td[data-selection-edges~='bottom'] {
-  --_selection-bottom: calc(-1 * var(--ui-border-width, 1px));
+  --_selection-bottom: calc(-1 * var(--ui-border-width, 0.0625rem));
 }
 :where([data-ui]) td[data-selection-edges~='left'] {
-  --_selection-left: var(--ui-border-width, 1px);
+  --_selection-left: var(--ui-border-width, 0.0625rem);
 }
 :where([data-ui]) td[data-selection-edges~='right'] {
-  --_selection-right: calc(-1 * var(--ui-border-width, 1px));
+  --_selection-right: calc(-1 * var(--ui-border-width, 0.0625rem));
 }
 /* The mirror lives under body so the native menu can hit-test it in viewport coordinates. */
 body > .table-selection-text {
@@ -816,7 +825,7 @@ body > .table-selection-text {
 :where([data-ui]) .table-selection-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui]) .ui-table[data-cell-wrap='ellipsis'] .read-only-value {
@@ -901,7 +910,7 @@ body > .table-selection-text {
   margin-block-end: 0;
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
   .ui-table > thead {
     color: var(--ui-muted-text);
     --ui-table-column-divider: var(--ui-table-head-surface);

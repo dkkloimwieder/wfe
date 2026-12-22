@@ -131,7 +131,7 @@ export function createCalendarInteraction(options: Options) {
     },
     propose,
     samePoint: (a, b) => a.input === b.input && samePoint(a.point, b.point),
-    canEdit: options.canEdit,
+    canEdit: (request) => options.canEdit(request),
     onChange: (proposal) => {
       announce(options.messages.editRequested(proposal.previous.label))
       options.change(proposal)

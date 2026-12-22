@@ -501,13 +501,7 @@ Select and Combobox retain Option and OptGroup parameters and their single/multi
 Single selection requests an option or null. Multiple selection requests an option array.
 The styling additions do not collapse that distinction.
 
-The seven subpaths that previously exported all primitive types now enumerate their exports.
-Existing primitive Options, CommonProps, RenderProps, state, context, and type-only component names remain explicitly available from those subpaths for compatibility.
-Existing names for styled parts now point to the owned wrapper types rather than the narrower primitive types.
-No import-path migration is required for those names.
-These compatibility exports do not make internal primitive details a new recommended application API.
-Prefer the named owned Props types when describing a styled component.
-All added prop exports are type-only and do not import additional runtime components.
+The control subpaths export their supported primitive types explicitly. Named styled part Props describe the owned wrappers. Use those types for styled components.
 
 `BUTTON_VARIANTS`, `BUTTON_TONES`, and `VALUE_FORMATS` expose the finite supported values.
 Their union types derive from the same arrays.

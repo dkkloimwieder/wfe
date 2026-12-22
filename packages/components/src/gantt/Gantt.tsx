@@ -248,6 +248,17 @@ export function Gantt(props: GanttProps) {
   const instructionsId = createUniqueId()
   const [scrollTop, setScrollTop] = createSignal(0)
   const [viewportHeight, setViewportHeight] = createSignal(480)
+  const [axisElement, setAxisElement] = createSignal<HTMLElement>()
+  const [axisHeight, setAxisHeight] = createSignal(32)
+  createEffect(axisElement, (element) => {
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      const size = entry?.borderBoxSize[0]?.blockSize
+      if (size !== undefined) setAxisHeight(size)
+    })
+    observer.observe(element, { box: 'border-box' })
+    return () => observer.disconnect()
+  })
   const viewport = createMemo(() => ({
     top: scrollTop(),
     height: viewportHeight(),
@@ -426,7 +437,9 @@ export function Gantt(props: GanttProps) {
       freshViewport = undefined
       return fresh ? 0 : undefined
     },
-    scrollMargin: 32,
+    get scrollMargin() {
+      return axisHeight()
+    },
     initialRect: { width: 800, height: 480 },
   })
   createEffect(scrollElement, (element) => {
@@ -515,7 +528,10 @@ export function Gantt(props: GanttProps) {
   const connectorHeight = createMemo(() =>
     Math.max(
       0,
-      Math.min(viewportHeight() - 32, virtual.getTotalSize() - connectorTop()),
+      Math.min(
+        viewportHeight() - axisHeight(),
+        virtual.getTotalSize() - connectorTop(),
+      ),
     ),
   )
   const formatter = createMemo(
@@ -617,7 +633,7 @@ export function Gantt(props: GanttProps) {
       return {
         left: rect.left + labelWidth(),
         right: rect.left + element.clientWidth,
-        top: rect.top + 32,
+        top: rect.top + axisHeight(),
         bottom: rect.top + element.clientHeight,
       }
     },
@@ -1114,12 +1130,12 @@ export function Gantt(props: GanttProps) {
                   </Show>
                 )}
               </For>
-              <For each={tickFractions()}>
+              <For each={tickFractions()} keyed={false}>
                 {(fraction) => (
                   <span
                     class="ui-gantt-gridline"
                     aria-hidden="true"
-                    style={{ left: `${fraction * 100}%` }}
+                    style={{ left: `${fraction() * 100}%` }}
                   />
                 )}
               </For>
@@ -1271,6 +1287,7 @@ export function Gantt(props: GanttProps) {
           <div
             role="row"
             class="ui-gantt-axis"
+            ref={setAxisElement}
             style={{
               height:
                 'var(--ui-event-calendar-time-header-height, var(--ui-header-height))',
@@ -1289,12 +1306,12 @@ export function Gantt(props: GanttProps) {
               aria-label={`Timeline, ${props.timeZone ?? 'UTC'}`}
             >
               <Show when={props.cardScale === 'sequential'}>
-                <For each={tickFractions()}>
+                <For each={tickFractions()} keyed={false}>
                   {(fraction) => (
                     <div
                       class="ui-gantt-gridline"
                       aria-hidden="true"
-                      style={{ left: `${fraction * 100}%` }}
+                      style={{ left: `${fraction() * 100}%` }}
                     />
                   )}
                 </For>

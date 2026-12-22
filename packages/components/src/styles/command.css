@@ -1,11 +1,11 @@
 :where(.ui-command[data-ui]) {
   --ui-field-max-width: 100%;
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-command-list {
-  --_ui-scroll-padding: var(--ui-gap, 8px);
+  --_ui-scroll-padding: var(--ui-gap, 0.5rem);
   min-block-size: 0;
   max-block-size: min(24rem, 55dvh);
   overflow: auto;
@@ -30,7 +30,7 @@
 }
 :where([data-ui]) .ui-command-group-label,
 :where([data-ui]) .ui-command-status {
-  padding: var(--ui-control-padding-y, 4px) var(--ui-cell-padding-x, 8px);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-cell-padding-x, 8px);
 }
 :where([data-ui]) .ui-command-group-label {
   font-weight: var(--ui-heading-weight, 500);

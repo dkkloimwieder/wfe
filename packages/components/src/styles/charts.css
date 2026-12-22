@@ -15,7 +15,7 @@
   display: grid;
   grid-template-columns: var(--ui-chart-swatch-size) minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: var(--ui-gap, 8px);
+  column-gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-chart-tooltip-row > :last-child {
   text-align: end;
@@ -30,7 +30,7 @@
 :where([data-ui])[data-ui-chart-tooltip] {
   --ts-chart-tooltip-background: var(--ui-popup-surface, var(--ui-surface));
   --ts-chart-tooltip-color: var(--ui-popup-text, var(--ui-text));
-  --ts-chart-tooltip-border: var(--ui-border-width, 1px) solid
+  --ts-chart-tooltip-border: var(--ui-border-width, 0.0625rem) solid
     var(--ui-popup-border, var(--ui-border));
   --ts-chart-tooltip-border-radius: var(
     --ui-popup-radius,
@@ -40,7 +40,7 @@
     --ui-popup-shadow,
     var(--_ui-popup-shadow, none)
   );
-  --ts-chart-tooltip-padding: var(--ui-control-padding-y, 4px)
+  --ts-chart-tooltip-padding: var(--ui-control-padding-y, 0.25rem)
     var(--ui-cell-padding-x, 8px);
   --ts-chart-tooltip-font: inherit;
   --ts-chart-tooltip-active-row-border-radius: var(
@@ -212,7 +212,7 @@
 [data-ui-chart-tooltip] dl > div {
   grid-column: 1 / -1;
 }
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla-alt'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens]:is([data-ui-traits~='dashboard'], [data-ui-traits~='outlined'])) to ([data-ui-tokens]) {
   [data-ui-chart-tooltip] dt {
     text-transform: var(--ui-system-text-transform);
   }

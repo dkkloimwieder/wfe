@@ -7,7 +7,7 @@ export async function inputDecorationCases({ page, url, record }) {
   await record(
     'gallery: input decoration preserves controls and native submission',
     async () => {
-      await loadPage(page, `${url}?gallery=input-decoration`)
+      await loadPage(page, `${url}?gallery=input-decoration&preset=default`)
       const host = page.locator('.gallery-example-host')
       const name = host.getByRole('textbox', { name: 'Name', exact: true })
       await name.fill('Draft')

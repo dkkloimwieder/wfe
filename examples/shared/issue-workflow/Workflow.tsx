@@ -106,7 +106,7 @@ export function ChoiceMenu(props: {
             >
               <For each={props.choices}>
                 {({ value, label }) => (
-                  <DropdownMenu.RadioItem value={value}>
+                  <DropdownMenu.RadioItem value={value} closeOnSelect>
                     {label}
                   </DropdownMenu.RadioItem>
                 )}

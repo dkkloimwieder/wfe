@@ -26,14 +26,14 @@ import {
   directions,
   historyEffects,
   traceTransactions,
-} from './store'
+} from '../shared/inventory/store'
 import type {
   Direction,
   Inventory,
   InventoryRow,
   TraceTransaction,
   Transaction,
-} from './store'
+} from '../shared/inventory/store'
 
 function InventoryDetails(props: { row: InventoryRow }) {
   const {

@@ -186,7 +186,7 @@ export function CommandRecipe(
         error={error()}
         empty={
           search().trim().length < 3
-            ? 'Type at least 3 characters'
+            ? 'Type 3 or more characters to search'
             : 'No matching records'
         }
         onSelect={select}

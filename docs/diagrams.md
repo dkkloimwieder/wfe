@@ -32,13 +32,16 @@ import { Diagram } from '@wfe/components/diagram'
 
 Manual layout uses node `x` and `y` coordinates. Automatic layout arranges connected nodes in columns. Set `layout={{ nodeGap: 48, rankGap: 120 }}` to change spacing. `layoutDiagram` returns positioned copies in input order.
 
-Diagram owns edge path and viewport geometry. The path helpers retain the prior curve and step routes, with the upstream MIT notice included in the package.
+Diagram owns edge path and viewport geometry.
 
-Edges connect node IDs and optional named ports. Edge types are `straight`, `bezier`, and `step`. Use `showEdgeLabels={false}` to hide visible labels while keeping accessible relationship descriptions. An empty edge label leaves the connector unlabeled. Set `junction: true` on a node to render a small non-interactive point for joining or splitting branches. Its dimensions are measured from the theme when omitted. Named ports specify a side and offset. Use `showLabel` to show a port label inside its node.
+Edges connect node IDs and optional named ports. Edge types are `straight`, `bezier`, and `step`. Set `showArrowheads={false}` to hide arrows. Use `showEdgeLabels={false}` to hide visible labels while keeping accessible relationship descriptions. An empty edge label leaves the connector unlabeled. Set `junction: true` on a node to render a small non-interactive point for joining or splitting branches. Its dimensions are measured from the theme when omitted. Named ports specify a side and offset. Use `showLabel` to show a port label inside its node.
 
-The canvas supports pan, zoom, fit, and keyboard navigation. The initial fit uses the measured canvas and theme layout inset. Fit stops at 100% zoom. Manual zoom can still enlarge the diagram. Changing `fitKey` restores automatic fit. Focus a node or its title and press an arrow key to focus a nearby node. A disclosure lists nodes and edges as text. An application can provide `selection` and accept or reject `onSelectionChange` requests. A request to clear selection passes `null`.
+The canvas supports pan, zoom, fit, and keyboard navigation. Its default height is 420 CSS pixels. Set `height` to choose another value. The initial fit uses the measured canvas and theme layout inset. Fit stops at 100% zoom. Manual zoom can still enlarge the diagram. Changing `fitKey` restores automatic fit. Focus a node or its title and press an arrow key to focus a nearby node. A disclosure lists nodes and edges as text. An application can provide `selection` and accept or reject `onSelectionChange` requests. A request to clear selection passes `null`.
 
 `renderNode` receives a reactive positioned node through `context.node`. A stable renderer retains its content when the node ID survives an update. Set `fitContent: true` to measure content height in the browser. Use `initialWidth` and matching node dimensions for server rendering and hydration.
+
+Set `controlsPosition="after"` to move navigation and help below the canvas.
+`nodeCaption` supplies a label above the title. `nodeStatus` supplies an active or complete state. `nodeKind` supplies a semantic styling hook.
 
 `renderNodeTitle` customizes the node title. `renderNodeSummary` adds non-interactive content to a node button. `renderNodeTooltip` shows details for a node button on hover and keyboard focus. `renderEdgeTooltip` adds a focusable label to each labeled edge and shows details beside it on hover and keyboard focus. Automatic layout makes room for the measured label.
 
@@ -46,7 +49,7 @@ The canvas supports pan, zoom, fit, and keyboard navigation. The initial fit use
 
 Set `onNodeMove` to enable pointer dragging in manual layout. Edges follow the preview position. The callback receives `{ nodeId, x, y }` in graph coordinates when the pointer drops inside the canvas. Accept the move by updating the node coordinates.
 
-To enable wire editing, give named ports `direction: 'input'` or `direction: 'output'` and supply `onConnect`. Drag an output to an input to preview and request a connection. A focused node with an output also supports C to begin a wire, arrows to choose an eligible input port, and Enter to request the connection. Press C again to cycle through the node's outputs. Escape cancels the preview. The request contains `source` and `target`, each with a `node` ID and `port` ID. Supply `canConnect(connection)` to restrict eligible targets, and add the edge to the accepted records in `onConnect`.
+To enable wire editing, give named ports `direction: 'input'` or `direction: 'output'` and supply `onConnect`. Drag an output to an input to preview and request a connection. With an output node focused, press C to start a wire. Use arrows to choose an eligible input port and Enter to request the connection. Press C again to cycle through the node's outputs. Escape cancels the preview. The request contains `source` and `target`, each with a `node` ID and `port` ID. Supply `canConnect(connection)` to restrict eligible targets, and add the edge to the accepted records in `onConnect`.
 
 Supply `onDisconnect(selection)` to request removal of the selected edge or all links of the selected node with Delete. Select a node or edge with a click or Enter before deleting. The application owns the edge IDs and decides which records to remove.
 

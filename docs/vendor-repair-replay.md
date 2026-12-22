@@ -98,9 +98,7 @@ No successful Kobalte replay certifies those families.
 
 ## Retirement and qualification
 
-Beads `wfe-0dj.3` tracks popup repair retirement.
-Keep the popup repairs until matched upstream evidence satisfies that task.
-A newer version or equal final text alone does not establish that evidence.
+Keep popup repairs until upstream code provides the same supported behavior.
 The [native event API](contracts.md#native-event-listener-ownership) supports direct listener order and cleanup.
 
 Run source and built-package behavior tests for changed contracts.
@@ -108,9 +106,4 @@ Retain server rendering, hydration, diagnostics, owner cleanup, and actual heap 
 This tool changes no runtime source and removes no repair.
 Its comparison report is text evidence, separate from runtime qualification.
 
-The RC18 filtered hidden-selection repair removes a competing scalar `select.value` binding from Kobalte HiddenSelectBase.
-Its retained option bindings and collection reconciliation still use the existing selection manager.
-Native change handling also restores that accepted set immediately, before later option bindings run.
-The existing effect restores initial form values synchronously and retains its guarded queued reconciliation.
-Treat this as a semantic local repair in replay output, not a mechanical formatting difference.
-The Kobalte README records the reproduced diagnostic and the focused comparison. Full qualification evidence remains separate.
+See the [filtered native selection repair](../packages/components/src/vendor/kobalte/README.md#rc18-filtered-native-selection) for accepted option reconciliation.

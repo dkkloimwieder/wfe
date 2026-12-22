@@ -35,7 +35,6 @@ export function App() {
 ### Behavior and options
 
 The presets are Sketchy (`default`), Vanilla (`vanilla`), Vanilla Alt (`vanilla-alt`), Laser (`laser`), Clean (`clean`), Clean Alt (`clean-alt`), and Clean UI (`clean-ui`).
-The appearance picker also offers Clean Alt (`clean-alt`) for a temporary comparison.
 Omit the preset to select Sketchy. Laser starts in dark mode. The other presets start in light mode.
 
 #### Application configuration
@@ -92,7 +91,8 @@ Use `Theme` to include decoration behavior and popup ownership.
 Theme then writes `data-ui-decoration` on its root, `styles/decoration.css` applies, and the randomized geometry controller starts.
 `glow` enables the preset's glow effects. Laser turns it on by default.
 Themes without decoration use `styles/plain.css` for the resting appearance of embedded actions.
-Preset names select token blocks and default choices. The component styles read shared roles and the decoration or glow choice.
+Preset names select token blocks and default choices. The component styles read shared roles, traits, and the decoration or glow choice.
+A trait names presentation that several presets share, such as `shaded` state fills or `outlined` panels. `presetTraits` in `theme/tokens.ts` lists the traits of each preset, and the root carries them in `data-ui-traits`.
 Components that draw decorative SVG read the same choice. Decorated surfaces share a dot pattern and select their dot color.
 
 Nested themes can use different presets, modes, and palettes.
@@ -100,10 +100,7 @@ Each scope owns its CSS and automatic popup portals. Ancestor preset rules stop 
 DashboardShell inherits theme sizing unless you pass an explicit density.
 
 `Theme.density` accepts `"default"`, `"compact"`, and `"comfortable"`.
-Omitting it preserves the approved Sketchy profile, including its 32px controls
-and compact table rows. This profile now reports `data-ui-density="default"`.
-Previously it reported compact despite applying different control sizes.
-Update selectors that used that old metadata to identify the Sketchy theme.
+The default Sketchy profile uses 2rem controls and compact table rows. It reports `data-ui-density="default"`.
 Explicit densities use the same sizing records as `uiScope` and `uiDensity`,
 including controls inside table cells. Supply the matching `uiDensity` row height
 to fixed-row virtual tables. `themeTokens` accepts the same density option.
@@ -111,9 +108,7 @@ An omitted DashboardShell density inherits its parent without declaring a new pr
 Nested Theme instances start with their own default profile.
 
 A bare `uiScope()` defaults to compact.
-`uiScope(density, mode)` with a mode makes the scope a token root: it writes
-`data-ui-tokens` and `data-ui-mode`, so the scope receives the Sketchy token base
-in that mode without decoration behavior. A scope without a mode inherits tokens
+`uiScope(density, mode)` with a mode writes `data-ui-tokens` and `data-ui-mode` on the scope. It receives the Sketchy token base in that mode without decoration behavior. A scope without a mode inherits tokens
 from its nearest root. Outside any root, the CSS fallbacks use Sketchy light values. Use Theme for new interfaces.
 Application CSS owns page height and available table space.
 Use solid content panels over the dotted main canvas to keep text readable.
@@ -123,9 +118,8 @@ See [the public consumer example](../examples/shared/appearance/ThemeConsumer.ts
 
 #### Shared control states
 
-Buttons, tabs, calendar event chips, and diagram nodes use the same ring.
-Sketchy draws the ring outside the control with its dotted, tilted border.
-Vanilla, Vanilla Alt and the Clean presets draw no ring.
+Sketchy draws its shared tilted ring outside buttons, tabs, calendar event chips, and diagram nodes.
+Vanilla, Vanilla Alt and the Clean presets use shared fill and text states. Laser uses glow.
 The resting ring color is neutral. Primary marks selection and pressing. Keyboard focus uses accent, even on a selected control.
 Vanilla, Vanilla Alt and the Clean presets use fill and text cues for hover, keyboard focus, pressing and selection. Sketchy shows its accent decoration on hover.
 
@@ -134,8 +128,8 @@ Sketchy draws the ring around the row.
 Vanilla, Vanilla Alt and the Clean presets fill the whole row for selection, hover, and keyboard highlight.
 Each row accepts clicks across its width and supports keyboard navigation.
 When keyboard navigation focuses a disabled row, the row shows its focus indicator.
-If a choice has no label hook, the row draws the ring around its custom content.
-Diagram nodes draw the ring around the entire node, including nodes with custom content.
+In Sketchy, a choice without a label hook draws the ring around its custom content.
+Sketchy diagram nodes draw the ring around the entire node, including custom content.
 
 Disclosure buttons paint only their triangle. A choice field keeps its field frame.
 The triangle is neutral when collapsed and uses primary when expanded.
@@ -143,19 +137,19 @@ It rotates when it expands. Hover and keyboard focus enlarge it and use accent.
 Sketchy fills the active triangle with dots.
 
 In the event calendar, a date with events opens the day's event popup.
-The ring fits the date number. A date without events is plain text.
+In Sketchy, the ring fits the date number. A date without events is plain text.
 Arrow keys move through both kinds of dates via the day cells.
 The event text and time share one chip face.
 
 #### Input decoration
 
-Decorated inputs use the same tilted ring as buttons. Keyboard focus shows the ring. Sketchy also shows it on pointer hover.
+Sketchy inputs use the same tilted ring as buttons on pointer hover and keyboard focus.
 Radios are square, and switches are rectangular.
 The ring adds no focus stops and leaves native validation and form submission unchanged.
 Disabled and read-only controls omit the ring. Forced-color mode retains the standard focus outline.
 
 Set `Theme.inputDecoration` to `false`, `"neutral"`, `"primary"`, `"secondary"`, or `"accent"`.
-The ring is primary unless `Theme.inputDecoration` or a Field `decoration` names another role. A nested Theme starts with its own default.
+The ring is neutral unless `Theme.inputDecoration` or a Field `decoration` names another role. A nested Theme starts with its own default.
 Set `decoration` on a `Field` to change its controls, or on an individual control to override that field.
 Use this prop on `Input`, `Textarea`, `NumberInput`, `InputGroup`, `NativeSelect`, `SelectField`, `DatePicker`, `TimePicker`, `DateTimePicker`, and `FileInput`.
 For compound APIs, use `Checkbox`, `Switch`, `RadioGroup`, `Select.Trigger`, or `Combobox.Control`.
@@ -177,7 +171,7 @@ Set `decoration={false}` to remove it.
 
 `decorationHover` and `decorationFocusWithin` default to `true`.
 Set either to `false` to disable that trigger.
-Clean Alt and Clean UI skip the hover trigger even when section decoration is enabled.
+
 Focus within means that a control inside the section holds keyboard focus.
 The section adds no focus stop and keeps native fieldset behavior.
 Disabled sections and forced-color mode suppress the decoration.
@@ -236,12 +230,12 @@ Vanilla navigation uses flat groups, indented child links, and a neutral selecte
 
 Vanilla marks each state with a neutral gray fill. Hover is the lightest fill, keyboard focus is darker, and selection is the darkest.
 To change the fills, set `--ui-action-hover-overlay`, `--ui-action-focus-overlay`, `--ui-action-pressed-overlay`, `--ui-table-row-interaction-fill` and `--ui-choice-selected-row-surface`.
-Checkboxes, radios, switches, slider thumbs, color and crop areas, and scroll regions use a thin gray outline for keyboard focus, because a fill does not show there.
-Opening a group does not paint the whole group as selected. Keyboard focus keeps a separate visible outline.
+Checkboxes, radios, switches, slider thumbs, color and crop areas, and scroll regions use state fills and text cues for keyboard focus.
+Opening a group does not select the whole group.
 Presets own these presentation choices. Shared palette and surface controls do not require identical navigation borders or group backgrounds.
-The other presets use 12px body text and 14px headings by default. Vanilla Alt uses 0.75rem body text, labels and captions, and 1.25rem standalone page titles at the default density. Breadcrumbs all use the body size.
-Vanilla, Sketchy, and Laser use 32px controls by default.
-Vanilla uses a 6px control gap and a 12px layout inset. The main field gap uses that inset.
+Vanilla Alt uses 0.75rem body text, labels and captions. Standalone page titles use 1.25rem text at the default density. Breadcrumbs use the body size.
+Vanilla, Sketchy, and Laser use 2rem controls by default.
+Vanilla uses a 0.375rem control gap and a 0.75rem layout inset. The main field gap uses that inset.
 Attached input buttons share one outer shape, with square internal corners.
 Explicit density profiles still use shared geometry records.
 Caller-supplied virtual row heights remain authoritative.
@@ -259,14 +253,14 @@ Vanilla Alt also supports monochrome mode.
 
 #### Clean preset
 
-Clean uses square corners and fills for fields and docked surfaces. Floating surfaces use a 1 px border.
+Clean uses square corners and fills for fields and docked surfaces. Floating surfaces use the shared border width.
 A Clean field mixes its tint into the surface of its own layer, such as the content, a pane, a popup or a Sheet. The fill is opaque, and the field keeps the same contrast on every layer.
 In light mode, the main background is a light gray (`#eeeeed`). Panes, content and popups are white.
 Table row hover, selected table rows, and the selected sidebar link can use surface 4 (`#f4f4f3`). This fill is darker than white and lighter than the main background.
 Menus, dialogs, and sheets also use a soft shadow.
 Unchecked checkboxes, radios, and switches keep a visible edge.
-Badges and tags are an exception to the borderless rule and use a 1 px neutral or tone border.
-Clean uses system sans-serif text and 34px controls at the default density.
+Badges and tags use a neutral or tone border.
+Clean uses system sans-serif text and 2.125rem controls at the default density.
 Clean starts in light mode. Blue is the default primary color in light and dark modes.
 Set `primary` to `neutral` to use the text color as the primary color.
 In monochrome mode, the default primary uses black with white text on fills.
@@ -285,37 +279,34 @@ Light mirrors dark: each role has about the same contrast against the panel in b
 | Card, table footer, highlight and popup | `#f5f5f5` | `#242424` |
 | Muted fill                              | `#dddddd` | `#303030` |
 | Disabled text and small arrows          | `#a1a1a1` | `#5c5c5c` |
-| Muted text and focus                    | `#5c5c5c` | `#a1a1a1` |
+| Muted text                              | `#5c5c5c` | `#a1a1a1` |
 | Text                                    | `#242424` | `#ededed` |
 
-Panels, dividers, fields and default buttons have a 1px outline in one color. The color mixes 55 percent muted text with 45 percent of the panel color. Task board columns and cards, workflow canvases and nodes, spreadsheet frames, framed action bars, Gantt and calendar panels and their event faces use the same outline color.
+Panels, dividers, fields and default buttons use the shared border width in one color. The color mixes 55 percent muted text with 45 percent of the panel color. Task board, workflow, spreadsheet and schedule surfaces use the same border color.
 Filled buttons use the preset's primary color. Compare the presets in the gallery or inventory appearance picker.
 The [UI SDK home page](https://ui-sdk.dev/) shows the reference panels and fields.
 
 #### Clean UI preset
 
-Clean UI uses the shared Clean Alt outlines, sizes, and state styles with the neutral palette from ui-sdk's `apps/docs/app/global.css`.
+Clean UI uses the shared Clean Alt borders, sizes, and state styles with the neutral palette from ui-sdk's `apps/docs/app/global.css`.
 Clean Alt and Clean UI use `--ui-panel-shadow` for page sections, schedule panels, popups, floating row buttons, and footer buttons on the page background. Both layers use 2% opacity in light mode. In dark mode the near layer uses 30% and the far layer uses 20%.
 The primary, secondary, and accent choices and monochrome mode follow the other Clean presets. Clean UI starts in light mode with no page pattern.
-The light and dark roles use the source colors directly.
+The following table lists the light and dark roles.
 
-| ui-sdk role                    | WFE role                                        | Light                       | Dark                        |
-| ------------------------------ | ----------------------------------------------- | --------------------------- | --------------------------- |
-| `canvas`                       | Surface 1, page canvas                          | `oklch(0.98 0 0)`           | `oklch(0.175 0 0)`          |
-| `background`                   | Surface 2, pane and resting field fill          | `oklch(1 0 0)`              | `oklch(0.145 0 0)`          |
-| `card`, `popover`              | Surface 3, content, card, table and popup       | `oklch(1 0 0)`              | `oklch(0.205 0 0)`          |
-| `secondary`, `muted`, `accent` | Surface 4, muted fill and row highlight         | `oklch(0.97 0 0)`           | `oklch(0.269 0 0)`          |
-| `foreground`                   | `--ui-text`                                     | `oklch(0.145 0 0)`          | `oklch(0.985 0 0)`          |
-| `muted-foreground`             | `--ui-muted-text`                               | `oklch(0.54 0 0)`           | `oklch(0.708 0 0)`          |
-| `subtle`                       | `--ui-disabled-text`                            | `oklch(0.48 0 0)`           | `oklch(0.72 0 0)`           |
-| `border`                       | `--ui-border`, panel and column borders         | `oklch(0.922 0 0)`          | `oklch(1 0 0 / 10%)`        |
-| `input`                        | `--ui-control-border`, field and button borders | `oklch(0.922 0 0)`          | `oklch(1 0 0 / 15%)`        |
-| `ring`                         | `--ui-focus-ring`                               | `oklch(0.708 0 0)`          | `oklch(0.556 0 0)`          |
-| `hairline`                     | `--ui-table-row-divider`                        | `oklch(0.94 0 0)`           | `oklch(0.22 0 0)`           |
-| `frame`                        | `--ui-popup-border`                             | `oklch(0.833 0 0)`          | `oklch(0.31 0 0)`           |
-| `selection`                    | `--ui-selection`, text selection background     | `#cce1ff`                   | `#0b3d91`                   |
-| `selection-foreground`         | `--ui-on-selection`, text selection foreground  | `oklch(0.145 0 0)`          | `oklch(0.985 0 0)`          |
-| `destructive`                  | `--ui-error`, danger and validation             | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` |
+| ui-sdk role                    | WFE role                                                  | Light                       | Dark                        |
+| ------------------------------ | --------------------------------------------------------- | --------------------------- | --------------------------- |
+| `canvas`                       | Surface 1, page canvas                                    | `oklch(0.98 0 0)`           | `oklch(0.175 0 0)`          |
+| `background`                   | Surface 2, pane and resting field fill                    | `oklch(1 0 0)`              | `oklch(0.145 0 0)`          |
+| `card`, `popover`              | Surface 3, content, card, table and popup                 | `oklch(1 0 0)`              | `oklch(0.205 0 0)`          |
+| `secondary`, `muted`, `accent` | Surface 4, muted fill and row highlight                   | `oklch(0.97 0 0)`           | `oklch(0.269 0 0)`          |
+| `foreground`                   | `--ui-text`                                               | `oklch(0.145 0 0)`          | `oklch(0.985 0 0)`          |
+| `muted-foreground`             | `--ui-muted-text`                                         | `oklch(0.54 0 0)`           | `oklch(0.708 0 0)`          |
+| `subtle`                       | `--ui-disabled-text`                                      | `oklch(0.48 0 0)`           | `oklch(0.72 0 0)`           |
+| `border`                       | `--ui-border`, `--ui-control-border`, `--ui-popup-border` | `oklch(0.922 0 0)`          | `oklch(1 0 0 / 10%)`        |
+| `hairline`                     | `--ui-table-row-divider`                                  | `oklch(0.94 0 0)`           | `oklch(0.22 0 0)`           |
+| `selection`                    | `--ui-selection`, text selection background               | `#cce1ff`                   | `#0b3d91`                   |
+| `selection-foreground`         | `--ui-on-selection`, text selection foreground            | `oklch(0.145 0 0)`          | `oklch(0.985 0 0)`          |
+| `destructive`                  | `--ui-error`, danger and validation                       | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` |
 
 #### Custom appearance
 
@@ -359,7 +350,7 @@ Laser resolves its glow at each control so a local role color also colors the gl
 Their default is CSS `initial`, which selects the stylesheet fallback.
 The stylesheet computes that effect from its inputs.
 The shared radius variables control pills, panels, and popups independently.
-Forced colors and monochrome mode retain the native focus outline.
+Forced colors use system state colors.
 
 The `--ui-surface-1` through `--ui-surface-4` variables expose the active surface palette.
 The canvas, pane, and content roles reference that palette.
@@ -372,21 +363,7 @@ All presets define success, warning, error, and overlay colors.
 Warning uses `--ui-warning-surface`, `--ui-warning-text`, and `--ui-warning-border`.
 Success uses `--ui-success`. Error uses `--ui-error`. Modal backdrops use `--ui-overlay`.
 Gantt dependencies and baselines use `--ui-muted-text`.
-Clean uses `--ui-focus-ring` for Gantt resize handles with any primary color.
-Charts use the shared popup surface, border, text, radius and shadow roles. Chart typography uses `--ui-event-calendar-time-font`, `--ui-event-calendar-time-font-size` and `--ui-event-calendar-time-heading-weight` with tabular numbers. The chart palette and paint roles apply across all seven presets.
-
-| Chart tokens                                                                                                             | Use                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--ui-chart-series-1` through `--ui-chart-series-8`                                                                      | The eight categorical colors. Slot one follows the primary color. A matching primary hue replaces the conflicting slot with blue. |
-| `--ui-chart-on-series-1` through `--ui-chart-on-series-8`                                                                | Contrast ink inside filled marks.                                                                                                 |
-| `--ui-chart-sequential-1` through `--ui-chart-sequential-5`                                                              | Magnitudes from the panel surface toward the primary.                                                                             |
-| `--ui-chart-diverging-1` through `--ui-chart-diverging-5`                                                                | Values from red through neutral gray to blue.                                                                                     |
-| `--ui-chart-grid`, `--ui-chart-axis`, `--ui-chart-label`, `--ui-chart-reference`                                         | Grid, muted axis text, label ink and reference rules.                                                                             |
-| `--ui-chart-focus-band`                                                                                                  | Neutral focus and selection shading.                                                                                              |
-| `--ui-chart-swatch-size`, `--ui-chart-swatch-line-size`, `--ui-chart-swatch-line-width`, `--ui-chart-color-legend-width` | Shared legend and popup swatch geometry.                                                                                          |
-| `--ui-chart-tooltip-gap`, `--ui-chart-tooltip-padding`, `--ui-chart-tooltip-title-weight`                                | Optional popup spacing and title weight.                                                                                          |
-
-Slot two is orange, three teal, four yellow, five pink, six green, seven violet and eight red. The blue substitute applies to slot two for Orange, Brown and Choco, slot three for Teal, slot five for Pink, slot six for Green and slot seven for Violet. It is `#257de0` in light and `#338ced` in dark. Monochrome uses gray categorical steps and dash patterns. Use `chartColors` and `chartTheme` from `@wfe/components/chart` for the paint roles. Use `chartShape` for renderer-neutral mark geometry. See [Charts](charts.md#colors-and-tokens).
+Charts use the shared popup and typography roles. See [chart colors and tokens](charts.md#colors-and-tokens) for their own palette and paint roles.
 
 Selection and default button colors follow `--ui-primary` on the theme owner.
 When you supply a custom primary color, also supply a suitable `--ui-on-primary` foreground.
@@ -405,8 +382,8 @@ Status tiles expose `--ui-status-tile-label-weight`, `--ui-status-tile-value-fon
 
 `--ui-sidebar-control-height` changes sidebar row geometry without changing form controls.
 `--ui-sidebar-heading-weight`, `--ui-sidebar-group-padding-y`, `--ui-sidebar-content-margin-y`, and `--ui-navigation-gap` control sidebar presentation.
-In the plain presets, sidebar links keep 4px from the section edges and 4px between links, and the link text lines up with the section title. Decorated presets keep more space for the link rings.
-In the plain presets, the frame border of a framed field is part of the control height, so the field is as tall as a select or a value display.
+In the plain presets, sidebar links keep 0.25rem from the section edges and between links. Link text lines up with the section title. Sketchy keeps more space for the link rings.
+In the plain presets, the field frame border is part of the control height. Fields, selects and value displays share the same height.
 All presets set sidebar and Kanban headings to weight 500.
 `--ui-subtable-toggle-size` and `--ui-subtable-heading-font-size` distinguish compact child tables.
 `--ui-checkbox-radius` controls checkbox corners. Checkboxes have square corners in Laser and Clean.
@@ -430,7 +407,7 @@ Sketchy, Clean Alt, and Clean UI use the same vertical spacing for Select and Re
 
 `--ui-tree-row-min-height`, `--ui-tree-toggle-size`, `--ui-tree-symbol-size`, and `--ui-tree-indent` control Tree geometry.
 The default profile preserves the compact Tree presentation. Explicit compact and comfortable densities derive these defaults from shared row and control dimensions.
-Diagram surfaces and nodes use `--ui-border-width`, headers use `--ui-divider-width`, and keyboard edge focus uses `--ui-focus-ring` with the usual focus-color fallback. Edge hit areas remain independent of these visual widths.
+Diagram surfaces and nodes use `--ui-border-width`, headers use `--ui-divider-width`, and edge focus uses the shared state paint. Edge hit areas remain independent of these visual widths.
 
 `--ui-laser-glow-strength` scales the outline, text, and icon glows.
 `--ui-laser-text-glow-strength` and `--ui-laser-icon-glow-strength` optionally override that scale for text and icons.
@@ -474,7 +451,7 @@ Each control uses the [shared state styles](#shared-control-states) for its type
 
 #### Decoration lifecycle
 
-Sketchy enables decoration by default. Vanilla, Vanilla Alt, Laser, and Clean leave it off by default. An explicit `decoration` choice controls it in every preset. Decorated themes share one resize observer per document and release their own listeners and observations on disposal.
+Sketchy enables decoration by default. All other presets leave it off by default. An explicit `decoration` choice controls it in every preset. Decorated themes share one resize observer per document and release their own listeners and observations on disposal.
 
 The Sketchy action ring sits outside the face and rises above nearby controls.
 The theme cuts a hole in the ring for the control face.
@@ -497,7 +474,7 @@ Components own semantics, focus, geometry, and interaction. Applications own dat
 
 ## Themes in examples
 
-Normal example hosts use the public Theme component.
+Normal example hosts use the public Theme component. The example applications start in Clean Alt and save appearance preferences per browser.
 
 ### Behavior and options
 

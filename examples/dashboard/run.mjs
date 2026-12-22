@@ -155,7 +155,9 @@ await withArtifactRun(
         await page.keyboard.press('Escape')
         await expect(trigger).toBeFocused()
       }
+      const pattern = new RegExp(process.env.BENCH_CASE_PATTERN ?? '')
       async function test(name, run) {
+        if (!pattern.test(name)) return
         await resize({ width: 1440, height: 1000 })
         await page.evaluate(() => {
           window.dashboardFixture.start()
@@ -165,6 +167,7 @@ await withArtifactRun(
         await inBrowserCase(name, run)
         report.cases.push({ name, status: 'passed' })
         console.log(`PASS ${name}`)
+        return true
       }
       await test('Real Table composition preserves result geometry', async () => {
         const bounds = () => page.locator('.table-scroll').boundingBox()
@@ -1079,6 +1082,10 @@ await withArtifactRun(
           await filter.evaluate((node) => node === window.savedTableFilter),
           true,
         )
+        // The refresh action now has a hoverable tooltip. Move the pointer
+        // outside the header before interacting with the controls below it.
+        await page.mouse.move(0, 0)
+        await expect(page.getByRole('tooltip')).toHaveCount(0)
         await page.getByText('Filters', { exact: true }).click()
         assert.equal(
           await page.getByText('1 active', { exact: true }).isVisible(),
@@ -1167,40 +1174,48 @@ await withArtifactRun(
         await page.evaluate(() => window.dashboardFixture.start())
         assert.equal((await applyAndReadRows()).length, 8)
       })
-      await test('The default page contains only table controls and main results', async () => {
+      async function enterTablePage() {
         report.diagnostics.push(
           ...(await page.evaluate(() => window.dashboardFixture.diagnostics())),
         )
         await loadPage(page, server.url + '/')
         await page.waitForFunction(() => Boolean(window.dashboardFixture))
-        assert.equal(await page.getByRole('navigation').count(), 0)
-        assert.equal(
-          await page
-            .locator('form, .dashboard-sidebar, .dashboard-navigation')
-            .count(),
-          0,
-        )
-        await expect(controlsToggle()).toHaveAttribute('aria-expanded', 'false')
-        await expect(page.locator('.table-workspace-controls')).toBeHidden()
-        const main = await page
-          .getByRole('main', { name: 'Records workspace' })
-          .boundingBox()
-        assert.equal(main.x, 0)
-        assert.equal(main.y, 0)
-        assert.equal(main.width, 1440)
-        assert.equal(main.height, 1000)
-        const results = await page
-          .locator('.table-workspace-results')
-          .boundingBox()
-        assert.ok(results.width > 1100)
-        assert.ok(
-          (await page.locator('.table-scroll').boundingBox()).height > 750,
-        )
-        assert.equal(
-          await page.evaluate(() => document.documentElement.scrollHeight),
-          1000,
-        )
-      })
+      }
+      const checkedDefaultPage =
+        await test('The default page contains only table controls and main results', async () => {
+          await enterTablePage()
+          assert.equal(await page.getByRole('navigation').count(), 0)
+          assert.equal(
+            await page
+              .locator('form, .dashboard-sidebar, .dashboard-navigation')
+              .count(),
+            0,
+          )
+          await expect(controlsToggle()).toHaveAttribute(
+            'aria-expanded',
+            'false',
+          )
+          await expect(page.locator('.table-workspace-controls')).toBeHidden()
+          const main = await page
+            .getByRole('main', { name: 'Records workspace' })
+            .boundingBox()
+          assert.equal(main.x, 0)
+          assert.equal(main.y, 0)
+          assert.equal(main.width, 1440)
+          assert.equal(main.height, 1000)
+          const results = await page
+            .locator('.table-workspace-results')
+            .boundingBox()
+          assert.ok(results.width > 1100)
+          assert.ok(
+            (await page.locator('.table-scroll').boundingBox()).height > 750,
+          )
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollHeight),
+            1000,
+          )
+        })
+      if (!checkedDefaultPage) await enterTablePage()
       await test('Theme controls preserve table state and owners', async () => {
         const surface = page.locator('.table-scroll')
         const original = await surface.elementHandle()
@@ -1275,7 +1290,12 @@ await withArtifactRun(
         await expect(page.locator('.table-workspace-title-text')).toHaveText(
           'Records',
         )
-        await expect(toggle).toHaveAttribute('title', 'HIDE CONTROLS')
+        await toggle.hover()
+        const help = page.getByRole('tooltip', { name: 'Hide controls' })
+        await expect(help).toBeVisible()
+        await expect(toggle).toHaveAccessibleDescription('Hide controls')
+        await page.mouse.move(0, 0)
+        await expect(help).toBeHidden()
         const savedTable = await page.locator('table').elementHandle()
         const savedDraft = await draft.elementHandle()
         const initialRows = await rows()
@@ -1464,6 +1484,8 @@ await withArtifactRun(
         await toggle.press('Enter')
         await expect(pane).toBeVisible()
         assert.deepEqual(await surface.boundingBox(), narrow)
+        await page.mouse.move(0, 0)
+        await expect(page.getByRole('tooltip')).toHaveCount(0)
         await page
           .getByRole('button', { name: 'Close table controls', exact: true })
           .click()
@@ -1924,6 +1946,7 @@ await withArtifactRun(
       report.diagnostics.push(
         ...(await page.evaluate(() => window.dashboardFixture.diagnostics())),
       )
+      assert.ok(report.cases.length, 'No dashboard cases selected')
       // Host load affects duration, not correctness.
       report.timingDiagnostics = report.diagnostics.filter(
         (event) => event.code === 'HOT_SCOPE_TIME',

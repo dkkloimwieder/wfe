@@ -9,6 +9,17 @@ import { readFile } from 'node:fs/promises'
 import { resolve, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+export const chartExternalImports = [
+  'd3-array',
+  'd3-contour',
+  'd3-geo',
+  'd3-hexbin',
+  'd3-hierarchy',
+  'd3-sankey',
+  'd3-scale',
+  'd3-shape',
+]
+
 export async function checkCharts(root) {
   const manifest = JSON.parse(
     await readFile(new URL('provenance.json', root), 'utf8'),
@@ -87,16 +98,7 @@ export async function checkCharts(root) {
     }
     imports.set(name, targets)
   }
-  assert.deepEqual([...external].sort(), [
-    'd3-array',
-    'd3-contour',
-    'd3-geo',
-    'd3-hexbin',
-    'd3-hierarchy',
-    'd3-sankey',
-    'd3-scale',
-    'd3-shape',
-  ])
+  assert.deepEqual([...external].sort(), chartExternalImports)
   assert.deepEqual(manifest.externalImports, [...external].sort())
   const reached = new Set()
   function reach(name) {

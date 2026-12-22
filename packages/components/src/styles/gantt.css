@@ -6,7 +6,10 @@
   width: 100%;
   color: var(--ui-text);
   background: var(--ui-surface);
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border);
   box-sizing: border-box;
 }
@@ -28,8 +31,8 @@
   display: grid;
   grid-template-columns: var(--ui-gantt-label-width) minmax(0, 1fr);
   box-sizing: border-box;
-  border-bottom: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
-    var(--ui-table-row-divider, var(--ui-border));
+  border-bottom: var(--ui-divider-width, var(--ui-border-width, 0.0625rem))
+    solid var(--ui-table-row-divider, var(--ui-border));
 }
 :where([data-ui]) .ui-gantt-axis {
   position: sticky;
@@ -41,11 +44,11 @@
 :where([data-ui]) .ui-gantt-row-label {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-width: 0;
   padding-inline: var(--ui-cell-padding-x, 8px);
-  border-inline-end: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
-    var(--ui-table-column-divider, var(--ui-border));
+  border-inline-end: var(--ui-divider-width, var(--ui-border-width, 0.0625rem))
+    solid var(--ui-table-column-divider, var(--ui-border));
 }
 :where([data-ui]) .ui-gantt-row-label > span {
   overflow: hidden;
@@ -80,7 +83,10 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-inline-start: var(--ui-divider-width, var(--ui-border-width, 1px))
+  border-inline-start: var(
+      --ui-divider-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-table-column-divider, var(--ui-border));
   pointer-events: none;
 }
@@ -94,7 +100,10 @@
     var(--_ui-schedule-color) var(--ui-schedule-control-tint),
     var(--ui-surface)
   );
-  border: var(--_ui-flat-control-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --_ui-flat-control-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--_ui-schedule-color);
   color: var(--ui-text);
   background: var(--_ui-schedule-fill, var(--ui-surface));
@@ -232,7 +241,7 @@
   flex: none;
   width: 1em;
   height: 1em;
-  margin-inline-end: var(--ui-gap, 8px);
+  margin-inline-end: var(--ui-gap, 0.5rem);
   z-index: 1;
 }
 :where([data-ui]).ui-gantt-details {
@@ -241,8 +250,8 @@
 :where([data-ui]).ui-gantt-details dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--ui-gap, 8px);
-  margin: var(--ui-gap, 8px) 0 0;
+  gap: var(--ui-gap, 0.5rem);
+  margin: var(--ui-gap, 0.5rem) 0 0;
 }
 :where([data-ui]).ui-gantt-details dd {
   margin: 0;
@@ -275,7 +284,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  stroke-width: var(--ui-border-width, 1px);
+  stroke-width: var(--ui-border-width, 0.0625rem);
 }
 
 :where([data-ui]) .ui-gantt-card-probe {
@@ -314,7 +323,7 @@
   gap: var(--ui-gap);
   inline-size: 100%;
   min-inline-size: 0;
-  font-weight: var(--ui-font-weight, normal);
+  font-weight: var(--ui-font-weight, 400);
   white-space: normal;
   overflow-wrap: anywhere;
 }

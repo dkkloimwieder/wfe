@@ -87,6 +87,7 @@ export function TaskBoardExample() {
       setRunning(false)
       replaceOrder(next)
       setMessage(direction === 'undo' ? 'Change undone.' : 'Change redone.')
+      return true
     },
   })
 

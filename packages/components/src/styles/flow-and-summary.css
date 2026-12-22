@@ -1,7 +1,7 @@
 :where(.ui-meter[data-ui]) {
   display: grid;
   justify-items: start;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 
@@ -9,7 +9,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   inline-size: 100%;
   overflow-wrap: anywhere;
 }
@@ -40,7 +40,7 @@
 
 :where(.ui-step-list[data-ui]) ol {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -48,7 +48,7 @@
 
 :where(.ui-step-list[data-ui]) .ui-step-list-button {
   justify-content: start;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   inline-size: 100%;
   min-inline-size: 0;
   text-align: start;
@@ -65,7 +65,7 @@
 
 :where(.ui-summary-list[data-ui]) {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
   margin: 0;
 }
@@ -78,7 +78,7 @@
   display: grid;
   align-items: center;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   overflow-wrap: anywhere;
 }
 
@@ -98,7 +98,7 @@
 }
 
 :where(.ui-form-layout[data-ui]) > .ui-form-grid-footer {
-  margin-block-start: var(--ui-field-gap, var(--ui-gap, 8px));
+  margin-block-start: var(--ui-field-gap, var(--ui-gap, 0.5rem));
 }
 
 :where(.ui-tabs-content[data-padding='none']) {

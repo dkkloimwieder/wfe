@@ -1,6 +1,6 @@
 :where([data-ui]) .ui-kanban-board {
   display: flex;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   align-items: stretch;
   width: 100%;
   height: 100%;
@@ -8,7 +8,7 @@
   min-height: 0;
   overflow: auto;
   padding: max(
-    var(--ui-kanban-board-padding, var(--ui-gap, 8px)),
+    var(--ui-kanban-board-padding, var(--ui-gap, 0.5rem)),
     var(--_ui-scroll-decoration-clearance, 0px),
     var(--_ui-scroll-glow-clearance, 0px)
   );
@@ -24,7 +24,10 @@
   flex: 1 0 min(var(--ui-kanban-column-width, 19rem), 85vw);
   min-width: min(var(--ui-kanban-column-width, 19rem), 85vw);
   min-height: 0;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-kanban-column-border, var(--ui-border));
   background: var(
     --ui-kanban-column-surface,
@@ -39,7 +42,7 @@
 :where([data-ui]) .ui-kanban-item-actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-kanban-column-header {
   flex: none;
@@ -67,12 +70,12 @@
 :where([data-ui]) .ui-kanban-items {
   display: flex;
   flex-direction: column;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   flex: 1;
   min-height: 5rem;
   overflow-y: auto;
   padding: max(
-    var(--ui-gap, 8px),
+    var(--ui-gap, 0.5rem),
     var(--_ui-scroll-decoration-clearance, 0px),
     var(--_ui-scroll-glow-clearance, 0px)
   );
@@ -83,13 +86,13 @@
 }
 /* Keep a drop indicator from adding another list gap. */
 :where([data-ui]) .ui-kanban-items > .ui-dnd-indicator:has(+ .ui-kanban-item) {
-  margin-block-end: calc(-1 * var(--ui-gap, 8px));
+  margin-block-end: calc(-1 * var(--ui-gap, 0.5rem));
 }
 :where([data-ui]) .ui-kanban-item {
   display: flex;
   flex-direction: column;
   flex: none;
-  gap: var(--ui-kanban-card-gap, var(--ui-gap, 8px));
+  gap: var(--ui-kanban-card-gap, var(--ui-gap, 0.5rem));
   padding: var(--ui-kanban-card-padding, var(--ui-cell-padding-x, 8px));
   border-color: var(--ui-kanban-card-border, var(--ui-border));
   background: var(--ui-kanban-card-surface, var(--ui-surface));
@@ -100,7 +103,7 @@
   :where([data-ui]) .ui-kanban-item.ui-card {
     border-width: var(
       --ui-kanban-card-border-width,
-      var(--ui-border-width, 1px)
+      var(--ui-border-width, 0.0625rem)
     );
   }
 }

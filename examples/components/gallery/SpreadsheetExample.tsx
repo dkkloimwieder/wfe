@@ -100,7 +100,7 @@ const customers = [
 
 // The first rows keep the plain names. Later rows add a branch number.
 function customerName(index: number) {
-  const name = customers[index % customers.length]
+  const name = customers[index % customers.length]!
   const branch = Math.floor(index / customers.length)
   return branch === 0 ? name : `${name} ${branch + 1}`
 }
@@ -112,7 +112,7 @@ const initial = new Map(
     {
       rowNumber: index + 2,
       customer: customerName(index),
-      feedback: feedback[index % feedback.length][1],
+      feedback: feedback[index % feedback.length]![1],
       feeling: '',
       nextStep: '',
     },
@@ -120,7 +120,7 @@ const initial = new Map(
 )
 const answers = new Map(
   ids.map((id, index) => {
-    const item = feedback[index % feedback.length]
+    const item = feedback[index % feedback.length]!
     return [id, { feeling: item[2], nextStep: item[3] }]
   }),
 )
@@ -145,7 +145,7 @@ export function SpreadsheetExample() {
     table,
     () => ({ pageSizes: defaultTablePageSizes }),
     () => false,
-    { pageStatus: tableMessages.pageStatus! },
+    { pageStatus: tableMessages.pageStatus },
   )
   const rowIds = () =>
     scrolling() ? table.getRowIds() : (page.rows() ?? table.getRowIds())
@@ -164,6 +164,7 @@ export function SpreadsheetExample() {
       if (latest(records) !== previous) return false
       setRecords(next)
       setMessage(direction === 'undo' ? 'Change undone.' : 'Change redone.')
+      return true
     },
   })
   function accept(request: TableRangeEditRequest) {

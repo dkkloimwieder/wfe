@@ -11,7 +11,7 @@ The selection uses displayed data rows and visible columns. Copy uses raw cell v
 Pass `selection={false}` to use the browser's text selection.
 Pass a controller from `createTableSelection` to set your own copy text or selectable cells.
 Add the `cellSelection` feature from `table/cell-selection` to a table core.
-See the [cell selection guide](../../../../docs/tables.md#table-selection).
+See the [cell selection guide](../../../../docs/tables.md#table-selection) and the [range edit guide](../../../../docs/tables.md#range-edits) for controlled inline edits and clipboard batches.
 
 ## Controlled pagination
 

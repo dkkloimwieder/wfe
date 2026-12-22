@@ -9,8 +9,8 @@ export {
 } from '../shared/workspace/filters'
 import type { TableFilterConfig } from '@wfe/components/table/column-filters'
 import { formatDate } from '../shared/issue-workflow/formatDate'
-import { users } from './fixtures'
-import { postingCommands } from './postingFields'
+import { users } from '../shared/inventory/fixtures'
+import { postingCommands } from '../shared/inventory/postingFields'
 import { scalarText } from '../shared/scalarText'
 import {
   referenceColumns,
@@ -29,8 +29,13 @@ import {
   revisions,
   statuses,
   units,
-} from './store'
-import type { Effect, HistoryEffect, InventoryRow, RegisterRow } from './store'
+} from '../shared/inventory/store'
+import type {
+  Effect,
+  HistoryEffect,
+  InventoryRow,
+  RegisterRow,
+} from '../shared/inventory/store'
 
 type FieldOptions<Row> = {
   kind?: 'number' | 'date' | 'text'

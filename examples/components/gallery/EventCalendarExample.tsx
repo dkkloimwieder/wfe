@@ -121,6 +121,7 @@ export function EventCalendarExample(props: { outlinedClean?: boolean }) {
           ? 'Schedule change undone.'
           : 'Schedule change redone.',
       )
+      return true
     },
   })
   const editable = () =>
@@ -553,19 +554,15 @@ export function EventCalendarExample(props: { outlinedClean?: boolean }) {
                         setCreation(undefined)
                       }}
                       footer={
-                        <>
-                          <Button
-                            type="submit"
-                            tone="primary"
-                            disabled={!title().trim() || !newSpan()}
-                          >
-                            {creation() ? 'Add event' : 'Save event'}
-                          </Button>
-                          <Sheet.CloseButton aria-label="Close event details">
-                            Cancel
-                          </Sheet.CloseButton>
-                        </>
+                        <Sheet.CloseButton aria-label="Close event details">
+                          Cancel
+                        </Sheet.CloseButton>
                       }
+                      primary={{
+                        type: 'submit',
+                        disabled: !title().trim() || !newSpan(),
+                        children: creation() ? 'Add event' : 'Save event',
+                      }}
                     >
                       <Field>
                         <Label>Event title</Label>

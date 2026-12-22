@@ -145,11 +145,8 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
         '--ui-action-ring-width',
       ]
       for (const [id, expected] of [
-        ['theme-review-clean-alt-dark', [true, true, true, true, true, true]],
-        [
-          'theme-review-clean-alt-light',
-          [false, false, false, true, true, true],
-        ],
+        ['theme-review-clean-alt-dark', [true, false, true, true, true, true]],
+        ['theme-review-clean-alt-light', [true, false, true, true, true, true]],
         [
           'theme-review-sketchy-in-clean-alt',
           [false, false, false, false, false, false],
@@ -185,6 +182,7 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
         node.dataset.retainedOwner = 'yes'
       })
       const roles = {
+        '--ui-form-repeat-surface': 'var(--ui-surface)',
         '--ui-choice-selection-surface': 'var(--ui-surface)',
         '--ui-choice-selection-text': 'var(--ui-text)',
         '--ui-choice-decoration-color': 'var(--ui-primary)',
@@ -592,6 +590,13 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
         await alpha.evaluate((node) => node.matches(':focus-visible')),
         false,
       )
+      const selectedFace = await alpha.evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      )
+      const focusedFace = await beta.evaluate(
+        (node) => getComputedStyle(node).backgroundColor,
+      )
+      assert.notEqual(focusedFace, selectedFace)
       assert.equal(
         await beta.evaluate((node) => {
           const style = getComputedStyle(node)
@@ -599,24 +604,32 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
             style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
           )
         }),
-        true,
+        false,
       )
       await loadPage(page, `${url}?gallery=buttons&preset=laser&scheme=0`)
       const icon = page.getByRole('button', {
         name: 'neutral refresh',
         exact: true,
       })
+      await page.mouse.move(0, 0)
+      const face = () =>
+        icon.evaluate((node) => {
+          const style = getComputedStyle(node)
+          return [style.backgroundColor, style.backgroundImage, style.color]
+        })
+      const restingFace = await face()
       await icon.focus()
       await page.keyboard.press('Tab')
       await page.keyboard.press('Shift+Tab')
       await expect(icon).toBeFocused()
+      assert.notDeepEqual(await face(), restingFace)
       assert.equal(
         await icon.evaluate((node) => {
           const style = getComputedStyle(node)
           return (
             node.matches(':focus-visible') &&
-            style.outlineStyle !== 'none' &&
-            parseFloat(style.outlineWidth) > 0
+            (style.outlineStyle === 'none' ||
+              parseFloat(style.outlineWidth) === 0)
           )
         }),
         true,
@@ -627,11 +640,15 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
         node.style.setProperty('--ui-laser-icon-shadow', 'none')
       })
       await expect(icon).toBeFocused()
+      assert.notDeepEqual(await face(), restingFace)
       assert.equal(
-        await icon.evaluate(
-          (node) => getComputedStyle(node).outlineStyle !== 'none',
-        ),
-        true,
+        await icon.evaluate((node) => {
+          const style = getComputedStyle(node)
+          return (
+            style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
+          )
+        }),
+        false,
       )
     },
   )

@@ -2731,7 +2731,7 @@
             { "name": "disabled", "type": "boolean", "required": false },
             {
               "name": "items",
-              "type": "readonly Readonly<{ id: string; label: string; color: string; visible?: boolean | undefined; shape?: \"square\" | \"line\" | \"dot\" | \"triangle\" | \"diamond\" | undefined; lineStyle?: \"dashed\" | \"dotted\" | \"solid\" | undefined; disabled?: boolean | undefined; }>[]",
+              "type": "readonly Readonly<{ id: string; label: string; color: string; visible?: boolean | undefined; shape?: \"diamond\" | \"dot\" | \"line\" | \"square\" | \"triangle\" | undefined; lineStyle?: \"dashed\" | \"dotted\" | \"solid\" | undefined; disabled?: boolean | undefined; }>[]",
               "required": true
             },
             { "name": "label", "type": "string", "required": true },
@@ -2742,24 +2742,24 @@
             },
             {
               "name": "onHighlightChange",
-              "type": "(id: string | null) => void",
+              "type": "((id: string | null) => void)",
               "required": false
             },
             {
               "name": "onVisibilityChange",
-              "type": "(id: string, visible: boolean) => void",
+              "type": "((id: string, visible: boolean) => void)",
               "required": false
             }
           ],
           "callbacks": [
             {
               "name": "onHighlightChange",
-              "type": "(id: string | null) => void",
+              "type": "((id: string | null) => void)",
               "required": false
             },
             {
               "name": "onVisibilityChange",
-              "type": "(id: string, visible: boolean) => void",
+              "type": "((id: string, visible: boolean) => void)",
               "required": false
             }
           ],
@@ -2774,31 +2774,15 @@
               "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
               "required": false
             },
-            {
-              "name": "colors",
-              "type": "readonly string[]",
-              "required": true
-            },
+            { "name": "colors", "type": "readonly string[]", "required": true },
             {
               "name": "format",
               "type": "((value: ChartValue) => string)",
               "required": false
             },
-            {
-              "name": "label",
-              "type": "string",
-              "required": true
-            },
-            {
-              "name": "max",
-              "type": "ChartValue",
-              "required": true
-            },
-            {
-              "name": "min",
-              "type": "ChartValue",
-              "required": true
-            },
+            { "name": "label", "type": "string", "required": true },
+            { "name": "max", "type": "ChartValue", "required": true },
+            { "name": "min", "type": "ChartValue", "required": true },
             {
               "name": "mode",
               "type": "\"continuous\" | \"stepped\"",
@@ -2817,11 +2801,7 @@
               "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
               "required": false
             },
-            {
-              "name": "color",
-              "type": "string",
-              "required": false
-            },
+            { "name": "color", "type": "string", "required": false },
             {
               "name": "format",
               "type": "((value: number) => string)",
@@ -2832,11 +2812,7 @@
               "type": "readonly { value: number; radius: number; label?: string | undefined; }[]",
               "required": true
             },
-            {
-              "name": "label",
-              "type": "string",
-              "required": true
-            }
+            { "name": "label", "type": "string", "required": true }
           ],
           "callbacks": [],
           "controlled": [],
@@ -3620,13 +3596,13 @@
             { "name": "label", "type": "string", "required": true },
             {
               "name": "messages",
-              "type": "ColorPickerMessages",
+              "type": "Partial<{ area: string; saturation: string; brightness: string; lightness: string; chroma: string; hue: string; alpha: string; redChannel: string; greenChannel: string; blueChannel: string; eyedropper: string; eyedropperError: string; format: string; hex: string; rgb: string; hsl: string; oklch: string; input: string; presets: string; invalid: string; } & { open: string; title: string; colorName: (value: string) => string; areaValueText: (horizontal: string, vertical: string, name: string) => string; numberInput: Partial<NumberInputMessages>; }>",
               "required": false
             },
             { "name": "name", "type": "string", "required": false },
             {
               "name": "onFormatChange",
-              "type": "(format: ColorFormat) => void",
+              "type": "((format: ColorFormat) => void)",
               "required": false
             },
             {
@@ -3636,7 +3612,7 @@
             },
             {
               "name": "onValueCommit",
-              "type": "(value: string, details: ColorPickerDetails) => void",
+              "type": "((value: string, details: ColorPickerDetails) => void)",
               "required": false
             },
             {
@@ -3650,7 +3626,7 @@
           "callbacks": [
             {
               "name": "onFormatChange",
-              "type": "(format: ColorFormat) => void",
+              "type": "((format: ColorFormat) => void)",
               "required": false
             },
             {
@@ -3660,7 +3636,7 @@
             },
             {
               "name": "onValueCommit",
-              "type": "(value: string, details: ColorPickerDetails) => void",
+              "type": "((value: string, details: ColorPickerDetails) => void)",
               "required": false
             }
           ],
@@ -3692,13 +3668,13 @@
             { "name": "label", "type": "string", "required": true },
             {
               "name": "messages",
-              "type": "ColorPickerMessages",
+              "type": "Partial<{ area: string; saturation: string; brightness: string; lightness: string; chroma: string; hue: string; alpha: string; redChannel: string; greenChannel: string; blueChannel: string; eyedropper: string; eyedropperError: string; format: string; hex: string; rgb: string; hsl: string; oklch: string; input: string; presets: string; invalid: string; } & { open: string; title: string; colorName: (value: string) => string; areaValueText: (horizontal: string, vertical: string, name: string) => string; numberInput: Partial<NumberInputMessages>; }>",
               "required": false
             },
             { "name": "name", "type": "string", "required": false },
             {
               "name": "onFormatChange",
-              "type": "(format: ColorFormat) => void",
+              "type": "((format: ColorFormat) => void)",
               "required": false
             },
             {
@@ -3708,7 +3684,7 @@
             },
             {
               "name": "onValueCommit",
-              "type": "(value: string, details: ColorPickerDetails) => void",
+              "type": "((value: string, details: ColorPickerDetails) => void)",
               "required": false
             },
             {
@@ -3722,7 +3698,7 @@
           "callbacks": [
             {
               "name": "onFormatChange",
-              "type": "(format: ColorFormat) => void",
+              "type": "((format: ColorFormat) => void)",
               "required": false
             },
             {
@@ -3732,7 +3708,7 @@
             },
             {
               "name": "onValueCommit",
-              "type": "(value: string, details: ColorPickerDetails) => void",
+              "type": "((value: string, details: ColorPickerDetails) => void)",
               "required": false
             }
           ],
@@ -6479,6 +6455,16 @@
               "type": "boolean",
               "required": false
             },
+            {
+              "name": "navigationFooter",
+              "type": "Element",
+              "required": false
+            },
+            {
+              "name": "navigationHeader",
+              "type": "((controls: DashboardNavigation) => Element)",
+              "required": false
+            },
             { "name": "navigationLabel", "type": "string", "required": false },
             {
               "name": "onNavigationCollapsedChange",
@@ -7430,10 +7416,16 @@
               "required": false
             },
             {
+              "name": "controlsPosition",
+              "type": "\"after\" | \"before\"",
+              "required": false
+            },
+            {
               "name": "edges",
               "type": "readonly Readonly<{ id: string; label: string; source: Readonly<{ node: string; port?: string | undefined; }>; target: Readonly<{ node: string; port?: string | undefined; }>; type?: \"bezier\" | \"step\" | \"straight\" | undefined; data: E; }>[]",
               "required": true
             },
+            { "name": "fitKey", "type": "unknown", "required": false },
             {
               "name": "height",
               "type": "number",
@@ -7454,8 +7446,18 @@
               "default": "manual"
             },
             {
+              "name": "nodeCaption",
+              "type": "((node: Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; junction?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>) => string | undefined)",
+              "required": false
+            },
+            {
               "name": "nodeKind",
-              "type": "((node: Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>) => string | undefined)",
+              "type": "((node: Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; junction?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>) => string | undefined)",
+              "required": false
+            },
+            {
+              "name": "nodeStatus",
+              "type": "((node: Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; junction?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>) => \"active\" | \"complete\" | undefined)",
               "required": false
             },
             {
@@ -7484,7 +7486,27 @@
               "required": false
             },
             {
+              "name": "renderEdgeTooltip",
+              "type": "((context: { readonly edge: Readonly<{ id: string; label: string; source: Readonly<{ node: string; port?: string | undefined; }>; target: Readonly<{ node: string; port?: string | undefined; }>; type?: \"bezier\" | \"step\" | \"straight\" | undefined; data: E; }>; }) => Element)",
+              "required": false
+            },
+            {
               "name": "renderNode",
+              "type": "((context: DiagramNodeContext<N>) => Element)",
+              "required": false
+            },
+            {
+              "name": "renderNodeSummary",
+              "type": "((context: DiagramNodeContext<N>) => Element)",
+              "required": false
+            },
+            {
+              "name": "renderNodeTitle",
+              "type": "((context: DiagramNodeContext<N>) => Element)",
+              "required": false
+            },
+            {
+              "name": "renderNodeTooltip",
               "type": "((context: DiagramNodeContext<N>) => Element)",
               "required": false
             },
@@ -7493,14 +7515,10 @@
               "type": "Readonly<{ kind: \"edge\" | \"node\"; id: string; }> | null",
               "required": false
             },
+            { "name": "showArrowheads", "type": "boolean", "required": false },
             { "name": "showEdgeLabels", "type": "boolean", "required": false }
           ],
           "callbacks": [
-            {
-              "name": "canConnect",
-              "type": "((connection: Readonly<{ source: Readonly<{ node: string; port: string; }>; target: Readonly<{ node: string; port: string; }>; }>) => boolean)",
-              "required": false
-            },
             {
               "name": "onConnect",
               "type": "((connection: Readonly<{ source: Readonly<{ node: string; port: string; }>; target: Readonly<{ node: string; port: string; }>; }>) => void)",
@@ -7527,7 +7545,7 @@
         },
         {
           "name": "layoutDiagram",
-          "type": "<N, E>(nodes: readonly DiagramInputNode<N>[], edges: readonly Readonly<{ id: string; label: string; source: Readonly<{ node: string; port?: string | undefined; }>; target: Readonly<{ node: string; port?: string | undefined; }>; type?: \"bezier\" | \"step\" | \"straight\" | undefined; data: E; }>[], options?: Readonly<{ nodeGap?: number | undefined; rankGap?: number | undefined; }> | undefined) => Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>[]"
+          "type": "<N, E>(nodes: readonly DiagramInputNode<N>[], edges: readonly Readonly<{ id: string; label: string; source: Readonly<{ node: string; port?: string | undefined; }>; target: Readonly<{ node: string; port?: string | undefined; }>; type?: \"bezier\" | \"step\" | \"straight\" | undefined; data: E; }>[], options?: Readonly<{ nodeGap?: number | undefined; rankGap?: number | undefined; }> | undefined) => Readonly<{ id: string; label: string; x: number; y: number; width: number; height: number; fitContent?: boolean | undefined; junction?: boolean | undefined; ports?: readonly Readonly<{ id: string; label: string; side: \"bottom\" | \"left\" | \"right\" | \"top\"; offset: number; direction?: \"input\" | \"output\" | undefined; showLabel?: boolean | undefined; }>[] | undefined; data: N; }>[]"
         },
         {
           "name": "createNodeMove",
@@ -10665,6 +10683,7 @@
               "type": "EventCalendarSpan | null",
               "required": false
             },
+            { "name": "showAllDay", "type": "boolean", "required": false },
             {
               "name": "snapStep",
               "type": "number",
@@ -10684,6 +10703,11 @@
               "type": "number",
               "required": false,
               "default": 7
+            },
+            {
+              "name": "weekdayHeader",
+              "type": "\"date\" | \"weekday\"",
+              "required": false
             }
           ],
           "callbacks": [
@@ -10753,6 +10777,11 @@
                 {
                   "name": "class",
                   "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
+                  "required": false
+                },
+                {
+                  "name": "resultsHeaderAction",
+                  "type": "Element",
                   "required": false
                 },
                 { "name": "style", "type": "CSSProperties", "required": false }
@@ -11519,6 +11548,11 @@
               "required": false
             },
             {
+              "name": "renderValue",
+              "type": "(() => Element)",
+              "required": false
+            },
+            {
               "name": "timeFormat",
               "type": "TimeInputFormat",
               "required": false
@@ -11922,6 +11956,11 @@
               "type": "InputEventHandlerUnion<HTMLDivElement, InputEvent> | InputEventHandlerUnion<HTMLFormElement, InputEvent>",
               "required": false
             },
+            {
+              "name": "primary",
+              "type": "Omit<ButtonProps, \"tone\" | \"variant\">",
+              "required": false
+            },
             { "name": "scrollBody", "type": "boolean", "required": false },
             {
               "name": "spacing",
@@ -12132,6 +12171,11 @@
               "name": "onInput",
               "type": "InputEventHandlerUnion<HTMLDivElement, InputEvent>",
               "required": false
+            },
+            {
+              "name": "primary",
+              "type": "Omit<ButtonProps, \"tone\" | \"variant\">",
+              "required": false
             }
           ],
           "callbacks": [
@@ -12202,13 +12246,24 @@
           "name": "Gantt",
           "props": [
             {
+              "name": "cardScale",
+              "type": "\"actual\" | \"sequential\"",
+              "required": false
+            },
+            {
               "name": "class",
               "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
               "required": false
             },
+            { "name": "compactBars", "type": "boolean", "required": false },
             {
               "name": "dependencies",
               "type": "readonly GanttDependency[]",
+              "required": false
+            },
+            {
+              "name": "dependencyArrows",
+              "type": "boolean",
               "required": false
             },
             {
@@ -12218,10 +12273,35 @@
               "default": []
             },
             {
+              "name": "formatTime",
+              "type": "((date: Date, dayStart?: boolean | undefined) => string)",
+              "required": false
+            },
+            {
               "name": "height",
               "type": "string | number",
               "required": false,
               "default": "480px"
+            },
+            {
+              "name": "hiddenPeriods",
+              "type": "readonly GanttRange[]",
+              "required": false
+            },
+            {
+              "name": "highlightedDependencyIds",
+              "type": "ReadonlySet<string>",
+              "required": false
+            },
+            {
+              "name": "highlightedIntervalIds",
+              "type": "ReadonlySet<string>",
+              "required": false
+            },
+            {
+              "name": "interactiveDetails",
+              "type": "boolean",
+              "required": false
             },
             {
               "name": "intervals",
@@ -12269,6 +12349,11 @@
               "required": false
             },
             {
+              "name": "onPreviewChange",
+              "type": "((intervalId: string | undefined) => void)",
+              "required": false
+            },
+            {
               "name": "onRangeChange",
               "type": "((range: GanttRange) => void)",
               "required": false
@@ -12285,10 +12370,21 @@
               "required": false
             },
             {
+              "name": "renderIntervalTooltip",
+              "type": "((interval: GanttInterval) => Element)",
+              "required": false
+            },
+            {
               "name": "renderRow",
               "type": "((row: GanttRow) => Element)",
               "required": false
             },
+            {
+              "name": "resultsHeaderAction",
+              "type": "Element",
+              "required": false
+            },
+            { "name": "rowHeading", "type": "string", "required": false },
             {
               "name": "rowHeight",
               "type": "number",
@@ -12331,6 +12427,11 @@
             {
               "name": "onExpandedChange",
               "type": "((ids: string[]) => void)",
+              "required": false
+            },
+            {
+              "name": "onPreviewChange",
+              "type": "((intervalId: string | undefined) => void)",
               "required": false
             },
             {
@@ -12775,7 +12876,7 @@
         }
       ],
       "aliases": [],
-      "example": "import { createSignal, Show, untrack } from 'solid-js'\nimport {\n  Button, Input, createInlineEdit, type InlineEditSession,\n} from '@wfe/components'\nimport { nativeEvents } from '@wfe/components/events'\n\nexport function Example() {\n  const [label, setLabel] = createSignal('Draft')\n  let item!: HTMLButtonElement\n  const edit = createInlineEdit<void>({\n    getText: label,\n    onSave: (_, text) => setLabel(text),\n    restoreFocus: () => item.focus(),\n  })\n  function Editor(props: { session: InlineEditSession<void> }) {\n    const ref = edit.bindInput(untrack(() => props.session))\n    return <Input aria-label=\"Edit title\" defaultValue={props.session.text} ref={ref} />\n  }\n  return (\n    <>\n      <Button\n        hidden={!!edit.session()}\n        ref={[\n          (node) => { item = node },\n          nativeEvents({\n            click: () => edit.start(undefined),\n            keydown: (event) => edit.onKeyDown(event, undefined),\n          }),\n        ]}\n      >\n        {label()}\n      </Button>\n      <Show when={edit.session()} keyed>\n        {(session) => <Editor session={session} />}\n      </Show>\n    </>\n  )\n}",
+      "example": "import { createSignal, Show, untrack } from 'solid-js'\nimport {\n  Button,\n  Input,\n  createInlineEdit,\n  type InlineEditSession,\n} from '@wfe/components'\nimport { nativeEvents } from '@wfe/components/events'\n\nexport function Example() {\n  const [label, setLabel] = createSignal('Draft')\n  let item!: HTMLButtonElement\n  const edit = createInlineEdit<void>({\n    getText: label,\n    onSave: (_, text) => setLabel(text),\n    restoreFocus: () => item.focus(),\n  })\n  function Editor(props: { session: InlineEditSession<void> }) {\n    const ref = edit.bindInput(untrack(() => props.session))\n    return (\n      <Input\n        aria-label=\"Edit title\"\n        defaultValue={props.session.text}\n        ref={ref}\n      />\n    )\n  }\n  return (\n    <>\n      <Button\n        hidden={!!edit.session()}\n        ref={[\n          (node) => {\n            item = node\n          },\n          nativeEvents({\n            click: () => edit.start(undefined),\n            keydown: (event) => edit.onKeyDown(event, undefined),\n          }),\n        ]}\n      >\n        {label()}\n      </Button>\n      <Show when={edit.session()} keyed>\n        {(session) => <Editor session={session} />}\n      </Show>\n    </>\n  )\n}",
       "requiredParts": [],
       "state": [],
       "slots": [],
@@ -18057,7 +18158,7 @@
         }
       ],
       "aliases": [],
-      "example": "import { Button, createSpatialFocus } from '@wfe/components'\n\nexport function Example() {\n  let region: HTMLDivElement | undefined\n  const focus = createSpatialFocus({\n    items: () =>\n      region\n        ? [...region.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]\n        : [],\n  })\n  return (\n    <div\n      ref={(element) => {\n        region = element\n      }}\n      onKeyDown={focus.onKeyDown}\n    >\n      <Button>First</Button>\n      <Button>Second</Button>\n    </div>\n  )\n}",
+      "example": "import { Button, createSpatialFocus } from '@wfe/components'\n\nexport function Example() {\n  let region: HTMLDivElement | undefined\n  const focus = createSpatialFocus({\n    items: () =>\n      region\n        ? [\n            ...region.querySelectorAll<HTMLButtonElement>(\n              'button:not(:disabled)',\n            ),\n          ]\n        : [],\n  })\n  return (\n    <div\n      ref={(element) => {\n        region = element\n      }}\n      onKeyDown={focus.onKeyDown}\n    >\n      <Button>First</Button>\n      <Button>Second</Button>\n    </div>\n  )\n}",
       "requiredParts": [],
       "state": [],
       "slots": [],
@@ -18459,6 +18560,7 @@
               "type": "string | number | boolean | ClassValue[] | Record<string, boolean | undefined> | null",
               "required": false
             },
+            { "name": "framedValues", "type": "boolean", "required": false },
             {
               "name": "id",
               "type": "string | RemoveAttribute",
@@ -19132,7 +19234,7 @@
             },
             {
               "name": "selection",
-              "type": "false | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
+              "type": "false | { readonly rowIds: readonly string[]; readonly columnIds: readonly string[]; getText: (cell: Readonly<{ row: string; column: string; }>) => string; readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
               "required": false
             },
             {
@@ -19388,7 +19490,7 @@
             },
             {
               "name": "selection",
-              "type": "boolean | { readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
+              "type": "boolean | { readonly rowIds: readonly string[]; readonly columnIds: readonly string[]; getText: (cell: Readonly<{ row: string; column: string; }>) => string; readonly range: Readonly<{ anchor: Readonly<{ row: string; column: string; }>; focus: Readonly<{ row: string; column: string; }>; kind?: \"all\" | \"cells\" | \"columns\" | \"rows\" | undefined; }> | undefined; readonly bounds: { top: number; bottom: number; left: number; right: number; } | undefined; readonly rowCount: number; readonly columnCount: number; contains: (cell: Readonly<{ row: string; column: string; }>) => boolean; select: (cell: Readonly<{ row: string; column: string; }>, extend?: boolean | undefined) => void; selectRow: () => void; selectColumn: () => void; selectAll: () => void; clear: () => void; move(rowDelta: number, columnDelta: number, extend?: boolean | undefined): void; cellState(cell: Readonly<{ row: string; column: string; }>): { active: boolean; edges: string; } | undefined; copyText(): string | undefined; }",
               "required": false
             },
             {
@@ -19548,6 +19650,11 @@
               "required": false
             },
             { "name": "resultsHeader", "type": "Element", "required": false },
+            {
+              "name": "resultsHeaderAction",
+              "type": "Element",
+              "required": false
+            },
             { "name": "style", "type": "CSSProperties", "required": false },
             { "name": "toggleLabel", "type": "string", "required": false },
             {
@@ -20769,6 +20876,11 @@
               "required": false
             },
             { "name": "resultsHeader", "type": "Element", "required": false },
+            {
+              "name": "resultsHeaderAction",
+              "type": "Element",
+              "required": false
+            },
             { "name": "style", "type": "CSSProperties", "required": false },
             { "name": "toggleLabel", "type": "string", "required": false },
             {
@@ -20955,7 +21067,6 @@
               "required": true
             },
             { "name": "trailing", "type": "TableEdge", "required": false },
-            { "name": "virtualize", "type": "boolean", "required": false },
             { "name": "width", "type": "number", "required": false }
           ],
           "callbacks": [],
@@ -20979,11 +21090,6 @@
             { "name": "id", "type": "string", "required": true },
             { "name": "leading", "type": "(() => Element)", "required": false },
             { "name": "onCell", "type": "(() => void)", "required": false },
-            {
-              "name": "ref",
-              "type": "((element: HTMLTableRowElement) => void)",
-              "required": false
-            },
             {
               "name": "renderCell",
               "type": "((cell: V) => Element)",
@@ -21676,8 +21782,24 @@
             },
             { "name": "mode", "type": "ThemeMode", "required": false },
             {
+              "name": "pagePattern",
+              "type": "ThemePagePattern",
+              "required": false
+            },
+            {
+              "name": "pagePatternDarkness",
+              "type": "number",
+              "required": false
+            },
+            {
+              "name": "pagePatternSpacing",
+              "type": "number",
+              "required": false
+            },
+            { "name": "pagePatternWidth", "type": "number", "required": false },
+            {
               "name": "preset",
-              "type": "\"clean\" | \"clean-alt\" | \"clean-ui\" | \"default\" | \"laser\" | \"vanilla\"",
+              "type": "\"clean\" | \"clean-alt\" | \"clean-ui\" | \"default\" | \"laser\" | \"vanilla\" | \"vanilla-alt\"",
               "required": false
             },
             { "name": "primary", "type": "ThemePrimary", "required": false },

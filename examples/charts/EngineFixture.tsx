@@ -114,7 +114,7 @@ export function EngineFixture() {
   })
   const [request, setRequest] = createSignal('')
   const visibility = createSeriesVisibility<string>(sites)
-  const rows = createMemo(() => {
+  const rows = createMemo<Row[]>(() => {
     if (empty()) return []
     const data = intervals.flatMap((interval) => {
       const records = sites.map((site, index) => {
@@ -351,7 +351,7 @@ export function EngineFixture() {
     <section
       data-chart-engine-fixture
       ref={(element) => {
-        host = element as FixtureHost
+        host = element
         host.chartEngineFixture = {
           scene: () => scene,
           selections: () => selectionCount,

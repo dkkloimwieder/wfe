@@ -83,7 +83,7 @@ export async function galleryCommandCases({ page, url, record }) {
         await expect(dialog.getByRole('option')).toHaveCount(0)
         await search.fill('pl')
         await expect(
-          dialog.getByText('Type at least 3 characters'),
+          dialog.getByText('Type 3 or more characters to search'),
         ).toBeVisible()
         await expect(dialog.getByRole('option')).toHaveCount(0)
         await search.fill('pla')
@@ -93,7 +93,13 @@ export async function galleryCommandCases({ page, url, record }) {
         ).toBeVisible()
         // The first mock response is slower. It must not replace the latest result.
         await page.waitForTimeout(500)
-        await expect(dialog.getByRole('option')).toHaveCount(1)
+        await expect(dialog.getByRole('option')).toHaveCount(2)
+        await expect(
+          dialog.getByRole('option', {
+            name: 'Maps and floor plans gallery',
+            exact: true,
+          }),
+        ).toBeVisible()
         await expect(
           dialog.getByRole('option', { name: /Beacon plan/ }),
         ).toBeVisible()

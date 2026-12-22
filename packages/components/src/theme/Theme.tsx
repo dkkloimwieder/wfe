@@ -19,6 +19,7 @@ import {
 import {
   pagePatternControls,
   presetDefaults,
+  presetTraits,
   resolveTokenBlocks,
   resolveTokenSources,
   tokenAttributes,
@@ -158,7 +159,10 @@ function decorationStyle(options: ThemeOptions): Record<string, string> {
 /** Root attributes and style that select the theme tokens without Theme. */
 export function themeAttributes(options: ThemeOptions = {}) {
   const choices = themeChoices(options)
-  const attributes: Record<string, string> = { 'data-ui-tokens': '' }
+  const attributes: Record<string, string> = {
+    'data-ui-tokens': '',
+    'data-ui-traits': presetTraits[choices.preset],
+  }
   for (const [key, value] of Object.entries(choices) as [
     keyof TokenChoices,
     TokenChoices[keyof TokenChoices],
@@ -260,6 +264,7 @@ export function Theme(props: ThemeProps) {
           data-ui=""
           data-ui-tokens=""
           data-ui-preset={choices().preset}
+          data-ui-traits={presetTraits[choices().preset]}
           data-ui-mode={choices().mode}
           data-ui-density={choices().density}
           data-ui-primary={choices().primary}

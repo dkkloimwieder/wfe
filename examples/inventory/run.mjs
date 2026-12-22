@@ -8,6 +8,7 @@ import {
 } from '../shared/browser/runner.mjs'
 import {
   choiceControl,
+  expectValue,
   selectValue,
 } from '../shared/controls/select-review.mjs'
 import { chooseSidebarAction } from '../shared/browser/record-review.mjs'
@@ -154,6 +155,9 @@ function inventoryCases(page, baseUrl) {
     await expect(trigger).toBeFocused()
   }
   async function tables() {
+    await loadPage(page, url('/inventory'), { report, waitUntil: 'commit' })
+    await expect(page).toHaveTitle(title)
+    await expect(button('Sign in to demo')).toBeVisible()
     const appRequest = Promise.withResolvers()
     await page.route(
       '**/App.tsx*',
@@ -164,7 +168,7 @@ function inventoryCases(page, baseUrl) {
       { times: 1 },
     )
     try {
-      await signIn()
+      await button('Sign in to demo').click()
       await expect(
         main.getByText('Loading inventory', { exact: true }),
       ).toBeVisible()
@@ -172,12 +176,20 @@ function inventoryCases(page, baseUrl) {
       appRequest.resolve()
     }
     await expect(link('Open INV-1001')).toBeVisible()
-    await expect(preset).toHaveAttribute('data-ui-preset', 'clean')
+    await expect(preset).toHaveAttribute('data-ui-preset', 'clean-alt')
     await expect(columns).toHaveCount(25)
-    await expect(rows()).toHaveCount(10)
-    await button('Next page').click()
-    await expect(rows().first()).toContainText('INV-1011')
-    await button('Previous page').click()
+    await expect(rows()).toHaveCount(73)
+    const pager = main.getByRole('navigation', { name: 'Table pages' })
+    const pageSize = choiceControl(pager, { name: 'Page size', exact: true })
+    await expectValue(pageSize, '100')
+    await expect(pager.getByRole('status')).toHaveText('Page 1 of 1')
+    await expect(button('Next page', pager)).toBeDisabled()
+    await expect(button('Previous page', pager)).toBeDisabled()
+    await selectValue(pageSize, '500')
+    await expectValue(pageSize, '500')
+    await expect(rows()).toHaveCount(73)
+    await selectValue(pageSize, '100')
+    await expectValue(pageSize, '100')
     await expect(button('Table controls', toolbar)).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -219,15 +231,31 @@ function inventoryCases(page, baseUrl) {
     await button('Clear selection', toolbar).click()
 
     const sortInventory = button('Sort by Inventory number')
+    // Trace fixtures add nonnumeric inventory numbers in both warehouses.
+    const rowIds = () =>
+      rows().evaluateAll((nodes) => nodes.map((node) => node.dataset.row))
+    const initialIds = await rowIds()
+    const southIds = await rows().evaluateAll((nodes) =>
+      nodes
+        .filter(
+          (node) =>
+            node.querySelector('td[data-column="facility"]')?.textContent ===
+            'WH02',
+        )
+        .map((node) => node.dataset.row),
+    )
+    const descending = (ids) =>
+      [...ids].sort((left, right) => right.localeCompare(left))
     await sortInventory.click()
     await sortInventory.click()
-    await expect(rows().first()).toContainText('INV-1028')
+    await expect.poll(rowIds).toEqual(descending(initialIds))
     await openTableControls()
     await expect(search).toBeInViewport({ ratio: 1 })
     await chooseReference('Facility', 'WH02', 'WH02 · South warehouse')
-    await expect(rows().first()).toContainText('INV-1028')
+    await expect.poll(rowIds).toEqual(descending(initialIds))
     await button('Refresh results').click()
-    await expect(rows().first()).toContainText('INV-1027')
+    assert.ok(southIds.length > 0 && southIds.length < initialIds.length)
+    await expect.poll(rowIds).toEqual(descending(southIds))
     await chooseReference(
       'Item name',
       'Mounting bracket',

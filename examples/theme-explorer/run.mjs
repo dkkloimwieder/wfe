@@ -688,7 +688,7 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
     })
 
     await record(
-      'Variants draw one focus ring on the visible frame',
+      'Variants keep focus decoration on the visible frame',
       async () => {
         const problems = []
         for (const { group, mode } of variantPages()) {
@@ -818,9 +818,20 @@ await withArtifactRun({ suite: 'theme-explorer' }, async (artifacts) => {
                         : [],
                   )
                   targetsChecked++
+                  const sketchy = cell.dataset.preset === 'default'
+                  const laser = expected
+                    .closest('[data-ui-tokens]')
+                    ?.hasAttribute('data-ui-glow-outline')
+                  const outlines = readRings(nodes).filter(
+                    ({ outline }) => outline,
+                  )
                   if (
+                    (!sketchy && outlines.length > 0) ||
+                    (!sketchy && !laser && rings.length > 0) ||
                     rings.length > 1 ||
-                    (visibleFrame && rings[0] !== visibleFrame) ||
+                    ((sketchy || laser) &&
+                      visibleFrame &&
+                      rings[0] !== visibleFrame) ||
                     !groupCornersMatch ||
                     rings.some(
                       (node) => getComputedStyle(node).borderRadius !== radius,

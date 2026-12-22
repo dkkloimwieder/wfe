@@ -8,7 +8,7 @@ import { Workspace } from '../shared/workspace/Workspace'
 import { ChunkBoundary, inventoryChunk } from './ChunkBoundary'
 import { navigationGroups, pages, parseRoute } from './routes'
 import { sessionKey, sessionValue } from './session'
-import { inventoryAccounts } from './fixtures'
+import { inventoryAccounts } from '../shared/inventory/fixtures'
 
 const inventoryApp = inventoryChunk({
   file: 'App.tsx',

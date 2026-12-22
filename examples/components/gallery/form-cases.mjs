@@ -105,7 +105,10 @@ export async function galleryFormCases({ page, url, record }) {
     async () => {
       for (const scheme of [1, 2]) {
         await page.setViewportSize({ width: 1280, height: 900 })
-        await loadPage(page, `${url}?gallery=everything&scheme=${scheme}`)
+        await loadPage(
+          page,
+          `${url}?gallery=everything&preset=default&scheme=${scheme}`,
+        )
         const previewHost = page.locator('.gallery-example-host')
         const form = previewHost.getByRole('form', { name: 'Everything form' })
         await expect(form).toBeVisible()

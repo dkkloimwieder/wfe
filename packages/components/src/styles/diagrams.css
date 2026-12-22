@@ -11,7 +11,10 @@
 :where([data-ui]) .ui-diagram-surface {
   position: relative;
   overflow: hidden;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-diagram-canvas-border, var(--ui-border));
   background: var(--ui-diagram-canvas-fill, var(--ui-surface));
   background-image: var(--ui-diagram-canvas-pattern, none);
@@ -35,9 +38,7 @@
 }
 @scope ([data-ui]) to ([data-ui-tokens]) {
   .ui-diagram-edge-line,
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
-    .ui-gantt-dependencies
-    > path {
+  :where(:scope[data-ui-traits~='outlined']) .ui-gantt-dependencies > path {
     fill: none;
     stroke: var(
       --ui-diagram-edge-color,
@@ -101,7 +102,10 @@
   position: absolute;
   z-index: 1;
   box-sizing: border-box;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-diagram-node-border, var(--ui-border));
   background: var(--ui-diagram-node-surface, var(--ui-surface));
   color: var(--ui-text);
@@ -138,7 +142,7 @@
   border-end-end-radius: 0;
   border-bottom: var(
       --_ui-flat-control-border-width,
-      var(--ui-divider-width, var(--ui-border-width, 1px))
+      var(--ui-divider-width, var(--ui-border-width, 0.0625rem))
     )
     solid var(--ui-diagram-node-border, var(--ui-border));
   background: transparent;
@@ -300,7 +304,7 @@
   inline-size: var(--ui-diagram-port-size, 100%);
   block-size: var(--ui-diagram-port-size, 100%);
   box-sizing: border-box;
-  border: var(--ui-border-width, 1px) solid var(--_ui-diagram-port-border);
+  border: var(--ui-border-width, 0.0625rem) solid var(--_ui-diagram-port-border);
   border-radius: inherit;
   background: var(--_ui-diagram-port-fill);
   pointer-events: none;
@@ -367,7 +371,7 @@
   color: inherit;
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='default'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='filled-selection']) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     .ui-diagram-surface:focus-visible {
       background-color: var(--ui-cell-selection-surface, var(--ui-highlight));
@@ -387,7 +391,7 @@
   }
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='shaded']) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     .ui-diagram-surface:focus-visible,
     .ui-diagram-port[data-connect] {

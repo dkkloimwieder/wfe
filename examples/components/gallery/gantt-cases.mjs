@@ -5,6 +5,7 @@ export async function galleryGanttCases({ page, url, record }) {
   const host = () => page.locator('.gantt-example')
   const interval = () => host().locator('[data-interval="research-work"]')
   const details = () => host().locator('.gantt-example-summary p').last()
+  const counts = () => host().getByText(/\d+ edit requests/)
   async function open() {
     await page.setViewportSize({ width: 1280, height: 900 })
     await loadPage(page, `${url}?gallery=gantt`)
@@ -108,9 +109,7 @@ export async function galleryGanttCases({ page, url, record }) {
         await expect(feedback).toHaveText('Moving Research canceled.')
         await expect(interval()).toBeFocused()
         await expect(tooltip).toHaveCount(0)
-        await expect(host().locator('.gantt-example-summary')).toContainText(
-          '0 edit requests',
-        )
+        await expect(counts()).toContainText(/\b0 edit requests\b/)
 
         const retainDetails = async () => {
           await planning.focus()
@@ -283,9 +282,7 @@ export async function galleryGanttCases({ page, url, record }) {
         ).toBe(true)
         await page.keyboard.press('Escape')
         await expect(layer).toHaveCount(0)
-        await expect(host().locator('.gantt-example-summary')).toContainText(
-          '0 edit requests',
-        )
+        await expect(counts()).toContainText(/\b0 edit requests\b/)
       } finally {
         await page.mouse.up()
       }
@@ -340,9 +337,7 @@ export async function galleryGanttCases({ page, url, record }) {
         await expect(dialog).toBeVisible()
         expect(await dialog.evaluate((node) => node.open)).toBe(true)
         expect(await dialog.getAttribute('data-escaped')).toBeNull()
-        await expect(host().locator('.gantt-example-summary')).toContainText(
-          '0 edit requests',
-        )
+        await expect(counts()).toContainText(/\b0 edit requests\b/)
       } finally {
         await page.mouse.up()
         await dialog.evaluate((node) => node.close())
@@ -373,9 +368,7 @@ export async function galleryGanttCases({ page, url, record }) {
         await touch('touchStart', await center())
         await touch('touchEnd')
         await expect(details()).toHaveText(initial)
-        await expect(host().locator('.gantt-example-summary')).toContainText(
-          '0 edit requests',
-        )
+        await expect(counts()).toContainText(/\b0 edit requests\b/)
 
         const point = await center()
         await touch('touchStart', point)
@@ -398,9 +391,7 @@ export async function galleryGanttCases({ page, url, record }) {
         await touch('touchCancel')
         await expect(feedback).toHaveText('Moving Research canceled.')
         await expect(details()).toHaveText(accepted)
-        await expect(host().locator('.gantt-example-summary')).toContainText(
-          '1 edit requests',
-        )
+        await expect(counts()).toContainText(/\b1 edit requests\b/)
       } finally {
         await touch('touchCancel').catch(() => {})
         await client.detach()
@@ -416,9 +407,7 @@ export async function galleryGanttCases({ page, url, record }) {
         .getByRole('button', { name: 'Next period', exact: true })
         .click()
       await expect(host().locator('output')).toContainText('Requested window:')
-      await expect(host().locator('.gantt-example-summary')).toContainText(
-        '1 window requests',
-      )
+      await expect(counts()).toContainText(/\b1 window requests\b/)
       await host()
         .getByRole('button', { name: 'Initial window', exact: true })
         .click()
@@ -447,22 +436,24 @@ export async function galleryGanttCases({ page, url, record }) {
         .poll(() => connectors.locator('path').count())
         .toBeGreaterThan(0)
       await expect
-        .poll(() =>
-          scroll.evaluate((node) => {
-            const svg = node.querySelector('.ui-gantt-dependencies')
-            if (!svg) return false
-            const bounds = svg.getBoundingClientRect()
-            const viewport = node.getBoundingClientRect()
-            return (
-              node.scrollTop > 0 &&
-              node.scrollHeight > node.clientHeight &&
-              bounds.height > 0 &&
-              bounds.height <= node.clientHeight &&
-              bounds.width <= node.clientWidth &&
-              bounds.top >= viewport.top - 1 &&
-              bounds.bottom <= viewport.bottom + 1
-            )
-          }),
+        .poll(
+          () =>
+            scroll.evaluate((node) => {
+              const svg = node.querySelector('.ui-gantt-dependencies')
+              if (!svg) return false
+              const bounds = svg.getBoundingClientRect()
+              const viewport = node.getBoundingClientRect()
+              return (
+                node.scrollTop > 0 &&
+                node.scrollHeight > node.clientHeight &&
+                bounds.height > 0 &&
+                bounds.height <= node.clientHeight &&
+                bounds.width <= node.clientWidth &&
+                bounds.top >= viewport.top - 1 &&
+                bounds.bottom <= viewport.bottom + 1
+              )
+            }),
+          { message: 'Connector SVG stays inside the scroll viewport' },
         )
         .toBe(true)
       await host().evaluate((node) => {
@@ -480,17 +471,22 @@ export async function galleryGanttCases({ page, url, record }) {
         .click()
       await expect(host().locator('output')).toContainText('Requested window:')
       await expect
-        .poll(() =>
-          host().evaluate((node) => {
-            const retained = node.__ganttReviewNodes
-            return (
-              retained.svg === node.querySelector('.ui-gantt-dependencies') &&
-              retained.path.isConnected &&
-              retained.grid.isConnected &&
-              retained.grid === node.querySelector('.ui-gantt-gridline') &&
-              retained.path.getAttribute('d') !== retained.geometry
-            )
-          }),
+        .poll(
+          () =>
+            host().evaluate((node) => {
+              const retained = node.__ganttReviewNodes
+              return (
+                retained.svg === node.querySelector('.ui-gantt-dependencies') &&
+                retained.path.isConnected &&
+                retained.grid.isConnected &&
+                retained.grid === node.querySelector('.ui-gantt-gridline') &&
+                retained.path.getAttribute('d') !== retained.geometry
+              )
+            }),
+          {
+            message:
+              'Zoom retains connectors and gridlines while updating geometry',
+          },
         )
         .toBe(true)
       await expect.poll(() => rows.count()).toBeLessThan(100)
@@ -544,15 +540,11 @@ export async function galleryGanttCases({ page, url, record }) {
               'Requested window:',
             )
           }
-          await expect(host().locator('.gantt-example-summary')).toContainText(
-            '4 window requests',
-          )
+          await expect(counts()).toContainText(/\b4 window requests\b/)
           await host()
             .getByRole('button', { name: 'Initial window', exact: true })
             .click()
-          await expect(host().locator('.gantt-example-summary')).toContainText(
-            '5 window requests',
-          )
+          await expect(counts()).toContainText(/\b5 window requests\b/)
           await expect(interval()).toBeVisible()
           await expect.poll(contained).toBe(true)
           await host()

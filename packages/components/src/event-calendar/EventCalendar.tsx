@@ -147,6 +147,7 @@ interface CalendarContext extends EventCalendarNavigation {
   hasRename: Accessor<boolean>
   rename: (event: EventCalendarEvent, label: string) => void
   editHelpId: string
+  renameHelpId: string
   edits: Accessor<boolean>
   readOnly: Accessor<boolean>
   displayedSelection: Accessor<EventCalendarSpan | null>
@@ -197,6 +198,7 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
   const scope = useLocaleScope()
   const direction = () => props.direction ?? scope.dir()
   const editHelpId = createUniqueId()
+  const renameHelpId = createUniqueId()
   let root: HTMLElement | undefined
   const [fallbackNow, setFallbackNow] = createSignal<Date>()
   const [documentLocale, setDocumentLocale] = createSignal<string>()
@@ -507,6 +509,7 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
         label,
       }),
     editHelpId,
+    renameHelpId,
     edits,
     readOnly: () => props.readOnly === true,
     displayedSelection,
@@ -549,6 +552,11 @@ export function EventCalendarRoot<TData>(props: EventCalendarProps<TData>) {
         <Show when={edits()}>
           <p id={editHelpId} class="sr-only">
             {messages.editHelp}
+          </p>
+        </Show>
+        <Show when={context.hasRename() && !context.readOnly()}>
+          <p id={renameHelpId} class="sr-only">
+            {messages.renameHelp}
           </p>
         </Show>
         {props.children ?? (
@@ -598,44 +606,47 @@ export function EventCalendarToolbar(props: EventCalendarToolbarProps) {
         {props.resultsHeaderAction}
       </div>
       <div class="ui-event-calendar-actions table-workspace-header-actions">
-        <IconButton
-          type="button"
-          aria-label={
-            calendar.view() === 'month'
-              ? messages.previous
-              : messages.previousView(
-                  calendar.view() as Exclude<EventCalendarView, 'month'>,
-                )
-          }
-          data-slot="event-calendar-prev"
-          disabled={!calendar.canStep(-1)}
-          onClick={calendar.previous}
-        >
-          <Icon name="chevron-left" />
-        </IconButton>
-        <Button
-          type="button"
-          data-slot="event-calendar-today"
-          disabled={!calendar.canNavigate() || !calendar.todayDate()}
-          onClick={calendar.today}
-        >
-          {messages.today}
-        </Button>
-        <IconButton
-          type="button"
-          aria-label={
-            calendar.view() === 'month'
-              ? messages.next
-              : messages.nextView(
-                  calendar.view() as Exclude<EventCalendarView, 'month'>,
-                )
-          }
-          data-slot="event-calendar-next"
-          disabled={!calendar.canStep(1)}
-          onClick={calendar.next}
-        >
-          <Icon name="chevron-right" />
-        </IconButton>
+        <div class="ui-event-calendar-navigation">
+          <IconButton
+            type="button"
+            aria-label={
+              calendar.view() === 'month'
+                ? messages.previous
+                : messages.previousView(
+                    calendar.view() as Exclude<EventCalendarView, 'month'>,
+                  )
+            }
+            data-slot="event-calendar-prev"
+            disabled={!calendar.canStep(-1)}
+            onClick={calendar.previous}
+          >
+            <Icon name="chevron-left" />
+          </IconButton>
+          <Button
+            type="button"
+            data-slot="event-calendar-today"
+            disabled={!calendar.canNavigate() || !calendar.todayDate()}
+            onClick={calendar.today}
+          >
+            {messages.today}
+          </Button>
+          <IconButton
+            type="button"
+            aria-label={
+              calendar.view() === 'month'
+                ? messages.next
+                : messages.nextView(
+                    calendar.view() as Exclude<EventCalendarView, 'month'>,
+                  )
+            }
+            data-slot="event-calendar-next"
+            disabled={!calendar.canStep(1)}
+            onClick={calendar.next}
+          >
+            <Icon name="chevron-right" />
+          </IconButton>
+          {props.children}
+        </div>
         <div class="ui-event-calendar-fields">
           <div
             data-slot="event-calendar-go-to-date"
@@ -671,7 +682,6 @@ export function EventCalendarToolbar(props: EventCalendarToolbarProps) {
             </div>
           </Show>
         </div>
-        {props.children}
       </div>
     </div>
   )

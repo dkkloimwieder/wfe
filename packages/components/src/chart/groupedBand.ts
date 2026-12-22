@@ -16,7 +16,7 @@ import type {
 /** Pack a group's sub-bands around the center of its full categorical band. */
 export function groupedBand(maximum: number, gap: number): BandScale<ChartKey> {
   const scale = scaleBand<ChartKey>()
-  const setRange = scale.range
+  const setRange = scale.range.bind(scale)
   const fullRange = [0, 1] as [number, number]
   scale.range = ((values?: Iterable<number>) => {
     if (values === undefined) return [...fullRange]

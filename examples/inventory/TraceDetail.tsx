@@ -2,8 +2,8 @@ import { For } from 'solid-js'
 import { DetailLabel, DetailList } from '../shared/workspace/DetailList'
 import { formatDate } from '../shared/issue-workflow/formatDate'
 import { ledgerFields, recordFields, registerFields } from './tableFields'
-import { inventoryTypes } from './store'
-import type { Effect, TraceTransaction } from './store'
+import { inventoryTypes } from '../shared/inventory/store'
+import type { Effect, TraceTransaction } from '../shared/inventory/store'
 
 type DetailLine = { field: string; text: string; datetime?: string }
 

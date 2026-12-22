@@ -19,6 +19,7 @@ export const examples = [
     id: 'mrp',
     status: 'diagnostic',
     reason: 'Read-only material planning example without a browser runner.',
+    runner: false,
     types: 'examples/mrp/tsconfig.json',
     modes: [],
   },
@@ -26,6 +27,7 @@ export const examples = [
     id: 'scheduling',
     status: 'diagnostic',
     reason: 'Read-only production scheduling example without a browser runner.',
+    runner: false,
     types: 'examples/scheduling/tsconfig.json',
     modes: [],
   },
@@ -124,11 +126,13 @@ export const runners = [
     reason:
       'Generator stages exercise the shared helper; required Node tests cover its failure paths.',
   },
-  ...examples.map(({ id, status, reason }) => ({
-    path: `examples/${id}/run.mjs`,
-    status,
-    reason,
-  })),
+  ...examples
+    .filter(({ runner }) => runner !== false)
+    .map(({ id, status, reason }) => ({
+      path: `examples/${id}/run.mjs`,
+      status,
+      reason,
+    })),
   ...['date-picker', 'form-contract', 'generator'].map((id) => ({
     path: `examples/${id}/run-hydration.mjs`,
     status: 'required',

@@ -38,12 +38,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-width: 0;
   font-size: var(--ui-font-size, 12px);
   font-weight: var(--ui-button-font-weight, 500);
   --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
-  border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-bottom: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
 }
 :where([data-ui]) :is(.ui-dashboard-navigation, .ui-dashboard-context) {
   border: var(--_ui-dashboard-drawer-border, none);
@@ -212,7 +213,7 @@
 :where([data-ui]) .ui-dashboard-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-width: 0;
   border: var(--ui-panel-border, none);
 }
@@ -255,7 +256,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-dashboard-panel-header-end {
@@ -264,7 +265,7 @@
 }
 :where([data-ui]) .ui-dashboard-panel-heading {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
@@ -285,23 +286,23 @@
 }
 :where([data-ui]) .ui-activity-list > li {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-activity-list > li + li {
-  margin-block-start: calc(var(--ui-gap, 8px) / 2);
-  padding-block-start: calc(var(--ui-gap, 8px) / 2);
-  border-block-start: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
-    var(--ui-border);
+  margin-block-start: calc(var(--ui-gap, 0.5rem) / 2);
+  padding-block-start: calc(var(--ui-gap, 0.5rem) / 2);
+  border-block-start: var(--ui-divider-width, var(--ui-border-width, 0.0625rem))
+    solid var(--ui-border);
 }
 :where([data-ui]) .ui-activity-list-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-dashboard-grid {
-  --_ui-dashboard-grid-gap: var(--ui-gap, 8px);
+  --_ui-dashboard-grid-gap: var(--ui-gap, 0.5rem);
   display: grid;
   grid-template-columns: repeat(
     auto-fit,
@@ -311,7 +312,7 @@
   min-width: 0;
 }
 :where([data-ui]) .ui-dashboard-grid[data-gap='layout'] {
-  --_ui-dashboard-grid-gap: var(--ui-layout-inset, var(--ui-gap, 8px));
+  --_ui-dashboard-grid-gap: var(--ui-layout-inset, var(--ui-gap, 0.5rem));
 }
 :where([data-ui]) .ui-dashboard-grid[data-responsive-columns] {
   display: block;
@@ -358,7 +359,7 @@
       100%
     );
     display: none;
-    border-inline-end: var(--ui-border-width, 1px) solid
+    border-inline-end: var(--ui-border-width, 0.0625rem) solid
       var(--ui-border, #e5e5e5);
   }
   :where(
@@ -430,7 +431,8 @@
     100%
   );
   display: none;
-  border-inline-end: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-inline-end: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
 }
 :where(
     .ui-dashboard[data-ui-responsive-ready][data-navigation-drawer][data-ui][data-navigation-open]
@@ -496,8 +498,9 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  --_ui-scroll-padding: var(--ui-region-gap, var(--ui-gap, 8px));
-  border-inline-end: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  --_ui-scroll-padding: var(--ui-region-gap, var(--ui-gap, 0.5rem));
+  border-inline-end: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
   background: var(--ui-surface, #fcfcfd);
 }
 :where(.ui-dashboard[data-ui][data-has-navigation]) > .ui-dashboard-context {
@@ -539,12 +542,12 @@
 :where([data-ui]) .ui-dashboard-menu {
   display: grid;
   align-content: start;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-dashboard-menu > :is(p, h2, h3) {
   margin: 0;
-  padding: var(--ui-control-padding-y, 4px) var(--ui-cell-padding-x, 8px);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-cell-padding-x, 8px);
   font-size: inherit;
 }
 :where([data-ui])
@@ -554,8 +557,8 @@
   ) {
   display: flex;
   align-items: center;
-  min-block-size: var(--ui-control-height, 32px);
-  padding: var(--ui-control-padding-y, 4px) var(--ui-cell-padding-x, 8px);
+  min-block-size: var(--ui-control-height, 2rem);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-cell-padding-x, 8px);
   overflow-wrap: anywhere;
 }
 @media (width < 64rem) {
@@ -697,7 +700,7 @@
 :where([data-ui]) .ui-dashboard-region-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-dashboard-region-panel > :is(h1, h2, h3, p) {
@@ -707,7 +710,7 @@
 :where([data-ui]) .ui-dashboard-header-actions {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   margin-inline-start: auto;
 }
 :where([data-ui])
@@ -774,7 +777,7 @@
   > .ui-dashboard-context-close
   ~ *
   ~ :not(.ui-collapsible) {
-  margin-block-start: var(--ui-region-gap, var(--ui-gap, 8px));
+  margin-block-start: var(--ui-region-gap, var(--ui-gap, 0.5rem));
 }
 /* Compact sections touch the rail edges, as in the table filter pane. */
 :where([data-ui])
@@ -794,7 +797,7 @@
   :is(.ui-field-set, .ui-card):where(
     :not(.ui-form-repeat[data-layout='inline'])
   ) {
-  --ui-field-gap: var(--ui-gap, 8px);
+  --ui-field-gap: var(--ui-gap, 0.5rem);
   padding: var(--ui-cell-padding-x, 8px);
 }
 :where([data-ui])
@@ -802,7 +805,7 @@
     > .ui-sidebar-group,
     > .ui-sidebar-group-panel
   ) {
-  --_ui-sidebar-gap: var(--ui-control-padding-y, 4px);
+  --_ui-sidebar-gap: var(--ui-control-padding-y, 0.25rem);
   --_ui-sidebar-heading-inset: calc(
     var(--ui-sidebar-control-height, var(--ui-control-height)) - 2 *
       var(--ui-border-width) + var(--ui-gap)
@@ -873,7 +876,7 @@
     .ui-popover,
     .ui-tabs-content
   ) {
-  --ui-table-frame-width: var(--ui-border-width, 1px);
+  --ui-table-frame-width: var(--ui-border-width, 0.0625rem);
 }
 
 :where([data-ui]) .ui-entry-panel {
@@ -924,7 +927,7 @@
   margin: 0;
 }
 :where([data-ui]) .ui-entry-panel-title {
-  margin: 0 0 var(--ui-gap, 8px);
+  margin: 0 0 var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-entry-panel-surface::after {
   content: '';
@@ -944,7 +947,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   inline-size: 100%;
   min-inline-size: 0;
 }
@@ -969,7 +972,7 @@
 }
 :where([data-ui]) .ui-sidebar-context-trigger {
   justify-content: flex-start;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-sidebar-context-trigger[data-ui-button-kind='embedded'] {
   inline-size: 100%;
@@ -988,11 +991,11 @@
 }
 :where([data-ui]).ui-sidebar-context-popup {
   display: grid;
-  gap: var(--ui-gap, 8px);
-  inline-size: min(22rem, calc(100vw - 2 * var(--ui-gap, 8px)));
+  gap: var(--ui-gap, 0.5rem);
+  inline-size: min(22rem, calc(100vw - 2 * var(--ui-gap, 0.5rem)));
   max-block-size: var(
     --kb-popper-content-available-height,
-    calc(100dvh - 2 * var(--ui-gap, 8px))
+    calc(100dvh - 2 * var(--ui-gap, 0.5rem))
   );
   overflow: auto;
 }
@@ -1103,7 +1106,7 @@
   box-sizing: border-box;
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
   @media (width < 48rem) {
     :scope {
       --ui-page-padding: var(--ui-layout-inset);
@@ -1199,7 +1202,6 @@
     :is(.ui-disclosure-indicator, .ui-disclosure-caret) {
     inline-size: var(--ui-small-icon-size);
     block-size: var(--ui-small-icon-size);
-    color: var(--ui-text);
     opacity: 0.4;
     margin-inline-end: 0;
   }
@@ -1232,8 +1234,6 @@
     .ui-dashboard-menu a[href],
     .ui-dashboard-navigation a[href]
   ) {
-    --ui-choice-selected-row-surface: var(--ui-sidebar-selected-surface);
-    --ui-choice-row-hover-surface: var(--ui-highlight);
     min-block-size: var(--ui-sidebar-control-height);
     padding-block: max(
       0rem,

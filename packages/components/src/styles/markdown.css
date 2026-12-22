@@ -1,7 +1,7 @@
 /* Keep the viewer and editor prose in the same stylesheet. */
 :where([data-ui]).ui-markdown-view {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) {
@@ -20,10 +20,10 @@
 }
 
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) blockquote {
-  padding-inline-start: var(--ui-gap, 8px);
+  padding-inline-start: var(--ui-gap, 0.5rem);
   border-inline-start: var(
       --ui-docked-container-border-width,
-      var(--ui-border-width, 1px)
+      var(--ui-border-width, 0.0625rem)
     )
     solid var(--ui-border, #e5e5e5);
 }
@@ -50,13 +50,16 @@
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) .ui-markdown-task {
   display: inline-flex;
   vertical-align: middle;
-  margin-inline-end: var(--ui-gap, 8px);
+  margin-inline-end: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui]):is(.ui-markdown-view, .ui-markdown-rich) pre {
   min-inline-size: 0;
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border, #e5e5e5);
   background-color: var(
     --ui-field-rest-fill,
@@ -133,7 +136,7 @@
 
 :where([data-ui]) .md-rich.ui-markdown-rich > * + *,
 :where([data-ui]) .md-rich.ui-markdown-rich blockquote > * + * {
-  margin-block-start: var(--ui-gap, 8px);
+  margin-block-start: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui]) .md-rich ul {
@@ -151,7 +154,7 @@
 
 :where([data-ui]) .md-rich .md-caret-gap {
   display: block;
-  min-block-size: var(--ui-gap, 8px);
+  min-block-size: var(--ui-gap, 0.5rem);
   cursor: text;
 }
 
@@ -160,5 +163,6 @@
 }
 
 :where([data-ui]) .md-rich [data-markdown-unsaved] {
-  outline: var(--ui-border-width, 1px) solid var(--ui-warning-border, #a78d4d);
+  outline: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-warning-border, #a78d4d);
 }

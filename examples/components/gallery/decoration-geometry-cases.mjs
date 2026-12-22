@@ -6,7 +6,7 @@ export async function decorationGeometryCases({ page, url, record }) {
   await record(
     'gallery: decoration geometry preserves input state and actions',
     async () => {
-      await loadPage(page, `${url}?gallery=decoration-geometry`)
+      await loadPage(page, `${url}?gallery=decoration-geometry&preset=default`)
       const host = page.locator('.gallery-example-host')
       const draft = host.getByRole('textbox', { name: 'Preview draft' })
       await draft.fill('Retained draft')
@@ -26,18 +26,20 @@ export async function decorationGeometryCases({ page, url, record }) {
       const original = await draft.elementHandle()
       await expect(
         host.getByRole('slider', { name: 'Rotation reduction', exact: true }),
-      ).toHaveValue('0.2')
+      ).toHaveAttribute('aria-valuenow', '0.2')
       await expect(
         host.getByRole('slider', { name: 'Taper reduction', exact: true }),
-      ).toHaveValue('0.3')
+      ).toHaveAttribute('aria-valuenow', '0.3')
       for (const name of ['Base rotation', 'Base taper X', 'Base taper Y']) {
         const angle = host.getByRole('slider', { name, exact: true })
-        await expect(angle).toHaveValue(
+        await expect(angle).toHaveAttribute(
+          'aria-valuenow',
           name === 'Base rotation' ? '4.75' : '1.75',
         )
         await angle.focus()
         await angle.press('ArrowRight')
-        await expect(angle).toHaveValue(
+        await expect(angle).toHaveAttribute(
+          'aria-valuenow',
           name === 'Base rotation' ? '4.8' : '1.8',
         )
         await expect(angle).toBeFocused()
@@ -47,18 +49,21 @@ export async function decorationGeometryCases({ page, url, record }) {
         await knob.focus()
         await knob.press('Home')
         await knob.press('ArrowRight')
-        await expect(knob).toHaveValue('0.05')
+        await expect(knob).toHaveAttribute('aria-valuenow', '0.05')
         await expect(knob).toBeFocused()
         await knob.press('Home')
-        await expect(knob).toHaveValue('0')
+        await expect(knob).toHaveAttribute('aria-valuenow', '0')
         await expect(draft).toHaveValue('Retained draft')
       }
       for (const name of ['Preview width', 'Preview height']) {
         const dimension = host.getByRole('slider', { name, exact: true })
-        const before = Number(await dimension.inputValue())
+        const before = Number(await dimension.getAttribute('aria-valuenow'))
         await dimension.focus()
         await dimension.press('ArrowRight')
-        await expect(dimension).toHaveValue(String(before + 0.05))
+        await expect(dimension).toHaveAttribute(
+          'aria-valuenow',
+          String(Number((before + 0.05).toFixed(2))),
+        )
       }
       const scale = choiceControl(host, { name: 'Scale', exact: true })
       await scale.click()
@@ -69,7 +74,7 @@ export async function decorationGeometryCases({ page, url, record }) {
       })
       await exponent.focus()
       await exponent.press('ArrowRight')
-      await expect(exponent).toHaveValue('2.8')
+      await expect(exponent).toHaveAttribute('aria-valuenow', '2.8')
       await scale.click()
       await page
         .getByRole('option', { name: 'Linear (proportional)', exact: true })
@@ -111,19 +116,22 @@ export async function decorationGeometryCases({ page, url, record }) {
       await expect(draft).toHaveValue('Retained draft')
       await expect(
         host.getByRole('slider', { name: 'Rotation reduction', exact: true }),
-      ).toHaveValue('0.2')
+      ).toHaveAttribute('aria-valuenow', '0.2')
       await expect(
         host.getByRole('slider', { name: 'Taper reduction', exact: true }),
-      ).toHaveValue('0.3')
+      ).toHaveAttribute('aria-valuenow', '0.3')
       await expect(
         host.getByRole('slider', { name: 'Exponent', exact: true }),
-      ).toHaveValue('2.75')
+      ).toHaveAttribute('aria-valuenow', '2.75')
       await expect(wideInput).toHaveValue('Retained wide draft')
       await expect(wideSelect).toContainText('Second option')
       for (const name of ['Base rotation', 'Base taper X', 'Base taper Y'])
         await expect(
           host.getByRole('slider', { name, exact: true }),
-        ).toHaveValue(name === 'Base rotation' ? '4.75' : '1.75')
+        ).toHaveAttribute(
+          'aria-valuenow',
+          name === 'Base rotation' ? '4.75' : '1.75',
+        )
       await original.dispose()
     },
   )

@@ -50,7 +50,7 @@
 :where([data-ui])
   .ui-native-select:not([multiple]):is(:not([size]), [size='0'], [size='1']) {
   padding-inline-end: calc(
-    var(--ui-input-padding-x, 10px) + 10px + var(--ui-gap, 8px)
+    var(--ui-input-padding-x, 10px) + 10px + var(--ui-gap, 0.5rem)
   );
   /* Match the shared SVG triangle: 6px wide, 4.2px high, 1px outline. */
   background-image:
@@ -129,7 +129,7 @@
       align-items: center;
       &::picker(select) {
         appearance: base-select;
-        border: var(--ui-border-width, 1px) solid
+        border: var(--ui-border-width, 0.0625rem) solid
           var(--ui-popup-border, var(--ui-control-border, #e5e5e5));
         border-radius: var(--ui-popup-radius, var(--ui-radius, 0px));
         background: var(--ui-popup-surface, var(--ui-surface, #fcfcfd));
@@ -138,10 +138,10 @@
         box-shadow: var(--ui-popup-shadow, var(--_ui-popup-shadow, none));
         max-height: min(480px, 50dvh);
         overflow: auto;
-        padding: var(--ui-control-padding-y, 4px);
+        padding: var(--ui-control-padding-y, 0.25rem);
         padding-inline: var(
           --ui-menu-inline-inset,
-          var(--ui-control-padding-y, 4px)
+          var(--ui-control-padding-y, 0.25rem)
         );
       }
       &::picker-icon,
@@ -149,8 +149,8 @@
         display: none;
       }
       & option {
-        min-height: var(--ui-control-height, 32px);
-        padding: var(--ui-control-padding-y, 4px)
+        min-height: var(--ui-control-height, 2rem);
+        padding: var(--ui-control-padding-y, 0.25rem)
           var(--ui-input-padding-x, 10px);
         border-radius: var(
           --ui-menu-item-radius,
@@ -207,11 +207,11 @@
   justify-content: space-between;
   gap: calc(var(--ui-font-size, 12px) * 0.6);
   width: 100%;
-  min-height: var(--ui-control-height, 32px);
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  min-height: var(--ui-control-height, 2rem);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
   text-align: start;
   padding-inline-end: calc(
-    var(--ui-input-padding-x, 10px) + 10px + var(--ui-gap, 8px)
+    var(--ui-input-padding-x, 10px) + 10px + var(--ui-gap, 0.5rem)
   );
 }
 
@@ -219,7 +219,7 @@
 :where([data-ui]) .ui-select-choice-icon {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-select-choice-icon {
   flex: none;
@@ -242,7 +242,7 @@
 :where([data-ui]) .popup-content {
   display: flex;
   flex-direction: column;
-  max-height: var(--kb-popper-content-available-height, calc(100dvh - 16px));
+  max-height: var(--kb-popper-content-available-height, calc(100dvh - 1rem));
   z-index: 1001;
   min-width: calc(var(--ui-font-size, 12px) * 11);
   max-width: var(
@@ -346,7 +346,7 @@
   block-size: calc(
     var(--_ui-reference-popup-rows) * var(--_ui-choice-list-row-size) +
       var(--ui-option-margin-y) + 2 *
-      (var(--_ui-choice-list-padding) + var(--ui-border-width, 1px))
+      (var(--_ui-choice-list-padding) + var(--ui-border-width, 0.0625rem))
   );
 }
 /* The positioner writes the transform origin when it places the popup. */
@@ -405,7 +405,7 @@
   inline-size: 100%;
   max-inline-size: var(--ui-field-max-width, 30rem);
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 /* An error sits directly under its control, and hints follow the errors. */
 :where([data-ui])
@@ -440,14 +440,17 @@
   margin: 0;
   min-width: 0;
   padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
 }
 :where([data-ui]) .ui-input-group {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-input-group .ui-input {
   flex: 1;
@@ -461,20 +464,20 @@
 :where([data-ui]) .ui-selection-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   max-inline-size: var(--ui-field-max-width, 30rem);
 }
 :where([data-ui]) .ui-selection-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--ui-control-padding-y, 4px);
+  gap: var(--ui-control-padding-y, 0.25rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-selection-chip > .ui-icon-button {
   inline-size: auto;
   block-size: auto;
   min-block-size: 0;
-  padding: var(--ui-control-padding-y, 4px) 0;
+  padding: var(--ui-control-padding-y, 0.25rem) 0;
 }
 :where([data-ui]) .ui-selection-chip > .ui-icon-button > .ui-icon {
   inline-size: var(--ui-clear-icon-size, 14px);
@@ -494,7 +497,7 @@
   display: grid;
   grid-template-columns: max-content 1fr;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-toggle .ui-help,
 :where([data-ui]) .ui-toggle .ui-field-error,
@@ -550,7 +553,7 @@
 }
 :where([data-ui]) .ui-radio-group {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-radio-group[aria-orientation='horizontal'] {
   display: flex;
@@ -602,7 +605,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
   pointer-events: auto;
 }
@@ -625,7 +628,7 @@
 :where([data-ui]) .ui-dialog-content.ui-sheet {
   --_ui-form-panel-surface: var(--ui-popup-surface, var(--ui-surface, #fcfcfd));
   background: var(--_ui-form-panel-surface);
-  gap: var(--ui-region-gap, var(--ui-gap, 8px));
+  gap: var(--ui-region-gap, var(--ui-gap, 0.5rem));
   --_ui-scroll-padding: var(--ui-layout-inset);
   transform: none;
   max-height: 100dvh;
@@ -708,7 +711,7 @@
   z-index: 1;
   display: grid;
   justify-items: center;
-  padding-block-start: var(--ui-region-gap, var(--ui-gap, 8px));
+  padding-block-start: var(--ui-region-gap, var(--ui-gap, 0.5rem));
   background: inherit;
 }
 :where([data-ui]) .ui-sheet[data-sheet-gesture][data-sheet-dragging] {
@@ -743,7 +746,7 @@
   z-index: 1001;
   box-sizing: border-box;
   max-width: min(360px, var(--_ui-popup-viewport-width, calc(100dvw - 16px)));
-  max-height: var(--kb-popper-content-available-height, calc(100dvh - 16px));
+  max-height: var(--kb-popper-content-available-height, calc(100dvh - 1rem));
   overflow: auto;
   font: inherit;
 }
@@ -754,9 +757,9 @@
   );
 }
 :where([data-ui]) .ui-tooltip {
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
   max-block-size: min(
-    var(--kb-popper-content-available-height, 100dvh),
+    var(--kb-popper-content-available-height, calc(100dvh - 1rem)),
     calc(
       100dvh - 2 *
         var(
@@ -772,7 +775,7 @@
 :where([data-ui]) .ui-popover {
   --_ui-scroll-padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) :is(.ui-popup-title, .ui-popup-description) {
   margin: 0;
@@ -797,26 +800,26 @@
   );
 }
 :where([data-ui]) .ui-menu-label {
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
 }
 :where([data-ui]) .ui-menu-item {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   cursor: pointer;
 }
 :where([data-ui]) .ui-menu-separator {
   margin: var(--ui-menu-separator-margin-y, 3px) 0;
   border: 0;
-  border-top: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
+  border-top: var(--ui-divider-width, var(--ui-border-width, 0.0625rem)) solid
     var(--ui-border, #e5e5e5);
 }
 
 :where([data-ui]) :is(.ui-card, .ui-inline-alert) {
   box-sizing: border-box;
-  border: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border: var(--ui-border-width, 0.0625rem) solid var(--ui-border, #e5e5e5);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
   background: var(--ui-surface, #fcfcfd);
   color: var(--ui-text, #262626);
 }
@@ -824,7 +827,7 @@
   background: var(--ui-panel-surface, var(--ui-surface, #fcfcfd));
   border-width: var(
     --ui-docked-container-border-width,
-    var(--ui-border-width, 1px)
+    var(--ui-border-width, 0.0625rem)
   );
   padding: var(--ui-layout-inset, var(--ui-cell-padding-x, 8px));
 }
@@ -874,7 +877,7 @@
   --_ui-alert-tone: initial;
   border-width: var(
     --ui-docked-container-border-width,
-    var(--ui-border-width, 1px)
+    var(--ui-border-width, 0.0625rem)
   );
   background-color: color-mix(
     in srgb,
@@ -906,24 +909,24 @@
 }
 :where([data-ui]) .ui-separator {
   border: 0;
-  border-top: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
+  border-top: var(--ui-divider-width, var(--ui-border-width, 0.0625rem)) solid
     var(--ui-border, #e5e5e5);
-  margin: var(--ui-gap, 8px) 0;
+  margin: var(--ui-gap, 0.5rem) 0;
 }
 :where([data-ui]) .ui-separator[data-orientation='vertical'] {
   align-self: stretch;
   width: 0;
   border-top: 0;
-  border-left: var(--ui-divider-width, var(--ui-border-width, 1px)) solid
+  border-left: var(--ui-divider-width, var(--ui-border-width, 0.0625rem)) solid
     var(--ui-border, #e5e5e5);
-  margin: 0 var(--ui-gap, 8px);
+  margin: 0 var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-empty-state {
   display: grid;
   place-content: center;
   height: 100%;
   box-sizing: border-box;
-  padding: var(--ui-gap, 8px);
+  padding: var(--ui-gap, 0.5rem);
   color: var(--ui-muted-text, #999999);
 }
 :where([data-ui]) .ui-spinner {
@@ -945,8 +948,8 @@
   position: relative;
   place-items: center;
   flex: none;
-  inline-size: var(--ui-control-height, 32px);
-  block-size: var(--ui-control-height, 32px);
+  inline-size: var(--ui-control-height, 2rem);
+  block-size: var(--ui-control-height, 2rem);
   overflow: hidden;
   vertical-align: middle;
   background: var(--ui-muted-surface, #fcfcfd);
@@ -994,33 +997,33 @@
   bottom: 8px;
   z-index: 1100;
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   width: min(320px, calc(100dvw - 16px));
   pointer-events: none;
 }
 :where([data-ui]) .ui-toast {
   pointer-events: auto;
   box-sizing: border-box;
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
 }
 :where([data-ui]) .ui-toast:has(> .ui-toast-close-button) {
   position: relative;
   min-block-size: calc(
-    var(--ui-control-height, 32px) + 2 *
-      (var(--ui-gap, 8px) + var(--ui-border-width, 1px))
+    var(--ui-control-height, 2rem) + 2 *
+      (var(--ui-gap, 0.5rem) + var(--ui-border-width, 0.0625rem))
   );
   padding-inline-end: calc(
-    var(--ui-input-padding-x, 10px) + var(--ui-control-height, 32px) +
-      var(--ui-gap, 8px)
+    var(--ui-input-padding-x, 10px) + var(--ui-control-height, 2rem) +
+      var(--ui-gap, 0.5rem)
   );
 }
 :where([data-ui]) .ui-toast > .ui-toast-close-button {
   position: absolute;
-  inset-block-start: var(--ui-gap, 8px);
+  inset-block-start: var(--ui-gap, 0.5rem);
   inset-inline-end: var(--ui-input-padding-x, 10px);
 }
 :where([data-ui]) :is(.ui-toast-title, .ui-toast-description) {
-  margin: 0 0 var(--ui-gap, 8px);
+  margin: 0 0 var(--ui-gap, 0.5rem);
   font: inherit;
   overflow-wrap: anywhere;
 }
@@ -1030,7 +1033,7 @@
 :where([data-ui]) .ui-toast-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 @keyframes ui-display-spin {
   to {
@@ -1075,7 +1078,7 @@
 :where([data-ui]) .popup-trigger:has(.ui-choice-icon) {
   background-image: none;
   padding-inline-end: var(--ui-input-padding-x, 10px);
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui]) .ui-icon-text-slot {
@@ -1099,7 +1102,7 @@
 }
 :where([data-ui]) .ui-slider-track {
   position: relative;
-  block-size: var(--ui-control-height, 32px);
+  block-size: var(--ui-control-height, 2rem);
 }
 :where([data-ui]) :is(.ui-slider-rail, .ui-slider-fill) {
   position: absolute;
@@ -1112,8 +1115,8 @@
 :where([data-ui]) .ui-slider-rail {
   inset-inline: 0;
   background: var(--ui-muted-surface, #fcfcfd);
-  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-    var(--ui-control-border, #e5e5e5);
+  border: var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
+    solid var(--ui-control-border, #e5e5e5);
 }
 :where([data-ui]) .ui-slider-fill {
   background: var(--ui-primary, #1971c2);
@@ -1136,7 +1139,7 @@
   block-size: var(--ui-slider-thumb-size);
   border: var(
       --_ui-flat-control-border-width,
-      var(--ui-control-border-width, var(--ui-border-width, 1px))
+      var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
     )
     solid var(--ui-control-border, #e5e5e5);
   border-radius: var(--ui-control-radius, var(--ui-radius, 0px));
@@ -1153,7 +1156,7 @@
   padding-block: calc(var(--ui-slider-thumb-size) / 2);
 }
 :where([data-ui]).ui-slider[data-orientation='vertical'] .ui-slider-track {
-  inline-size: var(--ui-control-height, 32px);
+  inline-size: var(--ui-control-height, 2rem);
   block-size: 100%;
 }
 :where([data-ui]).ui-slider[data-orientation='vertical']
@@ -1194,7 +1197,7 @@
   align-items: flex-start;
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
   .ui-label {
     font-size: var(--ui-small-font-size);
   }

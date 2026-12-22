@@ -291,6 +291,17 @@ export const presetDefaults = {
   },
 } as const
 
+/** Presentation that presets share. Style sheets select a trait, never a preset. */
+export const presetTraits: Record<TokenPreset, string> = {
+  default: 'filled-selection',
+  vanilla: 'filled-selection shaded gray',
+  'vanilla-alt': 'filled-selection shaded gray dashboard',
+  laser: '',
+  clean: 'filled-selection shaded flat',
+  'clean-alt': 'filled-selection shaded flat outlined',
+  'clean-ui': 'filled-selection shaded flat outlined',
+}
+
 const cleanPresets = ['clean', 'clean-alt', 'clean-ui'] as const
 const outlinedCleanPresets = ['clean-alt', 'clean-ui'] as const
 
@@ -688,6 +699,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-input-decoration-dot-color': 'var(--ui-neutral-dot-color)',
         '--ui-input-decoration-border-color': 'var(--ui-neutral-border-color)',
         // Optional tokens: unset in Sketchy, reset at every root.
+        '--ui-form-repeat-surface': 'initial',
         '--ui-toggle-checked-surface': 'initial',
         '--ui-toggle-checked-border': 'initial',
         '--ui-toggle-checked-text': 'initial',
@@ -1181,6 +1193,20 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-laser-icon-shadow': 'none',
         '--ui-laser-text-glow': 'none',
         '--ui-popup-shadow': 'none',
+        // Without a glow, neutral fills distinguish focus and selection.
+        '--ui-focus-width': 'var(--_ui-forced-border-width, 0px)',
+        '--ui-selection-outline-style': 'none',
+        '--ui-choice-row-outline-style': 'none',
+        '--ui-action-hover-overlay':
+          'color-mix(in srgb, var(--ui-text) 12%, transparent)',
+        '--ui-action-hover-fill':
+          'linear-gradient(var(--ui-action-hover-overlay), var(--ui-action-hover-overlay))',
+        '--ui-choice-row-hover-surface': 'var(--ui-highlight)',
+        '--ui-choice-selected-row-surface':
+          'color-mix(in srgb, var(--ui-text) 16%, var(--ui-pane-surface))',
+        '--ui-choice-selected-row-text': 'var(--ui-text)',
+        '--ui-choice-row-focus-surface':
+          'color-mix(in srgb, var(--ui-text) 28%, var(--ui-pane-surface))',
       },
     },
     {
@@ -1315,6 +1341,8 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-highlight': '#f4f4f3',
         '--ui-choice-selected-fill':
           'color-mix(in srgb, var(--ui-primary) 12%, var(--ui-surface))',
+        '--ui-action-hover-fill':
+          'linear-gradient(var(--ui-action-hover-overlay), var(--ui-action-hover-overlay))',
         '--ui-action-hover-overlay': 'rgb(0 0 0 / 6%)',
         '--ui-inline-action-pressed-fill':
           'linear-gradient(var(--ui-action-pressed-overlay), var(--ui-action-pressed-overlay))',

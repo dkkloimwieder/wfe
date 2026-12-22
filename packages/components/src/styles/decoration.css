@@ -147,14 +147,15 @@
         /* The ring is a fixed band at the decoration edge. The face inside it shows
            the dots only at the inside dot visibility. */
         padding: calc(
-          var(--ui-action-decoration-ring, 6px) - var(--ui-border-width, 1px)
+          var(--ui-action-decoration-ring, 6px) -
+            var(--ui-border-width, 0.0625rem)
         );
         mask:
           linear-gradient(rgb(0 0 0 / var(--ui-action-dot-visibility, 0%)) 0 0)
             content-box add,
           linear-gradient(#000 0 0) content-box exclude,
           linear-gradient(#000 0 0) border-box;
-        border: var(--ui-border-width, 1px) solid
+        border: var(--ui-border-width, 0.0625rem) solid
           var(--_ui-action-decoration-error, var(--ui-decoration-border));
         background-color: var(--ui-canvas-surface);
         --_ui-dots: var(
@@ -239,13 +240,14 @@
   :scope
     .ui-dashboard-navigation-body
     > .ui-sidebar-context:not([data-compact]) {
-    padding: var(--ui-control-padding-y, 4px);
+    padding: var(--ui-control-padding-y, 0.25rem);
   }
   /* The scroll area, its sticky header and the page edge clip what they hold.
      Each keeps room for the ring of a control beside that edge. */
   :scope {
     --_ui-ring-clearance: calc(
-      var(--ui-action-decoration-ring, 6px) + 2 * var(--ui-border-width, 1px)
+      var(--ui-action-decoration-ring, 6px) + 2 *
+        var(--ui-border-width, 0.0625rem)
     );
   }
   :scope .table-scroll:has(> .ui-table > tbody :is(.ui-button, .ui-checkbox)) {
@@ -263,7 +265,7 @@
   }
   /* The sticky axis covers what reaches above the first row. */
   :scope .ui-gantt-body {
-    margin-block-start: var(--ui-control-padding-y, 4px);
+    margin-block-start: var(--ui-control-padding-y, 0.25rem);
   }
   /* Expand the scrollport beyond the popup frame so outward rings can paint
      over it. The extra padding keeps the options in their usual positions. */
@@ -295,7 +297,7 @@
   }
   /* A frameless board column keeps room for the card decoration. */
   :scope .ui-kanban-column[data-frameless] > .ui-kanban-items {
-    padding-inline: var(--ui-gap, 8px);
+    padding-inline: var(--ui-gap, 0.5rem);
   }
   :scope .ui-sidebar-flyout .ui-popup-title {
     color: var(--ui-sidebar-neutral);
@@ -433,7 +435,7 @@
     box-sizing: border-box;
     min-height: var(--ui-table-control-height, 26px);
     padding: 0 var(--ui-cell-padding-x, 8px);
-    border: var(--ui-border-width, 1px) solid var(--ui-border);
+    border: var(--ui-border-width, 0.0625rem) solid var(--ui-border);
     background: var(--ui-surface);
   }
 
@@ -492,7 +494,7 @@
     z-index: -1;
     pointer-events: var(--_ui-decoration-events);
     box-sizing: border-box;
-    border: var(--ui-border-width, 1px) solid
+    border: var(--ui-border-width, 0.0625rem) solid
       color-mix(
         in srgb,
         var(
@@ -673,7 +675,7 @@
       calc(-8px + var(--_ui-decoration-fit-bottom))
       calc(-8px + var(--_ui-decoration-fit-left));
     background-color: var(--ui-canvas-surface, var(--ui-surface, #fcfcfd));
-    border: var(--ui-border-width, 1px) solid
+    border: var(--ui-border-width, 0.0625rem) solid
       color-mix(
         in srgb,
         var(--ui-primary, #1971c2) var(--ui-decoration-border-opacity, 100%),

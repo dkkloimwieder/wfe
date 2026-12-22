@@ -161,7 +161,10 @@
   > .table-workspace-content {
   border-radius: max(
     0rem,
-    calc(var(--ui-panel-radius, var(--ui-radius)) - var(--ui-border-width, 1px))
+    calc(
+      var(--ui-panel-radius, var(--ui-radius)) -
+        var(--ui-border-width, 0.0625rem)
+    )
   );
 }
 [data-ui-tokens] .ui-field-set:disabled {
@@ -193,7 +196,7 @@
   inherits: false;
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='outlined']) to ([data-ui-tokens]) {
   /* On pointer hover, use the ring the action already has from selection,
      pressing or expansion. Keyboard focus still supplies the accent ring. */
   :where(:hover) {
@@ -663,10 +666,10 @@
   ) {
   --_ui-field-border-width: var(
     --_ui-table-header-action-border-width,
-    var(--ui-control-border-width, var(--ui-border-width, 1px))
+    var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
   );
   --_ui-framed-control-height: calc(
-    var(--ui-control-height, 32px) - 2 * var(--_ui-field-border-width)
+    var(--ui-control-height, 2rem) - 2 * var(--_ui-field-border-width)
   );
   border: var(--_ui-field-border-width) solid
     var(
@@ -701,7 +704,7 @@
   ) {
   border-width: var(
     --_ui-table-header-action-border-width,
-    var(--ui-control-border-width, var(--ui-border-width, 1px))
+    var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
   );
   border-color: var(
     --ui-field-outline-color,
@@ -710,7 +713,10 @@
 }
 
 :where([data-ui]).ui-file-input {
-  border-width: var(--ui-control-border-width, var(--ui-border-width, 1px));
+  border-width: var(
+    --ui-control-border-width,
+    var(--ui-border-width, 0.0625rem)
+  );
   border-color: var(
     --ui-field-outline-color,
     var(--ui-field-panel-border, var(--ui-border, #e5e5e5))
@@ -1206,7 +1212,7 @@
   }
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='flat']) to ([data-ui-tokens]) {
   :is(
     .popup-content,
     .header-filter-popup,

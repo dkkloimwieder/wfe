@@ -1,6 +1,7 @@
 # Examples
 
 Use each folder section to open a preview and run its browser cases. Open the URL that Vite prints for the preview. See [browser setup](#browser-cases).
+See [Themes in examples](../docs/theme.md#themes-in-examples) for default appearance and saved preferences.
 
 ## Browser cases
 
@@ -179,19 +180,21 @@ Build with `pnpm exec vite build --config examples/inventory/vite.config.ts`. Wh
 
 ## Planning help
 
-Both planning examples list guides under Help. Choose Show help beside Appearance in the account menu to add links beside section and view titles. Each port saves its own preference in browser storage. Each guide loads on demand. A link such as `/help/planning#dates` opens the matching section.
+Both planning examples list guides under Help. See [MRP help](mrp/help/overview.md) and [scheduling help](scheduling/help/overview.md). Choose Show help beside Appearance in the account menu to add links beside section and view titles. Each port saves its own preference in browser storage. Each guide loads on demand. A link such as `/help/planning#dates` opens the matching section.
 
 ## scheduling
 
 Explore the published production schedule, dispatch list, orders, exceptions, capacity and shift calendars. Group bookings by resource or order, follow operation dependencies and toggle closed hours. Open a saved run to see its bookings and load, including group assignments in the infinite-capacity simulation. All records are read-only.
 
 Preview with `pnpm exec vite --config examples/scheduling/vite.config.ts` at `http://127.0.0.1:7812/`.
+Build with `pnpm exec vite build --config examples/scheduling/vite.config.ts`.
 
 ## mrp
 
 Browse the published material plan, follow demand and supply through the pegging graph or table, and inspect order dates on the timeline. Runs opens the saved plans and simulation. The example reads saved planning results and makes no changes to orders or plans.
 
 Preview with `pnpm exec vite --config examples/mrp/vite.config.ts` at `http://127.0.0.1:7811/`.
+Build with `pnpm exec vite build --config examples/mrp/vite.config.ts`.
 
 ## issue-tracker
 
@@ -228,6 +231,9 @@ Run `node examples/platform/run.mjs --hydration` for server-node retention. See 
 ## shared
 
 This directory holds common fixture views, appearance controls, browser helpers, and diagnostic policies. Open the host example for the preview and browser command.
+
+The [workspace](shared/workspace) module supplies navigation, tables, trace controls, record fields, timeline presentation, and help loading. Inventory, MRP and scheduling reuse its parts.
+The [planning module](shared/planning/README.md) supplies saved planning data, catalog records, planning views and the shared planning workspace.
 
 ### Fixture disposal
 
@@ -429,7 +435,7 @@ The Direct link action includes the selected example and appearance parameters. 
 
 The catalog includes Forms, Tables, Components, Navigation, Layout, Charts, Diagrams, and Blocks. Open `?gallery=everything` for a composed form, `?gallery=table` for the Table workspace, or `?gallery=blocks-admin-app` for an application shell.
 
-Open `?gallery=blocks-user-app` for the User application. Its sidebar opens Home, Support, Notifications, Account, and Preferences. The header menu opens your account and preferences. Reload keeps the current section. Back restores the previous section.
+Open `?gallery=blocks-user-app` for the User application. Its sidebar opens Home, Support, Notifications, Account, and Preferences. The sidebar menu opens your account and preferences. Reload keeps the current section. Back restores the previous section.
 
 The icon catalog and application Blocks load on demand. The gallery keeps navigation available while the preview loads. The loading status uses the accessible name Example loading.
 
@@ -462,7 +468,7 @@ Open `?app=screen` to see the version 1 JSON form and its local save action.
 | `?app=details`               | Record details and deletion confirmation.              |
 | `?app=agent`                 | A project form and an agent console.                   |
 
-Use the `preset` query parameter to choose `vanilla`, `vanilla-alt`, `laser`, `clean`, `clean-alt`, or `clean-ui`, for example `?app=agent&preset=clean-ui`.
+Use the `preset` query parameter to choose any [preset](../docs/theme.md#themes), for example `?app=agent&preset=clean-ui`.
 
 ### Platform routes and snapshot
 

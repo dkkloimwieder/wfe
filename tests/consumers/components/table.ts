@@ -6,9 +6,11 @@ import type {
   columnMoveDestination,
   ConfiguredTableColumnFilterProps,
   createNativeTable,
+  createRangeEdits,
   createTable,
   createTableFilterDraft,
   createTableSelection,
+  defaultTablePageSizes,
   fromLegacyTableFilterValue,
   LegacyTableFilterKind,
   matchesReferenceFilter,
@@ -41,6 +43,7 @@ import type {
   ReadOnlyTableViewsOptions,
   readTableView,
   Table,
+  TableCellEdit,
   TableCellWrap,
   TableChoice,
   TableChoiceEditor,
@@ -83,6 +86,9 @@ import type {
   TablePageSize,
   TablePagination,
   TablePaginationProps,
+  TableRangeEditRequest,
+  TableRangeEdits,
+  TableRangeEditsOptions,
   TableReferenceFilterConfig,
   TableRow,
   TableRowAction,
@@ -119,9 +125,11 @@ export type ExportedTypes = Assert<
       import('@wfe/components/table').TableColumnFilterConfig
     >
     createNativeTable: typeof createNativeTable
+    createRangeEdits: typeof createRangeEdits
     createTable: typeof createTable
     createTableFilterDraft: typeof createTableFilterDraft
     createTableSelection: typeof createTableSelection
+    defaultTablePageSizes: typeof defaultTablePageSizes
     fromLegacyTableFilterValue: typeof fromLegacyTableFilterValue
     LegacyTableFilterKind: LegacyTableFilterKind
     matchesReferenceFilter: typeof matchesReferenceFilter
@@ -154,6 +162,7 @@ export type ExportedTypes = Assert<
     ReadOnlyTableViewsOptions: ReadOnlyTableViewsOptions
     readTableView: typeof readTableView
     Table: typeof Table
+    TableCellEdit: TableCellEdit
     TableCellWrap: TableCellWrap
     TableChoice: TableChoice
     TableChoiceEditor: typeof TableChoiceEditor
@@ -196,6 +205,9 @@ export type ExportedTypes = Assert<
     TablePageSize: TablePageSize
     TablePagination: typeof TablePagination
     TablePaginationProps: TablePaginationProps
+    TableRangeEditRequest: TableRangeEditRequest
+    TableRangeEdits: TableRangeEdits
+    TableRangeEditsOptions: TableRangeEditsOptions
     TableReferenceFilterConfig: TableReferenceFilterConfig
     TableRow: typeof TableRow
     TableRowAction: TableRowAction

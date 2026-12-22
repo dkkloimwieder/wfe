@@ -3,6 +3,7 @@ import { loadPage } from '../../shared/browser/runner.mjs'
 import { expect } from '@playwright/test'
 import {
   chartPageIds,
+  expectLargeDataCharts,
   reviewChartPage,
   reviewGeneratedDescriptions,
 } from '../../shared/charts/chart-page-review.mjs'
@@ -77,7 +78,8 @@ export async function galleryChartCases({ url, record, reviewPage }) {
         reviewPage(async (page) => {
           await loadPage(page, `${url}?gallery=chart-${id}`)
           const chart = page.getByRole('img', { name: label, exact: true })
-          await expect(chart).toBeVisible()
+          if (id === 'large-data') await expectLargeDataCharts(page)
+          else await expect(chart).toBeVisible()
           await chart.focus()
           await chart.press('ArrowRight')
           await chart.press('Enter')

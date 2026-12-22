@@ -135,7 +135,7 @@
   width: 100%;
   min-width: 0;
   color: inherit;
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
 }
 :where([data-ui]) input,
 :where([data-ui]) textarea,
@@ -146,7 +146,7 @@
       --_ui-table-header-action-border-width,
       var(
         --_ui-flat-control-border-width,
-        var(--ui-control-border-width, var(--ui-border-width, 1px))
+        var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
       )
     )
     solid var(--ui-control-border, #e5e5e5);
@@ -169,7 +169,7 @@
 :where([data-ui]) .ui-switch-control {
   border: var(
       --_ui-table-header-action-border-width,
-      var(--ui-control-border-width, var(--ui-border-width, 1px))
+      var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
     )
     solid var(--ui-control-border, #e5e5e5);
   background-color: var(
@@ -193,9 +193,9 @@
   /* Center a single line in the control height, as inputs do. Longer values grow the box. */
   align-content: center;
   min-width: 0;
-  padding: var(--ui-control-padding-y, 4px) var(--ui-input-padding-x, 10px);
-  border: var(--ui-control-border-width, var(--ui-border-width, 1px)) solid
-    var(--ui-field-outline-color, var(--ui-control-border, #e5e5e5));
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-input-padding-x, 10px);
+  border: var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
+    solid var(--ui-field-outline-color, var(--ui-control-border, #e5e5e5));
   background-color: var(
     --ui-field-rest-fill,
     var(
@@ -221,7 +221,7 @@
     .popup-trigger,
     .ui-field-value
   ) {
-  min-block-size: var(--ui-control-height, 32px);
+  min-block-size: var(--ui-control-height, 2rem);
 }
 
 :where([data-ui])
@@ -248,11 +248,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui]) .ui-control-frame.ui-code-cell {
-  inline-size: var(--ui-control-height, 32px);
+  inline-size: var(--ui-control-height, 2rem);
 }
 
 :where([data-ui]) .ui-code-cell-face {
@@ -308,7 +308,7 @@
   &:where(:not([data-ui-control-surface] > *)) {
     border: var(
         --_ui-flat-control-border-width,
-        var(--ui-control-border-width, var(--ui-border-width, 1px))
+        var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
       )
       solid var(--ui-control-border, #e5e5e5);
     border-inline-start: 0;
@@ -372,15 +372,15 @@
 :where([data-ui])
   :is(.ui-input-affix, .filter-input)
   > button.ui-button.ui-date-trigger {
-  inline-size: var(--ui-control-height, 32px);
+  inline-size: var(--ui-control-height, 2rem);
   padding: 0;
 }
 :where([data-ui])
   :is(.ui-input-affix, .filter-input)
   > :is(button.ui-input-clear, button.clear-input) {
   box-sizing: border-box;
-  inline-size: var(--ui-control-height, 32px);
-  block-size: var(--ui-control-height, 32px);
+  inline-size: var(--ui-control-height, 2rem);
+  block-size: var(--ui-control-height, 2rem);
   padding: 0;
 }
 :where([data-ui])
@@ -398,7 +398,7 @@
   visibility: hidden;
 }
 :where([data-ui]) .choice-control > button.choice-toggle {
-  padding-inline: max(0px, calc((var(--ui-control-height, 32px) - 17px) / 2));
+  padding-inline: max(0px, calc((var(--ui-control-height, 2rem) - 17px) / 2));
 }
 
 /* Frames keep native control references and form behavior on the inner element. */
@@ -427,7 +427,7 @@
 /* The frame keeps its shape while the native editor uses a square scrollport. */
 :where([data-ui]) .ui-control-frame[data-scroll-field] {
   --_ui-scroll-field-radius: var(--ui-control-radius, var(--ui-radius, 0px));
-  --_ui-scroll-block-inset: var(--ui-control-padding-y, 4px);
+  --_ui-scroll-block-inset: var(--ui-control-padding-y, 0.25rem);
   --_ui-scroll-thumb: var(--ui-muted-text, #999999);
   /* On a circular corner, a rectangle with insets summing to the radius
      lies inside the curve. The border leaves an extra pixel of clearance. */
@@ -441,7 +441,7 @@
   );
   border: var(
       --_ui-flat-control-border-width,
-      var(--ui-control-border-width, var(--ui-border-width, 1px))
+      var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
     )
     solid var(--ui-control-border, #e5e5e5);
   background-color: var(
@@ -573,7 +573,7 @@
     ) {
     border-width: var(
       --_ui-table-header-action-border-width,
-      var(--ui-control-border-width, var(--ui-border-width, 1px))
+      var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
     );
     border-color: var(
       --ui-field-outline-color,
@@ -605,7 +605,7 @@
   display: none;
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
   [data-ui-control-surface]:has(> .ui-search-icon) {
     position: relative;
   }

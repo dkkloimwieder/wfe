@@ -87,6 +87,7 @@ try {
   const link = (name, scope = page) =>
     scope.getByRole('link', { name, exact: true })
   const menu = (name) => page.getByRole('menuitem', { name, exact: true })
+  const radio = (name) => page.getByRole('menuitemradio', { name, exact: true })
   const rows = () => page.locator('main tr[data-row]')
   const issue = (title) => rows().filter({ has: link(`Open ${title}`) })
   const preset = (name) =>
@@ -96,8 +97,9 @@ try {
     )
   const choose = async (scope, label, value) => {
     await button(label, scope).click()
-    await expect(menu(value)).toBeVisible()
-    await menu(value).click()
+    await expect(radio(value)).toBeVisible()
+    await expect(radio(value)).toHaveAttribute('aria-checked', 'false')
+    await radio(value).click()
     await expect(button(label, scope)).toContainText(value)
   }
   const check = (name) => {
@@ -253,7 +255,10 @@ try {
 
   await chooseSidebarAction(page, 'Appearance')
   const themePicker = choiceControl(page, { name: 'Theme', exact: true })
-  for (const id of [...reviewPresetIds.slice(1), 'default']) {
+  for (const id of [
+    ...reviewPresetIds.filter((id) => id !== 'clean-alt'),
+    'clean-alt',
+  ]) {
     await selectValue(themePicker, id)
     await expect(page.locator('.tracker-theme')).toHaveAttribute(
       'data-ui-preset',
@@ -300,8 +305,18 @@ try {
   await page
     .getByRole('checkbox', { name: 'Select ISS000004', exact: true })
     .press('Space')
-  await button('Assign').click()
-  await menu('Sam Rivera').click()
+  await button('Commands').click()
+  const selectedCommands = page.getByRole('dialog', {
+    name: 'Selected issue commands',
+    exact: true,
+  })
+  await selectedCommands
+    .getByRole('combobox', { name: 'Find an action' })
+    .fill('Assign: Sam Rivera')
+  await selectedCommands
+    .getByRole('option', { name: 'Assign: Sam Rivera', exact: true })
+    .click()
+  await expect(selectedCommands).toBeHidden()
   await expect(button('Assignee', issue('Open inventory'))).toContainText(
     'Sam Rivera',
   )
@@ -352,7 +367,7 @@ try {
   await link('Issues').click()
   await preset('All open')
   await button('Status', issue('Second quick issue')).click()
-  await menu('Ready').click()
+  await radio('Ready').click()
   await expect(issue('Second quick issue').getByRole('alert')).toContainText(
     'This status requires a description and acceptance criteria.',
   )

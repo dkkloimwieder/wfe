@@ -3,13 +3,20 @@ import { FormSection } from '@wfe/components/form-layout'
 import type { NativeColumnDef } from '@wfe/components/table/core'
 import { formatDate } from '../shared/issue-workflow/formatDate'
 import { FormTable } from '../shared/controls/FormTable'
-import { postingDestinationField, postingHeaderColumns } from './postingFields'
-import type { PostingLineFields } from './postingFields'
+import {
+  postingDestinationField,
+  postingHeaderColumns,
+} from '../shared/inventory/postingFields'
+import type { PostingLineFields } from '../shared/inventory/postingFields'
 import { RecordFieldColumns } from './RecordFields'
 import { commandTitle } from './routes'
 import { StatusBadge } from './Tables'
-import { itemLabel, locations } from './store'
-import type { Command, PostingDraft, PostingLine } from './store'
+import { itemLabel, locations } from '../shared/inventory/store'
+import type {
+  Command,
+  PostingDraft,
+  PostingLine,
+} from '../shared/inventory/store'
 
 const previewPagination = {}
 

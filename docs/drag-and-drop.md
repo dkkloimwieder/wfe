@@ -5,6 +5,9 @@ The drag and drop API supports generic targets, sortable lists, and boards. Thes
 Contents
 
 - [Drag and drop](#drag-and-drop)
+- [Spatial focus](#spatial-focus)
+- [Undo and redo](#undo-and-redo)
+- [Span editing](#span-editing)
 - [Drag-and-drop engine](#drag-and-drop-engine)
 
 ## Drag and drop
@@ -251,11 +254,11 @@ Supply source and target IDs, labels, data, accepted order, and drop rules. Own 
 
 ### Gallery
 
-Open `?gallery=drag-and-drop` for generic targets and sorting. Open `?gallery=kanban` for a board with card actions and move menus. Open `?gallery=task-board` to move jobs between Research, Code, Review and Done, run or pause simulated work, try a move into the full two-card Code column, and undo or redo accepted moves. Simulated completions in one tick form one history entry.
+Open `?gallery=drag-and-drop` for generic targets and sorting. Open `?gallery=kanban` for a board with card actions and move menus. Open `?gallery=task-board` to move jobs between Research, Code, Review and Done. Run or pause simulated work, try the two-card Code limit, and undo or redo accepted moves. Simulated completions in one tick form one history entry.
 
 ## Drag-and-drop engine
 
-Generic drop targets, sortable lists, table columns, Kanban, and Diagram editing share one engine.
+Generic drop targets, sortable lists, table columns, Kanban, Diagram, Gantt, and EventCalendar editing share one engine.
 
 ### Import
 
@@ -263,7 +266,7 @@ The Solid adapter exposes the [public drag and drop API](#drag-and-drop). It kee
 
 ### Behavior and options
 
-The adapter uses `@solid-primitives/drag-drop` for pointer tracking and collision detection. Registrations bind to mounted elements, and their Solid owners dispose gesture listeners, observers and subscriptions. The same scope and sortable registrations handle table column dragging.
+The adapter uses `@solid-primitives/drag-drop` for pointer tracking and collision detection. Registrations bind to mounted elements, and their Solid owners dispose gesture listeners, observers and subscriptions. Table column dragging uses the same scope and sortable registrations.
 
 The shared adapter supplies activation constraints, pointer capture, nearest-container edge scrolling, directional keyboard navigation, announcements and a display-only preview. Sortable hover computes a temporary destination, preferring a card or item under the pointer within its container. Diagram port connections require a pointer intersection. A completed drop requests one move, and the application supplies the accepted order.
 

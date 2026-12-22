@@ -1,7 +1,10 @@
 :where([data-ui]).ui-tree {
   color: var(--ui-text);
   background: var(--ui-panel-surface, var(--ui-surface));
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border);
   border-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
   --_ui-scroll-padding: var(

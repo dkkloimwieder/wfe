@@ -28,7 +28,7 @@
 :where([data-ui]) .ui-menu,
 :where([data-ui]) .ui-tooltip,
 :where([data-ui]) .ui-toast {
-  border: var(--ui-border-width, 1px) solid
+  border: var(--ui-border-width, 0.0625rem) solid
     var(--ui-popup-border, var(--_ui-surface-border));
   border-radius: var(--ui-popup-radius, var(--ui-radius, 0px));
   background: var(--ui-popup-surface, var(--ui-surface, #fcfcfd));

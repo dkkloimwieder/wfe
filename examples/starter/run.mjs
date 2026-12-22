@@ -64,6 +64,7 @@ await withArtifactRun({ suite: 'starter' }, async (artifacts) => {
           page.getByRole('region', { name: 'Agent console' }),
         ).toHaveCount(0)
 
+        await expect(theme).toHaveAttribute('data-ui-preset', 'clean-alt')
         const appearance = page.getByRole('button', { name: 'Appearance' })
         const settings = page.getByRole('region', {
           name: 'Appearance settings',

@@ -347,7 +347,7 @@ export async function galleryTimeCases({
             const anchor = await trigger.boundingBox()
             assert.ok(anchor)
             assert.equal(before.y < anchor.y, upward)
-            await expectCompactPicker(popup)
+            await expectCompactPicker(popup, trigger, upward)
             const cell = await day.boundingBox()
             assert.ok(cell)
             const firstClock = await firstPickerStageFrame(day, 'click', () =>
@@ -369,7 +369,7 @@ export async function galleryTimeCases({
             const after = await pickerBounds(popup)
             expectSamePickerAnchor(before, after, anchor)
             assert.notEqual(before.height, after.height)
-            await expectCompactPicker(popup)
+            await expectCompactPicker(popup, trigger, upward)
             const nextAction = await page.evaluate(
               ({ x, y, width, height }) =>
                 document
@@ -430,8 +430,8 @@ async function firstPickerStageFrame(control, event, changeStage) {
   }
 }
 
-async function expectCompactPicker(popup) {
-  const { gap, edge, spaces, hiddenError } = await popup.evaluate((node) => {
+async function expectCompactPicker(popup, trigger, upward) {
+  const { gap, edges, spaces, hiddenError } = await popup.evaluate((node) => {
     const style = getComputedStyle(node)
     const box = node.getBoundingClientRect()
     const content = [...node.children].filter(
@@ -441,12 +441,9 @@ async function expectCompactPicker(popup) {
         ) && child.getClientRects().length > 0,
     )
     const rectangles = content.map((child) => child.getBoundingClientRect())
-    // Laser pads the popup edges by its glow clearance so glows are not clipped.
-    const clearance =
-      parseFloat(style.getPropertyValue('--_ui-scroll-glow-clearance')) || 0
     return {
       gap: parseFloat(style.rowGap),
-      edge: Math.max(parseFloat(style.rowGap), clearance),
+      edges: [parseFloat(style.paddingTop), parseFloat(style.paddingBottom)],
       spaces: [
         rectangles[0].top - box.top - parseFloat(style.borderTopWidth),
         ...rectangles
@@ -462,12 +459,28 @@ async function expectCompactPicker(popup) {
   })
   assert.equal(hiddenError, true)
   for (const [index, space] of spaces.entries()) {
-    const expected = index === 0 || index === spaces.length - 1 ? edge : gap
+    const expected =
+      index === 0 ? edges[0] : index === spaces.length - 1 ? edges[1] : gap
     assert.ok(
       Math.abs(space - expected) <= 1,
       `Expected ${expected}px gap, got ${space}px`,
     )
   }
+  const anchorGap = await trigger.evaluate((node) =>
+    parseFloat(
+      getComputedStyle(node).getPropertyValue('--_ui-popup-anchor-gap'),
+    ),
+  )
+  const anchor = await trigger.boundingBox()
+  const bounds = await popup.boundingBox()
+  assert.ok(anchor && bounds && anchorGap > 0)
+  const actual = upward
+    ? anchor.y - (bounds.y + bounds.height)
+    : bounds.y - (anchor.y + anchor.height)
+  assert.ok(
+    Math.abs(actual - anchorGap) <= 1,
+    `Expected ${anchorGap}px anchor gap, got ${actual}px`,
+  )
 }
 
 export function expectSamePickerAnchor(before, after, trigger) {

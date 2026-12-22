@@ -22,6 +22,7 @@ import {
 import {
   boxY,
   boxRows,
+  type BoxDatum,
   violinY,
   ridgelineY,
   densityRows,
@@ -95,7 +96,7 @@ const boxDef = defineChart({
   ),
   scales: { x: { scale: scaleBand().domain(warehouses) }, y: minutesScale },
   tooltip: recordTooltip(
-    (row: (typeof boxData)[number]) => String(row.category),
+    (row: BoxDatum<Reading, string>) => String(row.category),
     [
       {
         label: 'Median (min)',
@@ -203,7 +204,7 @@ const cdfDef = defineChart({
       x: 'minutes',
       y: 'fraction',
       z: 'warehouse',
-      key: (row, context) => context.index,
+      key: (_row, context) => context.index,
       curve: d3Curve(curveStepAfter),
     }),
   ],
@@ -246,7 +247,7 @@ const heatDef = defineChart({
   ],
   scales: {
     x: {
-      scale: scaleBand().domain(hours.filter((hour) => hour % 4 === 0)),
+      scale: scaleBand<number>().domain(hours.filter((hour) => hour % 4 === 0)),
       axis: { label: 'Hour' },
     },
     y: { scale: scaleBand().domain(weekdays) },

@@ -1,18 +1,14 @@
-import {
-  choices,
-  quantityLabel,
-  traceDirections,
-} from '../shared/workspace/values.ts'
+import { choices, quantityLabel, traceDirections } from '../workspace/values.ts'
 export { choices, quantityLabel, traceDirections }
 import { createEffect, createSignal, untrack } from 'solid-js'
 import type { FormErrors } from '@wfe/form'
-import { fixtureId, inventoryAccounts } from './fixtures'
-import { commandTitle } from './routes'
-import { postingCommand } from './postingFields'
-import type { Command } from './routes'
+import { fixtureId, inventoryAccounts } from './fixtures.ts'
+import { commandTitle } from './commands.ts'
+import { postingCommand } from './postingFields.ts'
+import type { Command } from './commands.ts'
 
-export { commands, commandLabel, commandTitle } from './routes'
-export type { Command } from './routes'
+export { commands, commandLabel, commandTitle } from './commands.ts'
+export type { Command } from './commands.ts'
 
 export const responseTime = 150
 

@@ -284,10 +284,11 @@ export function ComponentPreview(props: {
   if (id === 'gantt')
     return (
       <div class="gallery-example-fill">
-        <lazyComponentViews.gantt outlinedClean />
+        <lazyComponentViews.gantt outlinedClean={props.outlinedClean} />
       </div>
     )
-  if (id === 'event-calendar') return <EventCalendarExample outlinedClean />
+  if (id === 'event-calendar')
+    return <EventCalendarExample outlinedClean={props.outlinedClean} />
   if (id === 'kanban')
     return (
       <div class="gallery-example-fill">

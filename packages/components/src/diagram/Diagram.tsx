@@ -70,9 +70,14 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
   const [canvasHeight, setCanvasHeight] = createSignal<number>()
   const [inset, setInset] = createSignal(0)
   const [manualView, setManualView] = createSignal<DiagramViewport>()
+  const resetScroll = () => {
+    if (!surface) return
+    surface.scrollLeft = 0
+    surface.scrollTop = 0
+  }
   const fit = () => {
     setManualView(undefined)
-    surface?.scrollTo({ left: 0, top: 0 })
+    resetScroll()
   }
   createEffect(() => [props.layout, props.fitKey] as const, fit, {
     defer: true,
@@ -150,7 +155,7 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
   createEffect(
     () => (manualView() ? undefined : fittedView()),
     (fitted) => {
-      if (fitted) surface?.scrollTo({ left: 0, top: 0 })
+      if (fitted) resetScroll()
     },
   )
   const selected = (kind: DiagramSelection['kind'], key: string) =>
@@ -190,7 +195,7 @@ export function Diagram<N, E>(props: DiagramProps<N, E>) {
     // Measurement can finish after focus moves to a node. Keep automatic fit
     // active until the user pans or zooms.
     if (!manualView()) {
-      surface?.scrollTo({ left: 0, top: 0 })
+      resetScroll()
       return
     }
     const current = view()

@@ -14,7 +14,7 @@ import { operatorPages } from './routes'
 import type { Navigate, Route } from './routes'
 import { InventoryTable, TransactionsTable } from './Tables'
 import type { OpenPosting } from './Tables'
-import { createInventory, delayedRead } from './store'
+import { createInventory, delayedRead } from '../shared/inventory/store'
 
 const records = inventoryChunk({
   file: 'Records.tsx',

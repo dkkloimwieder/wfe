@@ -7,7 +7,10 @@
   min-block-size: 0;
   min-inline-size: 0;
   container: event-calendar / inline-size;
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border);
   background: var(--ui-surface);
 }
@@ -30,7 +33,8 @@
   flex-wrap: nowrap;
   gap: var(--ui-gap);
 }
-:where([data-ui]) .ui-event-calendar-fields {
+:where([data-ui])
+  :is(.ui-event-calendar-navigation, .ui-event-calendar-fields) {
   display: contents;
 }
 :where([data-ui]) .ui-event-calendar-jump .ui-date-picker {
@@ -287,6 +291,32 @@
   padding: var(--_ui-paint-clearance);
   overflow: auto;
 }
+@container event-calendar (max-width: 48rem) {
+  :where([data-ui]) .ui-event-calendar-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  :where([data-ui]) .ui-event-calendar-toolbar > .table-workspace-title {
+    grid-area: 1 / 1;
+  }
+  :where([data-ui]) .ui-event-calendar-actions {
+    display: contents;
+  }
+  :where([data-ui]) .ui-event-calendar-navigation {
+    display: flex;
+    align-items: center;
+    grid-area: 1 / 2;
+    gap: var(--ui-gap);
+  }
+  :where([data-ui]) .ui-event-calendar-fields {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: var(--ui-gap);
+    min-inline-size: 0;
+  }
+  :where([data-ui]) .ui-event-calendar-fields > * {
+    min-inline-size: 0;
+  }
+}
 @container event-calendar (max-width: 600px) {
   :where([data-ui]) [data-compact-title] > span:first-child {
     display: none;
@@ -377,12 +407,41 @@
   );
   background-color: var(--_ui-event-time-surface);
   --_ui-time-local-axis: min(calc(2.5 * var(--_ui-event-line)), 55%);
+  --_ui-time-inset: var(
+    --ui-event-calendar-time-inset,
+    var(--ui-table-cell-padding-y, var(--ui-border-width))
+  );
+  --_ui-time-more-share: 0.4;
+  --_ui-time-more-min-size: calc(
+    10ch + 2 * var(--_ui-time-inset) + 4 * var(--ui-border-width)
+  );
   --_ui-time-columns-template: var(--_ui-time-axis)
     repeat(var(--_ui-time-days), minmax(0, 1fr));
   /* Give edge decorations room to paint inside the timed viewport. */
   margin-inline: var(--_ui-scroll-decoration-clearance, 0px);
   overflow: clip;
   overflow-clip-margin: var(--_ui-scroll-decoration-clearance, 0px);
+}
+:where([data-ui])
+  :is(.ui-event-calendar-lane-measure, .ui-event-calendar-more-measure) {
+  position: absolute;
+  inset-inline-start: 0;
+  block-size: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+:where([data-ui]) .ui-event-calendar-lane-measure {
+  inline-size: calc(
+    2 * var(--_ui-time-inset) +
+      max(
+        var(--_ui-event-line),
+        2 * var(--ui-event-calendar-time-padding, var(--ui-gap)) + 2 *
+          var(--ui-border-width) + 1em
+      )
+  );
+}
+:where([data-ui]) .ui-event-calendar-more-measure {
+  inline-size: var(--_ui-time-more-min-size);
 }
 :where([data-ui]) .ui-event-calendar-time {
   overflow-anchor: none;
@@ -530,7 +589,10 @@
 :where([data-ui]) .ui-event-calendar-local-time {
   display: grid;
   position: absolute;
-  inset-inline-start: var(--ui-control-padding-x);
+  inset-inline-start: var(
+    --ui-event-calendar-time-axis-padding,
+    var(--ui-control-padding-x)
+  );
   inset-block-start: var(--ui-table-cell-padding-y, var(--ui-border-width));
   font-size: var(--ui-small-font-size);
   color: var(--ui-muted-text);
@@ -551,7 +613,8 @@
   .ui-event-calendar-time-grid[data-divergent]
   .ui-event-calendar-local-time {
   max-inline-size: calc(
-    var(--_ui-time-local-axis) - var(--ui-control-padding-x)
+    var(--_ui-time-local-axis) -
+      var(--ui-event-calendar-time-axis-padding, var(--ui-control-padding-x))
   );
   max-block-size: 100%;
   overflow: clip;
@@ -561,10 +624,6 @@
   white-space: nowrap;
 }
 :where([data-ui]) .ui-event-calendar-timed-chip {
-  --_ui-time-inset: var(
-    --ui-event-calendar-time-inset,
-    var(--ui-table-cell-padding-y, var(--ui-border-width))
-  );
   --_ui-time-block-inset: var(--ui-event-calendar-time-block-inset, 0px);
   --_ui-time-column-size: calc(100% / var(--_ui-time-columns));
   position: absolute;
@@ -587,10 +646,7 @@
 :where([data-ui]) .ui-event-calendar-timed-chip[data-has-overflow] {
   --_ui-time-more-size: min(
     100%,
-    max(
-      40%,
-      calc(10ch + 2 * var(--_ui-time-inset) + 4 * var(--ui-border-width))
-    )
+    max(calc(100% * var(--_ui-time-more-share)), var(--_ui-time-more-min-size))
   );
   --_ui-time-column-size: calc(
     (100% - var(--_ui-time-more-size)) / (var(--_ui-time-columns) - 1)
@@ -818,9 +874,9 @@
 /* The Week scheduler's three faces also paint Gantt and the other calendar views. */
 @scope ([data-ui]) to ([data-ui-tokens]) {
   :is(.ui-event-calendar-event, .ui-event-calendar-appearance)[data-appearance],
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     .ui-gantt-bar:not([data-milestone]),
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     .ui-event-calendar-event:not([data-appearance]) {
     border: var(--ui-border-width) solid
       var(--ui-event-calendar-event-border, var(--ui-text));
@@ -832,9 +888,9 @@
     .ui-event-calendar-event,
     .ui-event-calendar-appearance
   )[data-appearance='filled'],
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     .ui-gantt-bar[data-critical]:not([data-milestone]),
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     .ui-event-calendar-event:is([data-tone='success'], [data-tone='error']):not(
       [data-appearance]
     ) {
@@ -846,7 +902,7 @@
     .ui-event-calendar-event,
     .ui-event-calendar-appearance
   )[data-appearance='hatched'],
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     .ui-event-calendar-event[data-tone='warning']:not([data-appearance]) {
     background-image:
       var(--_ui-action-face-image, none), var(--ui-hatch-pattern);
@@ -896,7 +952,7 @@
 }
 @scope ([data-ui]) to ([data-ui-tokens]) {
   .ui-event-calendar-event[data-appearance] .ui-event-calendar-event-time,
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     :is(.ui-event-calendar-event-label, .ui-gantt-bar-label)
     > .ui-event-calendar-event-time {
     display: block;
@@ -906,7 +962,7 @@
   }
 
   .ui-event-calendar-event[data-appearance] .ui-event-calendar-event-time,
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     :is(.ui-gantt-bar, .ui-event-calendar-event)
     .ui-event-calendar-event-time {
     font-family: var(--ui-mono-font-family, monospace);
@@ -918,7 +974,7 @@
 
   .ui-event-calendar-event[data-appearance='filled']
     .ui-event-calendar-event-time,
-  :where(:scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui']))
+  :where(:scope[data-ui-traits~='outlined'])
     :is(
       .ui-gantt-bar:is([data-critical], [aria-pressed='true']),
       .ui-event-calendar-event:is(

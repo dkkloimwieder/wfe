@@ -24,7 +24,7 @@ import { SelectField } from '@wfe/components/select'
 import type { NativeColumnDef } from '@wfe/components/table/core'
 import { FormTable } from '../shared/controls/FormTable'
 import { RecordFields } from './RecordFields'
-import { postingCommand } from './postingFields'
+import { postingCommand } from '../shared/inventory/postingFields'
 import { fieldValues, recordFields } from './tableFields'
 import {
   choices,
@@ -38,8 +38,12 @@ import {
   quantityLabel,
   reasons,
   statuses,
-} from './store'
-import type { Inventory, InventoryRow, PostingDraft } from './store'
+} from '../shared/inventory/store'
+import type {
+  Inventory,
+  InventoryRow,
+  PostingDraft,
+} from '../shared/inventory/store'
 
 type OperatorCommand = (typeof commands)[number]
 const reasonChoices = choices(reasons.map(({ name }) => name))

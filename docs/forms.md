@@ -394,7 +394,7 @@ Creation without an owner is unsupported, even if a submission completes.
 
 ### Gallery
 
-#### Review and evidence
+#### Form example
 
 From the repository root, start the example:
 
@@ -408,14 +408,7 @@ Enable PAUSE RESPONSE to review cancellation and late replies.
 LOAD OTHER RECORD demonstrates an application replacement.
 RESET uses the current application defaults.
 
-The type examples reject unknown fields and mismatched field values.
-Focused unit cases cover ownership, immutable snapshots, cancellation, response identity, reset, errors, and disposal.
-Browser cases exercise those rules through the shared controls in source, built-package, and development modes.
-The hydration runner renders this same screen on the server and attaches the client to its original nodes.
-It tests accessible controls before attachment, keyboard submission, field errors, service failures, retry, cancellation, reset, and external replacement.
-Custom ID changes and conditional descriptions retain their controls and remove obsolete references.
-Six lifetimes exercise pending validation and submission, detached controls, released subscriptions, and stale responses without page navigation.
-Source, built-package, and development modes reject server warnings, browser warnings, and reactive diagnostics.
+See the [form example](../examples/README.md#form-contract) for its browser commands. The hydration fixture also covers form cancellation, disposal and label associations.
 
 Run the form hydration cases from the repository root after `pnpm build`:
 
@@ -448,7 +441,7 @@ FormGrid, FieldGroup, and FormActions arrange fields and buttons. A framed FormS
 
 ### Import
 
-Import `FormGrid`, `FieldGroup`, and `FormActions` from `@wfe/components`.
+Import `FormGrid`, `FieldGroup`, `FormActions`, `FormSection`, and `FormFieldColumns` from `@wfe/components`.
 
 ### Example
 
@@ -502,10 +495,14 @@ Keep numeric spans within the configured column count.
 Optional help text describes the group. The group has its own `columns` and can span columns in an outer grid through `span`.
 Native attributes, classes, refs, and owned event handlers remain available.
 
+`FormGrid` accepts a `header` and `scrollBody` to keep the header above the scrolling fields and footer. Set `fieldWidth` to one or two field columns to center a narrower form. Use `spacing="sections"` for gaps between framed sections.
+`FormSection` accepts `label`, `headerAction`, `framed`, `hideLabel` and `headingLevel`.
+`FormFieldColumns` takes one or two columns and a render callback that receives each column as an accessor.
+
 #### Action rows
 
 `FormActions` renders a `div` with the shared `ui-form-actions` class.
-It wraps children with the shared gap, aligns actions at the end, and keeps buttons at their natural widths.
+It wraps children with the shared gap and aligns actions at the end by default. Set `align` to change their alignment.
 Use the optional `primary` button props for the filled primary action rendered after the secondary actions.
 `FormGrid` accepts the same primary action for its footer.
 Native attributes, classes, refs, and owned event handlers remain available.

@@ -165,7 +165,8 @@ export function filledMark<T extends (...args: never[]) => unknown>(
  */
 export function markDefaults<TBuilder extends (...args: never[]) => unknown>(
   builder: TBuilder,
-  defaults: object | ((options: Record<string, unknown>) => object),
+  defaults:
+    Record<string, unknown> | ((options: Record<string, unknown>) => object),
 ): TBuilder {
   const build = builder as unknown as (
     source: unknown,
@@ -443,7 +444,7 @@ function radialBarMark<T extends (...args: never[]) => unknown>(
             authored === 'full'
               ? Math.abs(outerRadius - innerRadius) / 2
               : typeof authored === 'function'
-                ? Number(authored(layout))
+                ? Number(Reflect.apply(authored, undefined, [layout]))
                 : typeof authored === 'number'
                   ? authored
                   : 0

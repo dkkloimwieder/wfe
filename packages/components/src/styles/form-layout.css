@@ -1,7 +1,7 @@
 :where(.ui-form[data-ui], .ui-form-section[data-ui]) {
   display: flex;
   flex-direction: column;
-  gap: var(--ui-field-gap, var(--ui-gap, 8px));
+  gap: var(--ui-field-gap, var(--ui-gap, 0.5rem));
   min-inline-size: 0;
 }
 :where(.ui-form-section[data-ui]) {
@@ -59,7 +59,7 @@ fieldset.ui-form-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--ui-field-gap, var(--ui-gap, 8px));
+  gap: var(--ui-field-gap, var(--ui-gap, 0.5rem));
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-form-grid > * {
@@ -113,8 +113,8 @@ fieldset.ui-form-section {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ui-gap, 8px);
-  margin-block-end: var(--ui-field-gap, var(--ui-gap, 8px));
+  gap: var(--ui-gap, 0.5rem);
+  margin-block-end: var(--ui-field-gap, var(--ui-gap, 0.5rem));
 }
 :where([data-ui]) .ui-field-group-title {
   font-size: var(--ui-heading-font-size, var(--ui-font-size, 12px));
@@ -122,10 +122,10 @@ fieldset.ui-form-section {
   font-weight: var(--ui-heading-weight, 500);
 }
 :where([data-ui]) .ui-field-group:has(> .ui-help) > .ui-field-group-header {
-  margin-block-end: var(--ui-gap, 8px);
+  margin-block-end: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-field-group > .ui-help {
-  margin-block-end: var(--ui-field-gap, var(--ui-gap, 8px));
+  margin-block-end: var(--ui-field-gap, var(--ui-gap, 0.5rem));
 }
 @container ui-form (min-width: 30rem) {
   :where([data-ui]) .ui-form-grid[data-columns='2'] {
@@ -153,7 +153,7 @@ fieldset.ui-form-section {
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 
 :where([data-ui]).ui-form-actions[data-align='center'] {
@@ -235,7 +235,7 @@ fieldset.ui-form-section {
 }
 :where([data-ui]) .ui-form-repeat-entry-columns {
   display: grid;
-  gap: var(--ui-field-gap, var(--ui-gap, 8px));
+  gap: var(--ui-field-gap, var(--ui-gap, 0.5rem));
   min-inline-size: max(
     36rem,
     calc(
@@ -298,7 +298,7 @@ fieldset.ui-form-section {
   inline-size: 100%;
   max-inline-size: calc(
     2 * var(--ui-field-max-width) + var(--ui-field-gap) + 2 *
-      (var(--ui-layout-inset) + var(--ui-border-width, 1px))
+      (var(--ui-layout-inset) + var(--ui-border-width, 0.0625rem))
   );
   margin-inline: auto;
 }
@@ -307,13 +307,13 @@ fieldset.ui-form-section {
   box-sizing: content-box;
   max-inline-size: calc(2 * var(--ui-field-max-width) + var(--ui-field-gap));
   /* Field columns inherit this gap, as they do directly in a form section. */
-  gap: var(--ui-field-gap, var(--ui-gap, 8px));
+  gap: var(--ui-field-gap, var(--ui-gap, 0.5rem));
 }
 :where([data-ui]) .ui-form-repeat.ui-field-set[data-layout='inline'],
 :where([data-ui]) .ui-form-section-surface {
   /* The lines use the shared section surface, without the page pattern. */
   background: var(--_ui-form-repeat-fill);
-  border-width: var(--ui-border-width, 1px);
+  border-width: var(--ui-border-width, 0.0625rem);
 }
 
 :where([data-ui])
@@ -348,7 +348,7 @@ fieldset.ui-form-section {
       var(--_ui-repeat-field-count),
       minmax(0, 1fr)
     );
-    column-gap: var(--ui-field-gap, var(--ui-gap, 8px));
+    column-gap: var(--ui-field-gap, var(--ui-gap, 0.5rem));
     overflow-wrap: anywhere;
   }
   :where([data-ui])
@@ -362,7 +362,7 @@ fieldset.ui-form-section {
         --_ui-repeat-tracks,
         repeat(var(--_ui-repeat-field-count), minmax(0, 1fr))
       )
-      var(--_ui-repeat-action-width, var(--ui-control-height, 32px));
+      var(--_ui-repeat-action-width, var(--ui-control-height, 2rem));
   }
   :where([data-ui])
     .ui-form-repeat[data-layout='inline']
@@ -427,7 +427,7 @@ fieldset.ui-form-section {
       & > :is(.ui-help, .ui-field-error),
       & > :is(.ui-toggle, .ui-date-picker) > :is(.ui-help, .ui-field-error) {
         grid-column: 1;
-        margin-block-start: var(--ui-gap, 8px);
+        margin-block-start: var(--ui-gap, 0.5rem);
       }
       & > .ui-date-picker > .ui-help {
         grid-row: picker-help;
@@ -447,7 +447,7 @@ fieldset.ui-form-section {
     }
     & > .ui-field-error {
       grid-row: row-error;
-      margin-block-start: var(--ui-gap, 8px);
+      margin-block-start: var(--ui-gap, 0.5rem);
     }
   }
 }

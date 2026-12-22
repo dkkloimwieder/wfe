@@ -23,7 +23,11 @@ import {
   TraceTimelineRecordDetail,
 } from './TraceDetail'
 import type { Navigate } from './routes'
-import type { Effect, TraceTransaction, Transaction } from './store'
+import type {
+  Effect,
+  TraceTransaction,
+  Transaction,
+} from '../shared/inventory/store'
 import './TraceViews.css'
 
 export type TraceView = 'tree' | 'timeline' | 'graph'

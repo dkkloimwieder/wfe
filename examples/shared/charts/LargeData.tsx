@@ -1,4 +1,4 @@
-import { createMemo, createSignal, onSettled, Show } from 'solid-js'
+import { createMemo, createSignal, onSettled, Show, untrack } from 'solid-js'
 import { For } from '@solidjs/web'
 import { Button, Checkbox, ToggleGroup } from '@wfe/components'
 import {
@@ -57,13 +57,34 @@ const sensorColumns = [
   })),
 ]
 
-function createMountedData<T>(generate: () => T[]) {
-  const [data, setData] = createSignal<T[]>([])
+/** Schedule one data set per paint so the gallery and earlier charts stay usable. */
+function createMountedDataLoader() {
+  const pending: (() => void)[] = []
   onSettled(() => {
-    const timer = setTimeout(() => setData(generate()), 0)
-    return () => clearTimeout(timer)
+    let frame = 0
+    function next() {
+      const load = pending.shift()
+      if (!load) return
+      // Give the current panels and charts a frame to paint before mounting
+      // the next chart with its large data set.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          load()
+          next()
+        })
+      })
+    }
+    next()
+    return () => {
+      cancelAnimationFrame(frame)
+      pending.length = 0
+    }
   })
-  return data
+  return function loadData<T>(generate: () => T[]) {
+    const [data, setData] = createSignal<T[]>([])
+    pending.push(() => setData(generate()))
+    return data
+  }
 }
 
 function visiblePower(row: PowerRow, window: ChartZoomWindow<number, number>) {
@@ -112,8 +133,11 @@ function reduceSensors(
   return [...retained].sort((a, b) => +a.time - +b.time)
 }
 
-function History() {
-  const data = createMountedData(sensorRows)
+function History(props: {
+  data: () => SensorRow[]
+  overviewData: () => SensorRow[]
+}) {
+  const data = props.data
   const zoom = createChartZoom<Date, number>({ extent: timeExtent, axes: 'x' })
   const [mode, setMode] = createSignal<'zoom' | 'pan' | 'select'>('zoom')
   // Pan only moves a zoomed view, so the full view falls back to Zoom.
@@ -135,7 +159,9 @@ function History() {
     reduceSensors(data(), zoom.window().x!, plotWidth()),
   )
   const overview = createMemo(() =>
-    reduceSensors(data(), timeExtent.x, overviewWidth()),
+    !zoom.isZoomed() && plotWidth() === overviewWidth()
+      ? reduced()
+      : reduceSensors(props.overviewData(), timeExtent.x, overviewWidth()),
   )
   const definition = createMemo(() =>
     defineChart({
@@ -296,16 +322,21 @@ function History() {
           Temperature (°C). Drag a range in the overview or adjust either handle
           with the arrow keys.
         </p>
-        <Chart
-          definition={overviewDefinition()}
-          ariaLabel="Sensor history overview"
-          highlightSeries={visibility.highlighted()}
-          height={140}
-          initialWidth={800}
-          onRender={({ scene }) =>
-            setOverviewWidth(Math.max(1, Math.floor(scene.chart.width)))
-          }
-        />
+        <Show
+          when={props.overviewData().length}
+          fallback={<p>Preparing sensor history overview…</p>}
+        >
+          <Chart
+            definition={overviewDefinition()}
+            ariaLabel="Sensor history overview"
+            highlightSeries={visibility.highlighted()}
+            height={140}
+            initialWidth={800}
+            onRender={({ scene }) =>
+              setOverviewWidth(Math.max(1, Math.floor(scene.chart.width)))
+            }
+          />
+        </Show>
       </Show>
     </ChartExample>
   )
@@ -328,25 +359,29 @@ function powerScales(window: ChartZoomWindow<number, number>) {
 }
 
 const powerTooltip = recordTooltip(
-  (row: PowerRow) => `Reading ${row.id}`,
-  [
-    { label: 'Temperature', value: (row) => row.temperature, unit: '°C' },
-    { label: 'Power', value: (row) => row.power, unit: 'kW' },
-  ],
-)
-const binTooltip = recordTooltip(
-  () => 'Cooling readings',
+  (row: PowerRow | HexbinDatum<PowerRow>) =>
+    'source' in row ? 'Cooling readings' : `Reading ${row.id}`,
   [
     {
+      label: 'Temperature',
+      value: (row) => ('source' in row ? undefined : row.temperature),
+      unit: '°C',
+    },
+    {
+      label: 'Power',
+      value: (row) => ('source' in row ? undefined : row.power),
+      unit: 'kW',
+    },
+    {
       label: 'Readings',
-      value: (row: HexbinDatum<PowerRow>) => row.count,
+      value: (row) => ('source' in row ? row.count : undefined),
       unit: 'records',
     },
   ],
 )
 
-function Scatter() {
-  const data = createMountedData(() => powerRows(20_000, 83))
+function Scatter(props: { data: () => PowerRow[] }) {
+  const data = props.data
   const zoom = createChartZoom<number, number>({
     extent: powerExtent,
     axes: 'both',
@@ -459,8 +494,8 @@ function densityBand(count: number) {
   ]
 }
 
-function Density() {
-  const data = createMountedData(() => powerRows(count, 101))
+function Density(props: { data: () => PowerRow[] }) {
+  const data = props.data
   const zoom = createChartZoom<number, number>({
     extent: powerExtent,
     axes: 'both',
@@ -503,7 +538,7 @@ function Density() {
       scales,
       controls,
       color: { domain: densityBands, range: chartColors.sequential },
-      tooltip: binTooltip,
+      tooltip: powerTooltip,
     })
   })
   return (
@@ -536,7 +571,7 @@ function Density() {
       }
     >
       <Show when={data().length} fallback={<p>Preparing density readings…</p>}>
-        <Chart
+        <Chart<PowerRow | HexbinDatum<PowerRow>, number, number>
           definition={definition()}
           renderer={canvasRenderer}
           ariaLabel="Cooling load density"
@@ -677,11 +712,16 @@ function LiveLine() {
 }
 
 export function LargeData() {
+  const loadData = createMountedDataLoader()
+  const history = loadData(sensorRows)
+  const overview = loadData(() => untrack(history))
+  const scatter = loadData(() => powerRows(20_000, 83))
+  const density = loadData(() => powerRows(count, 101))
   return (
     <ChartExamples>
-      <History />
-      <Scatter />
-      <Density />
+      <History data={history} overviewData={overview} />
+      <Scatter data={scatter} />
+      <Density data={density} />
       <LiveLine />
     </ChartExamples>
   )

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve, relative } from 'node:path'
 import { vendorInventory } from './vendor-inventory.mjs'
+import { chartExternalImports } from '../check-charts.mjs'
 
 import {
   hashBytes as hash,
@@ -46,6 +47,16 @@ export async function checkVendorIntegrity(root) {
     '3.2.5',
     'Chart array dependency pin',
   )
+  assert.deepEqual(
+    inventory.origins.charts.externalImports,
+    chartExternalImports,
+  )
+  for (const dependency of chartExternalImports)
+    assert.ok(
+      packageJson.dependencies?.[dependency],
+      `Undeclared chart dependency: ${dependency}`,
+    )
+  const chartExternal = new Set(chartExternalImports)
   const external = new Set([
     ...Object.keys(packageJson.dependencies),
     ...Object.keys(packageJson.peerDependencies),
@@ -94,7 +105,7 @@ export async function checkVendorIntegrity(root) {
           item.family === 'kobalte'
             ? external
             : item.family === 'charts'
-              ? new Set(['d3-array', 'd3-scale', 'd3-shape'])
+              ? chartExternal
               : item.family === 'markdown'
                 ? new Set(['mdast-util-from-markdown'])
                 : new Set()

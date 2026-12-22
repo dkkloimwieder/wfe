@@ -243,7 +243,8 @@ export function ChartView<
   const rows = createMemo(() => {
     const d = description()
     const data = props.bindings.rows()
-    requireValue(Array.isArray(data), 'chart rows must be an array')
+    const input: unknown = data
+    requireValue(Array.isArray(input), 'chart rows must be an array')
     const rowKeys = new Set<string | number>()
     const fields =
       d.kind === 'pie'

@@ -298,6 +298,10 @@
           [aria-invalid='true'],
           [data-invalid]
         ) {
+        &:focus-visible {
+          background-image: var(--ui-action-hover-fill, none);
+        }
+
         & :is(svg, img) {
           filter: var(--ui-laser-icon-shadow, var(--_ui-laser-icon-shadow));
         }
@@ -820,14 +824,17 @@
       & > :is(.popup-content, .ui-popover, .ui-menu, .ui-tooltip) {
         max-block-size: max(
           0px,
-          var(--kb-popper-content-available-height, calc(100dvh - 16px)) - 2 *
+          var(--kb-popper-content-available-height, calc(100dvh - 1rem)) - 2 *
             var(--_ui-laser-popup-gutter)
         );
         pointer-events: auto;
       }
     }
     :scope :is(.ui-date-popup, .ui-time-popup, .ui-datetime-popup) {
-      padding: max(var(--ui-gap), var(--_ui-scroll-glow-clearance));
+      --_ui-date-popup-inset: max(
+        var(--ui-gap),
+        var(--_ui-scroll-glow-clearance)
+      );
     }
     :scope .ui-sheet {
       max-inline-size: calc(100dvw - 2 * var(--_ui-scroll-glow-clearance));
@@ -881,7 +888,7 @@
       --_ui-guide-center: calc(var(--_ui-section-heading-size) / 2);
     }
     :scope .ui-section[data-text-only] > .ui-collapsible-content {
-      --_ui-guide-center: var(--ui-gap, 8px);
+      --_ui-guide-center: var(--ui-gap, 0.5rem);
     }
     /* Keep the existing sidebar border space and draw the guide on the icon axis. */
     :scope:not([data-ui-decoration])

@@ -1,6 +1,6 @@
 .ui-date-picker {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-width: 0;
 }
 :where([data-ui]) .ui-calendar {
@@ -17,19 +17,19 @@
   gap: max(
     var(--ui-focus-offset, 0px),
     calc(
-      var(--ui-gap, 8px) + 1ch + 2 *
+      var(--ui-gap, 0.5rem) + 1ch + 2 *
         (
-          var(--ui-control-padding-x, 10px) +
-            var(--ui-control-border-width, var(--ui-border-width, 1px))
+          var(--ui-control-padding-x, 0.625rem) +
+            var(--ui-control-border-width, var(--ui-border-width, 0.0625rem))
         ) -
-        var(--ui-control-height, 32px)
+        var(--ui-control-height, 2rem)
     )
   );
 }
 :where([data-ui]) .ui-calendar table {
   width: 100%;
   border-collapse: collapse;
-  margin: var(--ui-gap, 8px) 0 0;
+  margin: var(--ui-gap, 0.5rem) 0 0;
   table-layout: fixed;
 }
 :where([data-ui]) .ui-calendar .ui-table :is(th, td) {
@@ -56,16 +56,17 @@
   color: var(--ui-muted-text, #999999);
 }
 :where([data-ui]) .ui-date-popup {
-  padding: var(--ui-layout-inset);
+  --_ui-date-popup-inset: var(--ui-layout-inset);
+  padding: var(--_ui-date-popup-inset);
 }
 :where([data-ui]):is(.ui-attachment-list, .ui-image-crop) {
-  padding: var(--ui-gap, 8px);
+  padding: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-date-trigger {
   display: flex;
   align-items: center;
   border-inline-start: 0;
-  padding-inline: var(--ui-control-padding-x, 10px);
+  padding-inline: var(--ui-control-padding-x, 0.625rem);
 }
 :where([data-ui]) .ui-date-trigger svg {
   pointer-events: none;
@@ -84,29 +85,29 @@
   border-color: transparent;
 }
 :where([data-ui]) .ui-calendar-months {
-  margin-top: var(--ui-gap, 8px);
+  margin-top: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-calendar-months label {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-calendar-month-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ui-gap, 8px);
-  margin-top: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
+  margin-top: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-time-popup,
 :where([data-ui]) .ui-datetime-popup {
   display: grid;
-  gap: var(--ui-gap, 8px);
-  max-inline-size: calc(100vw - 2 * var(--ui-gap, 8px));
+  gap: var(--ui-gap, 0.5rem);
+  max-inline-size: calc(100vw - 2 * var(--ui-gap, 0.5rem));
 }
 
 :where([data-ui]) .ui-datetime-stages {
   display: flex;
   align-items: start;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-datetime-stages > * {
@@ -121,7 +122,8 @@
 
 :where([data-ui]) .ui-datetime-popup[data-time-view='clock'] {
   inline-size: calc(
-    18rem + 2 * var(--ui-gap, 8px) + 2 * var(--ui-border-width, 1px)
+    18rem + 2 * var(--_ui-date-popup-inset) + 2 *
+      var(--ui-border-width, 0.0625rem)
   );
   grid-template-columns: minmax(0, 1fr);
 }
@@ -130,7 +132,7 @@
 }
 :where([data-ui]) .ui-datetime-time-stage {
   display: grid;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-datetime-date {
   justify-self: center;
@@ -148,7 +150,7 @@
 :where([data-ui]) .ui-time-popup[data-time-view='clock'] {
   grid-template-columns: minmax(0, 1fr);
   max-inline-size: min(
-    calc(100dvw - 2 * var(--ui-gap, 8px)),
+    calc(100dvw - 2 * var(--ui-gap, 0.5rem)),
     var(--kb-popper-content-available-width, 100dvw)
   );
 }
@@ -166,7 +168,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: start;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-calendar-pages > table {
   flex: 1 1 16rem;

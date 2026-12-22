@@ -41,7 +41,7 @@ const hourLabels = [0, 6, 12, 18]
 const hourAngle = { scale: scaleBand<number>().domain(hours) }
 const hourGuide = angleGrid({
   values: hourLabels,
-  format: (hour) => `${hour}:00`,
+  format: (hour) => `${String(hour)}:00`,
 })
 const scoreLegend = () => (
   <ChartLegend
@@ -290,7 +290,10 @@ const heat = defineChart({
         },
       },
       guides: [
-        angleGrid({ values: hourLabels, format: (hour) => `${hour}:00` }),
+        angleGrid({
+          values: hourLabels,
+          format: (hour) => `${String(hour)}:00`,
+        }),
         radialGrid({
           values: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5],
           labelBackdrop: true,

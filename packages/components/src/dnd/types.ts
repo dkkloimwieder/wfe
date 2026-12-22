@@ -38,7 +38,7 @@ export type DragDropEvent<D = unknown> =
 export interface DragDropScope<D = unknown> {
   subscribe(listener: (event: DragDropEvent<D>) => void): () => void
   readonly operation: Accessor<DragOperation<D> | null>
-  cancel(): void
+  cancel(this: void): void
   /** Dispatch a validated move request without simulating a pointer drag. */
   requestDrop(source: DragDropId, target: DragDropId): boolean
 }

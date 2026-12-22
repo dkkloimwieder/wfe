@@ -138,8 +138,7 @@ the ranges. Instant cards ignore them.
 
 Pass `hiddenPeriods` as an array of `{ start, end }` ranges with finite dates
 and exclusive ends. Gantt merges overlapping and adjacent ranges. The caller
-chooses which periods to omit and should exclude any time that must stay
-visible. Leave the array empty or omit it for an elapsed-time axis. Instant
+chooses which periods to omit and keeps required time visible. Leave the array empty or omit it for an elapsed-time axis. Instant
 cards ignore this option.
 
 Each omitted period between visible spans becomes a thin separator. The first
@@ -152,7 +151,7 @@ the same scale.
 Set `range` to the real endpoints to fit a period. Its visible time fills
 the track. Pan and zoom count visible milliseconds and `onRangeChange`
 returns real dates. Supply hidden periods across the navigation horizon,
-including dates outside the current view. A range with no visible time
+including dates outside the current view. Applications can use nonworking hours, weekends, or other closed periods. A range with no visible time
 shows an empty track.
 
 Timed moves preserve visible duration. Snapping, keyboard steps and pointer
@@ -181,17 +180,16 @@ Selection and activation do not open a built-in detail view.
 
 Hover or focus a bar to see its dates, time zone, progress, baseline, and editing status.
 The details close during an edit and on Escape.
-Individually locked bars in editable schedules have a lock marker and neutral outline. Locked milestones use a neutral fill.
-Progress uses dots in the primary color across the completed portion of the bar.
+Individually locked bars in editable schedules have a lock marker. Locked milestones use a neutral fill. Progress uses the shared schedule paint.
 
 `onRangeChange` receives a requested visible range. The caller accepts it by
 updating `range`. The application can use this callback to load records. Keep request cancellation, stale responses, and cache
 policy in the application.
 
-`timeZone` controls display and defaults to UTC. `locale` defaults to `en-US`.
+`timeZone` controls display and defaults to UTC. `locale` overrides the nearest locale scope, with `en-US` as the fallback.
 Changing the display zone does not change stored instants. On the elapsed-time
 axis, moving timed intervals preserves elapsed duration. Set `dateOnly` for dates that follow calendar
-days in `timeZone`: pointer edits snap to the nearest local midnight, and each
+days in `timeZone`. Pointer edits snap to the nearest local midnight. Each
 keyboard increment moves one calendar day. Date-only moves preserve the number
 of calendar days across daylight-saving changes. Supply local-midnight instants
 for date-only records. Pass the same range, data, and formatting choices for
@@ -208,7 +206,8 @@ The interval label is the card title. `renderInterval` supplies its body. The sh
 
 The shared virtualizer mounts visible rows and a buffer. The timeline clips offscreen content and draws connectors that cross the viewport. The supplied records and their indexes still occupy memory.
 
-Accepted edits scan the interval array. Rows with changed intervals repeat lane packing. Unchanged row heights retain virtual measurements. Give the viewport a fixed height or use `height="auto"` inside a parent with definite height.
+Accepted edits scan the interval array. Rows with changed intervals repeat lane packing. Unchanged row heights retain virtual measurements. The default height is 480 CSS pixels. Set `rowHeight` and `labelWidth` to change the initial row and label geometry.
+The defaults are 40 and 200 CSS pixels. The label column shrinks with the viewport. Use `height="auto"` inside a parent with definite height.
 
 ## Application ownership
 
@@ -267,7 +266,7 @@ The toolbar offers Month, Week, Day, and Agenda. Use `enabledViews` to limit the
 
 Use the accepted range to load records and expand recurring events in the application. Set `loading` while a request is pending. Previous and next step by the current view. Agenda steps by month. The toolbar keeps the anchor date when you switch views.
 
-Week and day show fixed 30-minute slots. The grid skips missing clock times and labels both copies of repeated times. In a week with a clock change, each day shows its own scale. The view starts at the first timed event on the anchor day, or at 08:00 if the day has none.
+Week and day use 30-minute slots by default. The grid skips missing clock times and labels both copies of repeated times. In a week with a clock change, each day shows its own scale. The view starts at the first timed event on the anchor day, or at 08:00 if the day has none.
 
 All-day records and timed events of at least 24 elapsed hours appear in the all-day strip. The strip uses two event lanes. Timed events that cross midnight appear as separate fragments. The calendar keeps each record’s original endpoints. A timed more button lists a group of hidden events and the visible events that overlap it.
 
@@ -275,7 +274,9 @@ Use the arrow keys to move between slots and days. Use Home or End to reach the 
 
 Agenda shows the days that have events in the anchor month. Its date headings stay visible while you scroll. It renders a window of rows and moves focus as the window changes. Use the arrow keys to move between events. Use Home or End to reach the first or last event.
 
-The default time zone is UTC. Pass `locale` and `firstDayOfWeek` to customize the labels and week order. Sunday is 0. The default is Monday. Set `weekLength={5}` with Monday as the first day for a work week. Week displays the requested number of consecutive days (one through seven); navigation still advances by seven days. If you omit the locale, the browser reads the nearest language declaration when it attaches. Supply the same locale and `now` instant on the server and client for matching initial labels and markers. If you omit `now`, the browser starts the clock after it attaches. If you also omit the anchor, the browser chooses the date at that time.
+The default time zone is UTC. Pass `locale` and `firstDayOfWeek` to customize the labels and week order. Sunday is 0. The default is Monday. Set `weekLength={5}` with Monday as the first day for a work week.
+Set `weekdayHeader="weekday"` for weekday names alone. Set `showAllDay={false}` to hide the empty all-day strip.
+An event can set `appearance` to `outline`, `filled`, or `hatched` for monochrome presentation. Week displays the requested number of consecutive days, from one through seven. Navigation advances by seven days. If you omit the locale, the browser reads the nearest language declaration when it attaches. Supply the same locale and `now` instant on the server and client for matching initial labels and markers. If you omit `now`, the browser starts the clock after it attaches. If you also omit the anchor, the browser chooses the date at that time.
 
 Give the root a height through its parent to fill an application page. At phone width, Month shows the chosen day’s list under the grid. Below a container width of 600 px, Week shows one day with buttons for the days in the week. Use `defaultView="agenda"` for a phone schedule that opens as a list. Use `onActivate` to open details when the user clicks a display or read-only event. Week, Day, and Agenda use focusable text in those modes if you omit that callback. Use `renderEvent` to customize the contents of an event.
 

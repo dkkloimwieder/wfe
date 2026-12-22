@@ -1,14 +1,14 @@
 :where([data-ui]) .ui-time-clock {
   display: grid;
-  gap: var(--ui-gap, 8px);
-  inline-size: min(14rem, calc(100vw - 4 * var(--ui-gap, 8px)));
+  gap: var(--ui-gap, 0.5rem);
+  inline-size: min(14rem, calc(100vw - 4 * var(--ui-gap, 0.5rem)));
   max-inline-size: 100%;
   margin-inline: auto;
 }
 :where([data-ui]) .ui-time-clock-units,
 :where([data-ui]) .ui-time-clock-period {
   display: flex;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   justify-content: center;
 }
 :where([data-ui]) .ui-time-clock-units > .ui-time-clock-unit {
@@ -42,9 +42,9 @@
 }
 :where([data-ui]) .ui-time-clock-hand {
   position: absolute;
-  left: calc(50% - var(--ui-border-width, 1px));
+  left: calc(50% - var(--ui-border-width, 0.0625rem));
   bottom: 50%;
-  inline-size: calc(2 * var(--ui-border-width, 1px));
+  inline-size: calc(2 * var(--ui-border-width, 0.0625rem));
   background: var(--ui-primary);
   transform-origin: bottom center;
   pointer-events: none;
@@ -60,7 +60,7 @@
   inline-size: 2em;
   block-size: 2em;
   background: var(--ui-highlight);
-  border: var(--ui-border-width, 1px) solid var(--ui-primary);
+  border: var(--ui-border-width, 0.0625rem) solid var(--ui-primary);
 }
 :where([data-ui]) .ui-time-clock-center {
   left: 50%;
@@ -70,12 +70,10 @@
   background: var(--ui-primary);
 }
 :where([data-ui]) .ui-time-clock-face:focus-visible {
-  --_ui-clock-focus: var(--ui-focus-ring, var(--ui-accent));
+  --_ui-clock-focus: var(--ui-accent);
 
   .ui-time-clock-hand {
-    --_ui-clock-hand-half-width: calc(
-      var(--ui-border-width, 1px) + var(--ui-focus-width, 1px)
-    );
+    --_ui-clock-hand-half-width: calc(2 * var(--ui-border-width, 0.0625rem));
     left: calc(50% - var(--_ui-clock-hand-half-width));
     inline-size: calc(2 * var(--_ui-clock-hand-half-width));
   }
@@ -85,7 +83,7 @@
 }
 :where([data-ui]) .ui-time-clock-unit {
   display: grid;
-  gap: calc(var(--ui-gap, 8px) / 2);
+  gap: calc(var(--ui-gap, 0.5rem) / 2);
   text-align: center;
 }
 :where([data-ui]) .ui-time-clock-unit input {
@@ -119,13 +117,13 @@
 
 :where([data-ui]) .ui-time-columns {
   display: flex;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   min-inline-size: 0;
 }
 :where([data-ui]) .ui-time-column {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   flex: 1 1 4rem;
   min-inline-size: 0;
 }
@@ -133,14 +131,14 @@
   --_ui-time-column-radius: var(--ui-panel-radius, var(--ui-radius, 0px));
   /* Inset the square scrollport on both axes to clear the rounded corners. */
   --_ui-time-column-inline-inset: max(
-    var(--ui-border-width, 1px),
+    var(--ui-border-width, 0.0625rem),
     min(
       calc(var(--_ui-time-column-radius) / 2),
-      var(--ui-control-padding-y, 4px)
+      var(--ui-control-padding-y, 0.25rem)
     )
   );
   --_ui-time-column-block-inset: max(
-    var(--ui-border-width, 1px),
+    var(--ui-border-width, 0.0625rem),
     calc(var(--_ui-time-column-radius) - var(--_ui-time-column-inline-inset))
   );
   display: grid;
@@ -148,7 +146,10 @@
   min-block-size: 0;
   padding: var(--_ui-time-column-block-inset)
     var(--_ui-time-column-inline-inset);
-  border: var(--ui-docked-container-border-width, var(--ui-border-width, 1px))
+  border: var(
+      --ui-docked-container-border-width,
+      var(--ui-border-width, 0.0625rem)
+    )
     solid var(--ui-border);
   border-radius: var(--_ui-time-column-radius);
 }
@@ -156,7 +157,7 @@
   position: relative;
   max-block-size: calc(
     16rem - 2 *
-      (var(--_ui-time-column-block-inset) + var(--ui-border-width, 1px))
+      (var(--_ui-time-column-block-inset) + var(--ui-border-width, 0.0625rem))
   );
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -174,11 +175,11 @@
   flex: none;
   inline-size: 100%;
   min-inline-size: 0;
-  padding-inline: var(--ui-border-width, 1px);
+  padding-inline: var(--ui-border-width, 0.0625rem);
   font-variant-numeric: tabular-nums;
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='shaded']) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     .ui-time-clock-face:is(:hover, :focus-visible) {
       background-image: var(--ui-action-hover-fill);

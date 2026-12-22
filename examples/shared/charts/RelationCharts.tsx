@@ -484,7 +484,7 @@ export function RelationCharts() {
               {
                 id: 'interval',
                 label: '95% interval',
-                color: chartColors.sequential[2],
+                color: chartColors.sequential[2]!,
               },
             ]}
           />

@@ -140,10 +140,11 @@ Inside a wide form panel (`data-form-panels="wide"`), the fields from both colum
 Use `layout.columns` and field spans to lay out the remaining fields. Use `fieldColumns` on forms without named `layout.groups`.
 Remount the form to move an existing field between columns or into or out of the column layout.
 An optional description title names the form and appears as its heading.
-Without a title, the form uses the description ID as its accessible name.
+Without a title, the form uses the description ID as its accessible name. Pass `aria-label` to supply a different name.
 Pass `aria-labelledby` with the ID of an existing heading, such as a Sheet title, to name the form from that element.
 The form then omits its own title heading and `aria-label`.
 A blank value is a configuration error. In development, FormView warns when an ID names no element.
+Pass `id` to associate an external submit button with the form. Set `spacing="sections"` for shared section spacing. Pass `footer` to replace the generated actions.
 An application supplies one existing `FormContract<T>` from `@wfe/form`.
 That contract supplies accepted values, errors, pending state, reset, cancellation, and submission.
 Its original application bindings still own value acceptance, defaults, validation, and submission callbacks.
@@ -178,9 +179,7 @@ Supply `options`, `onSearch(query, { limit })`, and `onLoadMore({ offset, limit 
 Replace `options` when a new search returns.
 Append the results when a request for the next page returns.
 Set `pending` during a request. Set `hasMore` when another page exists.
-Set `pageSize` on the source to change the default limit of 200 records.
-Set `minSearchLength` on the source to change the default of 3 characters.
-Set `searchDelay` on the source to change the default wait of 150 milliseconds.
+Set `pageSize`, `minSearchLength`, and `searchDelay` on the source to override the [ReferenceSelect defaults](inputs.md#reference-select).
 Supply the accepted option in `selected` even when it falls outside the current results.
 If `selected` does not match the accepted ID, the field shows the ID.
 A read-only field shows the selected label through `FieldValue`.
@@ -435,7 +434,7 @@ Set `layout: 'compact'` on the repeat description to put each row on one line in
 FormView shows the field labels once as column headings. Each control keeps its own label for screen readers.
 Each row starts with its number and a Remove row icon button when removal is available.
 Set `layout: 'inline'` to put the Remove row button after the fields in a wide container.
-One outlined surface holds the headings, rows, and Add row button.
+One framed surface holds the headings, rows, and Add row button.
 The Remove row button stays visible and becomes disabled when removal is unavailable.
 Add row appears below the list when available.
 Field and row errors appear below the controls.
@@ -450,15 +449,15 @@ The key function supplies a nonempty unique string for each accepted row.
 Use stable keys. Changing a row's key replaces its controls and drafts.
 
 Supply `createRow` to show Add row. FormView calls it when the user adds a row.
-Set `maxRows` to disable Add row when the accepted list reaches that length.
+Set `maxRows` to disable Add row when the accepted list reaches that length. Set `scrollOnAdd` to scroll the first control of a new row into view.
 Use `removeEnabled(row)` to control which rows the user can remove.
 If it returns `false`, FormView disables the action in the inline layout.
 The compact and stacked layouts hide the action for that row.
 
 Set `entryRow: true` with `layout: 'inline'` to show a draft above the accepted rows.
-FormView puts the group label above the first outline. This outline contains the column headings and the draft with its Add row icon.
-A second outline appears when the user adds rows. It contains only the accepted rows.
-The columns stay aligned, and both outlines scroll sideways together when space is limited.
+FormView puts the group label above the first panel. This panel contains the column headings and the draft with its Add row icon.
+A second panel appears when the user adds rows. It contains the accepted rows.
+The columns stay aligned, and both panels scroll sideways together when space is limited.
 In Clean Alt and Clean UI, a generated form inside a `FormGrid` marked `data-form-panels` uses one panel for the whole inline repeated section. The draft and accepted rows keep their aligned layout inside that panel.
 Supply `entry` in the repeated field binding to manage the draft.
 Use `value` to supply the draft and `onValueChange` to accept edits.

@@ -3,7 +3,7 @@ import { Sheet } from '@wfe/components/sheet'
 import { ChunkBoundary, inventoryChunk } from './ChunkBoundary'
 import { commandTitle } from './routes'
 import type { Command } from './routes'
-import type { Inventory, InventoryRow } from './store'
+import type { Inventory, InventoryRow } from '../shared/inventory/store'
 
 export const postingForm = inventoryChunk({
   file: 'PostingSheet.tsx',

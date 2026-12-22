@@ -1,6 +1,5 @@
 import { createSignal } from 'solid-js'
 import {
-  Button,
   Checkbox,
   Field,
   FieldGroup,

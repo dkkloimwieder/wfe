@@ -85,6 +85,7 @@ export function WorkflowEditorExample() {
       setSelection(null)
       setFinished([])
       setMessage(direction === 'undo' ? 'Change undone.' : 'Change redone.')
+      return true
     },
   })
   function accept(next: Workflow, announcement: string) {

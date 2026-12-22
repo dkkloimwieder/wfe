@@ -13,27 +13,29 @@
 :where(.ui-tabs-list) {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   /* No space above the tabs: the panel padding is the top edge.
      Below the divider a label shows its half-leading above the capitals,
      so the space above the divider adds the same amount to look equal. */
   padding-block: 0 var(--ui-section-gap);
   padding-inline: 0;
   flex: none;
-  border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-bottom: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
 }
 /* With end actions, the row owns the divider and the list fills the start. */
 :where(.ui-tabs-header) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   /* No space above the tabs: the panel padding is the top edge.
      Below the divider a label shows its half-leading above the capitals,
      so the space above the divider adds the same amount to look equal. */
   padding-block: 0 var(--ui-section-gap);
   flex: none;
-  border-bottom: var(--ui-border-width, 1px) solid var(--ui-border, #e5e5e5);
+  border-bottom: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
 }
 :where(.ui-tabs-header > .ui-tabs-list) {
   flex: 1 1 auto;
@@ -44,7 +46,7 @@
 :where(.ui-tabs-end) {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   margin-inline-start: auto;
 }
 :where(.ui-tabs-list[data-orientation='vertical']) {

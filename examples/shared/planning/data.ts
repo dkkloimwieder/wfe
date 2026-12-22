@@ -15,8 +15,16 @@ type Files = {
   scheduling: SchedulingData
 }
 
+const isFile = <K extends keyof Files>(
+  module: unknown,
+): module is { default: Files[K] } =>
+  typeof module === 'object' && module !== null && 'default' in module
+
 async function load<K extends keyof Files>(file: K): Promise<Files[K]> {
-  const module = await import(`./data/${file}.json`, { with: { type: 'json' } })
+  const module: unknown = await import(`./data/${file}.json`, {
+    with: { type: 'json' },
+  })
+  if (!isFile<K>(module)) throw new Error(`Invalid planning data: ${file}`)
   return module.default
 }
 

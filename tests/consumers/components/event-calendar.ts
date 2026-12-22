@@ -2,6 +2,7 @@
 // Resolve only public package exports through the workspace node_modules links.
 import type {
   EventCalendar,
+  EventCalendarAppearance,
   EventCalendarContent,
   EventCalendarCreate,
   EventCalendarDate,
@@ -13,6 +14,7 @@ import type {
   EventCalendarNavigation,
   EventCalendarPartProps,
   EventCalendarProps,
+  EventCalendarRename,
   EventCalendarRoot,
   EventCalendarSpan,
   EventCalendarToolbar,
@@ -26,6 +28,7 @@ import type { AllTyped, Assert } from '../assertions.js'
 export type ExportedTypes = Assert<
   AllTyped<{
     EventCalendar: typeof EventCalendar
+    EventCalendarAppearance: EventCalendarAppearance
     EventCalendarContent: typeof EventCalendarContent
     EventCalendarCreate: EventCalendarCreate
     EventCalendarDate: EventCalendarDate
@@ -37,6 +40,7 @@ export type ExportedTypes = Assert<
     EventCalendarNavigation: EventCalendarNavigation
     EventCalendarPartProps: EventCalendarPartProps
     EventCalendarProps: EventCalendarProps
+    EventCalendarRename: EventCalendarRename
     EventCalendarRoot: typeof EventCalendarRoot
     EventCalendarSpan: EventCalendarSpan
     EventCalendarToolbar: typeof EventCalendarToolbar

@@ -108,7 +108,7 @@ export function createNodeMove(options: NodeMoveOptions): NodeMove {
   return {
     preview,
     scope,
-    surfaceRef: surface.ref,
+    surfaceRef: (element: HTMLElement | undefined) => surface.ref(element),
     cancel: scope.cancel,
     register(node, allowPointer) {
       return createDraggableRegistration(

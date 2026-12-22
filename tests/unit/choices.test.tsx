@@ -553,7 +553,9 @@ describe('reference select', () => {
     const input = h.getByRole('combobox', { name: 'Customer' })
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     flush()
-    expect(h.getByRole('status').textContent).toBe('Type 3 or more characters')
+    expect(h.getByRole('status').textContent).toBe(
+      'Type 3 or more characters to search',
+    )
     expect(h.queryAllByRole('option')).toHaveLength(0)
 
     fireEvent.input(input, { target: { value: 'Gra' } })
@@ -561,7 +563,9 @@ describe('reference select', () => {
     expect(h.queryByRole('status')).toBeNull()
     fireEvent.input(input, { target: { value: 'Gr' } })
     flush()
-    expect(h.getByRole('status').textContent).toBe('Type 3 or more characters')
+    expect(h.getByRole('status').textContent).toBe(
+      'Type 3 or more characters to search',
+    )
     await vi.advanceTimersByTimeAsync(100)
     expect(onSearch).not.toHaveBeenCalled()
   })

@@ -16,11 +16,11 @@ export interface UndoStack<T> {
   canRedo: Accessor<boolean>
   /** Record one already accepted change, using immutable values. */
   record(before: T, after: T): boolean
-  undo(): boolean
-  redo(): boolean
+  undo(this: void): boolean
+  redo(this: void): boolean
   clear(): void
   /** Attach to the application region that owns this history. */
-  onKeyDown(event: KeyboardEvent): void
+  onKeyDown(this: void, event: KeyboardEvent): void
 }
 
 type Entry<T> = { before: T; after: T }

@@ -62,7 +62,7 @@ Only one drawer opens at a time. Escape or the close button returns focus to its
 
 Use `navigationHeader` for an application-owned menu. It shares the main header height on desktop. The navigation body scrolls above the app footer. Use `navigationFooter` for a small muted label in the main part of the footer. The drawer keeps the navigation menu and a close button.
 
-Use `navigationLabel`, `toggleLabel`, and `closeLabel` for accessible text. Use `mainAs="section"` in an existing main region. The main header spans the area beside the sidebar. The main content and navigation end above the full-width footer. Pass `footer={null}` to keep an empty footer band.
+Use `navigationLabel`, `toggleLabel`, and `closeLabel` for accessible text. Use `mainRef` to receive the main content element. Use `mainAs="section"` in an existing main region. The main header spans the area beside the sidebar. The main content and navigation end above the full-width footer. Pass `footer={null}` to keep an empty footer band.
 
 #### Scrolling and size
 
@@ -74,11 +74,11 @@ Set `flush` on a `DashboardPanel` in the shell’s main area to extend its solid
 
 In Clean Alt and Clean UI, a direct child marked `data-form-panels` puts the form panels on the page background. Tabbed forms use a full-width header and table area, with framed field sections centered in the Details tab. A `FormGrid` with the same attribute can show a full-width header above an inset body.
 
-Both Open inventory pages use `data-form-panels="wide"`. The page leaves twice the layout inset (`--ui-layout-inset`) around the fields, Lines, preview panels, and bottom actions. When more space is available, the column stays centered at `--ui-form-page-max-width`, which defaults to `100rem`. In Clean Alt and Clean UI, the bottom buttons sit on the page background, align to the end of the column, and cast the same shadow as the panels.
+Use `data-form-panels="wide"` for a centered form with twice the layout inset around its panels and actions. The column uses `--ui-form-page-max-width`, which defaults to `100rem`. In Clean Alt and Clean UI, bottom buttons sit on the page background and align to the end of the column. They use the same shadow as the panels. The [inventory example](../examples/README.md#inventory) uses this layout.
 
-Transaction date, Reason, and Memo share a row and wrap in that order when space is tight. Date and Reason use `--ui-form-header-field-max-width` (20rem by default). Memo can grow to one and a half times that width. Transaction date uses the browser time zone in both the form and the preview. The form hides the zone name and the inline clear button, and the preview omits the zone abbreviation.
+Wide form header fields wrap within the available width. They use `--ui-form-header-field-max-width`, which defaults to 20rem. Multiline fields can grow to one and a half times that width.
 
-Lines use a single panel with the same inset as the transaction date panel. The fields scroll horizontally inside it. Item and Location use `--ui-form-repeat-reference-min-width`, which defaults to one and a half times the 8rem minimum for other fields. Round action buttons float at the inline-end edge and use `--ui-form-repeat-action-size` (1.5rem by default). Both glyphs use a bold stroke. The plus sits on the primary fill. The cross is black in light mode and white in dark mode, on the panel surface. A panel-colored halo fades the fields beside each circle. Its width comes from `--ui-form-repeat-action-halo-size` (4em by default), and it stops at the inner padding edge. The scrollbar sits below the rows and their validation messages.
+Inline repeated fields use the same panel inset. See [repeated groups](generator.md#repeated-groups) for their column sizing and horizontal scrolling. Round action buttons float at the inline-end edge and use `--ui-form-repeat-action-size` (1.5rem by default). Both glyphs use a bold stroke. The plus sits on the primary fill. The cross is black in light mode and white in dark mode, on the panel surface. A panel-colored halo fades the fields beside each circle. Its width comes from `--ui-form-repeat-action-halo-size` (4em by default), and it stops at the inner padding edge. The scrollbar sits below the rows and their validation messages.
 
 Use `--ui-navigation-width`, `--ui-context-width`, and `--ui-panel-min-width` to change widths. Keep virtual row dimensions aligned with the density that supplies their geometry. The shell supplies a portal root. An explicit portal `mount` overrides automatic placement.
 
@@ -187,7 +187,7 @@ Supply an accessible name, `aria-controls`, a controlled percentage `value`, and
 `getAvailableSize` returns the combined visual extent of both panes along that axis, excluding the gutter.
 Requests clamp to `min` and `max`. The handle also reports existing measured sizes outside those request bounds.
 Caller handlers can cancel resize requests with `preventDefault()`.
-The handle uses the shared focus ring and has no storage or network behavior.
+The handle uses the [shared control states](theme.md#shared-control-states).
 Its semantics and axis keys follow the [WAI separator guidance](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
 
 #### Table controls

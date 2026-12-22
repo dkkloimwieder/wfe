@@ -99,12 +99,15 @@ export function TimeGrid(props: {
   const id = createUniqueId()
   const popupId = `event-calendar-more-${id}`
   const [compact, setCompact] = createSignal(false)
+  const [columnLimit, setColumnLimit] = createSignal(4)
   const [focus, setFocus] = createSignal<Focus>()
   const [popup, setPopup] = createSignal<Overflow>()
   const [slotAnnouncement, setSlotAnnouncement] = createSignal('')
   let viewport!: HTMLDivElement
   let header!: HTMLDivElement
   let body!: HTMLDivElement
+  let laneMeasure!: HTMLSpanElement
+  let moreMeasure!: HTMLSpanElement
   let pending:
     | { date: string; day: string; slot: TimeSlot; origin: HTMLElement }
     | undefined
@@ -175,7 +178,10 @@ export function TimeGrid(props: {
       ),
     ) + Number(strip().some((item) => item.hidden > 0))
   const timedDays = createMemo<Map<string, TimedDay>>((previous) => {
-    const columns = visibleDays().length === 1 && !compact() ? 4 : 3
+    const columns = Math.min(
+      columnLimit(),
+      visibleDays().length === 1 && !compact() ? 4 : 3,
+    )
     const records = timedRecords()
     return new Map(
       visibleDays().map((day) => {
@@ -435,9 +441,30 @@ export function TimeGrid(props: {
     const window = viewport.ownerDocument.defaultView
     let frame: number | undefined
     let initialized = false
-    function placeFirstSlot() {
+    function measureColumns() {
       frame = undefined
       if (!alive || !viewport.isConnected || !viewport.offsetHeight) return
+      const dayWidth =
+        body
+          .querySelector('.ui-event-calendar-slot-events')
+          ?.getBoundingClientRect().width ?? 0
+      const laneWidth = laneMeasure.getBoundingClientRect().width
+      const moreShare = Number(
+        getComputedStyle(moreMeasure).getPropertyValue('--_ui-time-more-share'),
+      )
+      const moreWidth = Math.max(
+        dayWidth * moreShare,
+        moreMeasure.getBoundingClientRect().width,
+      )
+      // Reserve room for overflow and keep the remaining event faces usable.
+      if (dayWidth > 0 && laneWidth > 0)
+        setColumnLimit(
+          Math.max(
+            1,
+            Math.min(4, 1 + Math.floor((dayWidth - moreWidth) / laneWidth)),
+          ),
+        )
+      if (initialized) return
       initialized = true
       if (viewport.scrollTop !== 0) return
       const entry = untrack(initialFocus)
@@ -452,19 +479,22 @@ export function TimeGrid(props: {
       const size = `${viewport.offsetWidth}:${viewport.offsetHeight}:${header.offsetHeight}`
       if (layout !== size) {
         layout = size
+        viewport.style.scrollPaddingBlockStart = `${header.offsetHeight}px`
         calendar.interaction()?.layoutChanged()
       }
       setCompact(viewport.offsetWidth < 600)
       // Let the compact columns settle. A panel can first attach while hidden.
-      if (!initialized && frame === undefined && viewport.offsetHeight)
-        frame = window?.requestAnimationFrame(placeFirstSlot)
+      if (frame === undefined && viewport.offsetHeight)
+        frame = window?.requestAnimationFrame(measureColumns)
     }
     const observer =
       typeof ResizeObserver === 'undefined'
         ? undefined
         : new ResizeObserver(measure)
     observer?.observe(viewport)
-    if (untrack(calendar.interaction)) observer?.observe(header)
+    observer?.observe(header)
+    observer?.observe(laneMeasure)
+    observer?.observe(moreMeasure)
     measure()
     return () => {
       alive = false
@@ -865,6 +895,20 @@ export function TimeGrid(props: {
           aria-describedby={props.help}
           style={{ '--_ui-time-days': visibleDays().length }}
         >
+          <span
+            aria-hidden="true"
+            class="ui-event-calendar-lane-measure"
+            ref={(node) => {
+              laneMeasure = node
+            }}
+          />
+          <span
+            aria-hidden="true"
+            class="ui-event-calendar-more-measure"
+            ref={(node) => {
+              moreMeasure = node
+            }}
+          />
           <div
             class="ui-event-calendar-time-header"
             role="rowgroup"

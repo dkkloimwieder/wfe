@@ -373,52 +373,28 @@
   }
 
   :scope .ui-event-calendar-event[data-appearance='hatched'],
-  :scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])
+  :scope[data-ui-traits~='outlined']
     .ui-event-calendar-event[data-tone='warning']:not([data-appearance]) {
     background-image: var(--_ui-action-face-image), var(--ui-hatch-pattern);
   }
 
-  :scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])
-    .ui-gantt-bar
-    .ui-gantt-progress {
+  :scope[data-ui-traits~='outlined'] .ui-gantt-bar .ui-gantt-progress {
     background-color: transparent;
     background-image: var(--ui-hatch-pattern);
   }
 
-  :scope:is(
-      [data-ui-preset='vanilla'],
-      [data-ui-preset='vanilla-alt'],
-      [data-ui-preset='default'],
-      [data-ui-preset='clean'],
-      [data-ui-preset='clean-alt'],
-      [data-ui-preset='clean-ui']
-    )
-    .ui-gantt-bar[aria-pressed='true'],
-  :scope:is(
-      [data-ui-preset='vanilla'],
-      [data-ui-preset='vanilla-alt'],
-      [data-ui-preset='default'],
-      [data-ui-preset='clean'],
-      [data-ui-preset='clean-alt'],
-      [data-ui-preset='clean-ui']
-    )
+  :scope[data-ui-traits~='filled-selection'] .ui-gantt-bar[aria-pressed='true'],
+  :scope[data-ui-traits~='filled-selection']
     .ui-event-calendar-day
     .ui-event-calendar-date[data-selected],
-  :scope:is(
-      [data-ui-preset='vanilla'],
-      [data-ui-preset='vanilla-alt'],
-      [data-ui-preset='default'],
-      [data-ui-preset='clean'],
-      [data-ui-preset='clean-alt'],
-      [data-ui-preset='clean-ui']
-    )
+  :scope[data-ui-traits~='filled-selection']
     .ui-event-calendar-week-strip
     > .ui-button[data-selected] {
     background-color: var(--ui-choice-selected-row-surface);
     color: var(--ui-choice-selected-row-text);
   }
 
-  :scope:is([data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])
+  :scope[data-ui-traits~='outlined']
     .ui-gantt-bar:is([aria-pressed='true'], [data-critical])
     .ui-gantt-progress {
     filter: invert(1);
@@ -647,6 +623,10 @@
   &:where(:focus-visible, :has(:focus-visible)) {
     --_ui-interaction-ring-color: initial;
     --_ui-interaction-ring-visible: initial;
+    background-color: var(
+      --ui-choice-row-focus-surface,
+      var(--_ui-choice-row-surface)
+    );
   }
 
   & :where(.ui-action-label, [data-slot$='-item-label']) {
@@ -1006,7 +986,7 @@
 }
 
 /* Persistent choices share the selected row face in the shaded presets. */
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='shaded']) to ([data-ui-tokens]) {
   :scope .ui-button[aria-pressed='true']:where(:not(.ui-chart-legend-button)),
   :scope .ui-button.ui-step-list-button[aria-current='step'] {
     &:where(:not(:disabled, [aria-disabled='true'], [data-disabled])) {
@@ -1035,7 +1015,7 @@
 }
 
 /* Clean and Vanilla mark calendar days with fills, not rings. */
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='shaded']) to ([data-ui-tokens]) {
   :scope .ui-calendar td > .ui-button:hover {
     background-color: var(--ui-table-row-interaction-fill);
   }
@@ -1054,7 +1034,7 @@
   }
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='flat']) to ([data-ui-tokens]) {
   /* Muted text alone marks an unavailable day. */
   :scope .ui-calendar td > .ui-button:disabled {
     border-color: transparent;
@@ -1074,7 +1054,7 @@
 }
 
 /* Clean presets show icon-only buttons without a frame. */
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens]:is([data-ui-traits~='dashboard'], [data-ui-traits~='flat'])) to ([data-ui-tokens]) {
   :scope
     :is(
       .ui-icon-button,
@@ -1095,7 +1075,7 @@
 }
 
 /* Clean and Vanilla use no state underlines; today and range ends already use fills. */
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='shaded']) to ([data-ui-tokens]) {
   :scope .ui-calendar :is([data-range-start], [data-range-end]),
   :scope .ui-event-calendar-date[aria-current='date'],
   :scope .ui-event-calendar-time-dates > [aria-current='date'],
@@ -1104,7 +1084,7 @@
   }
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='flat']) to ([data-ui-tokens]) {
   /* Items in the overflow popup keep the week scheduler spacing. */
   :scope [data-slot='event-calendar-more-content'] .ui-event-calendar-list {
     display: grid;
@@ -1120,7 +1100,7 @@
 }
 
 /* Clean presets give radios and switches the checkbox face, and scroll areas no focus outline. */
-@scope ([data-ui-tokens]:is([data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='flat']) to ([data-ui-tokens]) {
   :scope :is(.ui-radio-control, .ui-switch-control) {
     --_ui-toggle-checked-surface: var(--ui-checkbox-checked-fill);
     --_ui-toggle-checked-border: var(--ui-checkbox-checked-fill);
@@ -1133,10 +1113,13 @@
   }
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='shaded']) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     summary:is(:hover, :focus-visible),
-    .ui-button[data-ui-action='header']:focus-visible,
+    :scope[data-ui-tokens][data-ui-traits]
+      [data-ui-action='header']:is(button):is(:hover, :focus-visible):where(
+        :not(:disabled, [aria-disabled='true'])
+      ),
     .ui-control-frame:has(:focus-visible),
     :is(.ui-input-affix, .choice-control, .ui-input-group, .filter-input):has(
       :focus-visible
@@ -1169,7 +1152,7 @@
   }
 }
 
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'], [data-ui-preset='default'], [data-ui-preset='clean'], [data-ui-preset='clean-alt'], [data-ui-preset='clean-ui'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='filled-selection']) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     :is(
       .ui-button[aria-pressed='true'],
@@ -1187,7 +1170,7 @@
 }
 
 /* Vanilla: focus is one gray step darker than hover. */
-@scope ([data-ui-tokens]:is([data-ui-preset='vanilla'], [data-ui-preset='vanilla-alt'])) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='gray']) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     :is(button, a, summary, [role='button'], .ui-kanban-item):focus-visible {
       --ui-action-hover-fill: linear-gradient(
@@ -1229,7 +1212,7 @@
 
     /* Fields, dropdowns, headers and links shade too. The plain field face resets its image,
        so these selectors carry the same weight as that reset. */
-    :scope[data-ui-tokens][data-ui-preset]
+    :scope[data-ui-tokens][data-ui-traits]
       :is(
         .ui-control-frame,
         .ui-input-affix,
@@ -1241,12 +1224,8 @@
       ):has(
         :is(input, select, textarea, button, [contenteditable]):focus-visible
       ),
-    :scope[data-ui-tokens][data-ui-preset] .popup-trigger:focus-visible,
-    :scope[data-ui-tokens][data-ui-preset]
-      [data-ui-action='header']:is(button):is(:hover, :focus-visible):where(
-        :not(:disabled, [aria-disabled='true'])
-      ),
-    :scope[data-ui-tokens][data-ui-preset]
+    :scope[data-ui-tokens][data-ui-traits] .popup-trigger:focus-visible,
+    :scope[data-ui-tokens][data-ui-traits]
       :is(
         [data-ui-icon-quiet],
         .ui-button.ui-disclosure-trigger,
@@ -1284,7 +1263,7 @@
   }
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='gray']:not([data-ui-traits~='dashboard'])) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     /* Content covers the face of a scroll region, so keyboard focus there keeps a thin gray outline. */
     :is(
@@ -1312,7 +1291,7 @@
   }
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
   @media (forced-colors: none) {
     :is(
       .ui-control-frame,
@@ -1385,5 +1364,16 @@
     :is(.ui-input, .ui-textarea)::placeholder {
       color: var(--ui-disabled-text);
     }
+  }
+}
+
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
+  :is(
+    .ui-sidebar-link,
+    .ui-dashboard-menu a[href],
+    .ui-dashboard-navigation a[href]
+  ) {
+    --ui-choice-selected-row-surface: var(--ui-sidebar-selected-surface);
+    --ui-choice-row-hover-surface: var(--ui-highlight);
   }
 }

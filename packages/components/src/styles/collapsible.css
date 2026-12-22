@@ -4,7 +4,7 @@
   border: 0;
   border-bottom: var(
       --ui-docked-container-border-width,
-      var(--ui-border-width, 1px)
+      var(--ui-border-width, 0.0625rem)
     )
     solid var(--ui-border, #e5e5e5);
   background: var(--ui-panel-surface, var(--ui-surface, #fcfcfd));
@@ -16,7 +16,7 @@
 :where(.ui-collapsible[data-ui]) > summary {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   padding: var(--ui-cell-padding-y, 6px) var(--ui-cell-padding-x, 8px);
   line-height: var(--ui-header-height, 22px);
   list-style: none;
@@ -28,10 +28,10 @@
 :where(.ui-collapsible[data-ui]) > .ui-collapsible-content {
   display: flex;
   flex-direction: column;
-  gap: var(--ui-gap, 8px);
-  padding: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
+  padding: var(--ui-gap, 0.5rem);
   padding-inline-start: calc(
-    var(--ui-cell-padding-x, 8px) + var(--ui-gap, 8px)
+    var(--ui-cell-padding-x, 8px) + var(--ui-gap, 0.5rem)
   );
 }
 :where(.ui-collapsible[data-ui])
@@ -39,7 +39,7 @@
   + .ui-collapsible-content {
   padding-inline-start: calc(
     var(--ui-cell-padding-x, 8px) + var(--ui-disclosure-width, 10.5px) +
-      var(--ui-gap, 8px)
+      var(--ui-gap, 0.5rem)
   );
 }
 
@@ -50,7 +50,7 @@
   & > :is(.ui-disclosure-indicator, .ui-disclosure-caret),
   & > .ui-popup-caret-fallback > .ui-disclosure-indicator {
     order: 1;
-    margin-inline-end: var(--ui-gap, 8px);
+    margin-inline-end: var(--ui-gap, 0.5rem);
   }
 }
 
@@ -58,7 +58,7 @@
 :where([data-ui]) .ui-collapsible.ui-section {
   --_ui-section-heading-size: var(
     --ui-sidebar-control-height,
-    var(--ui-control-height, 32px)
+    var(--ui-control-height, 2rem)
   );
   /* Keep content margins inside the section when there is no border. */
   display: flow-root;
@@ -68,12 +68,12 @@
 }
 :where([data-ui]) .ui-collapsible.ui-sidebar-group-panel {
   --_ui-section-heading-size: calc(
-    var(--ui-sidebar-control-height, var(--ui-control-height, 32px)) - 2 *
-      var(--ui-border-width, 1px)
+    var(--ui-sidebar-control-height, var(--ui-control-height, 2rem)) - 2 *
+      var(--ui-border-width, 0.0625rem)
   );
   border: var(
     --ui-sidebar-group-border,
-    var(--ui-menu-item-border-width, var(--ui-border-width, 1px)) solid
+    var(--ui-menu-item-border-width, var(--ui-border-width, 0.0625rem)) solid
       var(--ui-control-border, #e5e5e5)
   );
 }
@@ -88,7 +88,7 @@
 }
 /* Restore body text inside the section. */
 :where([data-ui]) .ui-section > .ui-collapsible-content {
-  padding: var(--ui-gap, 8px);
+  padding: var(--ui-gap, 0.5rem);
   font-weight: var(--ui-font-weight, 400);
   color: var(--ui-text, #262626);
 }
@@ -96,7 +96,8 @@
   .ui-section:where(:not(.ui-sidebar-group-panel, .table-control-section))
   > .ui-collapsible-content {
   padding-inline-start: calc(
-    var(--_ui-section-heading-size, var(--ui-gap, 8px)) + var(--ui-gap, 8px)
+    var(--_ui-section-heading-size, var(--ui-gap, 0.5rem)) +
+      var(--ui-gap, 0.5rem)
   );
 }
 :where([data-ui])
@@ -104,7 +105,7 @@
     :not(.ui-sidebar-group-panel, .table-control-section)
   )
   > .ui-collapsible-content {
-  padding-inline-start: calc(2 * var(--ui-gap, 8px));
+  padding-inline-start: calc(2 * var(--ui-gap, 0.5rem));
 }
 :where([data-ui]) .ui-collapsible.ui-section > summary::-webkit-details-marker {
   display: none;
@@ -112,7 +113,7 @@
 :where([data-ui]) .ui-section-control {
   display: flex;
   align-items: center;
-  gap: var(--ui-gap, 8px);
+  gap: var(--ui-gap, 0.5rem);
   inline-size: 100%;
   min-inline-size: 0;
   block-size: var(--_ui-section-heading-size);
@@ -120,7 +121,7 @@
   text-align: start;
 }
 :where([data-ui]) .ui-section[data-text-only] > summary > .ui-section-control {
-  padding-inline-start: var(--ui-gap, 8px);
+  padding-inline-start: var(--ui-gap, 0.5rem);
 }
 :where([data-ui]) .ui-section-icon {
   display: inline-flex;
@@ -139,7 +140,7 @@
   white-space: nowrap;
 }
 :where([data-ui]) .ui-section-count {
-  margin-inline-start: var(--ui-gap, 8px);
+  margin-inline-start: var(--ui-gap, 0.5rem);
   font-weight: var(--ui-font-weight, 400);
   font-size: var(--ui-small-font-size, 12px);
   color: var(--ui-muted-text, #999999);

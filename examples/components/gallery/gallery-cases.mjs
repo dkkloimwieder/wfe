@@ -675,7 +675,9 @@ export async function galleryCases({
         scope.getByRole('link', { name, exact: true })
       const choose = async (scope, label, value) => {
         await button(label, scope).click()
-        await target.getByRole('menuitem', { name: value, exact: true }).click()
+        await target
+          .getByRole('menuitemradio', { name: value, exact: true })
+          .click()
         await expect(button(label, scope)).toContainText(value)
       }
       const menu = (name) => target.getByRole('menuitem', { name, exact: true })
@@ -781,10 +783,18 @@ export async function galleryCases({
       await chooseSavedView(queue, 'ALL OPEN System view')
       await rows.nth(0).getByRole('checkbox').press('Space')
       await rows.nth(1).getByRole('checkbox').press('Space')
-      await button('Assign', queue).click()
-      await target
-        .getByRole('menuitem', { name: 'Jamie Rivera', exact: true })
+      await button('More', queue.locator('.table-bulk-actions')).click()
+      await menu('Commands').click()
+      const commands = target.getByRole('dialog', {
+        name: 'Selected issue commands',
+      })
+      await commands
+        .getByRole('combobox', { name: 'Find an action' })
+        .fill('Assign: Jamie Rivera')
+      await commands
+        .getByRole('option', { name: 'Assign: Jamie Rivera', exact: true })
         .click()
+      await expect(commands).toBeHidden()
       await expect(assignees.nth(0)).toContainText('Jamie Rivera')
       await expect(assignees.nth(1)).toContainText('Jamie Rivera')
 
@@ -1426,6 +1436,7 @@ export async function galleryCases({
   await record(
     'gallery: appearance, content widths and semantic states preserve drafts and nodes',
     async () => {
+      await page.setViewportSize({ width: 1280, height: 900 })
       await loadPage(page, `${url}?gallery=fields`)
       await ready()
       const draft = name()

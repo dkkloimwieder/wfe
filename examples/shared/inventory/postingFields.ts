@@ -1,4 +1,4 @@
-import type { Command } from './routes'
+import type { Command } from './commands.ts'
 
 export const postingCommands = [
   'inventory.open',

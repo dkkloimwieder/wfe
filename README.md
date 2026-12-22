@@ -11,9 +11,9 @@ wfe is a frontend library for Solid applications. It provides shared controls, t
 | [@wfe/shell](packages/shell/README.md)           | Application navigation and pages built from typed descriptions.              |
 | [@wfe/sync](packages/sync/README.md)             | Collection synchronization and offline support through application adapters. |
 
-The current release is Git tag [`v0.0.17`](https://github.com/dkkloimwieder/wfe/tree/v0.0.17). The workspace packages are private.
+The workspace packages are private.
 
-Use the Node range in `engines.node` and the pnpm version in `packageManager`. See the [root package manifest](package.json).
+See [development and checks](CONTRIBUTING.md#development-and-checks) for the required tools.
 
 From the repository root, install the dependencies and run the checks.
 

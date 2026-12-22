@@ -5,6 +5,8 @@ export const spanishTableMessages = {
   workspace: 'Espacio de tabla',
   controls: 'Controles de tabla',
   closeControls: 'Cerrar controles de tabla',
+  showControls: 'Mostrar controles',
+  hideControls: 'Ocultar controles',
   readOnlyTable: 'Tabla de consulta',
   readOnlyRecords: 'Registros de consulta',
   clearFilters: 'Borrar filtros',
@@ -53,6 +55,8 @@ export const spanishTableMessages = {
     'Arrastre celdas o use Mayús y las flechas para ampliar la selección.',
   selectionKeyboardHelp:
     'Arrastre celdas o use Mayús con las flechas. Mayús Espacio selecciona filas. Control o Comando Espacio selecciona columnas. Copie con el atajo habitual.',
+  rangeEditHelp:
+    'Pulse Intro o escriba para editar la celda enfocada. Intro guarda y Escape cancela. Suprimir borra la selección. Corte y pegue con los atajos habituales.',
   selectRows: 'Seleccionar filas',
   selectColumns: 'Seleccionar columnas',
   selectAll: 'Seleccionar todo',

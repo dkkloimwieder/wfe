@@ -4,7 +4,12 @@ import type {
   cellSelection,
   cellSelectionControls,
   createCellSelection,
+  createRangeEdits,
   createTableSelection,
+  TableCellEdit,
+  TableRangeEditRequest,
+  TableRangeEdits,
+  TableRangeEditsOptions,
   TableSelection,
   TableSelectionCell,
   TableSelectionOptions,
@@ -17,7 +22,12 @@ export type ExportedTypes = Assert<
     cellSelection: typeof cellSelection
     cellSelectionControls: typeof cellSelectionControls
     createCellSelection: typeof createCellSelection
+    createRangeEdits: typeof createRangeEdits
     createTableSelection: typeof createTableSelection
+    TableCellEdit: TableCellEdit
+    TableRangeEditRequest: TableRangeEditRequest
+    TableRangeEdits: TableRangeEdits
+    TableRangeEditsOptions: TableRangeEditsOptions
     TableSelection: TableSelection
     TableSelectionCell: TableSelectionCell
     TableSelectionOptions: TableSelectionOptions

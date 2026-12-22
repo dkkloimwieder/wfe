@@ -1,6 +1,7 @@
 # Display
 
 These components present values and status. They share styling and accessibility conventions across views.
+Use `FieldValue` with `multiline` for wrapping text or `renderValue` for custom unformatted content. Set `framedValues` on SummaryList to frame its values.
 
 Contents
 

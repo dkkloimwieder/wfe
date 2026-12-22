@@ -48,7 +48,7 @@ export interface PortConnection {
   cancel(): void
   onKeyDown(event: KeyboardEvent, nodeId?: string): boolean
   register(port: Accessor<DiagramConnectionPort | undefined>): {
-    ref(element: HTMLElement | undefined): void
+    ref(this: void, element: HTMLElement | undefined): void
     role(): 'source' | 'target' | 'available' | undefined
   }
 }

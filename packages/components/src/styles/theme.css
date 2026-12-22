@@ -101,7 +101,7 @@
 
 @media (forced-colors: active) {
   :where([data-ui-tokens]) {
-    --_ui-forced-border-width: var(--ui-border-width, 1px);
+    --_ui-forced-border-width: var(--ui-border-width, 0.0625rem);
     --_ui-forced-border-color: CanvasText;
     --_ui-forced-control-border-color: ButtonBorder;
     --_ui-forced-sidebar-border: var(--_ui-forced-border-width) solid CanvasText;
@@ -122,7 +122,7 @@
   --ui-laser-icon-glow-strength: initial;
 }
 
-@scope ([data-ui-tokens][data-ui-preset='vanilla-alt']) to ([data-ui-tokens]) {
+@scope ([data-ui-tokens][data-ui-traits~='dashboard']) to ([data-ui-tokens]) {
   :scope {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

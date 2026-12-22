@@ -62,6 +62,7 @@ Vertical lists support up and down arrows. Home and End move to the first and la
 `activationMode="automatic"` selects during keyboard navigation.
 `activationMode="manual"` requires Enter or Space after navigation.
 Each list needs an accessible name. The shared styles wrap horizontal triggers on narrow screens.
+Use `Tabs.List end` for content after the triggers. Set `fill` on Tabs to fill a bounded parent, and `padding="none"` on its panel for full-width content.
 
 ### Application ownership
 

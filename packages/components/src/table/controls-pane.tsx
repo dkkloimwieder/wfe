@@ -505,7 +505,7 @@ export function ControlsPane(
                 as={IconButton}
                 class="table-controls-toggle"
                 ref={(node) => {
-                  toggle = node
+                  toggle = node instanceof HTMLButtonElement ? node : undefined
                 }}
                 aria-controls={panelId}
                 aria-label={props.toggleLabel ?? messages.controls}
