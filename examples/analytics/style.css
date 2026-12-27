@@ -19,7 +19,7 @@ main > section,
   flex: 1;
   min-height: 0;
 }
-main > p[role='status'] {
+main > [role='status'] {
   position: absolute;
   bottom: 16px;
   right: 16px;

@@ -4,6 +4,7 @@ import type { JSX } from '@solidjs/web'
 import {
   Gantt,
   type GanttRow,
+  type GanttProps,
   type GanttRange,
   type GanttDependency,
   type GanttInterval,
@@ -12,19 +13,41 @@ import './timeline.css'
 
 export function createTimelineRange<
   Model extends { range: GanttRange; initialRange?: GanttRange },
->(model: () => Model, actual: () => boolean = () => true) {
-  const [window, setWindow] = createSignal<{
-    extent: GanttRange
-    range: GanttRange
-  }>()
+>(
+  model: () => Model,
+  actual: () => boolean = () => true,
+  filtered: () => boolean = () => false,
+  resultKey: () => unknown = () => model().range,
+  initial?: GanttRange,
+) {
+  // A window without a range shows the full extent and grows with it.
+  type Window = {
+    key: unknown
+    range?: GanttRange
+  }
+  // A filtered result has its own extent. Keep the user's original zoom and position.
+  // A schedule receives its first result key when its bookings arrive.
+  const first = createMemo<unknown>((key) => key ?? (initial && resultKey()))
+  const original = createSignal<Window | undefined>(
+    () => initial && { key: first(), range: initial },
+  )
+  const result = createSignal<Window>()
+  const current = () => (filtered() ? result : original)
   function change(range: GanttRange) {
-    setWindow({ extent: model().range, range })
+    const [, setWindow] = current()
+    const { range: extent, initialRange } = model()
+    const shows = (other?: GanttRange) =>
+      !!other && +range.start === +other.start && +range.end === +other.end
+    if (shows(extent)) setWindow({ key: resultKey() })
+    else if (shows(initialRange)) setWindow(undefined)
+    else setWindow({ key: resultKey(), range })
   }
   return {
     range() {
+      const [window] = current()
       const selected = window()
-      return actual() && selected?.extent === model().range
-        ? selected.range
+      return actual() && selected && selected.key === resultKey()
+        ? (selected.range ?? model().range)
         : (model().initialRange ?? model().range)
     },
     change,
@@ -50,6 +73,9 @@ export function WorkspaceTimeline<T>(props: {
     range: GanttRange
     initialRange?: GanttRange
   }
+  window?: ReturnType<typeof createTimelineRange>
+  expanded?: string[]
+  onExpand?: (ids: string[]) => void
   compactBars?: boolean
   fitIfEmpty?: boolean
   allDependencies?: boolean
@@ -61,16 +87,26 @@ export function WorkspaceTimeline<T>(props: {
     hiddenPeriods?: readonly GanttRange[]
   }
   toolbar?: JSX.Element
+  renderWorkspace?: GanttProps['renderWorkspace']
+  filtered?: boolean
   resultsHeaderAction?: JSX.Element
   legend?: JSX.Element
+  /** Lies over the chart while the application loads other data. */
+  overlay?: JSX.Element
   renderRow?: (row: GanttRow) => JSX.Element
   formatTime?: (date: Date, dayStart?: boolean) => string
-  renderInterval: (interval: GanttInterval, owner: T) => JSX.Element
+  renderInterval?: (interval: GanttInterval, owner: T) => JSX.Element
   tooltip: (owner: T) => JSX.Element
   onActivate: (owner: T) => void
   related?: (owner: T) => string[]
 }) {
-  const time = createTimelineRange(() => props.model)
+  const time =
+    untrack(() => props.window) ??
+    createTimelineRange(
+      () => props.model,
+      undefined,
+      () => !!props.filtered,
+    )
   let timeline: HTMLDivElement | undefined
   const initial = untrack(() => (props.fitIfEmpty ? props.model : undefined))
   onSettled(() => {
@@ -86,10 +122,12 @@ export function WorkspaceTimeline<T>(props: {
     })
   })
   const [collapsed, setCollapsed] = createSignal(new Set<string>())
-  const expanded = createMemo(() =>
-    props.model.groups.filter((id) => !collapsed().has(id)),
+  const expanded = createMemo(
+    () =>
+      props.expanded ?? props.model.groups.filter((id) => !collapsed().has(id)),
   )
   function expand(ids: string[]) {
+    if (props.onExpand) return props.onExpand(ids)
     const next = new Set(collapsed())
     const open = new Set(ids)
     for (const id of props.model.groups) {
@@ -133,25 +171,30 @@ export function WorkspaceTimeline<T>(props: {
     const removed = ids.length !== 1 && ids.length < selectedIds().length
     setSelected(removed ? undefined : ids.at(-1))
   }
-  const highlighted = createMemo(() => {
-    if (!props.allDependencies || !props.related) return undefined
+  // The order under the pointer or focus, together with the selected order.
+  const activeIds = createMemo(() => {
     const ids = new Set(selectedIds())
     for (const id of [focused(), preview() ?? hovered()]) {
       const entry = owner(id)
-      if (entry) for (const part of props.related(entry)) ids.add(part)
+      if (entry) for (const part of props.related?.(entry) ?? []) ids.add(part)
     }
+    return ids
+  })
+  const highlighted = createMemo(() => {
+    if (!props.allDependencies || !props.related) return undefined
+    const ids = activeIds()
     return new Set(
       props.model.dependencies
-        .filter((d) => ids.has(d.from) && ids.has(d.to))
+        .filter((d) => ids.has(d.from) || ids.has(d.to))
         .map((d) => d.id),
     )
   })
   const dependencies = createMemo(() => {
     if (props.allDependencies) return props.model.dependencies
     if (props.related) {
-      const ids = new Set(selectedIds())
+      const ids = activeIds()
       return props.model.dependencies.filter(
-        (d) => ids.has(d.from) && ids.has(d.to),
+        (d) => ids.has(d.from) || ids.has(d.to),
       )
     }
     const active =
@@ -194,6 +237,7 @@ export function WorkspaceTimeline<T>(props: {
         onSelectionChange={select}
         range={time.range()}
         onRangeChange={time.change}
+        renderWorkspace={props.renderWorkspace}
         resultsHeaderAction={props.resultsHeaderAction}
         toolbar={
           <>
@@ -204,7 +248,8 @@ export function WorkspaceTimeline<T>(props: {
         formatTime={props.formatTime}
         renderRow={props.renderRow}
         renderInterval={(interval) =>
-          props.renderInterval(interval, owner(interval.id)!)
+          props.renderInterval?.(interval, owner(interval.id)!) ??
+          interval.label
         }
         interactiveDetails
         renderIntervalTooltip={(interval: GanttInterval) =>
@@ -215,6 +260,7 @@ export function WorkspaceTimeline<T>(props: {
       <Show when={props.legend}>
         {(legend) => <div class="planning-legend">{legend()}</div>}
       </Show>
+      {props.overlay}
     </div>
   )
 }

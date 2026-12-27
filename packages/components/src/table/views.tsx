@@ -49,6 +49,32 @@ const DeferredViewSelect = lazy(() => import('../components/Select'), {
   export: 'SelectField',
 })
 
+/** Placement picker for a controls pane without saved views. */
+export function placementControls(
+  pane: TablePaneBindings,
+  ViewPlacement: typeof TableViewPlacement = DeferredViewPlacement,
+) {
+  const messages = resolveTableMessageGroup(
+    controlsPaneMessages,
+    () => pane.configuration.messages,
+  )
+  return {
+    active: () => false,
+    actions: () => undefined,
+    controls: () => (
+      <Show when={pane.canPlace()}>
+        <Loading>
+          <ViewPlacement
+            messages={messages}
+            placement={pane.placement()}
+            onPlacementChange={pane.changePlacement}
+          />
+        </Loading>
+      </Show>
+    ),
+  }
+}
+
 export function workspaceViews(
   configuration: () => TableWorkspaceViewsOptions | undefined,
   ViewControls: typeof TableViewControls = DeferredViewControls,
@@ -134,6 +160,7 @@ export function workspaceViews(
           : { value: id, label: name },
       ),
     ])
+    const picker = placementControls(pane, ViewPlacement)
     function ViewPicker() {
       return (
         <Loading>
@@ -161,17 +188,7 @@ export function workspaceViews(
           </Loading>
         </Show>
       ),
-      controls: () => (
-        <Show when={viewOptions() && canPlace()}>
-          <Loading>
-            <ViewPlacement
-              messages={messages}
-              placement={placement()}
-              onPlacementChange={changePlacement}
-            />
-          </Loading>
-        </Show>
-      ),
+      controls: () => <Show when={viewOptions()}>{picker.controls()}</Show>,
     }
   }
 }
@@ -295,7 +312,7 @@ export function nativeViews<T, M>(
               table.options.manualFiltering ||
               column.columnDef?.filterFn,
             ),
-          groupable: (id) => props.groupable?.(id) ?? true,
+          groupable: (id) => !table.treeRows && (props.groupable?.(id) ?? true),
           groupSortable: (column) =>
             Boolean(
               !processing() ||

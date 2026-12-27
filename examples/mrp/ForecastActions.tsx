@@ -17,7 +17,7 @@ import { ActionDialog, Errors, submit } from '../shared/planning/Actions'
 import { createAction, request } from '../shared/planning/api'
 import { catalog, sites } from '../shared/planning/references'
 import { choices } from '../shared/workspace/values'
-import { type Forecast, query, scenarios, site } from './forecast'
+import { type Forecast, query, scenarios } from './forecast'
 
 function Cancel() {
   return <Dialog.CloseButton aria-label="Cancel">Cancel</Dialog.CloseButton>
@@ -141,6 +141,7 @@ function NewScenario(props: { grid: Forecast; close: () => void }) {
 const csv = 'demand-forecast.csv'
 export function ForecastActions(props: { grid: Forecast }) {
   const grid = props.grid
+  const { site } = grid
   const scenario = () => grid.sheet().scenario
   const commands = [
     'Add item',

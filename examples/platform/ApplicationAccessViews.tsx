@@ -11,6 +11,7 @@ import { TableColumnResize } from '@wfe/components/table'
 import type { NativeColumn } from '@wfe/components/table'
 import { FormView, TableView } from '@wfe/generator'
 import type { CustomCellProps, FormDescription } from '@wfe/generator'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import type { createPlatformApplication } from './application'
 import type { AssignmentValues } from './application-access-application'
 import type {
@@ -292,9 +293,10 @@ export function ApplicationAccessViews(props: {
           </div>
           <h2 data-ui-text="system">Application role assignment</h2>
           <Show when={status().loading}>
-            <p role="status" data-ui-text="system">
-              Loading application access
-            </p>
+            <LoadingArea
+              over={!!access.selectedUser()}
+              label="Loading application access"
+            />
           </Show>
           <Show when={status().error}>
             <InlineAlert tone="error" announce="assertive">

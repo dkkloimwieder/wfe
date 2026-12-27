@@ -353,12 +353,23 @@ export function TimeGrid(props: {
     )
   }
   const now = createMemo(() => calendar.now()?.getTime())
+  const firstSlot = (day: ReturnType<typeof visibleDays>[number]) => {
+    const first = timedDays().get(day.key)?.events[0]
+    return first && day.slots[slotIndex(day.slots, first.start)]
+  }
   const initialFocus = () => {
     const day = anchorDay()
-    const first = timedDays().get(day.key)?.events[0]
-    const slot = first
-      ? day.slots[slotIndex(day.slots, first.start)]
-      : matchingSlot(day.slots, 8 * 60)
+    const first = firstSlot(day)
+    // An empty day starts at 8:00, or with the earliest event beside it.
+    const slot =
+      first ??
+      matchingSlot(
+        day.slots,
+        Math.min(
+          8 * 60,
+          ...visibleDays().map((day) => firstSlot(day)?.wallTime ?? Infinity),
+        ),
+      )
     return slot ? { day: day.key, slot } : firstAvailable()
   }
   function firstAvailable() {

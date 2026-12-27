@@ -13,6 +13,7 @@ import { TableColumnResize } from '@wfe/components/table'
 import type { NativeColumn } from '@wfe/components/table'
 import { FormView, TableView } from '@wfe/generator'
 import type { CustomCellProps, FormDescription } from '@wfe/generator'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import type { createPlatformApplication } from './application'
 import type { AccessValues, PlatformUser, PlatformMember } from './provider'
 import type { PlatformRoute } from './route'
@@ -278,7 +279,7 @@ export function AccessViews(props: {
           <h2 data-ui-text="system">Manage access</h2>
 
           <Show when={access.state().loading}>
-            <p role="status">Loading user</p>
+            <LoadingArea label="Loading user" />
           </Show>
           <Show when={access.state().error}>
             <InlineAlert tone="error" announce="assertive">
@@ -305,7 +306,10 @@ export function AccessViews(props: {
                 </InlineAlert>
               </Show>
               <Show when={access.grantsState().loading}>
-                <p role="status">Loading current project access</p>
+                <LoadingArea
+                  size="line"
+                  label="Loading current project access"
+                />
               </Show>
               <For each={access.grants()} keyed={(grant) => grant.project}>
                 {(grant) => (
@@ -337,7 +341,7 @@ export function AccessViews(props: {
             <h3 data-ui-text="system">Change platform access</h3>
             <p>Choose the access type and scope, then apply the command.</p>
             <Show when={access.choicesState().loading}>
-              <p role="status">Loading environments</p>
+              <LoadingArea size="line" label="Loading environments" />
             </Show>
             <Show when={access.choicesState().error}>
               <InlineAlert tone="error" announce="assertive">

@@ -39,7 +39,11 @@ const groups = [
 
 const help = helpPages(
   ['Overview', 'Schedule', 'Capacity', 'Resources', 'Glossary'],
-  import.meta.glob<string>('./help/*.md', { query: '?raw', import: 'default' }),
+  import.meta.glob<string>('./help/*.md', {
+    query: '?url',
+    eager: true,
+    import: 'default',
+  }),
 )
 
 export function App() {

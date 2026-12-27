@@ -449,7 +449,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-tree-row-min-height': '30px',
         '--ui-tree-toggle-size': '24px',
         '--ui-tree-symbol-size': '12px',
-        '--ui-tree-indent': '20px',
+        '--ui-tree-indent': '1.25rem',
         '--ui-icon-stroke-width': '1',
         '--ui-icon-stroke-width-bold':
           'calc(1.5 * var(--ui-icon-stroke-width))',
@@ -799,7 +799,7 @@ export function tokenBlocks(source: TokenSources): TokenBlock[] {
         '--ui-tree-row-min-height': 'var(--ui-row-height)',
         '--ui-tree-toggle-size': 'calc(var(--ui-control-height) - 2px)',
         '--ui-tree-symbol-size': 'calc(var(--ui-control-height) / 2)',
-        '--ui-tree-indent': 'calc(var(--ui-control-height) - 6px)',
+        '--ui-tree-indent': 'calc(var(--ui-control-height) - 0.375rem)',
       },
     })
   }

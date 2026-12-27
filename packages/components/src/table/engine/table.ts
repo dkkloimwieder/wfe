@@ -1,5 +1,6 @@
-import { createMemo, getOwner, mapArray } from 'solid-js'
+import { createMemo, getOwner, mapArray, untrack } from 'solid-js'
 import { columnSize, createTableData, createTableRowView } from '../tableData'
+import { createTreeRows } from './tree'
 import { holdRowProcessing } from './processing'
 import { createNativeState, resolveUpdater } from './state'
 import { createNativeFiltering } from './filtering'
@@ -24,7 +25,7 @@ export function createNativeTable<T, TMeta = unknown>(
   const { state, setters } = createNativeState(options)
   const data = createTableData(options)
   const { definitions, ids, getRecord, access, getValue } = data
-  const { filteredIds, createFacets } = createNativeFiltering(
+  const { filteredIds: matches, createFacets } = createNativeFiltering(
     options,
     state,
     ids,
@@ -32,19 +33,34 @@ export function createNativeTable<T, TMeta = unknown>(
     getRecord,
     access,
   )
+  const getSubRowIds = untrack(() => options.getSubRowIds)
+  const tree = getSubRowIds
+    ? createTreeRows(
+        getSubRowIds,
+        ids,
+        getRecord,
+        matches,
+        () => state.expanded,
+        setters.setExpanded,
+      )
+    : undefined
+  const filteredIds = tree?.filteredIds ?? matches
   const sortedIds = createMemo(
     holdRowProcessing(options, () => {
       const input = filteredIds()
-      if (options.manualProcessing || options.manualSorting) return input
-      return sortRowIds(
-        input,
-        state.sorting,
-        (id) => definitions().get(id),
-        (id, columns) => {
-          const record = getRecord(id)!
-          return columns.map((column) => access(record, column))
-        },
-      )
+      const sort = (siblings: readonly string[]) => {
+        if (options.manualProcessing || options.manualSorting) return siblings
+        return sortRowIds(
+          siblings,
+          state.sorting,
+          (id) => definitions().get(id),
+          (id, columns) => {
+            const record = getRecord(id)!
+            return columns.map((column) => access(record, column))
+          },
+        )
+      }
+      return tree ? tree.sortIds(input, sort) : sort(input)
     }),
     {
       name: 'createNativeTable.sortedIds',
@@ -55,8 +71,19 @@ export function createNativeTable<T, TMeta = unknown>(
           left.every((id, index) => id === right[index])),
     },
   )
+  const visibleIds = tree
+    ? createMemo(
+        holdRowProcessing(options, () => tree.visibleIds(sortedIds())),
+        {
+          lazy: true,
+          equals: (left, right) =>
+            left.length === right.length &&
+            left.every((id, index) => id === right[index]),
+        },
+      )
+    : sortedIds
   const displayIndexes = createMemo(
-    () => new Map(sortedIds().map((id, index) => [id, index])),
+    () => new Map(visibleIds().map((id, index) => [id, index])),
     { lazy: true },
   )
   const grouping = createNativeGrouping(
@@ -65,7 +92,7 @@ export function createNativeTable<T, TMeta = unknown>(
     setters,
     ids,
     filteredIds,
-    sortedIds,
+    visibleIds,
     displayIndexes,
     definitions,
     getRecord,
@@ -76,7 +103,7 @@ export function createNativeTable<T, TMeta = unknown>(
       const display = grouping.getDisplayKeys()
       const topIds = state.rowPinning.top
       const bottomIds = state.rowPinning.bottom
-      if (!topIds.length && !bottomIds.length)
+      if (tree || (!topIds.length && !bottomIds.length))
         return { top: [], center: display, bottom: [] }
       const keep = options.keepPinnedRows !== false
       const available = keep ? new Set(ids()) : new Set(display)
@@ -215,12 +242,15 @@ export function createNativeTable<T, TMeta = unknown>(
           ...old,
           [id]: selected ?? old[id] !== true,
         })),
-      getIsExpanded: () => state.expanded[id] === true,
+      getIsExpanded: () =>
+        tree?.controls.getIsExpanded(id) ?? state.expanded[id] === true,
       toggleExpanded: (expanded?: boolean) =>
-        setters.setExpanded((old) => ({
-          ...old,
-          [id]: expanded ?? old[id] !== true,
-        })),
+        tree
+          ? tree.controls.toggleExpanded(id, expanded)
+          : setters.setExpanded((old) => ({
+              ...old,
+              [id]: expanded ?? old[id] !== true,
+            })),
       getIsPinned: () =>
         state.rowPinning.top.includes(id)
           ? 'top'
@@ -264,7 +294,8 @@ export function createNativeTable<T, TMeta = unknown>(
       ),
     getSourceIds: ids,
     getFilteredRowIds: filteredIds,
-    getRowIds: sortedIds,
+    getRowIds: visibleIds,
+    treeRows: tree?.controls,
     getSourceIndex: data.getSourceIndex,
     getDisplayIndex: (id) => displayIndexes().get(id) ?? -1,
     getValue,

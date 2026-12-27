@@ -9,7 +9,7 @@ import type {
   NativeColumn,
   NativeTable,
   NativeTableState,
-} from './engine'
+} from './engine/types'
 import type { TableFeature } from './tableFeature'
 import type { TableMessages } from './messages'
 
@@ -79,6 +79,7 @@ export function sorting<T, M = unknown>(
     defaultValue?: NativeTableState['sorting']
     onChange?: (value: NativeTableState['sorting']) => void
     manual?: boolean
+    enabled?: (column: CoreColumn<T, M>) => boolean
     label?: (column: CoreColumn<T, M>) => string
   } = {},
 ): TableFeature<CoreColumn<T, M>, CoreCell<T, M>> {
@@ -102,6 +103,7 @@ export function sorting<T, M = unknown>(
                 .some(
                   (column) =>
                     column.id === id &&
+                    configuration.enabled?.(column) !== false &&
                     (configuration.manual || column.columnDef?.sortFn),
                 ),
             ),
@@ -111,6 +113,7 @@ export function sorting<T, M = unknown>(
         get messages() {
           return configuration.messages
         },
+        enabled: configuration.enabled,
         label: (column) => configuration.label?.(column) ?? columnLabel(column),
         direction: (column) => sortDirection(value(), column.id),
         disabled: (column) =>

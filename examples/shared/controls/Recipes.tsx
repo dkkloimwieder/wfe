@@ -21,6 +21,7 @@ import {
   AlertDialog,
   Sheet,
 } from '@wfe/components'
+import type { JSX } from '@solidjs/web'
 import type { ClockValue, SheetSide } from '@wfe/components'
 import { ReadOnlyTable, createTable } from '@wfe/components/table'
 import type { NativeColumnDef } from '@wfe/components/table'
@@ -390,7 +391,10 @@ const recordDetails = [
   ['Unit', 'Each', 'Box'],
 ] as const
 
-export function TableExample(props: { manyColumns?: boolean }) {
+export function TableExample(props: {
+  manyColumns?: boolean
+  children?: JSX.Element
+}) {
   const [workspace, setWorkspace] = createSignal(false)
   const rows = [
     { id: '1', name: 'Sample record', status: 'Open' },
@@ -434,21 +438,24 @@ export function TableExample(props: { manyColumns?: boolean }) {
       <Show
         when={workspace()}
         fallback={
-          <ReadOnlyTable
-            table={table}
-            title="Records"
-            fill={props.manyColumns}
-            columnAlignment={{ id: 'right' }}
-            toolbarActions={
-              <IconButton
-                aria-label="Workspace example"
-                title="Workspace example"
-                onClick={() => setWorkspace(true)}
-              >
-                <Icon name="layout" />
-              </IconButton>
-            }
-          />
+          <>
+            <ReadOnlyTable
+              table={table}
+              title="Records"
+              fill={props.manyColumns}
+              columnAlignment={{ id: 'right' }}
+              toolbarActions={
+                <IconButton
+                  aria-label="Workspace example"
+                  title="Workspace example"
+                  onClick={() => setWorkspace(true)}
+                >
+                  <Icon name="layout" />
+                </IconButton>
+              }
+            />
+            {props.children}
+          </>
         }
       >
         <TableWorkspaceExample onBack={() => setWorkspace(false)} />

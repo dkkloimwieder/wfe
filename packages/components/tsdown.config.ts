@@ -96,6 +96,7 @@ const shared = {
     './src/table/column-filters.tsx',
     './src/table/search.tsx',
     './src/table/grouping.tsx',
+    './src/table/tree-rows.tsx',
     './src/table/column-visibility.tsx',
     './src/table/column-order.tsx',
     './src/table/resize.tsx',

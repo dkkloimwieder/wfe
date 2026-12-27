@@ -1,3 +1,4 @@
+import { LoadingArea } from '../loading/LoadingArea'
 import { live } from './data'
 import { requestedRun } from './results'
 import { For, Loading, Show, untrack } from 'solid-js'
@@ -76,6 +77,7 @@ export function PlanningWorkspace(props: {
   id: string
   label: string
   role: string
+  canLeave?: () => boolean
   help: ReturnType<typeof helpPages>
   groups: ReturnType<typeof group>[]
   recordPage: (
@@ -130,21 +132,23 @@ export function PlanningWorkspace(props: {
       groups={props.groups}
       help={help}
       parseRoute={parseRoute}
-      documentNavigation={(path) =>
-        live &&
-        Boolean(
-          requestedRun(path) ||
-          path.startsWith('/firm-orders/') ||
-          /^\/forecasts\/?$/.test(path) ||
-          /^\/forecasts\/?$/.test(location.pathname),
-        )
-      }
+      canLeave={props.canLeave}
       describe={(route) => route}
     >
       {({ route, navigate, pageRef }) => (
-        <Navigation value={navigate}>
+        <Navigation
+          value={(path) => {
+            // Live results load the requested run and firm order origin at startup.
+            if (
+              live &&
+              (requestedRun(path) || path.startsWith('/firm-orders/'))
+            )
+              location.assign(path)
+            else navigate(path)
+          }}
+        >
           <HelpContext value={{ help, navigate }}>
-            <Loading>
+            <Loading fallback={<LoadingArea />}>
               <Show when={route()} keyed>
                 {(current) => {
                   if ('render' in current) return current.render(navigate)

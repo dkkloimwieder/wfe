@@ -181,15 +181,15 @@ function inventoryCases(page, baseUrl) {
     await expect(rows()).toHaveCount(73)
     const pager = main.getByRole('navigation', { name: 'Table pages' })
     const pageSize = choiceControl(pager, { name: 'Page size', exact: true })
-    await expectValue(pageSize, '100')
+    await expectValue(pageSize, '1000')
     await expect(pager.getByRole('status')).toHaveText('Page 1 of 1')
     await expect(button('Next page', pager)).toBeDisabled()
     await expect(button('Previous page', pager)).toBeDisabled()
-    await selectValue(pageSize, '500')
-    await expectValue(pageSize, '500')
+    await selectValue(pageSize, '5000')
+    await expectValue(pageSize, '5000')
     await expect(rows()).toHaveCount(73)
-    await selectValue(pageSize, '100')
-    await expectValue(pageSize, '100')
+    await selectValue(pageSize, '1000')
+    await expectValue(pageSize, '1000')
     await expect(button('Table controls', toolbar)).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -728,7 +728,7 @@ function inventoryCases(page, baseUrl) {
     await expect(drawer).toBeHidden()
     await button('Clear selection', toolbar).click()
 
-    // Tables show 100 rows per page by default, so every record fits on one page.
+    // Tables show 1,000 rows per page by default, so every record fits on one page.
     await expect.poll(() => rows().count()).toBeGreaterThan(25)
     const total = await rows().count()
     await main

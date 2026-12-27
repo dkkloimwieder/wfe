@@ -1,5 +1,6 @@
 import { Dynamic } from '@solidjs/web'
 import { exampleSizing } from '../shared/appearance/sizing'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { Button } from '@wfe/components/fields'
 import { Combobox, Icon, Select, SwitchField, uiScope } from '@wfe/components'
 import { createSignal, flush, onCleanup } from 'solid-js'
@@ -222,11 +223,11 @@ export function ChoiceControls(
           <Combobox.Portal>
             <Combobox.Content
               status={
-                loading()
-                  ? 'Loading results'
-                  : !options().length
-                    ? 'No results'
-                    : undefined
+                loading() ? (
+                  <LoadingArea size="line" silent label="Loading results" />
+                ) : !options().length ? (
+                  'No results'
+                ) : undefined
               }
               footer={
                 !props.localMatching && (

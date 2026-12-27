@@ -8,6 +8,7 @@ import { Table } from './Table'
 import { TableOptions } from './TableOptions'
 import { createModel } from './model'
 import { defaultFields } from '../shared/editingFields'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { createSubTables } from './createSubTables'
 import { createChildLoader } from './childLoader'
 import { createTableViews } from './createTableViews'
@@ -50,7 +51,10 @@ function ChildTable(props: {
   return (
     <div class="sub-table" data-subtable={props.parentId}>
       <Show when={entry.state().status === 'loading'}>
-        <p role="status">Loading sub-table for {props.parentId}…</p>
+        <LoadingArea
+          size="small"
+          label={`Loading sub-table for ${props.parentId}…`}
+        />
       </Show>
       <Show when={entry.state().status === 'error'}>
         <p role="alert">

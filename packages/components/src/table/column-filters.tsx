@@ -4,7 +4,10 @@ import type { TableFeature } from './tableFeature'
 import type { CoreCell, CoreColumn } from './core'
 import type { NativeTableState } from './engine/types'
 import { copyTableViewValue, type TableViewValue } from './tableViewState'
-import { renderColumnFilterControls } from './columnFilterControls'
+import {
+  filterControls,
+  renderColumnFilterControls,
+} from './columnFilterControls'
 import { columnLabel } from './columnLabel'
 import {
   createFilterDraft,
@@ -75,6 +78,44 @@ export const TableHeaderFilter: typeof HeaderFilter = (
     <HeaderFilterControl {...props} />
   </Loading>
 )
+
+/** Use the table's staged fields and actions without a row model. */
+export function createStagedFilterControls(configuration: {
+  criteria: TableFilterCriteria
+  onApply: (criteria: TableFilterCriteria) => void
+  fields: readonly { id: string; label: string; config: TableFilterConfig }[]
+  extraFilters?: (draft: ReturnType<typeof createFilterDraft>) => JSX.Element
+  controlsRef?: () => TableControlsHandle | undefined
+}) {
+  const filters = createFilterDraft(
+    () => configuration.criteria,
+    configuration.onApply,
+  )
+  const clearFilters = () => filters.clear()
+  const slots = filterControls<(typeof configuration.fields)[number]>(
+    { BooleanFilter: TableFilter, ColumnFilter: TableColumnFilter },
+    {
+      filter: (field) => field.config,
+      onApplyFilters: configuration.onApply,
+      onClearFilters: clearFilters,
+      get extraFilters() {
+        return configuration.extraFilters?.(filters)
+      },
+    },
+    {
+      filters,
+      filterCount: () => configuration.criteria.columnFilters.length,
+      live: () => false,
+      refresh: () => true,
+      label: (field) => field.label,
+      filtering: () => true,
+      columns: () => configuration.fields,
+      clearFilters,
+      workspaceControls: () => configuration.controlsRef?.(),
+    },
+  )()
+  return { ...slots, clearFilters }
+}
 
 export function nativeColumnFilters<T, M>(
   props: Parameters<
@@ -191,7 +232,8 @@ export function stagedFilters<T, M = unknown>(configuration: {
   controlsRef?: () => TableControlsHandle | undefined
   messages?: Partial<TableMessages>
   manual?: boolean
-  searchScope?: 'all' | 'visible'
+  filterable?: (column: CoreColumn<T, M>) => boolean
+  searchScope?: 'all' | 'visible' | false
   emptyResults?: (state: {
     filtered: boolean
     clearFilters: () => void
@@ -220,6 +262,7 @@ export function stagedFilters<T, M = unknown>(configuration: {
         get extraFilters() {
           return configuration.extraFilters
         },
+        filterable: configuration.filterable,
         onApplyFilters: configuration.onApply,
       },
       {
@@ -232,8 +275,10 @@ export function stagedFilters<T, M = unknown>(configuration: {
         columns: table.getColumns,
         clearFilters: () => filters.clear(),
         workspaceControls: () => configuration.controlsRef?.(),
-        search: nativeSearch(configuration, filters, () => true)(table)
-          .controls,
+        search:
+          configuration.searchScope === false
+            ? undefined
+            : nativeSearch(configuration, filters, () => true)(table).controls,
       },
     )(table)
     const columns = columnFilters<T, M>({
@@ -246,7 +291,7 @@ export function stagedFilters<T, M = unknown>(configuration: {
         return configuration.criteria.globalFilter
       },
       get scope() {
-        return configuration.searchScope
+        return configuration.searchScope || undefined
       },
     })(table)
     return {

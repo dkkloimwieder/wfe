@@ -25,6 +25,7 @@ import {
 } from '@wfe/components/chart'
 import { canvasRenderer } from '@wfe/components/chart/canvas'
 import { hexbin, type HexbinDatum } from '@wfe/components/chart/spatial'
+import { LoadingArea } from '../loading/LoadingArea'
 import { ChartExample, ChartExamples } from './ChartExample'
 
 import {
@@ -290,7 +291,10 @@ function History(props: {
         </>
       }
     >
-      <Show when={data().length} fallback={<p>Preparing sensor records…</p>}>
+      <Show
+        when={data().length}
+        fallback={<LoadingArea label="Preparing sensor records…" />}
+      >
         <Chart
           definition={definition()}
           ariaLabel="Sensor temperature history"
@@ -324,7 +328,12 @@ function History(props: {
         </p>
         <Show
           when={props.overviewData().length}
-          fallback={<p>Preparing sensor history overview…</p>}
+          fallback={
+            <LoadingArea
+              size="line"
+              label="Preparing sensor history overview…"
+            />
+          }
         >
           <Chart
             definition={overviewDefinition()}
@@ -468,7 +477,10 @@ function Scatter(props: { data: () => PowerRow[] }) {
         {formatChartNumber(visible().length)} of{' '}
         {formatChartNumber(data().length)} readings
       </output>
-      <Show when={data().length} fallback={<p>Preparing cooling readings…</p>}>
+      <Show
+        when={data().length}
+        fallback={<LoadingArea label="Preparing cooling readings…" />}
+      >
         <Chart
           definition={definition()}
           renderer={canvasRenderer}
@@ -570,7 +582,10 @@ function Density(props: { data: () => PowerRow[] }) {
         </>
       }
     >
-      <Show when={data().length} fallback={<p>Preparing density readings…</p>}>
+      <Show
+        when={data().length}
+        fallback={<LoadingArea label="Preparing density readings…" />}
+      >
         <Chart<PowerRow | HexbinDatum<PowerRow>, number, number>
           definition={definition()}
           renderer={canvasRenderer}
@@ -699,7 +714,10 @@ function LiveLine() {
         </>
       }
     >
-      <Show when={rows().length} fallback={<p>Preparing live readings…</p>}>
+      <Show
+        when={rows().length}
+        fallback={<LoadingArea label="Preparing live readings…" />}
+      >
         <Chart
           definition={definition()}
           ariaLabel="Live temperature"

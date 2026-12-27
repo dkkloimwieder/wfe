@@ -31,10 +31,10 @@ Each bar represents an order number or short identifier and an operation line. S
 Dependencies connect the last booking of a step to the first booking of the next step on that order.
 Both ends must appear in the view. The lines omit material links between orders.
 
-| Dependencies | Meaning                                  |
-| ------------ | ---------------------------------------- |
-| All          | All visible connections between steps.   |
-| Selected     | Only connections for the selected order. |
+| Dependencies | Meaning                                                                   |
+| ------------ | ------------------------------------------------------------------------- |
+| All          | All visible connections between steps.                                    |
+| On hover     | Connections for the order you point to or focus and the order you select. |
 
 | Closed hours | Meaning                                                                                |
 | ------------ | -------------------------------------------------------------------------------------- |

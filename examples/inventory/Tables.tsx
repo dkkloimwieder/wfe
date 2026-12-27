@@ -14,7 +14,6 @@ import {
 import type { EffectRow } from './tableFields'
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { Spinner } from '@wfe/components/display'
 import { DropdownMenu } from '@wfe/components/dropdown-menu'
 import { IconButton } from '@wfe/components/fields'
 import { Icon } from '@wfe/components/icon'
@@ -24,6 +23,7 @@ import {
   matchesReferenceFilter,
   type TableFilterCriteria,
 } from '@wfe/components/table/column-filters'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { createRowDetails } from '../shared/workspace/WorkspaceTable'
 import type { TableView } from '@wfe/components/table/views'
 import {
@@ -375,12 +375,12 @@ export function InventoryTable(props: {
         selectAll: 'page',
       }}
       toolbarActions={
-        <>
-          <PostingActions rows={selected()} openPosting={props.openPosting} />
-          <Show when={result.pending() && result.value()}>
-            <Spinner aria-label="Loading inventory" />
-          </Show>
-        </>
+        <PostingActions rows={selected()} openPosting={props.openPosting} />
+      }
+      resultsStatus={
+        <Show when={result.pending() && result.value()?.length}>
+          <LoadingArea over label="Loading inventory" />
+        </Show>
       }
       bulkActions={
         <IconButton
@@ -393,8 +393,8 @@ export function InventoryTable(props: {
       }
       emptyResults={(state) => (
         <Show
-          when={!result.pending()}
-          fallback={<Spinner aria-label="Loading inventory" />}
+          when={!result.pending() || result.value()?.length}
+          fallback={<LoadingArea label="Loading inventory" />}
         >
           <TableEmptyResults
             state={state}
@@ -455,7 +455,7 @@ export function TransactionsTable(props: {
       emptyResults={(state) => (
         <Show
           when={!result.pending()}
-          fallback={<Spinner aria-label="Loading transactions" />}
+          fallback={<LoadingArea label="Loading transactions" />}
         >
           <TableEmptyResults
             state={state}
@@ -557,7 +557,7 @@ export function TraceTable(props: {
       emptyResults={(state) => (
         <Show
           when={!props.pending}
-          fallback={<Spinner aria-label="Loading trace" />}
+          fallback={<LoadingArea label="Loading trace" />}
         >
           <TableEmptyResults
             state={state}
@@ -633,10 +633,15 @@ export function EffectTable(props: {
       toolbarLayout="nowrap"
       columnWidths={fields.widths}
       columnAlignment={fields.alignment}
+      resultsStatus={
+        <Show when={props.pending && props.effects.length}>
+          <LoadingArea over label={`Loading ${view.toLowerCase()}`} />
+        </Show>
+      }
       emptyResults={(state) => (
         <Show
-          when={!props.pending}
-          fallback={<Spinner aria-label={`Loading ${view.toLowerCase()}`} />}
+          when={!props.pending || props.effects.length}
+          fallback={<LoadingArea label={`Loading ${view.toLowerCase()}`} />}
         >
           <TableEmptyResults
             state={state}

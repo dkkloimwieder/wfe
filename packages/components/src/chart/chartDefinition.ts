@@ -357,6 +357,13 @@ function presentSpec<T extends StoredChartSpec>(
   return { ...spec, scales, marks, margin }
 }
 
+/** A pointer anywhere in the chart has a nearest group of points, so a chart
+ * with few dates shows its tooltip between them too. */
+const focusDistance = (
+  { maxFocusDistance }: { maxFocusDistance?: number | undefined },
+  groupX: boolean,
+) => maxFocusDistance ?? (groupX ? Infinity : undefined)
+
 /** Supply host defaults through the engine's static and responsive definitions. */
 export function chartDefinition<
   TDatum,
@@ -399,6 +406,10 @@ export function chartDefinition<
           definition.focus === 'group-x',
           typography,
         ),
+      maxFocusDistance: focusDistance(
+        definition,
+        definition.focus === 'group-x',
+      ),
     }
   }
   const focus =
@@ -416,6 +427,7 @@ export function chartDefinition<
       typography,
     ),
     focus,
+    maxFocusDistance: focusDistance(definition, focus === 'group-x'),
     tooltip: popup,
   }
 }

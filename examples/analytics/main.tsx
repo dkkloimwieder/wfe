@@ -1,4 +1,5 @@
 import { createFixtureDisposal } from '../shared/fixtureDisposal'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { Theme } from '@wfe/components/theme'
 import { Button, SelectField } from '@wfe/components'
 import { render } from '@solidjs/web'
@@ -385,7 +386,7 @@ function start(
             }}
           />
           {exportError() && <p role="alert">{exportError()}</p>}
-          {pageBusy() && <p role="status">Loading rows…</p>}
+          {pageBusy() && <LoadingArea size="line" label="Loading rows…" />}
           {pageError() && (
             <p role="alert">
               {pageError()}{' '}

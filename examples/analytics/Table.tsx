@@ -18,6 +18,7 @@ import {
 } from '@wfe/components/table'
 import { createTable } from '@wfe/components/table'
 import { nativeEvents } from '@wfe/components/events'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { DEFAULT_PREVIEW_LIMIT } from './types'
 import { QueryRows } from './QueryRows'
 import type { UIDensity } from '@wfe/components'
@@ -61,7 +62,7 @@ export function Table(
       aria-busy={props.query.status === 'loading' ? 'true' : 'false'}
     >
       <Show when={props.query.status === 'loading'}>
-        <p role="status">Loading results…</p>
+        <LoadingArea over label="Loading results…" />
       </Show>
       <Show when={props.query.status === 'error'}>
         <p role="alert">

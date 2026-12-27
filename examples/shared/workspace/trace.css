@@ -22,6 +22,11 @@
   flex: 1 0 10rem;
 }
 
+/* The graph goes from edge to edge, and the text and the buttons do not. */
+.inventory-trace-graph :is(.ui-diagram-controls, .ui-diagram-help) {
+  padding-inline: var(--ui-cell-padding-x);
+}
+
 .inventory-trace-detail {
   display: flex;
   flex-wrap: wrap;

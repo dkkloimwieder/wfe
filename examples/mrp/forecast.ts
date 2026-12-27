@@ -8,19 +8,16 @@ export type Line = { item: string; uom: string; cells: Map<string, string> }
 type Sheet = { scenario: string; rows: Map<string, Line>; days: string[] }
 const pool = catalog.demand_pool.find((p) => p.is_default)
 const records = ops.demand_forecast.filter((r) => r.demand_pool_id === pool?.id)
-const url = new URL(location.href)
+let unsaved: (() => boolean) | undefined
+export function canLeaveForecast() {
+  return !unsaved?.() || window.confirm('Discard unsaved forecast changes?')
+}
 export const scenarios = [
   ...new Set(['baseline', ...records.map((r) => r.scenario)]),
 ]
-export const site =
-  sites.find((s) => s.value === url.searchParams.get('site'))?.value ??
-  sites[0]?.value ??
-  ''
-const scenario =
-  scenarios.find((s) => s === url.searchParams.get('scenario')) ?? 'baseline'
 export const query = (site: string, scenario: string) =>
   new URLSearchParams({ site, scenario }).toString()
-function read(): Sheet {
+function read(site: string, scenario: string): Sheet {
   const rows = new Map<string, Line>()
   const dates = new Set<string>()
   const id = catalog.location.find((l) => l.number === site)?.id
@@ -38,7 +35,7 @@ function read(): Sheet {
   }
   return { scenario, rows, days: [...dates].sort() }
 }
-function changes(sheet: Sheet, initial: Sheet) {
+function changes(sheet: Sheet, initial: Sheet, site: string) {
   const result = []
   for (const row of sheet.rows.values()) {
     const original =
@@ -63,10 +60,17 @@ function changes(sheet: Sheet, initial: Sheet) {
   return result
 }
 export function createForecast() {
-  const initial = read()
+  const url = new URL(location.href)
+  const site =
+    sites.find((s) => s.value === url.searchParams.get('site'))?.value ??
+    sites[0]?.value ??
+    ''
+  const scenario =
+    scenarios.find((s) => s === url.searchParams.get('scenario')) ?? 'baseline'
+  const initial = read(site, scenario)
   const [sheet, setSheet] = createSignal(initial)
   const save = createAction()
-  const edits = createMemo(() => changes(sheet(), initial))
+  const edits = createMemo(() => changes(sheet(), initial, site))
   const dirty = () => edits().length > 0
   const undo = createUndoStack<Sheet>({
     apply(next) {
@@ -113,8 +117,12 @@ export function createForecast() {
     update({ ...latest(sheet), scenario: name })
   }
   let saved = false
+  unsaved = () => !saved && dirty()
+  onCleanup(() => {
+    unsaved = undefined
+  })
   function leave(event: BeforeUnloadEvent) {
-    if (!saved && dirty()) {
+    if (unsaved?.()) {
       event.preventDefault()
       event.returnValue = true
     }
@@ -145,6 +153,7 @@ export function createForecast() {
     return cells
   })
   return {
+    site,
     sheet,
     edit,
     undo,

@@ -1,3 +1,5 @@
+import type { JSX } from '@solidjs/web'
+
 export type Updater<T> = T | ((previous: T) => T)
 export type ChangeHandler<T> = (updater: Updater<T>) => void
 
@@ -105,11 +107,28 @@ export type NativeStateCallbacks = {
   >
 }
 
+export interface TableTreeRows {
+  Cell: (props: {
+    tree: TableTreeRows
+    id: string
+    label: string
+    children: JSX.Element
+  }) => JSX.Element
+  getLevel: (id: string) => number
+  getMaxLevel: () => number
+  getCanExpand: (id: string) => boolean
+  getIsExpanded: (id: string) => boolean
+  toggleExpanded: (id: string, expanded?: boolean) => void
+  toggleAllExpanded: (expanded: boolean) => void
+}
+
 export interface NativeTableOptions<
   T,
   TMeta = unknown,
 > extends NativeStateCallbacks {
   source: NativeSource<T>
+  /** Child IDs from the source. Each child has one parent. Enables tree rows. */
+  getSubRowIds?: (record: T) => readonly string[] | undefined
   columns: ReadonlyArray<NativeColumnDef<T, TMeta>>
   initialState?: Partial<NativeTableState>
   state?: Partial<NativeTableState>
@@ -230,6 +249,7 @@ export type NativeStateSetters = {
 export interface NativeTable<T, TMeta = unknown> extends NativeStateSetters {
   readonly options: NativeTableOptions<T, TMeta>
   readonly state: Readonly<NativeTableState>
+  readonly treeRows?: TableTreeRows
   getSourceIds: () => ReadonlyArray<string>
   getFilteredRowIds: () => ReadonlyArray<string>
   getRowIds: () => ReadonlyArray<string>

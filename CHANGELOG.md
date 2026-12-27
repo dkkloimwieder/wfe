@@ -2,8 +2,19 @@
 
 ## Unreleased
 
+- Table supports tree rows with sibling sorting, filters and paging.
+- All example apps now show the same loading ring.
+- Paged tables offer 1,000 (default), 5,000 or 10,000 rows per page. The example tables draw only the rows near the visible part of a page.
+- Large tables draw faster. One disabled-state style rule was slow for every table cell.
+- Gantt accepts a custom workspace layout. It draws separators for hidden time in the rows and skips them when they outnumber the axis labels.
 - The MRP and scheduling examples read live data from the planning service when `PLANNING_API` is set. They run MRP and the schedule, firm and convert orders, load demo data, and edit forecasts in a grid or a CSV file. Without the variable they read the saved files and show no action.
 - A select in a table header takes the width of its text.
+- A long table shows its first rows after a sort.
+- ReferenceSelect keeps its record if you choose the same record again. If a required record is missing, a submit shows the message below the field.
+- FormView shows all invalid fields after the first submit.
+- A chart that compares series at one x value shows its popup anywhere in the plot.
+- Value labels stay readable on bars with status colors and while you point at a bar.
+- An empty day in EventCalendar starts at the time of the earliest event of the week, if that is before 08:00.
 
 ## v0.0.24 (2026-12-21)
 

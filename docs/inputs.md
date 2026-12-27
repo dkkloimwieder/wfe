@@ -989,7 +989,7 @@ Open `?gallery=choices` for Contains, Starts with, and Fuzzy recipes.
 
 Use `ReferenceSelect` to choose one record from search results that your application supplies. Import it from `@wfe/components/reference-select` or `@wfe/components`.
 
-Pass the current results in `options`. Give each option a unique string `value` and a `label`. Pass the full selected option in `value`, even if it is outside the current results. Accept selection requests through `onValueChange`. The clear button sends `null`.
+Pass the current results in `options`. Give each option a unique string `value` and a `label`. Pass the full selected option in `value`, even if it is outside the current results. Accept selection requests through `onValueChange`. The clear button sends `null`. If the user chooses the selected record again, it stays selected.
 
 Supply the initial options for users to browse before they type. The control counts characters after it trims whitespace from both ends. The default minimum is 3 characters. Set `minSearchLength` to change it.
 
@@ -1003,7 +1003,7 @@ Set `hasMore` when another page is available. Within one row of the end of the l
 
 Set `pending` during either request to pause paging. The control keeps the options visible during a refresh. It shows `Loading…` if the request is still pending after 180 milliseconds. While the search hint shows, paging pauses and the control hides the loading row. Your application handles request failures and decides which responses to accept. A completed search with no matches shows `No results.`. Set `messages.emptyResults` to localize it.
 
-The same keyboard controls work as in `Combobox`. Use `Field`, `Label`, `HelpText`, and `FieldError` to provide a label and feedback. Set `name` to submit the selected string in a hidden input. The browser requires a selected option when the field is required.
+The same keyboard controls work as in `Combobox`. Use `Field`, `Label`, `HelpText`, and `FieldError` to provide a label and feedback. Set `name` to submit the selected string in a hidden input. The browser requires a selected option when the field is required. If a submit finds no selected option, the control shows the message below it.
 
 See the [ReferenceSelect example and properties](components.md#referenceselect).
 Open `?gallery=reference-select` to search records and load more results as you scroll.

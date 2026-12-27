@@ -543,7 +543,11 @@ export async function galleryThemeCases({ page, url, record, reviewPage }) {
             page,
             `${url}?gallery=table&preset=laser&scheme=${scheme}`,
           )
-          const icon = preview.getByRole('button', {
+          const records = preview.getByRole('region', {
+            name: 'Records',
+            exact: true,
+          })
+          const icon = records.getByRole('button', {
             name: 'Table controls',
             exact: true,
           })

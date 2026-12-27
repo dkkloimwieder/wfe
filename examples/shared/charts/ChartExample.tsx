@@ -1,3 +1,4 @@
+import { createMemo } from 'solid-js'
 import { For, Show, type JSX } from '@solidjs/web'
 import { Card } from '@wfe/components/display'
 import { Collapsible } from '@wfe/components/collapsible'
@@ -10,23 +11,36 @@ export type ChartExampleColumn<T> = {
 }
 
 /** One page of chart examples. Panels share the width and line up in rows. */
-export function ChartExamples(props: { children: JSX.Element }) {
-  return <div class="chart-examples">{props.children}</div>
+export function ChartExamples(props: {
+  /** Each panel has its own row with the full width. */
+  singleColumn?: boolean
+  children: JSX.Element
+}) {
+  return (
+    <div
+      class="chart-examples"
+      data-single-column={props.singleColumn ? '' : undefined}
+    >
+      {props.children}
+    </div>
+  )
 }
 
 /** The one panel that every chart example uses. The table repeats the chart data as text. */
 export function ChartExample<T>(props: {
   title: string
-  description: string
+  description?: string
   /** Two columns wide on pages that show several panels in a row. */
   wide?: boolean
   actions?: JSX.Element
   legend?: JSX.Element
-  children: JSX.Element
+  children?: JSX.Element
   dataSummary?: string
   rows?: readonly T[]
   columns?: readonly ChartExampleColumn<T>[]
 }) {
+  // Each read of the property builds the actions again, so read it only once.
+  const actions = createMemo(() => props.actions)
   return (
     <Card
       class="chart-example"
@@ -37,11 +51,13 @@ export function ChartExample<T>(props: {
     >
       <header class="chart-example-header">
         <h2>{props.title}</h2>
-        <p>{props.description}</p>
+        <Show when={props.description}>
+          <p>{props.description}</p>
+        </Show>
       </header>
       <div class="chart-example-controls">
-        <Show when={props.actions}>
-          <div class="chart-example-actions">{props.actions}</div>
+        <Show when={actions()}>
+          <div class="chart-example-actions">{actions()}</div>
         </Show>
         {props.legend}
       </div>

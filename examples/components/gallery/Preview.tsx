@@ -1,7 +1,7 @@
 import { lazy, Loading, onCleanup, onSettled, untrack } from 'solid-js'
 import { Dynamic } from '@solidjs/web'
-import { InlineAlert } from '@wfe/components'
 import { DefaultAppearance } from '../../shared/appearance/DefaultAppearance'
+import { LoadingArea } from '../../shared/loading/LoadingArea'
 import { entryFor, galleryThemeOptions, isBlockApp } from './catalog'
 import { useGalleryAppearance } from './galleryAppearance'
 import type { GalleryAppearance } from './galleryAppearance'
@@ -118,23 +118,7 @@ export function GalleryExample(props: {
         }
         data-gallery-group={entry.group}
       >
-        <Loading
-          fallback={
-            entry.group === 'Blocks' ? (
-              <InlineAlert announce="polite" aria-label="Example loading">
-                Loading example
-              </InlineAlert>
-            ) : (
-              <p
-                role="status"
-                aria-label="Example loading"
-                data-ui-text="system"
-              >
-                Loading example
-              </p>
-            )
-          }
-        >
+        <Loading fallback={<LoadingArea label="Loading example" />}>
           {id === 'blocks-user-preferences' || isBlockApp(id) ? (
             <UserBlockAppearance
               route={props.appearance.route}

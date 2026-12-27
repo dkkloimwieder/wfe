@@ -7,6 +7,11 @@ Import `Gantt` and schedule types from `@wfe/components/gantt`. Import `@wfe/com
 Pass an optional `resultsHeaderAction` to `Gantt` for a control directly after the title.
 It sits outside the title face, just as in `ControlsPane`. Use `toolbar` for controls beside the time navigation buttons.
 
+Pass `renderWorkspace` at mount to wrap the chart in a custom layout such as `ControlsPane`.
+The function receives `title`, `titleAction`, `toolbar` and `children`.
+Place the title and its action in the header. The toolbar includes the time controls.
+Render `children` in the results area for the axis and rows.
+
 ## Example
 
 ```tsx
@@ -141,7 +146,8 @@ and exclusive ends. Gantt merges overlapping and adjacent ranges. The caller
 chooses which periods to omit and keeps required time visible. Leave the array empty or omit it for an elapsed-time axis. Instant
 cards ignore this option.
 
-Each omitted period between visible spans becomes a thin separator. The first
+Each omitted period between visible spans becomes a thin separator in the rows.
+Gantt draws no separators when they outnumber the axis labels. The first
 tick of a visible day in `timeZone` takes priority over nearby hour labels.
 A custom `formatTime(date, dayStart)` can show the date when `dayStart` is true.
 Bars that cross a separator remain single intervals. A fully hidden bar has
@@ -266,7 +272,7 @@ The toolbar offers Month, Week, Day, and Agenda. Use `enabledViews` to limit the
 
 Use the accepted range to load records and expand recurring events in the application. Set `loading` while a request is pending. Previous and next step by the current view. Agenda steps by month. The toolbar keeps the anchor date when you switch views.
 
-Week and day use 30-minute slots by default. The grid skips missing clock times and labels both copies of repeated times. In a week with a clock change, each day shows its own scale. The view starts at the first timed event on the anchor day, or at 08:00 if the day has none.
+Week and day use 30-minute slots by default. The grid skips missing clock times and labels both copies of repeated times. In a week with a clock change, each day shows its own scale. The view starts at the first timed event on the anchor day. If the anchor day has no timed events, the view starts at 08:00 or at the earliest timed event on another visible day, whichever is earlier.
 
 All-day records and timed events of at least 24 elapsed hours appear in the all-day strip. The strip uses two event lanes. Timed events that cross midnight appear as separate fragments. The calendar keeps each record’s original endpoints. A timed more button lists a group of hidden events and the visible events that overlap it.
 

@@ -136,7 +136,7 @@ Static legends display the series. Supply `onVisibilityChange(id, visible)` for 
 
 ## Popups and pinned details
 
-Chart uses the shared tooltip and portal by default. Hover and keyboard focus show a title and rows of swatches, names and values. Use `focus: 'group-x'` to compare series at an x value. Static time charts default to this focus mode and share a vertical rule. Click, tap or Enter pins the popup. The pinned popup offers a Close button. Escape and outside click dismiss it and return focus to the chart.
+Chart uses the shared tooltip and portal by default. Hover and keyboard focus show a title and rows of swatches, names and values. Use `focus: 'group-x'` to compare series at an x value. Static time charts default to this focus mode and share a vertical rule. In this mode, the popup opens anywhere in the plot for the nearest x value. Set `maxFocusDistance` to limit the distance. Click, tap or Enter pins the popup. The pinned popup offers a Close button. Escape and outside click dismiss it and return focus to the chart.
 
 Use `recordTooltip(title, fields)` in a definition for semantic record values. Each field has a label or label accessor and a value accessor, with optional `unit` and `numberFormat`. Group focus shows the fields of the focused records. Custom engine `tooltip` options also accept `items` and `content`. Set `tooltip: false` to disable the popup.
 

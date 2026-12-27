@@ -124,7 +124,7 @@ function InventoryWorkspace(props: {
   const [savedView, setSavedView] = createSignal('all')
   const [warehouse, setWarehouse] = createSignal('all')
   const [page, setPage] = createSignal(0)
-  const [pageSize, setPageSize] = createSignal(100)
+  const [pageSize, setPageSize] = createSignal(1000)
   const resetKey = createMemo(() => [savedView(), warehouse()])
   const [wrap, setWrap] = createSignal(false)
   const [fixedColumns, setFixedColumns] = createSignal(false)

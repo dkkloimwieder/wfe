@@ -1,4 +1,5 @@
 import { merge as mergeProps, untrack } from 'solid-js'
+import type { TableTreeRows } from './engine/types'
 import type { JSX } from '@solidjs/web'
 import type { TablePaneBindings } from './controls-pane'
 import type { TableViewState } from './tableViewState'
@@ -15,7 +16,23 @@ import type {
 
 export type TableRowStage = 'filter' | 'sort' | 'group' | 'page'
 
+export type TableTreeFeature<T> = (
+  ids: () => readonly string[],
+  getRecord: (id: string) => T | undefined,
+  matches: () => readonly string[],
+) => {
+  controls: TableTreeRows
+  filteredIds: () => readonly string[]
+  sortIds: (
+    ids: readonly string[],
+    sort: (siblings: readonly string[]) => readonly string[],
+  ) => readonly string[]
+  visibleIds: (ids: readonly string[]) => readonly string[]
+  toolbar: () => JSX.Element
+}
+
 export interface TableFeatureContext<C extends DisplayColumn> {
+  treeRows?: TableTreeRows
   getSourceIds: () => readonly string[]
   getRowIds: () => readonly string[]
   getRowIdsBefore: (stage: TableRowStage) => readonly string[]
@@ -115,6 +132,7 @@ export function registerTableFeatures<
   features: readonly TableFeature<C, V>[],
 ) {
   const context = {
+    treeRows: table.treeRows,
     getSourceIds: table.getSourceIds,
     getRowIds: table.getRowIds,
     getRowIdsBefore: table.getRowIdsBefore ?? table.getRowIds,

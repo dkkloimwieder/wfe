@@ -320,7 +320,7 @@ export function Timeline(props: {
               aria-label="Dependencies"
               items={[
                 { value: 'all', label: 'All' },
-                { value: 'selected', label: 'Selected' },
+                { value: 'selected', label: 'On hover' },
               ]}
               value={allDependencies() ? 'all' : 'selected'}
               allowEmpty={false}

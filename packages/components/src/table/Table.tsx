@@ -80,7 +80,8 @@ export function Table<T, M>(props: {
         )
     },
   )
-  const grouped = () => props.grouped ?? table.state.grouping.length > 0
+  const grouped = () =>
+    !table.treeRows && (props.grouped ?? table.state.grouping.length > 0)
   const rowIds = () => props.rowIds ?? table.getRowIds()
   const displayKeys = () => props.displayKeys ?? table.getDisplayKeys()
   const elementRef = untrack(() => props.elementRef)

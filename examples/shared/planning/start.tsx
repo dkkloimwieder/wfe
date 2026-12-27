@@ -1,6 +1,7 @@
 import { OBSERVE, type DiagnosticEvent } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
-import { EmptyState, Spinner } from '@wfe/components/display'
+import { LoadingArea } from '../loading/LoadingArea'
+import { EmptyState } from '@wfe/components/display'
 import { Button } from '@wfe/components/fields'
 
 declare global {
@@ -19,11 +20,7 @@ if (report && OBSERVE) {
 export async function start(load: () => Promise<{ App: () => JSX.Element }>) {
   const root = document.getElementById('root')!
   const dispose = render(
-    () => (
-      <EmptyState>
-        <Spinner /> <span role="status">Loading planning data…</span>
-      </EmptyState>
-    ),
+    () => <LoadingArea label="Loading planning data…" />,
     root,
   )
   try {

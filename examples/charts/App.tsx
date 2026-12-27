@@ -1,7 +1,7 @@
 import { ChartDescriptions } from '../shared/charts/DescriptionExample'
 import { Theme } from '@wfe/components/theme'
 import { createMemo, createSignal, Show, untrack } from 'solid-js'
-import { Button, Input, Card, EmptyState, InlineAlert } from '@wfe/components'
+import { Button, Input, Card, EmptyState } from '@wfe/components'
 import {
   Chart,
   ChartLegend,
@@ -29,6 +29,7 @@ import {
   primaryColors,
 } from '../shared/appearance/appearance'
 import type { SurfaceLayers } from '../shared/appearance/appearance'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import '@wfe/components/styles.css'
 import '../shared/appearance/style.css'
 import './style.css'
@@ -250,7 +251,7 @@ export function App(props: {
         >
           <div aria-busy={loading() ? 'true' : 'false'}>
             <Show when={loading()}>
-              <InlineAlert announce="polite">Loading chart data</InlineAlert>
+              <LoadingArea over={visible()} label="Loading chart data" />
             </Show>
             <Show when={empty()}>
               <EmptyState>No chart data</EmptyState>

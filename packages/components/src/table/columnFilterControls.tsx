@@ -58,6 +58,12 @@ export function createColumnFilterDraft<T, M>(
 export function renderColumnFilterControls<
   C extends DisplayColumn & { columnDef?: { filterFn?: unknown } },
   V extends DisplayCell<C>,
+>(...args: Parameters<typeof filterControls<C>>): TableFeature<C, V> {
+  return filterControls(...args)
+}
+
+export function filterControls<
+  C extends { id: string; columnDef?: { filterFn?: unknown } },
 >(
   editors: {
     BooleanFilter: typeof TableFilter
@@ -89,7 +95,7 @@ export function renderColumnFilterControls<
     search?: () => JSX.Element
     savedViews?: () => JSX.Element
   },
-): TableFeature<C, V> {
+) {
   return () => {
     const { BooleanFilter, ColumnFilter } = editors
     const {

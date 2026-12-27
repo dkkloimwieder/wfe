@@ -303,6 +303,9 @@ function labelNode(
 function labelInk(point: LabelPoint, context: MarkRenderContext) {
   const slot = context.theme.palette.indexOf(point.color)
   if (slot >= 0) return chartColors.onSeries(slot + 1)
+  // The status colors are readable on the surface, so its color is on them.
+  if (Object.values(chartColors.status).includes(point.color))
+    return context.theme.background
   return chartColors.sequential.indexOf(point.color) >= 3
     ? chartColors.onSeries(1)
     : chartColors.label
@@ -462,7 +465,17 @@ export function valueLabels<T extends AnyMark>(
         break
       }
     }
-    return { ...scene, nodes: [...scene.nodes, ...labels] }
+    // The labels keep their ink while the marks below them change on focus.
+    const inks: SceneNode = {
+      kind: 'group',
+      key: 'ui-value-labels',
+      children: labels,
+      states: { data: [], definitions: [], points: [] },
+    }
+    return {
+      ...scene,
+      nodes: labels.length ? [...scene.nodes, inks] : scene.nodes,
+    }
   })
 }
 

@@ -36,6 +36,7 @@ import {
 } from 'solid-js'
 import { SelectField, type SelectChoice } from '../components/Select'
 import type { TableFilterCriteria } from './createTableFilterDraft'
+import { treeRowControls } from './TreeRowControls'
 import { Table, TableRow } from './Table'
 import { useTableDetail } from './TableDetails'
 import type { TableRowDetails } from './TableDetails'
@@ -218,6 +219,7 @@ export function ReadOnlyTable<T, M>(props: ReadOnlyTableProps<T, M>) {
     props.onClearFilters?.()
   }
   const grouped = () =>
+    !table.treeRows &&
     processing() &&
     !table.options.manualGrouping &&
     table.state.grouping.length > 0
@@ -292,6 +294,9 @@ export function ReadOnlyTable<T, M>(props: ReadOnlyTableProps<T, M>) {
   ])
   const features = registerTableFeatures(table, [
     paginationFeature,
+    () => ({
+      toolbar: () => table.treeRows && treeRowControls(table.treeRows),
+    }),
     renderColumnFilterControls<NativeColumn<T, M>, NativeCell<T, M>>(
       { BooleanFilter: TableFilter, ColumnFilter: TableColumnFilter },
       props,
@@ -308,7 +313,7 @@ export function ReadOnlyTable<T, M>(props: ReadOnlyTableProps<T, M>) {
     ),
     () => ({
       controls: () => (
-        <Show when={props.controls?.grouping !== false}>
+        <Show when={!table.treeRows && props.controls?.grouping !== false}>
           <GroupingSection configuration={props} table={table} label={label} />
         </Show>
       ),

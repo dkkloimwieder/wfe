@@ -15,7 +15,7 @@
 }
 :where([data-ui]) .ui-tree-item {
   --_ui-tree-row-inset: calc(
-    var(--ui-tree-depth, 0) * var(--ui-tree-indent, 20px) + 4px
+    var(--ui-tree-depth, 0) * var(--ui-tree-indent) + 4px
   );
   display: flex;
   align-items: center;

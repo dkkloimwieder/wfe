@@ -1,0 +1,178 @@
+/* The present strength of the old content under a ring. The area with the ring
+   fades it, so a row that mounts later has the same strength as the others. */
+@property --loading-level {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+:root {
+  /* A quick answer shows no ring and no fade. */
+  --loading-delay: 0.3s;
+  --loading-fade: 0.25s;
+  /* The strength of the old content under the ring. */
+  --loading-dim: 0.35;
+}
+.loading-area {
+  --loading-ring-size: 10rem;
+}
+.loading-area[data-size='small'] {
+  --loading-ring-size: 6rem;
+}
+.loading-ring {
+  display: block;
+  inline-size: var(--loading-ring-size);
+  block-size: var(--loading-ring-size);
+  fill: currentColor;
+  /* A ligature would join the three dots. */
+  font-variant-ligatures: none;
+  white-space: nowrap;
+  animation: ui-display-spin 8s linear infinite reverse;
+}
+/* The ring over old content takes no space, so the layout does not move. */
+.loading-area[data-over] {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  block-size: auto;
+  color: var(--ui-text);
+  pointer-events: none;
+  animation: loading-area-show var(--loading-fade) var(--loading-delay) ease-out
+    backwards;
+}
+/* The rows can scroll. A line without height stays in the middle of the visible
+   part and carries the ring. */
+.table-scroll > .loading-area[data-over] {
+  position: sticky;
+  inset: 50% auto auto 0;
+  block-size: 0;
+  padding-block: 0;
+}
+/* A form can be higher than its sheet. The ring stays in the visible part. */
+:is(.ui-form, .ui-form-grid) > .loading-area[data-over] > .loading-ring {
+  position: sticky;
+  inset-block: calc(50% - var(--loading-ring-size) / 2);
+}
+
+/* An open sheet or dialog hides the page behind it from screen readers. The ring
+   of the sheet is enough. */
+[aria-hidden='true'] .loading-area[data-over] {
+  display: none;
+}
+
+/* The areas that can hold a ring over old content. */
+:where(
+  .chart-example-body,
+  .planning-timeline,
+  .platform-details,
+  .table-scroll,
+  .table-workspace-content,
+  .ui-dashboard-main,
+  .ui-dialog-content,
+  .ui-form,
+  .ui-form-grid,
+  .ui-form-section,
+  .ui-tabs-content,
+  [aria-busy]
+) {
+  /* The content also comes back softly when the ring goes away. */
+  & > *,
+  & .table-workspace-content > *,
+  & .ui-table > :is(tbody, tfoot),
+  & :is(.ui-gantt-body, .ui-gantt-empty),
+  & .scheduling-load-cells,
+  & :is(.ui-event-calendar-week, .ui-event-calendar-time-body),
+  & .ui-event-calendar-agenda {
+    transition: opacity var(--loading-fade) ease-out;
+  }
+
+  /* A parent :has() restyles the area on every row insert. Repeat the attribute
+     to keep the specificity of .loading-area[data-over]. */
+  &[data-loading-over][data-loading-over]:not([aria-hidden='true'] *) {
+    --loading-level: var(--loading-dim);
+    transition: --loading-level var(--loading-fade) var(--loading-delay)
+      ease-out;
+
+    &:not(.ui-dialog-content) {
+      position: relative;
+    }
+
+    /* Tables, timelines, heat maps and calendars dim only their rows. The
+       sticky headers are outside the rows and above them, so no row shows
+       through. A table in a row dims with that row. */
+    & .ui-table:not(.ui-table *) > :is(tbody, tfoot),
+    & :is(.ui-gantt-body, .ui-gantt-empty),
+    & .scheduling-load-cells,
+    & :is(.ui-event-calendar-week, .ui-event-calendar-time-body),
+    & .ui-event-calendar-agenda,
+    /* Other content dims as a whole. The position check comes first, because
+       :has() is slow for each table cell. */
+    :is(& > *, & .table-workspace-content > *):where(
+        :not(
+          .loading-area,
+          /* Headings, legends, commands and messages. */
+          :is(h1, h2, h3, .ui-label, .ui-field-group-header),
+          :is(.ui-chart-legend, .planning-legend),
+          :is(.ui-dialog-title, .ui-dialog-description),
+          .ui-dialog-content > .ui-action-bar,
+          :is(.platform-inline-actions, .platform-appearance),
+          .gallery-appearance,
+          [role='alert'],
+          [role='status'],
+          :has(> :is(.toolbar, [role='alert'], [role='columnheader'])),
+          /* Their rows, their content or their own ring dims a part of them. */
+          .ui-table,
+          .table-workspace-content,
+          :has(
+            .ui-table,
+            .ui-gantt-body,
+            .scheduling-load-cells,
+            .ui-event-calendar-content,
+            .table-workspace-content,
+            .loading-area[data-over]
+          )
+        )
+      ) {
+      opacity: var(--loading-level);
+      /* The level fades already. */
+      transition: none;
+    }
+
+    /* An empty area shows only the ring. Its message has the same place, and
+       its button must not take clicks. */
+    :is(
+      & > .ui-empty-state,
+      & .table-workspace-content > .ui-empty-state,
+      & .table-results-empty
+    ):where(:not(.loading-area, :has([role='alert']))) {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--loading-fade) var(--loading-delay) ease-out;
+
+      /* Keyboard focus in the message must stay visible. */
+      &:has(:focus-visible) {
+        opacity: var(--loading-level);
+        transition: none;
+      }
+    }
+  }
+}
+@keyframes loading-area-show {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The dim state still waits for the ring. */
+  :root {
+    --loading-fade: 0s;
+  }
+  .loading-ring {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .loading-ring {
+    fill: CanvasText;
+  }
+}

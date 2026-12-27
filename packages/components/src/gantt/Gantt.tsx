@@ -4,6 +4,7 @@ import { useThemeDecoration } from '../internal/themePreset'
 import {
   createEffect,
   createMemo,
+  createProjection,
   createSignal,
   createUniqueId,
   untrack,
@@ -77,6 +78,12 @@ export interface GanttProps {
   class?: ClassValue
   style?: JSX.CSSProperties
   toolbar?: JSX.Element
+  renderWorkspace?: (slots: {
+    title: JSX.Element
+    titleAction: JSX.Element
+    toolbar: JSX.Element
+    children: JSX.Element
+  }) => JSX.Element
   resultsHeaderAction?: JSX.Element
   /** Draw timed bars at their scaled width and omit labels that do not fit. */
   compactBars?: boolean
@@ -276,6 +283,14 @@ export function Gantt(props: GanttProps) {
       .slice(1)
       .map((span) => ganttDateToX(span.start, props.range, 1, scale))
   })
+  /** One key for each interval, so that a change reaches only its own bars. */
+  const membership = (ids: () => Iterable<string> | undefined) =>
+    createProjection<Record<string, boolean | undefined>>(
+      () => Object.fromEntries([...(ids() ?? [])].map((id) => [id, true])),
+      {},
+    )
+  const isHighlighted = membership(() => props.highlightedIntervalIds)
+  const isSelected = membership(() => props.selectedIds)
   const expanded = createMemo(() => new Set(props.expandedIds ?? []))
   const selected = createMemo(() => new Set(props.selectedIds ?? []))
   const acceptedRows = createMemo(() => props.rows)
@@ -573,21 +588,31 @@ export function Gantt(props: GanttProps) {
         scale,
       )
     const width = timelineWidth()
-    return ganttTimeTicks(
-      props.range,
-      tickCount(),
-      props.timeZone ?? 'UTC',
-    ).map((date) => {
-      const x = cardLayout
-        ? cardLayout.x(date) + cardLayout.cardWidth / 2
-        : ganttDateToX(date, props.range, width)
-      const fraction = x / width
-      return { date, fraction, grid: fraction }
-    })
+    const count = tickCount()
+    let last = -Infinity
+    return ganttTimeTicks(props.range, count, props.timeZone ?? 'UTC')
+      .map((date) => {
+        const x = cardLayout
+          ? cardLayout.x(date) + cardLayout.cardWidth / 2
+          : ganttDateToX(date, props.range, width)
+        const fraction = x / width
+        return { date, fraction, grid: fraction }
+      })
+      .filter(({ fraction }) => {
+        // The regular steps can be more than asked for. Keep room for each label.
+        if (!cardLayout && (fraction - last) * (count + 1) < 1) return false
+        last = fraction
+        return true
+      })
   })
+  // A line for each hidden period tells nothing once the lines outnumber the
+  // axis labels, so a wide range draws none.
+  const separators = createMemo(() =>
+    breaks().length > tickCount() ? [] : breaks(),
+  )
   function Separators() {
     return (
-      <For each={breaks()}>
+      <For each={separators()}>
         {(fraction) => (
           <div
             class="ui-gantt-break"
@@ -679,11 +704,21 @@ export function Gantt(props: GanttProps) {
     }),
   }))
   const [previewId, setPreviewId] = createSignal<string>()
+  const isPreviewed = membership(() => {
+    const id = previewId()
+    return id === undefined ? undefined : [id]
+  })
   const previewGroup: PreviewGroup = {}
   createEffect(previewId, (id) => {
     props.onPreviewChange?.(id)
   })
-  function renderBar(interval: Accessor<GanttInterval>) {
+  type RowView = Accessor<{
+    layout: ReturnType<typeof layout>
+    range: GanttProps['range']
+    width: number
+    scale: ReturnType<typeof timeScale>
+  }>
+  function renderBar(interval: Accessor<GanttInterval>, view: RowView) {
     const readOnly = () => !editable() || !!interval().readOnly
     const locked = () => editable() && !!interval().readOnly
     const [cardElement, setCardElement] = createSignal<HTMLElement>()
@@ -727,18 +762,19 @@ export function Gantt(props: GanttProps) {
         }
       return ganttIntervalGeometry(
         preview() ?? interval(),
-        props.range,
-        timelineWidth(),
-        timeScale(),
+        view().range,
+        view().width,
+        view().scale,
       )
     })
     function spaceAfter(box: { x: number; width: number }) {
       if (props.compactBars) return 0
-      const next = layout().nextStart.get(interval().id)
-      if (!next || next >= props.range.end) return Infinity
+      const { layout, range, width, scale } = view()
+      const next = layout.nextStart.get(interval().id)
+      if (!next || next >= range.end) return Infinity
       return Math.max(
         0,
-        ganttDateToX(next, props.range, timelineWidth(), timeScale()) -
+        ganttDateToX(next, range, width, scale) -
           box.x -
           Math.max(box.width, 12),
       )
@@ -807,7 +843,7 @@ export function Gantt(props: GanttProps) {
             button={button}
             label={interval().label}
             openDelay={150}
-            open={previewId() === id}
+            open={!!isPreviewed[id]}
             onOpenChange={changePreview}
             content={props.renderIntervalTooltip?.(interval())}
           />
@@ -893,7 +929,7 @@ export function Gantt(props: GanttProps) {
             style={{
               left: `${box().x}px`,
               width: `${box().milestone ? 18 : props.compactBars ? box().width : Math.max(box().width, 12)}px`,
-              top: `${((layout().lanes.get(interval().id) ?? 0) + (props.cardScale ? 0.5 : 0)) * rowHeight() + (props.cardScale ? 0 : 4)}px`,
+              top: `${((view().layout.lanes.get(interval().id) ?? 0) + (props.cardScale ? 0.5 : 0)) * rowHeight() + (props.cardScale ? 0 : 4)}px`,
               height: props.cardScale ? undefined : `${rowHeight() - 8}px`,
             }}
           >
@@ -902,11 +938,7 @@ export function Gantt(props: GanttProps) {
               class="ui-gantt-bar"
               data-readonly={locked() ? '' : undefined}
               data-interval={interval().id}
-              data-ui-active={
-                props.highlightedIntervalIds?.has(interval().id)
-                  ? 'true'
-                  : undefined
-              }
+              data-ui-active={isHighlighted[interval().id] ? 'true' : undefined}
               data-compact={
                 props.compactBars && !props.cardScale && !box().milestone
                   ? ''
@@ -925,7 +957,7 @@ export function Gantt(props: GanttProps) {
               aria-keyshortcuts={
                 props.onSelectionChange ? 'S Shift+S F2' : 'F2'
               }
-              aria-pressed={selected().has(interval().id) ? 'true' : 'false'}
+              aria-pressed={isSelected[interval().id] ? 'true' : 'false'}
               aria-label={
                 props.cardScale
                   ? `${interval().rowId}, ${interval().label}, ${formatTime(interval().start)}`
@@ -1029,6 +1061,13 @@ export function Gantt(props: GanttProps) {
   }
   function renderRow(key: string) {
     const entry = () => rowLookup().get(key)
+    // The bars read the row, so that a new scale does not reach each bar alone.
+    const view: RowView = createMemo(() => ({
+      layout: layout(),
+      range: props.range,
+      width: timelineWidth(),
+      scale: timeScale(),
+    }))
     const visibleLanes = createMemo(
       () => {
         const offset = layout().offsets.get(key) ?? 0
@@ -1112,9 +1151,9 @@ export function Gantt(props: GanttProps) {
                   <Show
                     when={ganttIntervalGeometry(
                       span,
-                      props.range,
-                      timelineWidth(),
-                      timeScale(),
+                      view().range,
+                      view().width,
+                      view().scale,
                     )}
                   >
                     {(box) => (
@@ -1145,9 +1184,9 @@ export function Gantt(props: GanttProps) {
                   <Show
                     when={ganttIntervalGeometry(
                       summary(),
-                      props.range,
-                      timelineWidth(),
-                      timeScale(),
+                      view().range,
+                      view().width,
+                      view().scale,
                     )}
                   >
                     {(box) => (
@@ -1168,9 +1207,9 @@ export function Gantt(props: GanttProps) {
                   <Show
                     when={ganttIntervalGeometry(
                       interval.baseline!,
-                      props.range,
-                      timelineWidth(),
-                      timeScale(),
+                      view().range,
+                      view().width,
+                      view().scale,
                     )}
                   >
                     {(box) => (
@@ -1181,7 +1220,7 @@ export function Gantt(props: GanttProps) {
                         style={{
                           left: `${box().x}px`,
                           width: `${Math.max(2, box().width)}px`,
-                          top: `${((layout().lanes.get(interval.id) ?? 0) + 1) * rowHeight() - 3}px`,
+                          top: `${((view().layout.lanes.get(interval.id) ?? 0) + 1) * rowHeight() - 3}px`,
                         }}
                       />
                     )}
@@ -1189,7 +1228,7 @@ export function Gantt(props: GanttProps) {
                 )}
               </For>
               <For each={intervals()} keyed={(interval) => interval.id}>
-                {renderBar}
+                {(interval) => renderBar(interval, view)}
               </For>
             </div>
           </div>
@@ -1197,73 +1236,8 @@ export function Gantt(props: GanttProps) {
       </Show>
     )
   }
-  return (
-    <section
-      data-ui=""
-      class={styledClasses('ui-gantt', props.class)}
-      aria-labelledby={headingId}
-      data-card-scale={props.cardScale}
-      aria-busy={props.loading ? 'true' : undefined}
-      style={{
-        height:
-          typeof props.height === 'number'
-            ? `${props.height}px`
-            : (props.height ?? '480px'),
-        '--ui-gantt-label-width': `${labelWidth()}px`,
-        ...props.style,
-      }}
-    >
-      <Show when={props.cardScale}>
-        <span
-          class="ui-gantt-card-probe"
-          aria-hidden="true"
-          ref={setCardProbe}
-        />
-      </Show>
-      <Show when={editable()}>
-        <DragDropFeedback
-          scope={interaction.scope}
-          instructionsId={instructionsId}
-          instructions="Press Space or Enter to pick up. Use Left or Right to change time. Press Space or Enter to request the change, or Escape to cancel. Press S to select, Shift+S to toggle selection, or F2 to open details."
-        />
-      </Show>
-      <header
-        class="ui-gantt-toolbar table-workspace-header"
-        data-narrow={width() < 560 ? '' : undefined}
-      >
-        <div class="ui-gantt-actions table-workspace-header-actions">
-          <Show when={props.onRangeChange}>
-            <IconButton
-              aria-label="Previous period"
-              onClick={() => navigate(-1)}
-            >
-              <Icon name="chevron-left" />
-            </IconButton>
-            <IconButton aria-label="Next period" onClick={() => navigate(1)}>
-              <Icon name="chevron-right" />
-            </IconButton>
-            <IconButton aria-label="Zoom in" onClick={() => navigate(0, 0.5)}>
-              <Icon glyph={iconZoomIn} />
-            </IconButton>
-            <IconButton aria-label="Zoom out" onClick={() => navigate(0, 2)}>
-              <Icon glyph={iconZoomOut} />
-            </IconButton>
-          </Show>
-          {props.toolbar}
-        </div>
-        <div class="table-workspace-title">
-          <div
-            class="table-workspace-title-face ui-button"
-            data-variant="outline"
-            data-tone="neutral"
-          >
-            <div class="table-workspace-title-text">
-              <h2 id={headingId}>{props.label ?? 'Schedule'}</h2>
-            </div>
-          </div>
-          {props.resultsHeaderAction}
-        </div>
-      </header>
+  function Viewport() {
+    return (
       <div
         class="ui-gantt-scroll"
         ref={(element) => {
@@ -1316,7 +1290,6 @@ export function Gantt(props: GanttProps) {
                   )}
                 </For>
               </Show>
-              <Separators />
               <For each={axisTicks()}>
                 {(tick) => (
                   <span style={{ left: `${tick.fraction * 100}%` }}>
@@ -1395,6 +1368,96 @@ export function Gantt(props: GanttProps) {
           </p>
         </Show>
       </div>
+    )
+  }
+  function Workspace() {
+    const title = <h2 id={headingId}>{props.label ?? 'Schedule'}</h2>
+    const toolbar = (
+      <>
+        <Show when={props.onRangeChange}>
+          <IconButton aria-label="Previous period" onClick={() => navigate(-1)}>
+            <Icon name="chevron-left" />
+          </IconButton>
+          <IconButton aria-label="Next period" onClick={() => navigate(1)}>
+            <Icon name="chevron-right" />
+          </IconButton>
+          <IconButton aria-label="Zoom in" onClick={() => navigate(0, 0.5)}>
+            <Icon glyph={iconZoomIn} />
+          </IconButton>
+          <IconButton aria-label="Zoom out" onClick={() => navigate(0, 2)}>
+            <Icon glyph={iconZoomOut} />
+          </IconButton>
+        </Show>
+        {props.toolbar}
+      </>
+    )
+    const render = untrack(() => props.renderWorkspace)
+    if (render)
+      return render({
+        title,
+        toolbar,
+        get titleAction() {
+          return props.resultsHeaderAction
+        },
+        get children() {
+          return <Viewport />
+        },
+      })
+    return (
+      <>
+        <header
+          class="ui-gantt-toolbar table-workspace-header"
+          data-narrow={width() < 560 ? '' : undefined}
+        >
+          <div class="ui-gantt-actions table-workspace-header-actions">
+            {toolbar}
+          </div>
+          <div class="table-workspace-title">
+            <div
+              class="table-workspace-title-face ui-button"
+              data-variant="outline"
+              data-tone="neutral"
+            >
+              <div class="table-workspace-title-text">{title}</div>
+            </div>
+            {props.resultsHeaderAction}
+          </div>
+        </header>
+        <Viewport />
+      </>
+    )
+  }
+  return (
+    <section
+      data-ui=""
+      class={styledClasses('ui-gantt', props.class)}
+      aria-labelledby={headingId}
+      data-card-scale={props.cardScale}
+      aria-busy={props.loading ? 'true' : undefined}
+      style={{
+        height:
+          typeof props.height === 'number'
+            ? `${props.height}px`
+            : (props.height ?? '480px'),
+        '--ui-gantt-label-width': `${labelWidth()}px`,
+        ...props.style,
+      }}
+    >
+      <Show when={props.cardScale}>
+        <span
+          class="ui-gantt-card-probe"
+          aria-hidden="true"
+          ref={setCardProbe}
+        />
+      </Show>
+      <Show when={editable()}>
+        <DragDropFeedback
+          scope={interaction.scope}
+          instructionsId={instructionsId}
+          instructions="Press Space or Enter to pick up. Use Left or Right to change time. Press Space or Enter to request the change, or Escape to cancel. Press S to select, Shift+S to toggle selection, or F2 to open details."
+        />
+      </Show>
+      <Workspace />
     </section>
   )
 }

@@ -5,6 +5,7 @@ import {
   type TableFeature,
   type TableFeatureSlots,
   type TableRowStage,
+  type TableTreeFeature,
 } from './tableFeature'
 import type { NativeColumnDef, NativeSource } from './engine/types'
 
@@ -15,6 +16,7 @@ export type {
   NativeColumnDef,
   NativeGroupAggregations,
   NativeTableState,
+  TableTreeRows,
 } from './engine/types'
 export { DisplayTable, DisplayRow } from './DisplayTable'
 export type {
@@ -59,6 +61,7 @@ export interface CoreCell<T, M = unknown> {
 
 export interface TableCoreOptions<T, M = unknown> {
   source: NativeSource<T>
+  treeRows?: TableTreeFeature<T>
   columns: readonly NativeColumnDef<T, M>[]
   features?: readonly TableFeature<CoreColumn<T, M>, CoreCell<T, M>>[]
 }
@@ -88,20 +91,32 @@ export function createTableCore<T, M = unknown>(
       ),
     { lazy: true },
   )
-  function rowStage(input: () => readonly string[], stage: TableRowStage) {
-    return createMemo(
-      () =>
-        features.reduce(
-          (ids, feature) =>
-            feature.rows?.stage === stage ? feature.rows.apply(ids) : ids,
-          input(),
-        ),
-      { lazy: true },
+  function applyStage(ids: readonly string[], stage: TableRowStage) {
+    return features.reduce(
+      (current, feature) =>
+        feature.rows?.stage === stage ? feature.rows.apply(current) : current,
+      ids,
     )
   }
-  const filtered = rowStage(data.ids, 'filter')
-  const sorted = rowStage(filtered, 'sort')
-  const grouped = rowStage(sorted, 'group')
+  function rowStage(input: () => readonly string[], stage: TableRowStage) {
+    return createMemo(() => applyStage(input(), stage), { lazy: true })
+  }
+  const matches = rowStage(data.ids, 'filter')
+  const tree = untrack(() => options.treeRows)?.(
+    data.ids,
+    data.getRecord,
+    matches,
+  )
+  const filtered = tree?.filteredIds ?? matches
+  const sorted = tree
+    ? createMemo(
+        () => tree.sortIds(filtered(), (ids) => applyStage(ids, 'sort')),
+        { lazy: true },
+      )
+    : rowStage(filtered, 'sort')
+  const grouped = tree
+    ? createMemo(() => tree.visibleIds(sorted()), { lazy: true })
+    : rowStage(sorted, 'group')
   const rows = rowStage(grouped, 'page')
   const inputs = {
     filter: data.ids,
@@ -114,6 +129,7 @@ export function createTableCore<T, M = unknown>(
       return features
     },
     emptyResults: 'No records yet.',
+    treeRows: tree?.controls,
     getSourceIds: data.ids,
     getRowIds: rows,
     getRowIdsBefore: (stage: TableRowStage) => inputs[stage](),
@@ -130,6 +146,7 @@ export function createTableCore<T, M = unknown>(
     table,
     untrack(() => options.features ?? []),
   )
+  if (tree) features.push({ toolbar: tree.toolbar })
   for (const feature of features) feature.setup?.()
   return table
 }

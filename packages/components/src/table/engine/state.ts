@@ -29,6 +29,10 @@ function signalSlot<T>(initial: T, snapshot: (value: T) => T): StateSlot<T> {
   ]
 }
 
+export function createRowExpansionState(initial: Record<string, boolean> = {}) {
+  return signalSlot(initial, (value) => ({ ...value }))
+}
+
 function keyedSlot<T>(
   initial: Record<string, T>,
 ): StateSlot<Record<string, T>> {
@@ -146,10 +150,7 @@ export function createNativeState(
     'rowSelection',
     signalSlot(initial?.rowSelection ?? {}, (value) => ({ ...value })),
   )
-  install(
-    'expanded',
-    signalSlot(initial?.expanded ?? {}, (value) => ({ ...value })),
-  )
+  install('expanded', createRowExpansionState(initial?.expanded))
   install('columnVisibility', keyedSlot(initial?.columnVisibility ?? {}))
   install(
     'columnOrder',

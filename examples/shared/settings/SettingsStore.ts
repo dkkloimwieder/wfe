@@ -20,6 +20,7 @@ export type ProfileSettings = {
 }
 
 export type Settings<Role extends string> = {
+  planningDataset: string
   showHelp: boolean
   theme: ThemePreset
   scheme: SchemeSetting

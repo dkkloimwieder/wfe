@@ -27,6 +27,10 @@
   min-inline-size: 0;
   overscroll-behavior: contain;
 }
+/* A table in a form scrolls with the page of the form. */
+:where([data-ui]) .table-workspace[data-table-fit-content] .table-scroll {
+  overscroll-behavior-y: auto;
+}
 :where([data-ui]) .table-scroll > .ui-empty-state {
   block-size: auto;
 }
@@ -245,6 +249,16 @@
   > .column-heading
   .column-title {
   overflow-wrap: anywhere;
+}
+/* A name on two lines keeps the space of one line above and below it. */
+:where([data-ui])
+  .ui-table[data-cell-wrap='anywhere']
+  > thead
+  > tr
+  > th
+  > .column-heading {
+  box-sizing: border-box;
+  padding-block: calc(var(--ui-gap, 0.5rem) * 0.75);
 }
 
 :where([data-ui]) .table-workspace[data-table-fill] {
@@ -551,6 +565,24 @@
   height: var(--ui-subtable-toggle-size, var(--ui-table-control-height, 26px));
   min-block-size: 0;
   padding: 0;
+}
+:where([data-ui]) .table-tree-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-gap, 0.5rem);
+  padding-inline-start: calc(var(--ui-tree-depth, 0) * var(--ui-tree-indent));
+}
+:where([data-ui]) .table-tree-cell .sub-table-toggle,
+:where([data-ui]) .table-tree-spacer {
+  --_ui-table-disclosure-inline-size: var(--ui-table-control-height);
+  flex: 0 0 var(--ui-table-control-height);
+}
+:where([data-ui]) .table-tree-value {
+  min-inline-size: 0;
+}
+:where([data-ui]) .ui-table[data-cell-wrap='ellipsis'] .table-tree-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 :where([data-ui]) .summary-controls {
   display: grid;

@@ -47,6 +47,12 @@ Use `clientPagination()` from `@wfe/components/table/client-pagination` with the
 
 Open `?gallery=display-table` to see a three-row example.
 
+### Tree rows
+
+Import `treeRows` from `@wfe/components/table/tree-rows` and pass `treeRows: treeRows(getSubRowIds)` to `createTableCore`. The workspace accepts the same option. Native `createTable` takes `getSubRowIds` directly.
+
+Include every record in the source. Return each record's immediate child IDs in order. Rows start collapsed. Filters keep the ancestors of matches, sorting orders siblings, and pagination runs after expansion. Tree rows replace grouping.
+
 ## Table engine capabilities
 
 The native Table engine reads application records and manages view state and local transformations.
@@ -279,7 +285,7 @@ Pass a partial `messages` object to change owned labels and counts. Omitted valu
 
 Use `ReadOnlyTable.pagination` for application-supplied page availability, counts, and callbacks. Supply the accepted page through the Table source. Include `totalRows` for a known total. Use `pending` to disable page and size requests while loading.
 
-For server results, use manual processing. Handle sort and filter requests in the application. Use `clientPagination` for the rows already in the controller. It uses zero-based pages and a list of positive page sizes. The default sizes are 100, 500, and 1000. Set `pageSizes` to choose others.
+For server results, use manual processing. Handle sort and filter requests in the application. Use `clientPagination` for the rows already in the controller. It uses zero-based pages and a list of positive page sizes. The default sizes are 1000, 5000, and 10000. Set `pageSizes` to choose others.
 
 Supply `views` to add a saved view picker and View actions to the controls pane. The pane starts closed by default. It keeps its open or closed state when you switch views. A version 1 snapshot stores table settings such as column order and pane placement. The placement selector is the last control in the pane.
 

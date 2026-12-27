@@ -81,6 +81,7 @@ export function getNativeDisplayItem(key: string): NativeDisplayItem {
 export function createNativeGrouping<T, TMeta>(
   options: Pick<
     NativeTableOptions<T, TMeta>,
+    | 'getSubRowIds'
     | 'manualAggregating'
     | 'manualGrouping'
     | 'manualProcessing'
@@ -108,7 +109,11 @@ export function createNativeGrouping<T, TMeta>(
     holdRowProcessing(options, () => {
       const groups = new Map<string, GroupNode>()
       const orders = new Map<string, ReadonlyArray<string>>()
-      if (options.manualProcessing || options.manualGrouping)
+      if (
+        options.getSubRowIds ||
+        options.manualProcessing ||
+        options.manualGrouping
+      )
         return { groups, orders, roots: [], active: false }
       const columns = Array.from(new Set(state.grouping)).flatMap((id) => {
         const column = definitions().get(id)
@@ -343,7 +348,12 @@ export function createNativeGrouping<T, TMeta>(
   return {
     getRowKey: rowKey,
     isRowVisibleThroughGroups: (id: string) => {
-      if (options.manualProcessing || options.manualGrouping) return true
+      if (
+        options.getSubRowIds ||
+        options.manualProcessing ||
+        options.manualGrouping
+      )
+        return true
       const path: Array<NativeGroupPathEntry> = []
       const record = getRecord(id)
       if (record === undefined) return false

@@ -1,3 +1,4 @@
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { scalarText } from '../shared/scalarText'
 import {
   AlertDialog,
@@ -292,10 +293,15 @@ export function GenericConsumer() {
                 <Combobox.Content
                   status={
                     <span role="status">
-                      {loading()
-                        ? 'Loading results'
-                        : choiceError() ||
-                          (!options().length ? 'No results' : '')}
+                      {loading() ? (
+                        <LoadingArea
+                          size="line"
+                          silent
+                          label="Loading results"
+                        />
+                      ) : (
+                        choiceError() || (!options().length ? 'No results' : '')
+                      )}
                     </span>
                   }
                   footer={

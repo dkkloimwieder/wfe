@@ -1,6 +1,7 @@
 import { For, Show } from 'solid-js'
 import { Button, InlineAlert, ValueDisplay } from '@wfe/components'
 import { DashboardPanel } from '@wfe/components/layout'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import type { PlatformApplication, PlatformNavigate } from './view-types'
 
 export function EnvironmentView(props: {
@@ -44,9 +45,7 @@ export function EnvironmentView(props: {
         </Button>
       </div>
       <Show when={app.detail().loading}>
-        <p role="status" data-ui-text="system">
-          Loading environment status
-        </p>
+        <LoadingArea label="Loading environment status" />
       </Show>
       <Show when={app.detail().error}>
         <InlineAlert announce="assertive" tone="error">

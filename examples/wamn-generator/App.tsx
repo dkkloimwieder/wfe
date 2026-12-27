@@ -15,6 +15,7 @@ import { nativeEvents } from '@wfe/components/events'
 import { TableColumnResize } from '@wfe/components/table'
 import type { NativeColumn } from '@wfe/components/table'
 import type { WidgetQueryRow } from '../wamn/.input/widget'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { createApplication } from './application'
 
 type Screen = 'records' | 'editor' | 'details'
@@ -370,7 +371,11 @@ export function App(props: {
   )
   const Details = () => (
     <>
-      <div role="status">{app.status()}</div>
+      <div role="status">
+        <Show when={app.busy()} fallback={app.status()}>
+          <LoadingArea size="line" silent label={app.status()} />
+        </Show>
+      </div>
       <p data-record-title="" tabindex="-1">
         {app.inspectedId()}
       </p>

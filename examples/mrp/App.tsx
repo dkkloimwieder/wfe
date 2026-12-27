@@ -19,6 +19,7 @@ import { planPages, recordPage, table } from './Records'
 
 import { live } from '../shared/planning/data'
 import { EmptyItems, GenerateDemand } from './Demo'
+import { canLeaveForecast } from './forecast'
 import { Forecasts } from './Forecasts'
 import { RunMrp } from './Actions'
 const planning = planPages(current, RunMrp)
@@ -76,7 +77,11 @@ const groups = [
 
 const help = helpPages(
   ['Overview', 'Planning', 'Pegging', 'Demand', 'Supply', 'Setup', 'Glossary'],
-  import.meta.glob<string>('./help/*.md', { query: '?raw', import: 'default' }),
+  import.meta.glob<string>('./help/*.md', {
+    query: '?url',
+    eager: true,
+    import: 'default',
+  }),
 )
 
 export function App() {
@@ -87,6 +92,7 @@ export function App() {
       role="Material planner"
       groups={groups}
       help={help}
+      canLeave={live ? canLeaveForecast : undefined}
       recordPage={recordPage}
     />
   )

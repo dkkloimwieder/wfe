@@ -38,6 +38,21 @@ import {
   nativeAggregations,
   TableWorkspace,
 } from '@wfe/components/table'
+import { createTableCore, DisplayTable } from '@wfe/components/table/core'
+import { treeRows } from '@wfe/components/table/tree-rows'
+
+const treeOutput = await renderToString(() => {
+  const table = createTableCore({
+    source: { ids: () => ['Office', 'Desk'], get: (name) => ({ name }) },
+    columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],
+    treeRows: treeRows((row) => (row.name === 'Office' ? ['Desk'] : undefined)),
+  })
+  return createComponent(DisplayTable, { table, caption: 'Supplies' })
+})
+const treeGrid = JSDOM.fragment(treeOutput).querySelector('[role="treegrid"]')
+assert.ok(treeGrid?.querySelector('[aria-level="1"][aria-expanded="false"]'))
+assert.ok(treeGrid.querySelector('button[aria-label="Expand Office"]'))
+assert.equal(treeGrid.querySelector('[aria-level="2"]'), null)
 
 const sheetOutput = await renderToString(() =>
   createComponent(Sheet, {

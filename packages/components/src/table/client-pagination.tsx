@@ -60,18 +60,19 @@ export function nativePagination<T, M>(
     { lazy: true },
   )
 
+  const resultCount = () =>
+    (table.treeRows ? table.getRowIds() : table.getFilteredRowIds()).length
+  const totalCount = () =>
+    table.treeRows ? resultCount() : table.getSourceIds().length
   const feature: TableFeature<NativeColumn<T, M>, NativeCell<T, M>> = () => ({
     footer: () => (
       <>
         {pagination()
           ? paginationMessages.pageRecordCount(
-              clientPaging.rows()?.length ?? table.getFilteredRowIds().length,
+              clientPaging.rows()?.length ?? resultCount(),
               pagination()?.totalRows,
             )
-          : messages.recordCount(
-              table.getFilteredRowIds().length,
-              table.getSourceIds().length,
-            )}
+          : messages.recordCount(resultCount(), totalCount())}
       </>
     ),
     footerActions: () => (

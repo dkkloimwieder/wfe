@@ -11,6 +11,7 @@ import {
 } from 'solid-js'
 import { createTableVirtualizer, VirtualRows } from '@wfe/components/virtual'
 import { nativeEvents } from '@wfe/components/events'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { cellText } from './.input/runtime'
 import { get as getWidget } from './.input/widget'
 import definition from './.input/definition.json'
@@ -31,6 +32,7 @@ export function App(props: {
   })
   const virtualizer = createTableVirtualizer({
     mode: 'measured',
+    anchorAtStart: false,
     get keys() {
       return table.getRowIds()
     },
@@ -273,14 +275,16 @@ export function App(props: {
           </Button>
         </div>
         <p role="status">
-          {model.page().busy
-            ? 'Loading'
-            : (model.page().refusal ??
-              (model.load.fullyRead
-                ? 'Complete set'
-                : model.page().cursor
-                  ? 'Full dataset cannot be loaded'
-                  : 'Ready'))}{' '}
+          {model.page().busy ? (
+            <LoadingArea size="line" silent label="Loading" />
+          ) : (
+            (model.page().refusal ??
+            (model.load.fullyRead
+              ? 'Complete set'
+              : model.page().cursor
+                ? 'Full dataset cannot be loaded'
+                : 'Ready'))
+          )}{' '}
           · {model.page().rows.length} loaded · Total:{' '}
           {String(table.getTotalValue('id') ?? 'unavailable')}
         </p>

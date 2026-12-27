@@ -293,8 +293,14 @@ fieldset.ui-form-section {
   > .ui-icon {
   stroke-linecap: round;
 }
-/* A framed section and its label form one column in the middle of the form. */
-:where(.ui-form-section[data-ui][data-framed]) {
+/* A framed section and its label form one column in the middle of the form. A
+   message between the sections has the same width. */
+:where(
+  .ui-form-section[data-ui][data-framed],
+  [data-ui]
+    .ui-form-grid:has(> .ui-form-section[data-framed])
+    > .ui-inline-alert
+) {
   inline-size: 100%;
   max-inline-size: calc(
     2 * var(--ui-field-max-width) + var(--ui-field-gap) + 2 *

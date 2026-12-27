@@ -24,6 +24,15 @@
   min-height: 0;
   overflow: auto;
 }
+/* Gantt draws the frame and the plain surface around a hosted controls pane. */
+:where([data-ui]).ui-gantt > .table-workspace {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+:where([data-ui]).ui-gantt > .table-workspace .ui-gantt-scroll {
+  background: var(--ui-panel-surface, var(--ui-surface));
+}
 :where([data-ui]) .ui-gantt-body {
   position: relative;
 }
@@ -336,7 +345,7 @@
   position: absolute;
   inset-block: 0;
   border-inline-start: var(--ui-border-width) solid
-    color-mix(in srgb, var(--ui-text), var(--ui-border));
+    var(--ui-table-column-divider, var(--ui-border));
   pointer-events: none;
 }
 :where([data-ui]) .ui-gantt-summary {

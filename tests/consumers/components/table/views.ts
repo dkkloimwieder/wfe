@@ -4,6 +4,7 @@ import type {
   copyTableViewValue,
   mergeTableViewState,
   nativeViews,
+  placementControls,
   ReadOnlyTableViewsOptions,
   readTableView,
   readTableViewState,
@@ -32,6 +33,7 @@ export type ExportedTypes = Assert<
     copyTableViewValue: typeof copyTableViewValue
     mergeTableViewState: typeof mergeTableViewState
     nativeViews: typeof nativeViews
+    placementControls: typeof placementControls
     ReadOnlyTableViewsOptions: ReadOnlyTableViewsOptions
     readTableView: typeof readTableView
     readTableViewState: typeof readTableViewState

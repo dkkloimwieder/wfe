@@ -184,6 +184,9 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
     { ownedWrite: true },
   )
 
+  // A failed submit shows the missing choice. A new choice removes it.
+  const [refused, setRefused] = createSignal(false)
+  const missing = () => refused() && Boolean(nativeMessage())
   const nativeMessage = () =>
     field.required() && !locked() && !hasSelection()
       ? props.requiredMessage || 'Choose an option.'
@@ -335,7 +338,9 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
       disabled={props.disabled}
       readonly={props.readonly}
       required={props.required}
-      invalid={props.invalid}
+      invalid={missing() || props.invalid}
+      // The selected record stays when the user chooses it again.
+      disallowEmptySelection={!props.multiple}
       {...selection()}
       inputValue={draft() ?? selectedLabel() ?? ''}
       onInputChange={(query) => {
@@ -357,6 +362,7 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
           }
           // Native validity follows the selected record, even during a search.
           required={false}
+          onInvalid={() => setRefused(true)}
           data-ui-invalid-input={nativeMessage() ? '' : undefined}
           onKeyDown={(event) => {
             if (isCompositionKey(event) || locked()) return
@@ -391,6 +397,9 @@ export function ReferenceSelect(props: ReferenceSelectProps<boolean>) {
           <Combobox.Icon />
         </Combobox.Trigger>
       </Combobox.Control>
+      <Show when={missing()}>
+        <Combobox.ErrorMessage>{nativeMessage()}</Combobox.ErrorMessage>
+      </Show>
       <Show when={multipleValues().length > 0}>
         <div class="ui-selection-chips">
           <For each={multipleValues()} keyed={(option) => option.value}>

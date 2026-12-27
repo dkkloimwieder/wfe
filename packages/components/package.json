@@ -72,6 +72,13 @@
       "node": "./dist/server/table/grouping.js",
       "default": "./dist/table/grouping.js"
     },
+    "./table/tree-rows": {
+      "types": "./dist/table/tree-rows.d.ts",
+      "wfe-source": "./src/table/tree-rows.tsx",
+      "solid": "./dist/table/tree-rows.jsx",
+      "node": "./dist/server/table/tree-rows.js",
+      "default": "./dist/table/tree-rows.js"
+    },
     "./table/column-visibility": {
       "types": "./dist/table/column-visibility.d.ts",
       "wfe-source": "./src/table/column-visibility.tsx",

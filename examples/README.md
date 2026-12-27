@@ -256,6 +256,8 @@ Run `node examples/platform/run.mjs --hydration` for server-node retention. See 
 
 This directory holds common fixture views, appearance controls, browser helpers, and diagnostic policies. Open the host example for the preview and browser command.
 
+Every example application shows `LoadingArea` from the [loading module](shared/loading) while its content loads. It draws a ring with the company name for a page or a table, and a small spinner with text for one field, a toolbar or a footer. Pass `over` to fade the old content under the ring and `label` to name what loads. The standalone [starter](starter) does not use it.
+
 The [workspace](shared/workspace) module supplies navigation, tables, trace controls, record fields, timeline presentation, and help loading. Inventory, MRP and scheduling reuse its parts.
 The [planning module](shared/planning/README.md) supplies saved planning data, catalog records, planning views and the shared planning workspace.
 
@@ -461,7 +463,7 @@ The catalog includes Forms, Tables, Components, Navigation, Layout, Charts, Diag
 
 Open `?gallery=blocks-user-app` for the User application. Its sidebar opens Home, Support, Notifications, Account, and Preferences. The sidebar menu opens your account and preferences. Reload keeps the current section. Back restores the previous section.
 
-The icon catalog and application Blocks load on demand. The gallery keeps navigation available while the preview loads. The loading status uses the accessible name Example loading.
+The icon catalog and application Blocks load on demand. The gallery keeps navigation available while the preview loads. The loading ring tells screen readers "Loading example".
 
 The focused fixtures also run without the gallery shell.
 

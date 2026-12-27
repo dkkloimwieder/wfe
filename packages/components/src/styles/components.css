@@ -875,6 +875,8 @@
 }
 :where([data-ui]) .ui-inline-alert {
   --_ui-alert-tone: initial;
+  /* A message keeps its own case inside an uppercase control group. */
+  text-transform: none;
   border-width: var(
     --ui-docked-container-border-width,
     var(--ui-border-width, 0.0625rem)

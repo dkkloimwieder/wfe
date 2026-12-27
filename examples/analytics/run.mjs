@@ -967,10 +967,9 @@ await withArtifactRun(
       })
       await test('Loading, error and retry suppress stale rows and export', async () => {
         await publish({ status: 'loading' })
-        assert.equal(
-          await page.getByText('Loading results…', { exact: true }).isVisible(),
-          true,
-        )
+        await expect(
+          page.getByText('Loading results…', { exact: true }),
+        ).toBeVisible()
         assert.equal(await page.locator('tbody tr[data-row]').count(), 0)
         assert.equal(
           await page

@@ -5,8 +5,14 @@
   padding: var(--ui-layout-inset);
 }
 
+.ui-dashboard-main > .inventory-chunk {
+  flex: 1;
+}
 .inventory-shell[data-main-padding='none']
   > .ui-dashboard-main
   > .inventory-chunk {
   padding: var(--ui-layout-inset);
+}
+.inventory-chunk > .loading-area {
+  flex: 1;
 }

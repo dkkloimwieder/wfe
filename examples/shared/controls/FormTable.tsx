@@ -5,6 +5,7 @@ import type {
   CoreCell,
   NativeColumnDef,
   TableColumnAlignments,
+  TableColumnWidths,
 } from '@wfe/components/table/core'
 import { cellSelection } from '@wfe/components/table/cell-selection'
 import {
@@ -26,6 +27,7 @@ export function FormTable<Row>(props: {
   clientPagination?: TableClientPagination
   selectable?: boolean
   columnAlignment?: TableColumnAlignments
+  columnWidths?: TableColumnWidths
 }) {
   const pagination = untrack(() => props.clientPagination)
   const selectable = untrack(() => props.selectable)
@@ -65,6 +67,7 @@ export function FormTable<Row>(props: {
         accessibleLabel={props.label}
         cellWrap="anywhere"
         columnAlignment={props.columnAlignment}
+        columnWidths={props.columnWidths}
         renderCell={props.renderCell}
       />
     </FormSection>

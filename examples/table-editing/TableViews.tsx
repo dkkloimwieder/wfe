@@ -2,6 +2,7 @@ import { Button, Input } from '@wfe/components/fields'
 import { SelectField } from '@wfe/components/select'
 import { createSignal, onCleanup } from 'solid-js'
 import { nativeEvents } from '@wfe/components/events'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import type { TableViews as Views } from './createTableViews'
 
 /** The parent supplies configuration to Table and owns these view controls. */
@@ -128,9 +129,11 @@ export function TableViews(props: { views: Views; locked: boolean }) {
       </fieldset>
       <p class="view-status" role={props.views.error() ? 'alert' : 'status'}>
         {props.views.error() ||
-          (props.views.busy()
-            ? 'Loading or saving views…'
-            : props.views.message())}
+          (props.views.busy() ? (
+            <LoadingArea size="line" silent label="Loading or saving views…" />
+          ) : (
+            props.views.message()
+          ))}
       </p>
     </section>
   )

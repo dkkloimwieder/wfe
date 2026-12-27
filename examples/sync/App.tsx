@@ -12,6 +12,7 @@ import {
 import { Button, Field, Input, Label } from '@wfe/components'
 import { ReadOnlyTable, TableRow, createTable } from '@wfe/components/table'
 import { VirtualRows, createTableVirtualizer } from '@wfe/components/virtual'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import {
   collection,
   liveList,
@@ -174,7 +175,12 @@ export function App() {
           data-sync-persisted={String(result()?.persisted ?? '')}
           data-sync-quota={result()?.quota.quota ?? ''}
         >
-          <Show when={result()} fallback="Preparing the shell">
+          <Show
+            when={result()}
+            fallback={
+              <LoadingArea size="line" silent label="Preparing the shell" />
+            }
+          >
             {(shown) => (
               <>
                 Offline shell: {shown().worker ? 'installed' : 'unavailable'}
@@ -302,7 +308,7 @@ function Shapes(props: { store: Store }) {
             </p>
           )}
         >
-          <Loading fallback={<p>Loading the first page</p>}>
+          <Loading fallback={<LoadingArea label="Loading the first page" />}>
             <p>
               <span data-sync-list={list.length}>
                 {list.length.toLocaleString('en-US')}

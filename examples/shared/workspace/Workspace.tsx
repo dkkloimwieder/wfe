@@ -41,12 +41,17 @@ type Group = { label: string; icon: IconName; pages: readonly Page[] }
 type Location = {
   title: string
   active: string
-  parent?: Page
+  parent?: Page & { parent?: Page }
   fill: boolean
   section?: string
+  /** The breadcrumb text in place of the section of the workspace. */
+  area?: string
+  /** The shell class in place of the workspace ID. */
+  shell?: string
 }
 type WorkspaceNavigationProps = {
   route: string
+  collapseGroups: boolean | undefined
   groups: readonly Group[]
   controls: DashboardNavigation
   navigate: Navigate
@@ -67,12 +72,22 @@ function WorkspaceNavigationGroup(
     group: Group
   },
 ) {
-  const [open, setOpen] = createSignal(true)
+  const active = () => props.group.pages.some(({ id }) => id === props.route)
+  const [open, setOpen] = createSignal(
+    untrack(() => !props.collapseGroups || active()),
+  )
+  // Each new page opens its group. The user can close the group again.
+  createEffect(
+    () => (props.collapseGroups && active() ? props.route : undefined),
+    (route) => {
+      if (route !== undefined) setOpen(true)
+    },
+  )
   return (
     <SidebarGroup
       label={props.group.label}
       icon={<Icon name={props.group.icon} />}
-      active={props.group.pages.some(({ id }) => id === props.route)}
+      active={active()}
       compact={props.controls.compact()}
       open={open()}
       onOpenChange={setOpen}
@@ -109,9 +124,11 @@ export function Workspace<Route extends object>(props: {
   label: string
   section: string
   groups: readonly Group[]
+  /** Starts with only the group of the current page open. */
+  collapseGroups?: boolean
   parseRoute: (path: string) => Route
   describe: (route: Route) => Location
-  documentNavigation?: (path: string) => boolean
+  canLeave?: () => boolean
   focusHeading?: boolean
   account: { name: string; role: string; canRead?: boolean }
   menu?: JSX.Element
@@ -152,7 +169,7 @@ export function Workspace<Route extends object>(props: {
   const scrollTarget = () => (panel?.isConnected ? panel : main)
   const navigation = createRecordNavigation(() => {
     setRoute(() => props.parseRoute(location.pathname))
-  })
+  }, props.canLeave)
   createEffect(title, (value) => {
     document.title = `${value} | WAMN Industries`
   })
@@ -166,23 +183,23 @@ export function Workspace<Route extends object>(props: {
   )
 
   function navigate(path: string) {
-    const current = location.pathname + (props.help ? location.hash : '')
+    const current =
+      location.pathname + location.search + (props.help ? location.hash : '')
     if (path === current) return
-    if (props.documentNavigation?.(path)) location.assign(path)
-    else navigation.write(path, null)
+    navigation.write(path, null)
   }
   const breadcrumbItems = () => {
     const parent = page().parent
     const items: { label: string; href?: string }[] = [
       { label: 'WAMN Industries' },
-      { label: props.section },
+      { label: page().area ?? props.section },
     ]
-    if (parent) {
-      items.push({
-        label: parent.label,
-        href: canRead() ? parent.href : undefined,
-      })
-    }
+    for (const above of [parent?.parent, parent])
+      if (above)
+        items.push({
+          label: above.label,
+          href: canRead() ? above.href : undefined,
+        })
     return items
   }
   return (
@@ -195,7 +212,7 @@ export function Workspace<Route extends object>(props: {
       <ToastProvider>
         <div class="gallery-example-fill">
           <DashboardShell
-            class={`blocks-page ${props.id}-shell`}
+            class={`blocks-page ${page().shell ?? props.id}-shell`}
             header={
               <WorkspaceBreadcrumbs
                 label={`${props.label} location`}
@@ -243,6 +260,7 @@ export function Workspace<Route extends object>(props: {
                 <WorkspaceNavigation
                   groups={groups()}
                   route={page().active}
+                  collapseGroups={props.collapseGroups}
                   controls={controls}
                   navigate={navigate}
                   scrollTarget={scrollTarget}

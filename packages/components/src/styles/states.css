@@ -102,6 +102,8 @@
   accent-color: var(--ui-error, #9d251e);
 }
 
+/* The first legend stays enabled. Start at the fieldset: a :not() with ancestors
+   runs for every table cell and makes large tables slow. */
 :where([data-ui], [data-ui] *)
   :is(.ui-control-frame, .ui-input-affix, .filter-input):has(
     > :is(input, textarea, select):is(:disabled, [aria-disabled='true'])
@@ -114,14 +116,14 @@
 :where([data-ui], [data-ui] *) .choice-control[data-disabled] > button,
 :where([data-ui], [data-ui] *)
   fieldset:disabled
+  > :where(:not(legend:first-of-type))
   :where(a[href], summary, [role], [tabindex], [data-ui-action]):not(
-    :where(
-      button,
-      input,
-      textarea,
-      select,
-      fieldset:disabled > legend:first-of-type *
-    )
+    :where(button, input, textarea, select)
+  ),
+:where([data-ui], [data-ui] *)
+  fieldset:disabled
+  > :where(a[href], summary, [role], [tabindex], [data-ui-action]):not(
+    :where(button, input, textarea, select)
   ) {
   cursor: not-allowed;
 }
@@ -514,7 +516,7 @@
   /* The depth guide shares the row surface with selection and highlight. */
   &:where([aria-level]:not([aria-level='1'])) {
     --_ui-guide-inset: calc(
-      var(--_ui-tree-row-inset) - var(--ui-tree-indent, 20px) +
+      var(--_ui-tree-row-inset) - var(--ui-tree-indent) +
         var(--ui-tree-toggle-size, 24px) / 2 - var(--ui-border-width) / 2
     );
     --_ui-guide-color: color-mix(in srgb, var(--ui-border) 35%, transparent);

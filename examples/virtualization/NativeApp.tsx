@@ -13,6 +13,7 @@ import {
 } from 'solid-js'
 import { createTable, nativeAggregations } from '@wfe/components/table'
 import { VirtualRows, createTableVirtualizer } from '@wfe/components/virtual'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { createNativeGridInteraction } from './createNativeGridInteraction'
 import { nativeEvents } from '@wfe/components/events'
 import type { NativeTable } from '@wfe/components/table'
@@ -152,6 +153,7 @@ export default function NativeApp(props: {
   )
   const virtualizer = createTableVirtualizer({
     mode: 'measured',
+    anchorAtStart: false,
     get keys() {
       return table.getRowSections().center
     },
@@ -599,7 +601,9 @@ export default function NativeApp(props: {
             !table.getRowSections().bottom.length
           }
         >
-          <div role="status">{busy() ? 'Loading records…' : 'No records'}</div>
+          <Show when={busy()} fallback={<div role="status">No records</div>}>
+            <LoadingArea over label="Loading records…" />
+          </Show>
         </Show>
       </div>
     </main>

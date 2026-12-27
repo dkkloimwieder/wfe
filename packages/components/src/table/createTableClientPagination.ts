@@ -7,10 +7,10 @@ import {
 } from './TablePagination'
 
 /** Page sizes for every client-paged table unless it names its own. */
-export const defaultTablePageSizes: readonly number[] = [100, 500, 1000]
+export const defaultTablePageSizes: readonly number[] = [1000, 5000, 10000]
 
 export type TableClientPagination = {
-  /** Positive, unique sizes. The first size is the initial size. Defaults to 100, 500 and 1000. */
+  /** Positive, unique sizes. The first size is the initial size. Defaults to 1000, 5000 and 10000. */
   pageSizes?: readonly number[]
   /** Controlled, zero-based page index. */
   page?: number

@@ -191,6 +191,7 @@ export const documents = [
     ['docs/layout.md', 5],
     ['docs/theme.md', 1],
     ['packages/components/src/styles/README.md', 1],
+    ['packages/components/src/table/README.md', 1],
   ].map(([path, fences]) => ({
     path,
     fences,

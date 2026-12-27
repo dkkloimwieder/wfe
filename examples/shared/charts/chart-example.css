@@ -5,6 +5,24 @@
   gap: var(--ui-layout-inset);
   min-inline-size: 0;
 }
+.chart-examples[data-single-column] {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* In a pane that scrolls, the edge space equals the space between panels. */
+.table-scroll > .chart-examples {
+  padding: var(--ui-layout-inset);
+}
+/* A panel with its own row has no other panel to line up with, so it has only
+   the parts with content. */
+.chart-examples[data-single-column] > .chart-example {
+  grid-row: auto;
+  grid-template-rows: none;
+  align-content: start;
+
+  & > :empty {
+    display: none;
+  }
+}
 /* Panels in one row share the row tracks, so their charts line up. */
 .chart-example {
   display: grid;
@@ -28,12 +46,20 @@
 .chart-example-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   align-content: start;
   column-gap: var(--ui-layout-inset);
 }
 .chart-example-controls > .chart-example-actions {
   flex-basis: 100%;
+}
+/* A panel that loads has the height of its chart, so the page does not move. */
+.chart-example-body > .loading-area:not([data-over]) {
+  min-block-size: 20rem;
+}
+/* The frame of the panel already ends its disclosure. */
+.chart-example[data-panel] > .chart-example-body > .ui-collapsible:last-child {
+  border-block-end: 0;
 }
 .chart-example[data-wide] {
   grid-column: 1 / -1;

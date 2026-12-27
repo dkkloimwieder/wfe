@@ -1,6 +1,7 @@
 import { createTraceToolbar } from '../shared/workspace/TraceToolbar'
 import { createSignal, createUniqueId, Show } from 'solid-js'
-import { EmptyState, Spinner } from '@wfe/components/display'
+import { LoadingArea } from '../shared/loading/LoadingArea'
+import { EmptyState } from '@wfe/components/display'
 import { Button, Field, Input, Label } from '@wfe/components/fields'
 import { FormGrid } from '@wfe/components/form-layout'
 import { NumberInput } from '@wfe/components/number-input'
@@ -241,8 +242,7 @@ function Trace(props: {
 
   function TraceStatus() {
     const message = () =>
-      invalid() ??
-      (result.pending() ? 'Tracing inventory…' : result.value()?.summary)
+      invalid() ?? (result.pending() ? undefined : result.value()?.summary)
     return (
       <Show when={message()}>
         <p role="status" class="table-results-empty">
@@ -345,7 +345,7 @@ function Trace(props: {
               <div class="table-results-empty">
                 <Show
                   when={!result.pending()}
-                  fallback={<Spinner aria-label="Loading trace" />}
+                  fallback={<LoadingArea label="Loading trace" />}
                 >
                   <EmptyState>
                     <div role="status">

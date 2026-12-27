@@ -2,6 +2,7 @@ import { lazy, Loading, Show } from 'solid-js'
 import { InlineAlert, Field } from '@wfe/components'
 import { MarkdownView } from '@wfe/components/markdown'
 import type { MarkdownEditorProps } from '@wfe/components/markdown-editor'
+import { LoadingArea } from '../loading/LoadingArea'
 
 export function Refusal(props: { message?: string }) {
   return (
@@ -49,7 +50,7 @@ export function MarkdownInput(
       <span class="ui-label" data-ui-text="system">
         {props.label}
       </span>
-      <Loading fallback={<p role="status">Loading editor…</p>}>
+      <Loading fallback={<LoadingArea size="small" label="Loading editor" />}>
         <MarkdownEditor
           label={props.label}
           value={props.value}

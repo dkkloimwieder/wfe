@@ -64,6 +64,8 @@ export type TableVirtualizerOptions<Key extends string | number> =
           readonly keys: ReadonlyArray<Key>
           estimateSize: (key: Key, index: number) => number
           measurementVersion?: unknown
+          /** Keep the first visible key anchored at offset zero. Defaults to true. */
+          anchorAtStart?: boolean
         }
       | {
           mode: 'fixed'
@@ -262,8 +264,13 @@ export function createTableVirtualizer<Key extends string | number>(
       const offset = instance.scrollOffset ?? 0
       const domOffset = instance.scrollElement?.scrollTop ?? offset
       // A native scroll can move the viewport before the engine sees its
-      // event. Capture an anchor only if the offsets still agree.
-      if (Math.abs(domOffset - offset) < 1.5) {
+      // event. Only anchor when the offsets agree. Prepending history keeps
+      // the first message in view, but sortable tables can stay at the top.
+      if (
+        (domOffset > 0 ||
+          (options.mode === 'measured' && options.anchorAtStart !== false)) &&
+        Math.abs(domOffset - offset) < 1.5
+      ) {
         const visibleStart = offset + previous.scrollMargin
         const item = instance
           .getVirtualItems()

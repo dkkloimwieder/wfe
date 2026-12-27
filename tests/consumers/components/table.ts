@@ -100,6 +100,7 @@ import type {
   TableSelectionOptions,
   TableSelectionRange,
   TableSort,
+  TableTreeRows,
   TableView,
   TableViewBinding,
   TableViewControlsState,
@@ -219,6 +220,7 @@ export type ExportedTypes = Assert<
     TableSelectionOptions: TableSelectionOptions
     TableSelectionRange: TableSelectionRange
     TableSort: typeof TableSort
+    TableTreeRows: TableTreeRows
     TableView: TableView
     TableViewBinding: TableViewBinding
     TableViewControlsState: TableViewControlsState

@@ -381,7 +381,8 @@ export async function runGalleryStress({
       await page.waitForFunction(() => window.galleryStress)
       await page.locator('.gallery-example-host .gallery-preview').waitFor()
       await page
-        .getByRole('status', { name: 'Example loading' })
+        .getByRole('status')
+        .filter({ hasText: 'Loading example' })
         .waitFor({ state: 'hidden' })
     }
     async function start(id, preset, pass) {

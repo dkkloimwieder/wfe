@@ -117,25 +117,17 @@
   text-align: center;
 }
 :where([data-ui]) .table-workspace > .table-workspace-header {
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+  container-type: inline-size;
 }
 :where([data-ui])
   .table-workspace
   > .table-workspace-header
   > .table-workspace-title {
+  /* Reserve equal space on both sides until a readable title needs the spare track. */
   max-inline-size: max(
-    0rem,
-    calc(
-      100cqi - 2 *
-        (
-          var(--_ui-header-action-width, 0rem) + var(--ui-cell-padding-x) +
-            var(--ui-gap)
-        )
-    )
+    5rem,
+    100cqi - 2 * (var(--_ui-header-action-width, 0rem) + var(--ui-gap, 0.5rem))
   );
-}
-:where([data-ui]) .table-workspace > .table-workspace-header {
-  container-type: inline-size;
 }
 :where([data-ui])
   .table-workspace
@@ -186,6 +178,8 @@
 }
 :where([data-ui]) .table-workspace-header-actions > .ui-select-field {
   inline-size: auto;
+  /* A long value ends with an ellipsis if the field has a limited width. */
+  grid-template-columns: minmax(0, 1fr);
 }
 :where([data-ui]) .table-workspace-header-actions button {
   height: var(--ui-control-height, 2rem);
@@ -257,9 +251,14 @@
   flex: 1;
   overflow: hidden;
 }
+/* A text above the rows has the space, the surface and the line of the header. */
 :where([data-ui]) .table-workspace-content > [role='status'] {
   flex: none;
   margin: 0;
+  padding: var(--ui-control-padding-y, 0.25rem) var(--ui-cell-padding-x, 8px);
+  border-bottom: var(--ui-border-width, 0.0625rem) solid
+    var(--ui-border, #e5e5e5);
+  background: var(--ui-pane-surface, var(--ui-surface, #fcfcfd));
 }
 :where([data-ui]) .table-workspace-content > .table-scroll {
   margin: 0;
@@ -368,6 +367,18 @@
       var(--ui-table-controls-width, 18rem)
     );
   grid-template-areas: 'header header' 'results controls';
+}
+:where([data-ui])
+  .table-workspace[data-controls-placement='right']
+  > .table-workspace-header {
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(
+      max-content,
+      1fr
+    );
+  > .table-workspace-header-actions {
+    grid-column: 3;
+    justify-self: end;
+  }
 }
 :where([data-ui])
   .table-workspace[data-controls-placement='right']

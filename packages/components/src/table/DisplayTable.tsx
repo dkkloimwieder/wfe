@@ -19,7 +19,7 @@ import {
   useGroupColumns,
   type ResizeMessages,
 } from './displayColumns'
-import type { NativeColumnAggregation } from './engine/types'
+import type { NativeColumnAggregation, TableTreeRows } from './engine/types'
 import { TableColumnResize } from './TableColumnResize'
 import { minimumColumnSize, sampleColumnValue } from './tableData'
 import { tableDisplayProps, type TableFeatureSlots } from './tableFeature'
@@ -76,6 +76,7 @@ export interface DisplayController<
   V extends DisplayCell<C>,
 > {
   features?: readonly TableFeatureSlots<C, V>[]
+  treeRows?: TableTreeRows
   emptyResults?: string
   getVisibleColumns: () => readonly C[]
   getRowIds: () => readonly string[]
@@ -211,6 +212,28 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
           props.width +
             groupColumns().reduce((sum, column) => sum + groupWidth(column), 0),
         )
+  function dataColumnWidth(column: C) {
+    const width = cssWidth(
+      props.columnWidths?.[column.id] ??
+        (props.width === undefined ? column.getWidth?.() : column.getSize()),
+    )
+    const tree = table.treeRows
+    if (!tree || column.id !== table.getVisibleColumns()[0]?.id) return width
+    // Leave space for the deepest row's indentation and disclosure control.
+    return `calc(${width ?? '9rem'} + ${tree.getMaxLevel() - 1} * var(--ui-tree-indent) + var(--ui-table-control-height, 1.625rem) + var(--ui-gap, 0.5rem))`
+  }
+  // Intrinsic layout makes the columns smaller than their widths if the table is
+  // narrow. Keep room for all of them, and let the table scroll.
+  const minWidth = () => {
+    if (props.minWidth !== undefined || props.width !== undefined)
+      return cssWidth(props.minWidth)
+    if (!trailing()?.fitContent) return undefined
+    const widths = [
+      ...leading().map((edge) => cssWidth(edge.width)),
+      ...table.getVisibleColumns().map(dataColumnWidth),
+    ].filter(Boolean)
+    return widths.length ? `calc(${widths.join(' + ')} + 5rem)` : undefined
+  }
   const [dataResizers, setDataResizers] = createSignal<ResizeMessages[]>([])
   function registerDataResize(messages: ResizeMessages) {
     setDataResizers((current) => [...current, messages])
@@ -234,6 +257,7 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
       {props.beforeTable?.()}
       <table
         class="ui-table"
+        role={table.treeRows ? 'treegrid' : undefined}
         data-cell-wrap={props.cellWrap}
         data-range-editable={
           slots.some((slot) => slot.inlineEdit) ? '' : undefined
@@ -249,7 +273,7 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
         aria-description={props.description}
         style={{
           width: width(),
-          'min-width': cssWidth(props.minWidth),
+          'min-width': minWidth(),
         }}
       >
         <Show when={props.caption}>
@@ -258,6 +282,7 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
         <Show
           when={
             props.width !== undefined ||
+            table.treeRows ||
             props.columnWidths ||
             table
               .getVisibleColumns()
@@ -283,14 +308,7 @@ export function DisplayTable<C extends DisplayColumn, V extends DisplayCell<C>>(
               {(column) => (
                 <col
                   data-column-width={column.id}
-                  style={{
-                    width: cssWidth(
-                      props.columnWidths?.[column.id] ??
-                        (props.width === undefined
-                          ? column.getWidth?.()
-                          : column.getSize()),
-                    ),
-                  }}
+                  style={{ width: dataColumnWidth(column) }}
                 />
               )}
             </For>
@@ -508,9 +526,20 @@ export function DisplayRow<
 }) {
   const row = props.table.createRowView(props.id)
   const edit = useContext(CellEditContext)
+  const tree = untrack(() => props.table.treeRows)
   return (
     <tbody>
-      <tr data-row={props.id}>
+      <tr
+        data-row={props.id}
+        aria-level={tree?.getLevel(props.id)}
+        aria-expanded={
+          tree?.getCanExpand(props.id)
+            ? tree.getIsExpanded(props.id)
+              ? 'true'
+              : 'false'
+            : undefined
+        }
+      >
         <DisplayGroupCells />
         {props.leading?.()}
         <For each={row.getVisibleCells()}>
@@ -523,6 +552,36 @@ export function DisplayRow<
                 : (props.formatValue?.(value(), cell.column) ??
                   // oxlint-disable-next-line typescript/no-base-to-string -- Preserve the public fallback for custom values.
                   String(value() ?? ''))
+            const rowLabel = () => {
+              const current = value()
+              return typeof current === 'string' || typeof current === 'number'
+                ? String(current)
+                : props.id
+            }
+            const cellContent = () =>
+              edit ? (
+                <Show
+                  when={(() => {
+                    const session = edit.session()
+                    return session?.item.row === props.id &&
+                      session.item.column === cell.column.id
+                      ? session
+                      : undefined
+                  })()}
+                  keyed
+                  fallback={content()}
+                >
+                  {(session) => (
+                    <InlineEditInput
+                      edit={edit}
+                      session={session}
+                      label={`Edit ${columnLabel(cell.column)}`}
+                    />
+                  )}
+                </Show>
+              ) : (
+                content()
+              )
             return (
               <td
                 data-column={cell.column.id}
@@ -536,28 +595,19 @@ export function DisplayRow<
                   value(),
                 )}
               >
-                {edit ? (
+                {tree ? (
                   <Show
-                    when={(() => {
-                      const session = edit.session()
-                      return session?.item.row === props.id &&
-                        session.item.column === cell.column.id
-                        ? session
-                        : undefined
-                    })()}
-                    keyed
-                    fallback={content()}
+                    when={
+                      cell.column.id === props.table.getVisibleColumns()[0]?.id
+                    }
+                    fallback={cellContent()}
                   >
-                    {(session) => (
-                      <InlineEditInput
-                        edit={edit}
-                        session={session}
-                        label={`Edit ${columnLabel(cell.column)}`}
-                      />
-                    )}
+                    <tree.Cell tree={tree} id={props.id} label={rowLabel()}>
+                      {cellContent()}
+                    </tree.Cell>
                   </Show>
                 ) : (
-                  content()
+                  cellContent()
                 )}
               </td>
             )

@@ -25,6 +25,7 @@ import { ContextControls } from '../../shared/controls/ContextControls'
 import { PaginationExample } from './PaginationExample'
 import { DisplayTableExample } from './DisplayTableExample'
 import { TableLoadMoreExample } from './TableLoadMoreExample'
+import { TreeTableExample } from './TreeTableExample'
 import { EntryExample } from './EntryExample'
 import { DashboardLayoutExample } from './DashboardLayoutExample'
 import { SubTables } from '../../shared/controls/SubTables'
@@ -108,7 +109,11 @@ const views = {
   buttons: Buttons,
   dates: Dates,
   dialogs: () => <Dialogs sheetOptions />,
-  table: () => <TableExample />,
+  table: () => (
+    <TableExample>
+      <TreeTableExample />
+    </TableExample>
+  ),
   spreadsheet: lazyComponentViews.spreadsheet,
   'table-many-columns': () => <TableExample manyColumns />,
   'display-table': DisplayTableExample,

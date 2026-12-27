@@ -34,6 +34,7 @@ import {
   RecordRow,
   TextProperty,
 } from '../../shared/issue-workflow/Workflow'
+import { LoadingArea } from '../../shared/loading/LoadingArea'
 import { TrackerSheet } from '../../shared/issue-workflow/TrackerSheet'
 import { MarkdownView } from '@wfe/components/markdown'
 import type {
@@ -437,7 +438,9 @@ export function TicketDetailView(
             </FormActions>
           }
         >
-          <Loading fallback={<p role="status">Loading editor…</p>}>
+          <Loading
+            fallback={<LoadingArea size="small" label="Loading editor" />}
+          >
             <MarkdownEditor
               label={entry.label}
               value={editText()}
@@ -595,7 +598,9 @@ export function TicketDetailView(
         </Show>
         <Field required>
           <Label>{internal() ? 'Internal note' : 'Public reply'}</Label>
-          <Loading fallback={<p role="status">Loading editor…</p>}>
+          <Loading
+            fallback={<LoadingArea size="small" label="Loading editor" />}
+          >
             <MarkdownEditor
               value={draft().text}
               onValueChange={(text) => updateDraft({ text })}

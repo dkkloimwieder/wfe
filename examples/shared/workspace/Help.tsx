@@ -3,6 +3,7 @@ import {
   createMemo,
   DEV,
   lazy,
+  createSignal,
   Show,
   useContext,
 } from 'solid-js'
@@ -16,19 +17,20 @@ import { DropdownMenu } from '@wfe/components/dropdown-menu'
 import { Tooltip } from '@wfe/components/tooltip'
 import { demoSettings } from '../settings/demoSettings'
 import { useDemoSetting } from '../settings/useDemoSetting'
+import { HelpPage } from './HelpPage'
 import './help.css'
 
 export type HelpTarget = `${string}#${string}`
 type Navigate = (path: string) => void
 
-function HelpFailure(props: { label: string }) {
+function HelpFailure(props: { label: string; retry: () => void }) {
   return (
     <DashboardPanel class="workspace-help-panel">
       <InlineAlert announce="assertive" tone="error">
         Could not load help: {props.label}.
       </InlineAlert>
       <FormActions>
-        <Button onClick={() => location.reload()}>Reload page</Button>
+        <Button onClick={props.retry}>Retry</Button>
       </FormActions>
     </DashboardPanel>
   )
@@ -36,34 +38,43 @@ function HelpFailure(props: { label: string }) {
 
 export function helpPages(
   labels: readonly string[],
-  files: Record<string, () => Promise<string>>,
+  files: Record<string, string>,
 ) {
   return labels.map((label) => {
     const name = label.toLowerCase()
-    const load = files['./help/' + name + '.md']
-    if (!load) throw new Error('Missing help page: ' + label)
-    const Page = lazy(async () => {
-      try {
-        const [{ HelpPage }, text] = await Promise.all([
-          import('./HelpPage'),
-          load(),
-        ])
-        return {
-          default: (props: { section: string; navigate: Navigate }) => (
-            <HelpPage {...props} text={text} />
-          ),
+    const path = Object.keys(files).find((key) => key.endsWith(`/${name}.md`))
+    const url = path && files[path]
+    if (!url) throw new Error('Missing help page: ' + label)
+    const load = () => {
+      return lazy(async () => {
+        try {
+          const response = await fetch(url)
+          if (!response.ok) throw new Error(response.statusText)
+          const text = await response.text()
+          return {
+            default: (props: { section: string; navigate: Navigate }) => (
+              <HelpPage {...props} text={text} />
+            ),
+          }
+        } catch {
+          return {
+            default: () => (
+              <HelpFailure
+                label={label}
+                retry={() => setPage({ Page: load() })}
+              />
+            ),
+          }
         }
-      } catch {
-        // A failed module stays in the browser's module map until a reload.
-        return { default: () => <HelpFailure label={label} /> }
-      }
-    })
+      })
+    }
+    const [component, setPage] = createSignal({ Page: load() })
     return {
       label,
       id: 'help-' + name,
       href: '/help/' + name,
       accessibleLabel: 'Help: ' + label,
-      Page,
+      component,
     }
   })
 }
@@ -82,7 +93,9 @@ export function createHelp(pages: ReturnType<typeof helpPages>) {
       section,
       parent: { id: 'help', label: 'Help', href: '/help/overview' },
       render: (navigate: Navigate) => (
-        <page.Page section={section} navigate={navigate} />
+        <Show when={page.component().Page} keyed>
+          {(Page) => <Page section={section} navigate={navigate} />}
+        </Show>
       ),
     }
   }
@@ -133,7 +146,7 @@ export function HelpLink(props: { title: string; to: HelpTarget }) {
   })
   const label = () => 'Help: ' + props.title
   function prepare() {
-    void destination().page?.Page.preload()
+    void destination().page?.component().Page.preload()
   }
   return (
     <span class="workspace-help-slot">

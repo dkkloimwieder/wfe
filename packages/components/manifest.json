@@ -12,6 +12,7 @@
     "@wfe/components/table/column-filters",
     "@wfe/components/table/search",
     "@wfe/components/table/grouping",
+    "@wfe/components/table/tree-rows",
     "@wfe/components/table/column-visibility",
     "@wfe/components/table/column-order",
     "@wfe/components/table/resize",
@@ -12380,6 +12381,11 @@
               "required": false
             },
             {
+              "name": "renderWorkspace",
+              "type": "((slots: { title: Element; titleAction: Element; toolbar: Element; children: Element; }) => Element)",
+              "required": false
+            },
+            {
               "name": "resultsHeaderAction",
               "type": "Element",
               "required": false
@@ -20747,7 +20753,7 @@
         },
         {
           "name": "stagedFilters",
-          "type": "<T, M = unknown>(configuration: { criteria: TableFilterCriteria; onApply: (criteria: TableFilterCriteria) => void; filter?: ((column: CoreColumn<T, M>) => TableColumnFilterConfig | undefined) | undefined; extraFilters?: Element; controlsRef?: (() => TableControlsHandle | undefined) | undefined; messages?: Partial<TableMessages> | undefined; manual?: boolean | undefined; searchScope?: \"all\" | \"visible\" | undefined; emptyResults?: ((state: { filtered: boolean; clearFilters: () => void; }) => Element) | undefined; }) => TableFeature<CoreColumn<T, M>, CoreCell<T, M>>"
+          "type": "<T, M = unknown>(configuration: { criteria: TableFilterCriteria; onApply: (criteria: TableFilterCriteria) => void; filter?: ((column: CoreColumn<T, M>) => TableColumnFilterConfig | undefined) | undefined; extraFilters?: Element; controlsRef?: (() => TableControlsHandle | undefined) | undefined; messages?: Partial<TableMessages> | undefined; manual?: boolean | undefined; filterable?: ((column: CoreColumn<T, M>) => boolean) | undefined; searchScope?: \"all\" | \"visible\" | false | undefined; emptyResults?: ((state: { filtered: boolean; clearFilters: () => void; }) => Element) | undefined; }) => TableFeature<CoreColumn<T, M>, CoreCell<T, M>>"
         }
       ],
       "aliases": [
@@ -21110,7 +21116,7 @@
         },
         {
           "name": "createTableCore",
-          "type": "<T, M = unknown>(options: TableCoreOptions<T, M>) => { readonly features: TableFeatureSlots<CoreColumn<T, M>, CoreCell<T, M>>[]; emptyResults: string; getSourceIds: SourceAccessor<string[]>; getRowIds: SourceAccessor<readonly string[]>; getRowIdsBefore: (stage: TableRowStage) => readonly string[]; getColumns: Accessor<CoreColumn<T, M>[]>; getVisibleColumns: SourceAccessor<readonly CoreColumn<T, M>[]>; getValue: <V = unknown>(id: string, columnId: string) => V | undefined; getRow: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getRecord: (id: string) => T | undefined; getSourceIndex: (id: string) => number; createRowView: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; } & { getVisibleCells: Accessor<{ id: string; column: CoreColumn<T, M>; row: { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getValue: <V = unknown>() => V | undefined; }[]>; }; }"
+          "type": "<T, M = unknown>(options: TableCoreOptions<T, M>) => { readonly features: TableFeatureSlots<CoreColumn<T, M>, CoreCell<T, M>>[]; emptyResults: string; treeRows: TableTreeRows | undefined; getSourceIds: SourceAccessor<string[]>; getRowIds: SourceAccessor<readonly string[]>; getRowIdsBefore: (stage: TableRowStage) => readonly string[]; getColumns: Accessor<CoreColumn<T, M>[]>; getVisibleColumns: SourceAccessor<readonly CoreColumn<T, M>[]>; getValue: <V = unknown>(id: string, columnId: string) => V | undefined; getRow: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getRecord: (id: string) => T | undefined; getSourceIndex: (id: string) => number; createRowView: (id: string) => { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; } & { getVisibleCells: Accessor<{ id: string; column: CoreColumn<T, M>; row: { id: string; readonly original: T | undefined; readonly index: number; getValue: <V = unknown>(columnId: string) => V | undefined; }; getValue: <V = unknown>() => V | undefined; }[]>; }; }"
         }
       ],
       "aliases": [],
@@ -21124,7 +21130,7 @@
         "label": "Display-only table",
         "href": "examples/components/gallery/DisplayTableExample.tsx"
       },
-      "notes": "Register `grouping()` to show group rows and column summaries. Register `views()` to save the summary choices. [Group aggregates](tables.md#group-aggregates) Register `cellSelection({ rangeEdits })` from `@wfe/components/table/cell-selection` to request inline edits and range changes. [Range edits](tables.md#range-edits)"
+      "notes": "Pass `treeRows: treeRows(getSubRowIds)` from `@wfe/components/table/tree-rows` to show a hierarchy. [Tree rows](tables.md#tree-rows) Register `grouping()` to show group rows and column summaries. Register `views()` to save the summary choices. [Group aggregates](tables.md#group-aggregates) Register `cellSelection({ rangeEdits })` from `@wfe/components/table/cell-selection` to request inline edits and range changes. [Range edits](tables.md#range-edits)"
     },
     {
       "name": "Tabs",

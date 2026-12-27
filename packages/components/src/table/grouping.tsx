@@ -74,7 +74,7 @@ export function groupingControls<T, M>(
 ): TableFeature<NativeColumn<T, M>, NativeCell<T, M>> {
   return () => ({
     controls: () => (
-      <Show when={props.controls?.grouping !== false}>
+      <Show when={!table.treeRows && props.controls?.grouping !== false}>
         <Loading>
           <DeferredGroupingSection
             configuration={props}
@@ -135,6 +135,7 @@ export function nativeGrouping<T, M>(
     return {
       groupColumns: () =>
         configuration.enabled === false ||
+        configuration.table.treeRows ||
         configuration.table.options.manualProcessing ||
         configuration.table.options.manualGrouping
           ? []
@@ -351,6 +352,7 @@ export function grouping<T, M = unknown>(
   } = {},
 ): TableFeature<CoreColumn<T, M>, CoreCell<T, M>> {
   return (table) => {
+    if (table.treeRows) return {}
     const [grouping, setGrouping] = createSignal(
       () => configuration.defaultValue?.slice() ?? [],
     )

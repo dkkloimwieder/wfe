@@ -2,6 +2,7 @@ import { Show, createEffect, onCleanup } from 'solid-js'
 import { uiDensity } from '@wfe/components'
 import { TableRow } from '@wfe/components/table'
 import { VirtualRows, createTableVirtualizer } from '@wfe/components/virtual'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import type { UIDensity } from '@wfe/components'
 import type { NativeTable } from '@wfe/components/table'
 import type { QueryRecord, QueryWindow } from './types'
@@ -82,7 +83,7 @@ export function QueryRows(props: {
               <tbody>
                 <tr class="virtual-placeholder">
                   <td colspan={props.table.getVisibleColumns().length}>
-                    Loading rows…
+                    <LoadingArea size="line" silent label="Loading rows…" />
                   </td>
                 </tr>
               </tbody>

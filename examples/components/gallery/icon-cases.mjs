@@ -91,10 +91,9 @@ export async function iconCases({ page, url, record }) {
           .getByRole('link', { name: 'Icons', exact: true })
           .click()
         await expect.poll(() => intercepted).toBe(true)
-        const pending = page.getByRole('status', {
-          name: 'Example loading',
-          exact: true,
-        })
+        const pending = page
+          .getByRole('status')
+          .filter({ hasText: 'Loading example' })
         await expect(pending).toBeVisible()
         await expect(navigation).toBeVisible()
         await expect(

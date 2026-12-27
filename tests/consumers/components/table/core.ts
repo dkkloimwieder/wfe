@@ -28,6 +28,7 @@ import type {
   TableFeatureSlots,
   TableLayoutSlots,
   TableRowSlots,
+  TableTreeRows,
 } from '@wfe/components/table/core'
 import type { AllTyped, Assert } from '../../assertions.js'
 
@@ -106,5 +107,6 @@ export type ExportedTypes = Assert<
     >
     TableLayoutSlots: TableLayoutSlots
     TableRowSlots: TableRowSlots
+    TableTreeRows: TableTreeRows
   }>
 >

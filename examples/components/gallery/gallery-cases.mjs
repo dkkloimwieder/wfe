@@ -378,7 +378,9 @@ export async function galleryCases({
           await loadPage(page, `${url}?gallery=fields&preset=${preset}`, {
             waitUntil: 'domcontentloaded',
           })
-          const caption = page.getByRole('status', { name: 'Example loading' })
+          const caption = page
+            .getByRole('status')
+            .filter({ hasText: 'Loading example' })
           await expect(caption).toBeVisible()
           release()
           await expect(caption).toHaveCount(0)
@@ -1379,14 +1381,18 @@ export async function galleryCases({
       }
       await page.getByRole('link', { name: 'Table', exact: true }).click()
       await ready()
-      await preview()
+      const records = preview().getByRole('region', {
+        name: 'Records',
+        exact: true,
+      })
+      await records
         .getByRole('button', { name: 'Sort by Name', exact: true })
         .click()
-      await expect(preview().locator('th[data-column="name"]')).toHaveAttribute(
+      await expect(records.locator('th[data-column="name"]')).toHaveAttribute(
         'aria-sort',
         'ascending',
       )
-      const controls = preview().getByRole('button', {
+      const controls = records.getByRole('button', {
         name: 'Table controls',
         exact: true,
       })

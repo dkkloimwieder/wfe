@@ -8,7 +8,8 @@ import {
 } from 'solid-js'
 import { EmptyState } from '@wfe/components/display'
 import { DashboardPanel } from '@wfe/components/dashboard'
-import { ChunkBoundary, ChunkLoading, inventoryChunk } from './ChunkBoundary'
+import { LoadingArea } from '../shared/loading/LoadingArea'
+import { ChunkBoundary, inventoryChunk } from './ChunkBoundary'
 import { PostingDrawer, postingForm } from './PostingDrawer'
 import { operatorPages } from './routes'
 import type { Navigate, Route } from './routes'
@@ -142,7 +143,7 @@ export function App(props: {
                       <EmptyState>Inventory record not found.</EmptyState>
                     }
                   >
-                    <ChunkLoading label="inventory record" />
+                    <LoadingArea label="Loading inventory record" />
                   </Show>
                 }
               >
@@ -170,7 +171,7 @@ export function App(props: {
                     when={transaction.pending()}
                     fallback={<EmptyState>Transaction not found.</EmptyState>}
                   >
-                    <ChunkLoading label="transaction" />
+                    <LoadingArea label="Loading transaction" />
                   </Show>
                 }
               >

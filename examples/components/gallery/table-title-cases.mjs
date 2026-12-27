@@ -15,7 +15,9 @@ export async function tableTitleCases({ page, url, record }) {
               page,
               `${url}?galleryPreview=table&preset=${preset}&scheme=${scheme}`,
             )
-            const header = page.locator('.table-workspace-header')
+            const header = page
+              .getByRole('region', { name: 'Records', exact: true })
+              .locator('.table-workspace-header')
             const title = header.locator('.table-workspace-title-face')
             const text = title.locator('.table-workspace-title-text')
             await expect(title).toHaveText('Records')

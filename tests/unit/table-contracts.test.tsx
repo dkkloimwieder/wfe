@@ -1,6 +1,7 @@
 import { cleanup, render, fireEvent } from '@solidjs/testing-library'
 import { createSignal, flush, untrack, onCleanup, Errored } from 'solid-js'
 import { afterEach, expect, test, beforeEach, vi, describe } from 'vitest'
+import { treeRows } from '@wfe/components/table/tree-rows'
 import { createTableCore, DisplayTable } from '@wfe/components/table/core'
 import {
   TableColumnFilter,
@@ -31,6 +32,47 @@ test('display-only rows retain their cells when a live record changes', () => {
   setFirst({ name: 'Updated' })
   flush()
   expect(view.getByRole('cell', { name: 'Updated' })).toBe(cell)
+})
+
+test('tree rows retain parents, sort siblings and page expanded rows', () => {
+  const [filter, setFilter] = createSignal(false)
+  const ids = ['Office', 'Desk', 'Chair', 'Lamp']
+  const view = render(() => {
+    const table = createTableCore({
+      source: { ids: () => ids, get: (name) => ({ name }) },
+      columns: [{ id: 'name', accessorKey: 'name', header: 'Name' }],
+      treeRows: treeRows((row) =>
+        row.name === 'Office' ? ['Desk', 'Chair'] : undefined,
+      ),
+      features: [
+        () => ({
+          rows: {
+            stage: 'filter',
+            apply: (rows) => (filter() ? ['Desk'] : rows),
+          },
+        }),
+        () => ({ rows: { stage: 'sort', apply: (rows) => [...rows].sort() } }),
+        () => ({ rows: { stage: 'page', apply: (rows) => rows.slice(0, 3) } }),
+      ],
+    })
+    return <DisplayTable table={table} caption="Supplies" />
+  })
+  const grid = view.getByRole('treegrid')
+  const toggle = view.getByRole('button', { name: 'Expand Office' })
+  expect(grid.querySelector('[aria-level="2"]')).toBeNull()
+  setFilter(true)
+  flush()
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  expect(grid.querySelector('[aria-level="2"]')?.textContent).toBe('Desk')
+  fireEvent.keyDown(toggle, { key: 'ArrowLeft' })
+  flush()
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  setFilter(false)
+  flush()
+  fireEvent.keyDown(toggle, { key: 'ArrowRight' })
+  flush()
+  expect(grid.querySelector('[aria-level="2"]')?.textContent).toBe('Chair')
+  expect(view.queryByText('Desk')).toBeNull()
 })
 
 describe('table filter contract', () => {
@@ -240,6 +282,52 @@ test('VirtualRows renders only the rows in its initial viewport', () => {
     'Row 1',
   ])
 })
+
+test.each([
+  {
+    action: 'prepend history',
+    options: {},
+    next: ['a', 'b', 'c', 'd'],
+    top: 30,
+  },
+  {
+    action: 'sort rows',
+    options: { anchorAtStart: false },
+    next: ['d', 'c', 'b'],
+    top: 0,
+  },
+])(
+  'measured rows at the top when we $action',
+  async ({ options, next, top }) => {
+    const [keys, setKeys] = createSignal(['b', 'c', 'd'])
+    const viewport = document.createElement('div')
+    Object.defineProperties(viewport, {
+      offsetHeight: { value: 60 },
+      clientHeight: { value: 60 },
+      scrollHeight: { get: () => keys().length * 30 },
+    })
+    viewport.scrollTo = (settings?: ScrollToOptions | number) => {
+      if (typeof settings === 'object') viewport.scrollTop = settings.top ?? 0
+    }
+    render(() => {
+      createTableVirtualizer({
+        mode: 'measured',
+        ...options,
+        get keys() {
+          return keys()
+        },
+        estimateSize: () => 30,
+        getScrollElement: () => viewport,
+      })
+      return viewport
+    })
+    flush()
+    setKeys(next)
+    flush()
+    await new Promise(requestAnimationFrame)
+    expect(viewport.scrollTop).toBe(top)
+  },
+)
 
 describe('grid view', () => {
   const initial: GridDescription = {

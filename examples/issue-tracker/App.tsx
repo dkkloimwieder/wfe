@@ -31,6 +31,7 @@ import {
   defaultsForPreset,
   galleryThemeOptions,
 } from '../shared/appearance/galleryConfig'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { useDemoAppearance } from '../shared/settings/demoAppearance'
 import { DemoSchemePicker } from '../shared/settings/DemoSchemePicker'
 import { DemoThemePicker } from '../shared/settings/DemoThemePicker'
@@ -517,7 +518,7 @@ export function App() {
                   </Show>
                 </Match>
                 <Match when={section() === 'board'}>
-                  <Loading fallback={<p role="status">Loading board…</p>}>
+                  <Loading fallback={<LoadingArea label="Loading board" />}>
                     <IssueBoard
                       toolbarActions={<NewRecordAction />}
                       store={store}

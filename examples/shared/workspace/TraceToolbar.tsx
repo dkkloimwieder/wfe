@@ -8,6 +8,9 @@ export function createViewToolbar<View extends string>(props: {
   views: readonly { value: View; label: string }[]
   view: () => View
   onView: (value: View) => void
+  /** Each choice mounts the workspace again, so the new select takes the
+   * focus. */
+  remounts?: boolean
 }) {
   let restoreViewFocus = false
   return function ViewToolbar() {
@@ -29,7 +32,9 @@ export function createViewToolbar<View extends string>(props: {
         onValueChange={(value) => {
           const next = props.views.find((item) => item.value === value)?.value
           if (!next) return
-          restoreViewFocus = (next === 'table') !== (props.view() === 'table')
+          restoreViewFocus =
+            !!props.remounts ||
+            (next === 'table') !== (props.view() === 'table')
           props.onView(next)
         }}
       />

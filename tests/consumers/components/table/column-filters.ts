@@ -3,6 +3,7 @@
 import type {
   columnFilters,
   createColumnFilterDraft,
+  createStagedFilterControls,
   createTableFilterDraft,
   matchesReferenceFilter,
   nativeColumnFilters,
@@ -24,6 +25,7 @@ export type ExportedTypes = Assert<
   AllTyped<{
     columnFilters: typeof columnFilters
     createColumnFilterDraft: typeof createColumnFilterDraft
+    createStagedFilterControls: typeof createStagedFilterControls
     createTableFilterDraft: typeof createTableFilterDraft
     matchesReferenceFilter: typeof matchesReferenceFilter
     nativeColumnFilters: typeof nativeColumnFilters

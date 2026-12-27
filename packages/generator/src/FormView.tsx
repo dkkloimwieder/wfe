@@ -1,5 +1,5 @@
 import { isFormColumnCount, isFormSpan } from './guards'
-import { invalidInput } from './formValidation'
+import { invalidInput, invalidInputs } from './formValidation'
 import { RepeatedField, validateRepeatedDescription } from './repeatedField'
 import {
   checkboxField,
@@ -472,7 +472,10 @@ function renderFormView<
       if (!description().submit || submitDisabled() || submitHidden()) return
       setAttempted(true)
       flush()
-      const draft = invalidInput(event.currentTarget, outsideEntryRow)
+      const drafts = invalidInputs(event.currentTarget, outsideEntryRow)
+      // The browser does not check this form, so each control shows its fault now.
+      for (const input of drafts) input.checkValidity()
+      const [draft] = drafts
       if (draft || hasValidationErrors(validation())) {
         firstInvalidControl(event.currentTarget, draft)?.focus()
         return

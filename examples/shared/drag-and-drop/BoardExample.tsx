@@ -20,7 +20,6 @@ import {
   Label,
   Sheet,
   EmptyState,
-  Spinner,
 } from '@wfe/components'
 import { DragDropFeedback, DragPreview } from '@wfe/components/dnd'
 import { KanbanBoard, KanbanColumn, KanbanItem } from '@wfe/components/kanban'
@@ -33,6 +32,7 @@ import type {
 import { nativeEvents } from '@wfe/components/events'
 import { primaryColors } from '@wfe/components/theme'
 import { iconEllipsis, iconPlus } from '@wfe/components/icons'
+import { LoadingArea } from '../loading/LoadingArea'
 import './style.css'
 
 type Issue = { id: string; title: string; description: string; tags: string[] }
@@ -293,7 +293,7 @@ export function BoardExample(props: { outlinedClean?: boolean } = {}) {
         when={!loading()}
         fallback={
           <div class="board-example-loading">
-            <Spinner aria-label="Loading issues" />
+            <LoadingArea label="Loading issues" />
           </div>
         }
       >

@@ -10,7 +10,7 @@ import {
 } from '../components/DropdownMenu'
 import { Icon } from '../components/Icon'
 import { iconEllipsis } from '../icons/controls'
-import type { NativeRow } from './engine'
+import type { NativeRow } from './engine/types'
 import type { rowControlsMessages } from './messageDefaults'
 
 export type TableLeadingColumn<T> = {

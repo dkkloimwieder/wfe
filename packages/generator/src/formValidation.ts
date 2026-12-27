@@ -1,5 +1,5 @@
-/** Find the first draft that a control cannot report as an accepted value. */
-export function invalidInput(
+/** Find the drafts that their controls cannot report as accepted values. */
+export function invalidInputs(
   scope: HTMLElement | undefined,
   include?: (input: HTMLInputElement) => boolean,
 ) {
@@ -7,7 +7,7 @@ export function invalidInput(
   return Array.from(
     scope?.querySelectorAll<HTMLInputElement>('input[data-ui-invalid-input]') ??
       [],
-  ).find(
+  ).filter(
     (input) =>
       input.isConnected &&
       !input.matches(':disabled') &&
@@ -16,3 +16,6 @@ export function invalidInput(
       (include?.(input) ?? true),
   )
 }
+/** Find the first of these drafts. */
+export const invalidInput = (...scope: Parameters<typeof invalidInputs>) =>
+  invalidInputs(...scope)[0]

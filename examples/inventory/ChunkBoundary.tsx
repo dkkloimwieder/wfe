@@ -3,6 +3,7 @@ import type { JSX } from '@solidjs/web'
 import { Button } from '@wfe/components/fields'
 import { FormActions } from '@wfe/components/form-layout'
 import { InlineAlert } from '@wfe/components/display'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { createChunk } from './chunk'
 import type { ChunkResult } from './chunk'
 
@@ -76,14 +77,6 @@ export function inventoryChunk<
   })
 }
 
-export function ChunkLoading(props: { label: string }) {
-  return (
-    <InlineAlert announce="polite" aria-label={`${props.label} loading`}>
-      Loading {props.label}
-    </InlineAlert>
-  )
-}
-
 export function ChunkBoundary<T>(props: {
   source: ReturnType<typeof createChunk<T>>
   label: string
@@ -118,10 +111,12 @@ export function ChunkBoundary<T>(props: {
       when={result()}
       keyed
       fallback={
-        <div class="inventory-chunk example-actions">
-          <ChunkLoading label={props.label} />
+        <div class="inventory-chunk example-stack">
+          <LoadingArea label={`Loading ${props.label}`} />
           <Show when={props.cancel}>
-            <Button onClick={props.cancel}>Cancel</Button>
+            <FormActions>
+              <Button onClick={props.cancel}>Cancel</Button>
+            </FormActions>
           </Show>
         </div>
       }

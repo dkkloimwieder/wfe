@@ -20,6 +20,7 @@ import { DashboardShell } from '@wfe/components/layout'
 import { nativeEvents } from '@wfe/components/events'
 import { DefaultAppearance } from '../shared/appearance/DefaultAppearance'
 import { AppearanceReview } from '../shared/appearance/AppearanceReview'
+import { LoadingArea } from '../shared/loading/LoadingArea'
 import { DemoThemePicker } from '../shared/settings/DemoThemePicker'
 import {
   schemeIndex,
@@ -542,9 +543,7 @@ export function PlatformApp(props: {
             {title()}
           </h1>
           <Show when={app.session().loading}>
-            <p role="status" data-ui-text="system">
-              Loading platform scope
-            </p>
+            <LoadingArea over label="Loading platform scope" />
           </Show>
           <Show when={app.session().error}>
             <InlineAlert announce="assertive" tone="error">
