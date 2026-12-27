@@ -242,6 +242,14 @@ Build with `pnpm exec vite build --config examples/layout/vite.config.ts`. Run `
 
 See [Dashboard layout](../docs/layout.md#dashboard-layout).
 
+## platform-console
+
+Explore an organization, its environments, the projects in each environment and their apps. Switch between organization and project admin, follow a problem to its connection, inspect logs and traces, or run a read-only SQL query.
+
+This design demo uses invented data and runs without a backend. The separate [platform example](#platform) is the contract fixture with generated views.
+
+Start with `pnpm exec vite --config examples/platform-console/vite.config.ts`. Open `http://127.0.0.1:7920/`. Run `node examples/platform-console/run.mjs` for the Chromium cases.
+
 ## platform
 
 The mock uses captured WAMN clients without a server. It shows project creation, environments, access, invitations, activation, and deactivation.

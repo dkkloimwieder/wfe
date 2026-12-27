@@ -43,7 +43,7 @@ This command records the current sizes in `tests/size-baseline.json`.
 pnpm gate
 ```
 
-The gate runs the repository checks below and the Chromium suites for the gallery, inventory, the issue tracker, and the dashboard.
+The gate runs the repository checks below and the Chromium suites for the gallery, inventory, MRP, scheduling, the issue tracker, the platform console, and the dashboard.
 Run `pnpm check` for the repository checks alone.
 
 | Command               | Coverage                                                                |

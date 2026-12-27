@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Explore projects, inspect logs and try deployments in the platform console demo.
 - Table supports tree rows with sibling sorting, filters and paging.
 - All example apps now show the same loading ring.
 - Paged tables offer 1,000 (default), 5,000 or 10,000 rows per page. The example tables draw only the rows near the visible part of a page.

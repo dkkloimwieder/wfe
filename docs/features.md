@@ -65,6 +65,6 @@ The six private packages use Solid. Applications own records, routing, permissio
 
 The [gallery](../examples/README.md#gallery-controls) provides component recipes, appearance controls, and direct links. The [example index](../examples/README.md) lists previews and browser commands.
 
-The [inventory example](../examples/README.md#inventory) includes transaction posting and inventory trace. [MRP](../examples/README.md#mrp) and [scheduling](../examples/README.md#scheduling) present saved planning results and in-app help. See the [shared example modules](../examples/README.md#shared) for their common workspace and planning code.
+The [inventory example](../examples/README.md#inventory) includes transaction posting and inventory trace. [MRP](../examples/README.md#mrp) and [scheduling](../examples/README.md#scheduling) present saved planning results and in-app help. The [platform console](../examples/README.md#platform-console) shows how admins manage projects and inspect app logs. See the [shared example modules](../examples/README.md#shared) for their common workspace and planning code.
 
 The [analytics fixture](../examples/README.md#analytics) combines a paged query, a cache, and server export. The [platform fixture](../examples/README.md#platform) and [WAMN adapter](../examples/README.md#wamn-generator) demonstrate application integration.

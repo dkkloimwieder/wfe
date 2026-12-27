@@ -19,6 +19,7 @@ export const examples = [
   required('scheduling', ['development']),
   required('shell'),
   required('issue-tracker', ['development']),
+  required('platform-console', ['development']),
   required('charts'),
   required('diagrams'),
   {
@@ -90,6 +91,11 @@ export const excludedModes = [
     id: 'issue-tracker',
     mode,
     reason: 'The tracker browser runner uses a live Vite development server.',
+  })),
+  ...['source', 'distribution'].map((mode) => ({
+    id: 'platform-console',
+    mode,
+    reason: 'The console runner uses a live Vite development server.',
   })),
   ...['distribution', 'development'].map((mode) => ({
     id: 'theme',

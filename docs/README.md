@@ -33,7 +33,7 @@ Use the feature catalog to find a public capability. Use the adoption guide to s
 
 ## Examples and maintenance
 
-- [Example index](../examples/README.md) lists previews, browser commands, and gallery controls. It includes inventory trace, MRP, scheduling and shared example modules.
+- [Example index](../examples/README.md) lists previews, browser commands, and gallery controls. It includes inventory trace, MRP, scheduling, the [platform console](../examples/README.md#platform-console) and shared example modules.
 - [Qualification](qualification.md) covers delivery modes and test artifacts.
 - [Vendor repair replay](vendor-repair-replay.md) covers work on source captures and local repairs.
 - [Core source origin](origins/core/README.md) records provenance.

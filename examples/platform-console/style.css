@@ -1,0 +1,129 @@
+.console-stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.console-strip {
+  flex: none;
+  max-height: 50%;
+  overflow: auto;
+  padding: var(--ui-layout-inset);
+}
+
+.console-fill {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.console-fill > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.console-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-gap);
+}
+
+.console-filters > :is(.ui-control-frame, .ui-select-field) {
+  flex: 0 1 12rem;
+}
+
+.console-filters > .console-note,
+.console-note {
+  color: var(--ui-muted-text);
+  margin-inline-start: auto;
+}
+
+.console-mono {
+  font-family: var(--ui-mono-font-family);
+}
+
+.console-sql {
+  height: 100%;
+}
+
+.console-editor-page,
+.console-sql-schema {
+  height: 100%;
+  overflow: auto;
+  padding: var(--ui-layout-inset);
+}
+
+.console-sql-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  gap: var(--ui-gap);
+  padding: var(--ui-layout-inset);
+}
+
+.console-sql-editor .console-editor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+}
+
+.console-sql-editor .console-editor > textarea {
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  resize: none;
+  field-sizing: fixed;
+  font-family: var(--ui-mono-font-family);
+  line-height: 1.5;
+}
+
+.console-sql-result {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.console-sql-result > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+
+.console-span-track {
+  display: block;
+  position: relative;
+  height: 0.875rem;
+}
+
+.console-span-bar {
+  position: absolute;
+  inset-block: 0;
+  min-width: 0.125rem;
+}
+
+.console-attention {
+  display: grid;
+  gap: var(--ui-layout-inset);
+}
+
+.console-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.console-table > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.console-links {
+  display: flex;
+  gap: 0.75rem;
+}
